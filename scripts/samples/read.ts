@@ -51,7 +51,7 @@ export function readSample(id: string) {
     brand: { ...listing.brand, logoAssetId: 'logo' },
     assets: files.map((f) => f.asset),
     documents: {},
-    cinematics: { filmId: '', skip: [], theme: {}, looks: {}, devices: {}, slots: {}, starts: {} },
+    cinematics: { filmId: '', skip: [], theme: {}, quality: 'traced', looks: {}, devices: {}, slots: {}, starts: {} },
   }
   const document = (templateId: string): KitDocument => ({
     templateId,

@@ -58,7 +58,16 @@ describe('parseProduct', () => {
   it('reads its own output unchanged', () => expect(parseProduct(parseProduct(v1))).toEqual(parseProduct(v1)))
   it('gives a version 2 project empty cinematics', () => {
     const { cinematics, ...v2 } = parseProduct(v1)
-    expect(cinematics).toEqual({ filmId: '', skip: [], theme: {}, looks: {}, devices: {}, slots: {}, starts: {} })
+    expect(cinematics).toEqual({
+      filmId: '',
+      skip: [],
+      quality: 'traced',
+      theme: {},
+      looks: {},
+      devices: {},
+      slots: {},
+      starts: {},
+    })
     expect(parseProduct({ ...v2, schemaVersion: 2 })).toEqual({ ...v2, cinematics })
   })
   it('refuses a newer version', () => expect(() => parseProduct({ schemaVersion: 4 })).toThrow(/newer/))

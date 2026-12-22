@@ -2,7 +2,9 @@
 import { encodePng } from '@assetkit/export'
 import { openRecording, type Recording, writeFilm } from '@assetkit/export/video'
 import { type Film, FORMATS, type FormatId, FPS, framesOf, shotAt } from '@assetkit/films'
-import { createStage, type ScreenPicture } from './stage'
+import type { ScreenPicture } from './sets'
+import { createStage } from './stage'
+import type { Tracer, TracerOptions } from './trace'
 
 /** What can be on a screen. */
 export type Media = { image: ImageBitmap } | { recording: Recording }
@@ -20,15 +22,24 @@ const sizeOf = (m: Media) => ('image' in m ? m.image : m.recording)
 /** Shape of a screen that has nothing on it. */
 const EMPTY = { phone: 0.45, tablet: 0.75, desktop: 1.6 }
 
-export function filmDrawer(media: (key: string) => Media | undefined) {
+/** `traced` follows real light: about a second a frame, and only with WebGPU. `quick` is for the screen. */
+export type Light = 'quick' | 'traced'
+export interface FrameSize {
+  width: number
+  height: number
+  /** Pixels drawn for each one asked for, along one side. Traced light has smooth edges without. */
+  fine?: number
+  light?: Light
+}
+
+/** `tracing` fetches what traced light needs. Without it every film is drawn the quick way. */
+export function filmDrawer(media: (key: string) => Media | undefined, tracing?: () => Promise<TracerOptions>) {
   let stage: ReturnType<typeof createStage> | undefined
+  let tracer: Tracer | undefined
+  let sheet: OffscreenCanvas | undefined
   return {
     /** The canvas is reused by the next call. */
-    async draw(
-      { film, slots, starts = {} }: FilmJob,
-      time: number,
-      size: { width: number; height: number; fine?: number },
-    ) {
+    async draw({ film, slots, starts = {} }: FilmJob, time: number, size: FrameSize) {
       const { shot } = shotAt(film, time)
       const screens: Record<string, ScreenPicture> = {}
       const aspects: Record<string, number> = {}
@@ -70,6 +81,25 @@ export function filmDrawer(media: (key: string) => Media | undefined) {
             stamp: `${key}@${frame.timestamp}`,
           }
         }
+        // Flat colours have no light to follow.
+        if (size.light === 'traced' && film.stage.look !== 'flat') {
+          if (!tracing) throw new Error('Traced light is not set up here.')
+          for (let tries = 0; ; tries++) {
+            const own: Tracer = tracer ?? (await import('./trace').then(async (m) => m.createTracer(await tracing())))
+            tracer = own
+            try {
+              const picture = await own.draw(film, aspects, time, size, screens)
+              if (sheet?.width !== picture.width || sheet.height !== picture.height)
+                sheet = new OffscreenCanvas(picture.width, picture.height)
+              sheet.getContext('2d', { willReadFrequently: true })!.putImageData(picture, 0, 0)
+              return sheet
+            } catch (e) {
+              if (!own.lost() || tries === 2) throw e
+              own.dispose()
+              tracer = undefined
+            }
+          }
+        }
         // A card may drop everything it holds, after sleep for example. A new stage draws the same picture.
         for (let tries = 0; ; tries++) {
           stage ??= createStage()
@@ -88,15 +118,23 @@ export function filmDrawer(media: (key: string) => Media | undefined) {
     dispose() {
       stage?.dispose()
       stage = undefined
+      tracer?.dispose()
+      tracer = undefined
     },
   }
 }
 export type FilmDrawer = ReturnType<typeof filmDrawer>
 
 /** One moment as a PNG, twice the size of the film. */
-export async function makeStill(drawer: FilmDrawer, job: FilmJob, format: FormatId, time: number) {
+export async function makeStill(
+  drawer: FilmDrawer,
+  job: FilmJob,
+  format: FormatId,
+  time: number,
+  light: Light = 'quick',
+) {
   const [width, height] = [FORMATS[format].width * 2, FORMATS[format].height * 2]
-  const drawn = await drawer.draw(job, time, { width, height, fine: 1 })
+  const drawn = await drawer.draw(job, time, { width, height, fine: 1, light })
   const { data } = drawn.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, width, height)
   return encodePng(data, width, height, false)
 }
@@ -107,7 +145,7 @@ export async function makeFilm(
   job: FilmJob,
   format: FormatId,
   step: (done: number, all: number) => boolean | Promise<boolean> = () => true,
-  options: { width?: number; fine?: number } = {},
+  options: { width?: number; fine?: number; light?: Light } = {},
 ): Promise<Uint8Array<ArrayBuffer> | null> {
   const full = FORMATS[format]
   const width = options.width ?? full.width
@@ -120,7 +158,7 @@ export async function makeFilm(
   const all = framesOf(job.film)
   try {
     for (let i = 0; i < all; i++) {
-      const drawn = await drawer.draw(job, i / FPS, { width, height, fine: options.fine })
+      const drawn = await drawer.draw(job, i / FPS, { width, height, fine: options.fine, light: options.light })
       ctx.drawImage(drawn, 0, 0, width, height)
       await file.add(i)
       if (!(await step(i + 1, all))) {

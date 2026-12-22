@@ -9,6 +9,10 @@ let started: ReturnType<typeof wrap<FilmApi>> | undefined
 export const filmWorker = () =>
   (started ??= wrap<FilmApi>(new Worker(new URL('./film.worker.ts', import.meta.url), { type: 'module' })))
 
+let able: Promise<boolean> | undefined
+/** Whether light can be traced here. Asked once. */
+export const canTrace = () => (able ??= filmWorker().canTrace())
+
 const sent = new Map<string, Promise<void>>()
 const leaving = new Map<string, Promise<void>>()
 /** Makes sure the worker holds everything that plays in a film. */

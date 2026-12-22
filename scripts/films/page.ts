@@ -2,12 +2,20 @@
 
 import { openRecording } from '../../packages/export/src/video.ts'
 import { FORMATS, type FormatId, FPS, films, framesOf, LookId, secondsOf } from '../../packages/films/src/index.ts'
-import { filmDrawer, type Media, makeFilm, openMedia } from '../../packages/render/src/film.ts'
+import { filmDrawer, type Light, type Media, makeFilm, openMedia } from '../../packages/render/src/film.ts'
 
 const media = new Map<string, Media>()
-const drawer = filmDrawer((key) => media.get(key))
+const asked = new URLSearchParams(location.search)
+const light: Light = asked.get('light') === 'traced' ? 'traced' : 'quick'
+const drawer = filmDrawer(
+  (key) => media.get(key),
+  async () => ({
+    weights: await (await fetch('/packages/render/weights/rt_hdr_alb_nrm.tza')).arrayBuffer(),
+    samples: Number(asked.get('samples')) || undefined,
+  }),
+)
 
-const look = LookId.safeParse(new URLSearchParams(location.search).get('look'))
+const look = LookId.safeParse(asked.get('look'))
 let written: Uint8Array<ArrayBuffer> | undefined
 async function job(id: string, slots: Record<string, string>) {
   const found = films.find((f) => f.id === id)!
@@ -51,7 +59,7 @@ Object.assign(window, {
   ) {
     const j = await job(id, slots)
     const { width: w, height: h } = FORMATS[format]
-    const size = { width, height: Math.round((width * h) / w), fine: 2 }
+    const size = { width, height: Math.round((width * h) / w), fine: 2, light }
     const box = document.getElementById('strip')!
     box.replaceChildren()
     box.style.gridTemplateColumns = `repeat(${across}, auto)`
@@ -77,7 +85,7 @@ Object.assign(window, {
   async make(id: string, slots: Record<string, string>, format: FormatId, width?: number) {
     const started = performance.now()
     const j = await job(id, slots)
-    const bytes = await makeFilm(drawer, j, format, undefined, { width })
+    const bytes = await makeFilm(drawer, j, format, undefined, { width, light })
     written = bytes!
     let text = ''
     for (let i = 0; i < bytes!.length; i += 32768) text += String.fromCharCode(...bytes!.subarray(i, i + 32768))
@@ -98,7 +106,7 @@ Object.assign(window, {
       frame.draw(both[0]!, 0, 0, width, height)
       frame.close()
       both[1]!.imageSmoothingQuality = 'high'
-      both[1]!.drawImage(await drawer.draw(j, i / FPS, { width, height }), 0, 0, width, height)
+      both[1]!.drawImage(await drawer.draw(j, i / FPS, { width, height, light }), 0, 0, width, height)
       const [a, b] = both.map((c) => c.getImageData(0, 0, width, height).data) as [Uint8ClampedArray, Uint8ClampedArray]
       const across = Math.ceil(width / 16)
       const patches = new Float32Array(across * Math.ceil(height / 16))
@@ -122,7 +130,7 @@ Object.assign(window, {
   /** Whether frames come out the same one after another, alone and backwards. `again` draws one twice in a row. */
   async steady(id: string, slots: Record<string, string>) {
     const j = await job(id, slots)
-    const size = { width: 480, height: 270 }
+    const size = { width: 480, height: 270, light }
     const all = framesOf(j.film)
     const at = async (i: number) => pixels(await drawer.draw(j, i / FPS, size))
     const kept = new Map<number, Uint8ClampedArray>()

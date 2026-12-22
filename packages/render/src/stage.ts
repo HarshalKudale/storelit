@@ -1,38 +1,15 @@
 /**
- * The 3D stage of a film: every device, prop and shadow in one scene, seen by one camera. Built once and then only moved.
+ * Draws a film's set the quick way, in milliseconds: shadows, reflections and bounced light are good guesses.
  * Deterministic: a frame depends on the film, the time and the pictures on the screens, never on the frame before.
  */
-import {
-  axes,
-  cameraAt,
-  type Film,
-  type FilmDevice,
-  offsetAt,
-  type Place,
-  plus,
-  reach,
-  shotAt,
-  type Vec,
-} from '@assetkit/films'
+import type { Film } from '@assetkit/films'
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js'
-import { frontOf } from './devices'
-import { LOOKS, type Look, mirrorFloor, spot, surroundings } from './looks'
+import { type Look, surroundings } from './looks'
 import { pixelReader } from './pixels'
-import { buildSolid } from './solid'
+import { type Aspects, createSets, type ScreenPicture } from './sets'
 
-/** What a screen shows. `stamp` says when it is another picture than before. */
-export interface ScreenPicture {
-  /** Draws it whole into a rectangle. */
-  paint(ctx: OffscreenCanvasRenderingContext2D, x: number, y: number, w: number, h: number): void
-  width: number
-  height: number
-  stamp: string
-}
-/** Width / height of each device's capture, by device id. It shapes the device. */
-export type Aspects = Record<string, number>
 export interface Stage {
   /** Draws one moment. The canvas is reused, so read it before the next call. */
   draw(
@@ -53,72 +30,6 @@ export interface StageSize {
   fine?: number
 }
 
-/** Devices are built this wide and scaled down, since their parts are measured in pixels. */
-const BUILT = 1000
-const LARGEST = 2048
-/** Lights that make up the main one. */
-const LAMPS = 7
-const BLANK = '#c9cad0'
-const rad = Math.PI / 180
-
-interface Standing {
-  spec: FilmDevice
-  group: THREE.Group
-  hull: THREE.Vector3[]
-  screen: THREE.MeshBasicMaterial
-  aspect: number
-  lamp?: THREE.RectAreaLight
-  texture?: THREE.Texture
-  stamp: string
-}
-interface Built {
-  scene: THREE.Scene
-  devices: Standing[]
-  look?: Look
-  /** Not mirrored in the floor: the floor itself and what is behind everything. */
-  ground: THREE.Object3D[]
-  mirror?: ReturnType<typeof mirrorFloor>
-  shadows: THREE.Light[]
-  outlines: Map<string, Vec[]>
-  made: { dispose(): void }[]
-}
-
-const colourIn = (film: Film, name: string) => (name.startsWith('#') ? name : film.theme[name as keyof Film['theme']])
-
-/** Turns a group and rests its lowest point at the height asked for. */
-function put(group: THREE.Object3D, place: Place, rest: number) {
-  group.rotation.set(-place.pitch * rad, place.yaw * rad, -place.spin * rad, 'YXZ')
-  group.position.set(place.x, place.y - rest, place.z)
-  group.updateMatrixWorld()
-}
-/** Height of the lowest point under the middle of a turned device. */
-function lowest(group: THREE.Object3D, hull: readonly THREE.Vector3[], place: Place) {
-  put(group, { ...place, x: 0, y: 0, z: 0 }, 0)
-  const p = new THREE.Vector3()
-  let low = Number.POSITIVE_INFINITY
-  for (const h of hull) low = Math.min(low, p.copy(h).applyMatrix4(group.matrixWorld).y)
-  return low
-}
-
-/** An upright cylinder with a rounded rim. */
-function drum(w: number, h: number, d: number) {
-  const r = Math.min(0.05, h * 0.2, w * 0.1)
-  const line = [new THREE.Vector2(0, -h / 2), new THREE.Vector2(w / 2 - r, -h / 2)]
-  for (const [turn, y] of [
-    [-Math.PI / 2, -h / 2 + r],
-    [0, h / 2 - r],
-  ] as const)
-    for (let i = 0; i <= 6; i++) {
-      const a = turn + (i / 6) * (Math.PI / 2)
-      line.push(new THREE.Vector2(w / 2 - r + Math.cos(a) * r, y + Math.sin(a) * r))
-    }
-  line.push(new THREE.Vector2(0, h / 2))
-  const g = new THREE.LatheGeometry(line, 128)
-  g.scale(1, 1, d / w)
-  g.computeVertexNormals()
-  return g
-}
-
 export function createStage(): Stage {
   const canvas = new OffscreenCanvas(16, 16)
   // Without the canvas's own edge smoothing: with it, some cards now and then draw the same frame with other edges.
@@ -129,418 +40,22 @@ export function createStage(): Stage {
   const plain = maker.fromScene(new RoomEnvironment(), 0.04).texture
   const rooms = new Map<Look, THREE.Texture>()
   RectAreaLightUniformsLib.init()
-  let built: { key: string; set: Built } | undefined
+  const sets = createSets((look) => {
+    if (!look) return plain
+    if (!rooms.has(look)) rooms.set(look, surroundings(look, maker))
+    return rooms.get(look)!
+  }, renderer.capabilities.getMaxAnisotropy())
   const read = pixelReader()
-  const dot = new OffscreenCanvas(4, 4).getContext('2d', { willReadFrequently: true })!
-  dot.imageSmoothingQuality = 'high'
   let mirrored: THREE.WebGLRenderTarget | undefined
   let target: THREE.WebGLRenderTarget | undefined
-  const rests = new WeakMap<Standing, Map<string, number>>()
-
-  function build(film: Film, aspects: Aspects): Built {
-    const look = film.stage.look === 'flat' ? undefined : LOOKS[film.stage.look]
-    renderer.shadowMap.type = look ? THREE.PCFShadowMap : THREE.VSMShadowMap
-    if (look && !rooms.has(look)) rooms.set(look, surroundings(look, maker))
-    const light = (look && rooms.get(look)) ?? plain
-    const scene = new THREE.Scene()
-    const made: Built['made'] = []
-    const outlines: Built['outlines'] = new Map()
-    const everything: Vec[] = []
-
-    const devices = film.devices.map((spec): Standing => {
-      const aspect = aspects[spec.id]!
-      const front = frontOf(spec.device, aspect)
-      const k = BUILT / front.w
-      const screen = new THREE.MeshBasicMaterial({ color: BLANK, toneMapped: false })
-      let inside = 1
-      const parts = buildSolid(
-        {
-          kind: spec.device,
-          w: front.w * k,
-          h: front.h * k,
-          pose: { yaw: 0, pitch: 0, spin: 0 },
-          radius: front.radius * k,
-          bezel: front.bezel * k,
-          bar: front.bar * k,
-          chin: front.chin * k,
-          body: spec.body ? colourIn(film, spec.body) : front.body,
-          dots: '#b9b7c2',
-          whole: !!look,
-        },
-        light,
-        (a) => {
-          inside = a
-          return screen
-        },
-      )
-      parts.device.scale.setScalar(spec.scale / k)
-      parts.device.traverse((o) => {
-        if (!(o instanceof THREE.Mesh)) return
-        o.castShadow = true
-        const { material: m } = o
-        const glass = m instanceof THREE.Material && m.name === 'glass'
-        if (glass) o.castShadow = false
-        o.receiveShadow = !!look && !glass && m !== screen
-      })
-      if (look)
-        for (const m of new Set(parts.made))
-          if (m instanceof THREE.MeshStandardMaterial) {
-            m.dithering = true
-            m.envMapIntensity *= m.name === 'glass' ? look.glare : look.shine
-          }
-      // A body in a colour of the film's shows that colour, as the props do.
-      if (spec.body && !look)
-        for (const m of new Set(parts.made)) if (m instanceof THREE.MeshStandardMaterial) m.envMapIntensity *= 0.7
-      const group = new THREE.Group()
-      group.add(parts.device)
-      scene.add(group)
-      made.push(...parts.made)
-      const hull = parts.hull.map((p) => p.multiplyScalar(spec.scale / k))
-      const standing: Standing = { spec, group, hull, screen, aspect: inside, stamp: '' }
-      if (look?.glow) {
-        // A lit screen lights what is in front of it.
-        const s = parts.screen
-        s.geometry.computeBoundingBox()
-        const box = s.geometry.boundingBox!
-        const lamp = new THREE.RectAreaLight('#ffffff', 0, box.max.x - box.min.x, box.max.y - box.min.y)
-        // Its size is in the world's units, whatever the group's scale is.
-        lamp.width *= spec.scale / k
-        lamp.height *= spec.scale / k
-        lamp.position.copy(s.position)
-        lamp.position.z += 1
-        lamp.rotation.y = Math.PI
-        parts.device.add(lamp)
-        standing.lamp = lamp
-      }
-      // The camera is told by where devices stand, not by how they move, or it would shake with them.
-      put(group, spec.place, restOf(standing, spec.place))
-      const outline = hull.map((h): Vec => {
-        const p = h.clone().applyMatrix4(group.matrixWorld)
-        return [p.x, p.y, p.z]
-      })
-      outlines.set(spec.id, outline)
-      everything.push(...outline)
-      return standing
-    })
-    outlines.set('all', everything)
-
-    const flat = (color: string) => {
-      const m = new THREE.MeshBasicMaterial({ color, toneMapped: false })
-      made.push(m)
-      return m
-    }
-    const shade = () => {
-      const m = new THREE.ShadowMaterial({ color: '#000000', opacity: film.stage.shadow, toneMapped: false })
-      made.push(m)
-      return m
-    }
-    /** A surface in exactly its own colour, with a second one over it that only takes shadows. */
-    const surface = (color: string | undefined, turn: (o: THREE.Object3D) => void) => {
-      const g = new THREE.PlaneGeometry(400, 400)
-      made.push(g)
-      const place = (m: THREE.Material, above: number) => {
-        const mesh = new THREE.Mesh(g, m)
-        turn(mesh)
-        mesh.translateZ(above)
-        scene.add(mesh)
-        return mesh
-      }
-      if (color) place(flat(color), 0)
-      place(shade(), 0.002).receiveShadow = true
-    }
-    const { stage } = film
-    const ground: THREE.Object3D[] = []
-    let mirror: Built['mirror']
-    let reach3 = 1
-    for (const [x, y, z] of everything) reach3 = Math.max(reach3, Math.hypot(x, y, z))
-    if (look) {
-      const sky = colourIn(film, stage.sky)
-      const low = colourIn(film, stage.floor ?? stage.low ?? stage.sky)
-      const behind = stage.wall ? stage.wall.z : -Math.max(7, reach3 * 2)
-      const wide = 160
-      const paint = (rough: number) => {
-        const m = new THREE.MeshStandardMaterial({ roughness: rough, metalness: 0, envMap: light, vertexColors: true })
-        m.envMapIntensity = look.fill > 0.2 ? 0.35 : 0.15
-        m.dithering = true
-        made.push(m)
-        return m
-      }
-      /** A strip from side to side along a line of points, with a colour at each. */
-      const strip = (line: { y: number; z: number; color: THREE.Color }[], m: THREE.Material) => {
-        const g = new THREE.PlaneGeometry(wide, 1, 1, line.length - 1)
-        const p = g.getAttribute('position')
-        const colours = new Float32Array(p.count * 3)
-        for (let n = 0; n < p.count; n++) {
-          const at = line[Math.floor(n / 2)]!
-          p.setXYZ(n, p.getX(n), at.y, at.z)
-          at.color.toArray(colours, n * 3)
-        }
-        g.setAttribute('color', new THREE.BufferAttribute(colours, 3))
-        g.computeVertexNormals()
-        const mesh = new THREE.Mesh(g, m)
-        mesh.receiveShadow = true
-        scene.add(mesh)
-        made.push(g)
-        ground.push(mesh)
-        return mesh
-      }
-      const under = new THREE.Color(low)
-      const above = new THREE.Color(stage.wall ? colourIn(film, stage.wall.color) : sky).multiplyScalar(look.back)
-      if (stage.floor !== null) {
-        const floor = paint(0.6)
-        mirror = look.mirror ? mirrorFloor(floor, look) : undefined
-        // Lines run from the top down, or the faces would look away.
-        const bend = stage.wall ? 0.4 : Math.min(5, -behind * 0.6)
-        strip(
-          [
-            { y: 0, z: behind + bend, color: under },
-            { y: 0, z: 60, color: under },
-          ],
-          floor,
-        )
-        const steps = 24
-        const curve = Array.from({ length: steps + 1 }, (_, n) => {
-          const a = ((steps - n) / steps) * (Math.PI / 2)
-          return {
-            y: bend * (1 - Math.cos(a)),
-            z: behind + bend * (1 - Math.sin(a)),
-            color: under.clone().lerp(above, stage.wall ? (n === steps ? 0 : 1) : (steps - n) / steps),
-          }
-        })
-        strip([{ y: 60, z: behind, color: above }, ...curve], paint(0.9))
-      } else
-        strip(
-          [
-            { y: 60, z: behind, color: above },
-            { y: -60, z: behind, color: above },
-          ],
-          paint(0.9),
-        )
-      scene.background = above.clone().multiplyScalar(look.fill)
-    } else {
-      if (stage.floor !== null)
-        surface(stage.floor && colourIn(film, stage.floor), (o) => {
-          o.rotation.x = -Math.PI / 2
-        })
-      if (stage.wall) {
-        const { z } = stage.wall
-        surface(colourIn(film, stage.wall.color), (o) => o.position.set(0, 0, z))
-      }
-      const sky = colourIn(film, stage.sky)
-      if (stage.low) {
-        // Drawn behind everything and fixed to the picture, so it never swims.
-        const c = new OffscreenCanvas(4, 512)
-        const ctx = c.getContext('2d', { willReadFrequently: true })!
-        const g = ctx.createLinearGradient(0, 0, 0, 512)
-        g.addColorStop(0, sky)
-        g.addColorStop(1, colourIn(film, stage.low))
-        ctx.fillStyle = g
-        ctx.fillRect(0, 0, 4, 512)
-        const t = new THREE.CanvasTexture(c)
-        t.colorSpace = THREE.SRGBColorSpace
-        made.push(t)
-        scene.background = t
-      } else scene.background = new THREE.Color(sky)
-    }
-
-    for (const prop of film.props) {
-      const [w, h, d] = prop.size
-      const g =
-        prop.shape === 'box'
-          ? new RoundedBoxGeometry(w, h, d, 4, Math.min(0.05, Math.min(w, h, d) * 0.12))
-          : prop.shape === 'cylinder'
-            ? drum(w, h, d)
-            : new THREE.SphereGeometry(0.5, 96, 64)
-      const m = new THREE.MeshStandardMaterial({
-        color: colourIn(film, prop.color),
-        roughness: look ? 0.55 : 0.85,
-        envMap: light,
-        envMapIntensity: look ? Math.min(1, look.shine) * 0.6 : 0.49,
-        dithering: !!look,
-      })
-      const mesh = new THREE.Mesh(g, m)
-      if (prop.shape === 'sphere') mesh.scale.set(w, h, d)
-      mesh.position.set(prop.at[0], prop.at[1] + h / 2, prop.at[2])
-      mesh.rotation.y = prop.yaw * rad
-      mesh.castShadow = true
-      mesh.receiveShadow = true
-      scene.add(mesh)
-      made.push(g, m)
-    }
-
-    // The light sees everything that stands, with room for what moves.
-    let size = 1
-    for (const [x, y, z] of everything) size = Math.max(size, Math.hypot(x, y, z))
-    for (const { at, size: s } of film.props)
-      size = Math.max(size, Math.min(12, Math.hypot(...at) + Math.max(...s) / 2))
-    size *= 1.35
-    const from = new THREE.Vector3(...stage.light).normalize()
-    const shadows: THREE.Light[] = []
-    const soften = (l: THREE.DirectionalLight | THREE.SpotLight, radius: number, map = LARGEST) => {
-      l.castShadow = true
-      l.shadow.mapSize.set(map, map)
-      l.shadow.radius = radius
-      l.shadow.blurSamples = 25
-      l.shadow.bias = look ? -0.0002 : -0.0005
-      l.shadow.normalBias = look ? 0.012 : 0
-      scene.add(l, l.target)
-      made.push(l)
-      shadows.push(l)
-    }
-    if (look) {
-      const middle = new THREE.Vector3(0, reach3 * 0.35, 0)
-      const far = size * 3
-      // A soft box: lights close together, whose shadows overlap. Sharp where things touch, soft further away.
-      const lamp = middle.clone().addScaledVector(from, far)
-      const across = new THREE.Vector3(0, 1, 0).cross(from).normalize()
-      const upward = from.clone().cross(across)
-      for (let n = 0; n < LAMPS; n++) {
-        const [a, out] = [n * 2.3999632, Math.sqrt((n + 0.5) / LAMPS) * far * 0.1]
-        const at = lamp
-          .clone()
-          .addScaledVector(across, Math.cos(a) * out)
-          .addScaledVector(upward, Math.sin(a) * out)
-        const key = spot(look.key / LAMPS, at, middle, look.cone)
-        Object.assign(key.shadow.camera, { near: far * 0.3, far: far * 3 })
-        soften(key, 5, LARGEST / 2)
-      }
-      const rim = spot(look.rim, new THREE.Vector3(-from.x * size * 1.2, size * 1.9, -size * 1.7), middle, 38)
-      Object.assign(rim.shadow.camera, { near: size * 0.4, far: size * 9 })
-      rim.color.lerp(new THREE.Color(film.theme.accent), look.tint)
-      soften(rim, 5)
-      // Lights only the backdrop: it stands behind everything else.
-      const behind = stage.wall ? stage.wall.z : -Math.max(7, reach3 * 2)
-      const halo = spot(
-        look.halo,
-        new THREE.Vector3(0, reach3 * 2.2, behind + reach3 * 2.2),
-        new THREE.Vector3(0, reach3 * 0.55, behind),
-        50,
-      )
-      scene.add(halo, halo.target)
-      made.push(halo)
-    } else {
-      const sun = new THREE.DirectionalLight('#ffffff', 0.72)
-      sun.position.copy(from).multiplyScalar(size * 3)
-      Object.assign(sun.shadow.camera, {
-        left: -size,
-        right: size,
-        top: size,
-        bottom: -size,
-        near: size,
-        far: size * 6,
-      })
-      soften(sun, 9)
-    }
-    return { scene, devices, look, ground, mirror, shadows, outlines, made }
-  }
-
-  function restOf(d: Standing, place: Place) {
-    const known = rests.get(d) ?? new Map<string, number>()
-    rests.set(d, known)
-    const key = `${place.yaw}/${place.pitch}/${place.spin}`
-    const found = known.get(key) ?? lowest(d.group, d.hull, place)
-    known.set(key, found)
-    return found
-  }
-
-  /** Puts a picture on a screen, whole. Where the shapes differ, dark bars fill the rest. */
-  function show(d: Standing, picture: ScreenPicture | undefined) {
-    const stamp = picture ? picture.stamp : ''
-    if (stamp === d.stamp) return
-    d.stamp = stamp
-    if (!picture) {
-      d.screen.map = null
-      d.screen.color.set(BLANK)
-      d.screen.needsUpdate = true
-      return
-    }
-    const k = Math.min(1, LARGEST / Math.max(picture.width, picture.height))
-    const pw = picture.width * k
-    const ph = picture.height * k
-    const bars = Math.abs(picture.width / picture.height / d.aspect - 1) > 0.02
-    const w = Math.round(bars ? Math.max(pw, ph * d.aspect) : pw)
-    const h = Math.round(bars ? Math.max(ph, pw / d.aspect) : ph)
-    let c = d.texture?.image as OffscreenCanvas | undefined
-    if (!c || c.width !== w || c.height !== h) {
-      d.texture?.dispose()
-      c = new OffscreenCanvas(w, h)
-      d.texture = new THREE.Texture(c)
-      d.texture.flipY = false
-      d.texture.colorSpace = THREE.SRGBColorSpace
-      d.texture.anisotropy = renderer.capabilities.getMaxAnisotropy()
-    }
-    // Kept in ordinary memory: some cards start drawing before a picture has arrived from another canvas on the card.
-    const ctx = c.getContext('2d', { willReadFrequently: true })!
-    ctx.imageSmoothingQuality = 'high'
-    ctx.fillStyle = '#0b0c0e'
-    ctx.fillRect(0, 0, w, h)
-    picture.paint(ctx, (w - pw) / 2, (h - ph) / 2, pw, ph)
-    d.texture!.needsUpdate = true
-    if (d.lamp) {
-      dot.drawImage(c, 0, 0, 4, 4)
-      const { data } = dot.getImageData(0, 0, 4, 4)
-      const sum = [0, 0, 0]
-      for (let i = 0; i < data.length; i++) if (i % 4 < 3) sum[i % 4]! += (data[i]! / 255) ** 2.2 / 16
-      d.lamp.color.setRGB(sum[0]!, sum[1]!, sum[2]!)
-    }
-    if (d.screen.map !== d.texture) {
-      d.screen.map = d.texture!
-      d.screen.color.set('#ffffff')
-      d.screen.needsUpdate = true
-    }
-  }
-
-  function clear() {
-    if (!built) return
-    for (const m of built.set.made) m.dispose()
-    for (const d of built.set.devices) d.texture?.dispose()
-    built = undefined
-  }
 
   return {
     lost: () => renderer.getContext().isContextLost(),
     draw(film, aspects, time, size, screens) {
-      const { shots, name: _, ...standing } = film
-      const key = JSON.stringify([standing, film.devices.map((d) => aspects[d.id]!.toFixed(4))])
-      if (built?.key !== key) {
-        clear()
-        built = { key, set: build(film, aspects) }
-      }
-      const { scene, devices, outlines } = built.set
-      const { shot, part } = shotAt(film, time)
-      for (const d of devices) {
-        const { id, place } = d.spec
-        d.group.visible = !shot.hide.includes(id)
-        if (d.lamp) d.lamp.intensity = screens[id] ? built.set.look!.glow : 0
-        // Rests as it stands, so a device that turns does not bob.
-        put(d.group, plus(place, offsetAt(shot, id, part)), restOf(d, place))
-        show(d, screens[id])
-      }
-
       const { width, height, fine = 2 } = size
-      const aspect = width / height
-      const c = cameraAt(shot, part, aspect, (on) => outlines.get(on) ?? outlines.get('all')!)
-      const { back } = axes(c.yaw, c.pitch)
-      const camera = new THREE.PerspectiveCamera()
-      camera.position.set(
-        c.target[0] + back[0] * c.distance,
-        c.target[1] + back[1] * c.distance,
-        c.target[2] + back[2] * c.distance,
-      )
-      camera.rotation.set(-c.pitch * rad, c.yaw * rad, c.roll * rad, 'YXZ')
-      const [rx, ry] = reach(c.lens, aspect)
-      const near = Math.max(0.02, c.distance * 0.04)
-      const [sx, sy] = [c.shift[0] * 2 * rx * near, c.shift[1] * 2 * ry * near]
-      camera.projectionMatrix.makePerspective(
-        -rx * near - sx,
-        rx * near - sx,
-        ry * near - sy,
-        -ry * near - sy,
-        near,
-        600,
-      )
-      camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
-
+      const { set, camera } = sets.pose(film, aspects, time, width / height, screens)
+      const { scene, look, mirror, ground, shadows } = set
+      renderer.shadowMap.type = look ? THREE.PCFShadowMap : THREE.VSMShadowMap
       const W = Math.round(width * fine)
       const H = Math.round(height * fine)
       if (!target || target.width !== W || target.height !== H) {
@@ -549,8 +64,7 @@ export function createStage(): Stage {
         target.texture.internalFormat = 'RGBA8'
         ;(target as unknown as { isXRRenderTarget: boolean }).isXRRenderTarget = true
       }
-      renderer.toneMapping = built.set.look ? THREE.NeutralToneMapping : THREE.NoToneMapping
-      const { mirror, ground, shadows } = built.set
+      renderer.toneMapping = look ? THREE.NeutralToneMapping : THREE.NoToneMapping
       if (mirror) {
         // The scene upside down, as the floor shows it: only what stands on it, without shadows.
         const [mw, mh] = [Math.round(W / 4), Math.round(H / 4)]
@@ -579,7 +93,7 @@ export function createStage(): Stage {
       return read(renderer, W, H, target)
     },
     dispose() {
-      clear()
+      sets.clear()
       plain.dispose()
       for (const t of rooms.values()) t.dispose()
       maker.dispose()

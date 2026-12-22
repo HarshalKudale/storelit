@@ -82,6 +82,8 @@ export const FilmDocument = z.strictObject({
   filmId: z.string().default(''),
   /** Picture formats that are not exported. */
   skip: z.array(z.string()).default([]),
+  /** How exported light is made: `traced` follows it and takes about a second a frame, `quick` guesses it. */
+  quality: z.enum(['traced', 'quick']).default('traced'),
   /** Film id to colours by name. */
   theme: z.record(z.string(), z.record(z.string(), Color)).default({}),
   /** Film id to the way its stage is lit. */

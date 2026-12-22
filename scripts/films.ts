@@ -1,7 +1,7 @@
 // Draws the films with the sample products into out/films/, to judge by eye.
-// Run: node scripts/films.ts [film ...] [--format=wide,tall] [--every=0.4] [--width=320] [--across=5] [--make [--check]] [--look=dark] [--steady] [--stills] [--port=4197]
+// Run: node scripts/films.ts [film ...] [--format=wide,tall] [--every=0.4] [--width=320] [--across=5] [--make [--check]] [--look=dark] [--steady] [--stills] [--traced [--samples=32]] [--port=4197]
 // --make also writes the MP4 files, --check compares them with their frames drawn again, --look lights them another way, --steady checks that frames do not depend on each other, --stills uses screenshots
-// in place of recordings. ASSETKIT_BROWSER=/usr/bin/brave draws with the graphics card.
+// in place of recordings, --traced follows real light and needs the graphics card. ASSETKIT_BROWSER=/usr/bin/brave draws with the graphics card.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { chromium } from '@playwright/test'
 import { createServer } from 'vite'
@@ -36,7 +36,9 @@ const own = process.env.ASSETKIT_BROWSER
 const browser = await chromium.launch({
   executablePath: own,
   args: own
-    ? ['--use-angle=gl-egl', '--ignore-gpu-blocklist']
+    ? has('traced')
+      ? ['--enable-unsafe-webgpu', '--enable-features=Vulkan,WebGPU', '--use-angle=vulkan', '--ignore-gpu-blocklist']
+      : ['--use-angle=gl-egl', '--ignore-gpu-blocklist']
     : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
 })
 interface Page {
@@ -50,7 +52,9 @@ async function openPage() {
   const page = await browser.newPage({ viewport: { width: 2000, height: 1200 } })
   page.on('pageerror', (e) => console.error(e))
   page.on('console', (m) => m.type() === 'error' && console.error(m.text()))
-  await page.goto(`http://127.0.0.1:${port}/scripts/films/index.html?look=${option('look', '')}`)
+  await page.goto(
+    `http://127.0.0.1:${port}/scripts/films/index.html?look=${option('look', '')}&light=${has('traced') ? 'traced' : ''}&samples=${option('samples', '')}`,
+  )
   await page.waitForFunction(() => 'list' in window, undefined, { timeout: 15000 })
   return page
 }
@@ -64,7 +68,10 @@ const queue = list
       .split(',')
       .map((format) => ({ ...f, format })),
   )
-const pages = [first, ...(await Promise.all(Array.from({ length: Math.min(3, queue.length) - 1 }, openPage)))]
+const pages = [
+  first,
+  ...(await Promise.all(Array.from({ length: Math.min(has('traced') ? 1 : 3, queue.length) - 1 }, openPage))),
+]
 await Promise.all(
   pages.map(async (page) => {
     for (let next = queue.shift(); next; next = queue.shift()) {

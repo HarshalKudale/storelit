@@ -1,11 +1,16 @@
 import type { PlannedFilm } from '@assetkit/core'
 import { type FormatId, FPS } from '@assetkit/films'
+import type { Light } from '@assetkit/render/film'
 import type { Product } from '@assetkit/schema'
 import { proxy } from 'comlink'
 import { api } from '../api'
 import { useStore } from '../store'
-import { filmWorker, supplyFilm } from '../worker/film'
+import { canTrace, filmWorker, supplyFilm } from '../worker/film'
 import type { Exported } from './exportKit'
+
+/** The light a film is exported with here. */
+export const lightOf = async (product: Product, { job }: PlannedFilm): Promise<Light> =>
+  product.cinematics.quality === 'traced' && job.film.stage.look !== 'flat' && (await canTrace()) ? 'traced' : 'quick'
 
 /** Writes every chosen format beside the films exported before. `step` hears the part done, 0 to 1, and stops it by returning false. */
 export async function exportFilm(
@@ -29,10 +34,12 @@ export async function exportFilm(
   }
   await supplyFilm(product, planned)
   const { files, job } = planned
+  const light = await lightOf(product, planned)
   for (const [i, { format, name }] of files.entries()) {
     const bytes = await filmWorker().make(
       job,
       format,
+      light,
       proxy(async (part: number) => step((i + part) / files.length)),
     )
     // Stopped: what was written before stays, and is named.
@@ -53,7 +60,7 @@ export async function exportStill(
   await supplyFilm(product, planned)
   const { film } = planned.job
   const name = `${film.id}-${format}-${String(frame).padStart(3, '0')}.png`
-  const bytes = await filmWorker().still(planned.job, format, frame / FPS)
+  const bytes = await filmWorker().still(planned.job, format, frame / FPS, await lightOf(product, planned))
   await api.writeExport(product.id, 'cinematics', name, new Blob([bytes], { type: 'image/png' }))
   return {
     folder: `${useStore.getState().folder}/exports/cinematics`,

@@ -117,7 +117,13 @@ node scripts/films.ts hero --format=tall --every=0.1  # one film, closer in time
 node scripts/films.ts hero --make --steady          # also the files, and whether frames repeat exactly
 node scripts/films.ts hero --look=dark              # one film in another light
 ASSETKIT_BROWSER=/usr/bin/brave node scripts/films.ts   # with the graphics card, much quicker
+ASSETKIT_BROWSER=/usr/bin/brave node scripts/films.ts hero --traced   # with traced light, about a second a frame
 ```
+
+Traced light follows real light round the set. It needs a graphics card with WebGPU. The app uses it for exported films,
+for stills and for a paused film where the browser offers WebGPU, and draws the quick way otherwise. On Linux Brave
+only offers it when started with `--enable-unsafe-webgpu --enable-features=Vulkan,WebGPU --use-angle=vulkan`. The lamps are data in
+`packages/render/src/lamps.ts`.
 
 The contact sheets also list text that is hard to read, text that does not fit, and frames that break a store rule.
 

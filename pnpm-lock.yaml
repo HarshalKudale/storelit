@@ -357,9 +357,18 @@ importers:
       '@assetkit/templates':
         specifier: workspace:*
         version: link:../templates
+      oidn-webgpu:
+        specifier: ~0.7.1
+        version: 0.7.1
       three:
         specifier: ~0.188.0
         version: 0.188.0
+      three-gpu-pathtracer:
+        specifier: ~0.0.31
+        version: 0.0.31(react@19.3.1)(three-mesh-bvh@0.10.1(three@0.188.0))(three@0.188.0)
+      three-mesh-bvh:
+        specifier: ~0.10.1
+        version: 0.10.1(three@0.188.0)
     devDependencies:
       '@types/three':
         specifier: ~0.188.0
@@ -515,6 +524,9 @@ packages:
 
   '@oxc-project/types@0.163.0':
     resolution: {integrity: sha512-qhrnX/CaAe5hmDfzReWpZifJ7hJ7hfR4ChsDF355GjyoQAJjB2wXy5aFvJqpNCu1sEevUO45REl7JgtF1X+y8w==}
+
+  '@petamoriken/float16@3.9.3':
+    resolution: {integrity: sha512-8awtpHXCx/bNpFt4mt2xdkgtgVvKqty8VbjHI/WWWQuEw+KLzFot3f4+LkQY9YmOtq7A5GdOnqoIC8Pdygjk2g==}
 
   '@playwright/test@1.66.1':
     resolution: {integrity: sha512-JDVkFvGJAOGyod8pCw6ts/Xz/IWaL0zo9VFLMRwZhrHocq2jEohmLJo1urZBTISHj2OGodaJX9y+O5Jpi85TgA==}
@@ -1066,6 +1078,9 @@ packages:
     resolution: {integrity: sha512-5vvB5+W7ePv+p3uqxi+RcW1XAzLW0/hxt3/4X4Lc4qHudzOhmBiBwOY6DRob4WnanAEGvNcLjF+KNOufrUoEQw==}
     engines: {node: '>=12.20.0'}
 
+  oidn-webgpu@0.7.1:
+    resolution: {integrity: sha512-s6dmP4Ejklk/A3qnh7iIJIMSAa65YVZumb/jRZWSr8sF9vxGfPQTnwualoPbvfgpKw3zF2mWBW8R9crzYnYsWA==}
+
   picocolors@1.1.1:
     resolution: {integrity: sha512-xceH2snhtb5M9liqDsmEw56le376mTZkEX/jEb/RxNFyegNul7eNslCXP9FDj/Lcu0X8KEyMceP2ntpaHrDEVA==}
 
@@ -1117,6 +1132,24 @@ packages:
   tapable@2.3.6:
     resolution: {integrity: sha512-PLvwBVHOkT+I3o03s88ZTNf9xid1+7kS5qGKxIXUsC8iEfpmvRYCzptLiajDcpbS8tVmMUlAFQk9NdgF1UUQWA==}
     engines: {node: '>=6'}
+
+  three-gpu-pathtracer@0.0.31:
+    resolution: {integrity: sha512-zYc6oaTd967fNE0zIW8F4+nFcsuW5yLaFivYsohU/hvDehMgXSdAnZJ44kQ5nvWJ1ZwcL05ooHsi/xJq/CV0NQ==}
+    peerDependencies:
+      '@react-three/fiber': ^9.0.0
+      react: ^19.0.0
+      three: '>=0.187.0'
+      three-mesh-bvh: '>=0.10.1'
+    peerDependenciesMeta:
+      '@react-three/fiber':
+        optional: true
+      react:
+        optional: true
+
+  three-mesh-bvh@0.10.1:
+    resolution: {integrity: sha512-iFaMOwSfUV34x6t5b5rxjfQ/uiobViRUh2xEZhFsNjsFB20mYeNfSSkLgSibysLuxMA0yPXhSrXiTvZNBjKRIw==}
+    peerDependencies:
+      three: '>= 0.159.0'
 
   three@0.188.0:
     resolution: {integrity: sha512-GaivmqgAanchd5Jcw3qV2BY6HwWjkJsYDIuG7MHFNAiVFqrJJjgUtZR+wfCNNIfoWb7pFGcI5nywzfeyvCamYg==}
@@ -1336,6 +1369,8 @@ snapshots:
       '@jridgewell/sourcemap-codec': 1.6.0
 
   '@oxc-project/types@0.163.0': {}
+
+  '@petamoriken/float16@3.9.3': {}
 
   '@playwright/test@1.66.1':
     dependencies:
@@ -1685,6 +1720,10 @@ snapshots:
 
   obug@3.0.0: {}
 
+  oidn-webgpu@0.7.1:
+    dependencies:
+      '@petamoriken/float16': 3.9.3
+
   picocolors@1.1.1: {}
 
   picomatch@4.0.7: {}
@@ -1739,6 +1778,17 @@ snapshots:
   tailwindcss@4.3.5: {}
 
   tapable@2.3.6: {}
+
+  three-gpu-pathtracer@0.0.31(react@19.3.1)(three-mesh-bvh@0.10.1(three@0.188.0))(three@0.188.0):
+    dependencies:
+      three: 0.188.0
+      three-mesh-bvh: 0.10.1(three@0.188.0)
+    optionalDependencies:
+      react: 19.3.1
+
+  three-mesh-bvh@0.10.1(three@0.188.0):
+    dependencies:
+      three: 0.188.0
 
   three@0.188.0: {}
 

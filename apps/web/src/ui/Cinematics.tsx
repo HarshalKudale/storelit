@@ -4,7 +4,7 @@ import { DEVICES, type DeviceId, type FilmDocument, familyOf } from '@assetkit/s
 import { useEffect, useRef, useState } from 'react'
 import { ACCEPT } from '../ingest'
 import { useStore } from '../store'
-import { filmWorker, supplyFilm } from '../worker/film'
+import { canTrace, filmWorker, supplyFilm } from '../worker/film'
 import { ErrorBar } from './App'
 import { label } from './Assets'
 import { exportFilm, exportStill } from './exportFilm'
@@ -19,6 +19,14 @@ const CARD = 204
 const slotName = (slot: string) => {
   const [kind, n] = slot.split('.')
   return `${kind![0]!.toUpperCase()}${kind!.slice(1)} ${n}`
+}
+
+/** Time to go, once enough is done to tell. */
+function left(part: number, began: number) {
+  const gone = (performance.now() - began) / 1000
+  if (part < 0.02 || gone < 5) return ''
+  const seconds = (gone / part) * (1 - part)
+  return seconds < 90 ? `, ${Math.ceil(seconds / 10) * 10} s left` : `, ${Math.round(seconds / 60)} min left`
 }
 
 /** The last picture of every film with this product on it. Drawn one after another, and only while nothing plays. */
@@ -80,6 +88,12 @@ export function Cinematics({ tab, go }: { tab: Tab; go(place: Place, tab: Tab): 
     }
   }, [])
   const exporting = progress !== null
+  const began = useRef(0)
+  /** undefined until the browser has said. */
+  const [able, setAble] = useState<boolean>()
+  useEffect(() => {
+    void canTrace().then(setAble, () => setAble(false))
+  }, [])
   const [moving, setMoving] = useState(false)
   const [frame, setFrame] = useState(0)
   const [saving, setSaving] = useState(false)
@@ -100,6 +114,7 @@ export function Cinematics({ tab, go }: { tab: Tab; go(place: Place, tab: Tab): 
   async function runExport() {
     stopped.current = false
     setProgress(0)
+    began.current = performance.now()
     setResult(null)
     try {
       setResult(
@@ -134,7 +149,7 @@ export function Cinematics({ tab, go }: { tab: Tab; go(place: Place, tab: Tab): 
           disabled={exporting || planned.files.length === 0}
           onClick={runExport}
         >
-          {exporting ? `Rendering… ${Math.round(progress * 100)} %` : 'Export film'}
+          {exporting ? `Rendering… ${Math.round(progress * 100)} %${left(progress, began.current)}` : 'Export film'}
         </button>
       </TopBar>
       <ErrorBar />
@@ -231,6 +246,7 @@ export function Cinematics({ tab, go }: { tab: Tab; go(place: Place, tab: Tab): 
             onMove={setMoving}
             frame={frame}
             setFrame={setFrame}
+            traced={!!able && doc.quality === 'traced' && planned.job.film.stage.look !== 'flat'}
           />
         </div>
         <aside className="w-68 shrink-0 overflow-auto border-l border-edge bg-panel">
@@ -379,6 +395,24 @@ export function Cinematics({ tab, go }: { tab: Tab; go(place: Place, tab: Tab): 
               ))}
             </Section>
             <Section title="Export">
+              <label className="block text-[11px] text-[#c4c4c4]">
+                Quality
+                <select
+                  aria-label="Quality"
+                  className="field mt-0.5 py-0.5 text-xs"
+                  value={able === false ? 'quick' : doc.quality}
+                  disabled={!able}
+                  onChange={(e) => change((d) => ({ ...d, quality: e.target.value as FilmDocument['quality'] }))}
+                >
+                  <option value="traced">Traced light: best, minutes for a film</option>
+                  <option value="quick">Quick: seconds for a film</option>
+                </select>
+              </label>
+              {able === false && (
+                <p className="text-[11px] text-dim">
+                  Traced light needs WebGPU, which this browser does not offer on this computer.
+                </p>
+              )}
               {FORMAT_IDS.map((f) => (
                 <label key={f} className="flex items-center gap-2 text-xs">
                   <input

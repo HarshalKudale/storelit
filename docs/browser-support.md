@@ -17,6 +17,8 @@ Notes
 - 2026-12-22, films: in Brave with OpenGL (`--use-angle=gl-egl`, NVIDIA) copying a WebGL canvas with `drawImage` could happen
   before the drawing was done, and whole parts were missing. Vulkan and software drawing were fine. The renderers now
   read the pixels instead. Lit films (look `glow`) may differ by 1 of 255 in about 0.1 % of values once a card has drawn a few frames, most likely because its driver swaps in an optimised shader. Films were exported in Brave 159, Firefox 162 and Playwright Chromium; not yet in Safari.
+- 2026-12-22, traced light: works in Brave 159 with `--enable-unsafe-webgpu --enable-features=Vulkan,WebGPU --use-angle=vulkan`, not
+  without them, and in Playwright's headless shell 161 with no display at all. Not tested in Firefox or Safari.
 - Safari is unavailable on Linux.
 
 Run again: `cd spikes && npx vite build --base=/ && node run.mjs <out-dir> <browser> <firefox|chromium>`
