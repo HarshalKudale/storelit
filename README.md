@@ -26,12 +26,34 @@ exports/<kit>/      the finished store images
 ## Give it to someone
 
 ```sh
-pnpm pack:app     # writes out/assetkit-<version>.tgz, one file of about 1.3 MB
+pnpm pack:app     # writes out/assetkit-<version>.tgz, one file of about 4 MB
 ```
 
-They need Node 22 or newer and nothing else. `npm install -g ./assetkit-<version>.tgz` adds the command `assetkit`, which
+They need Node 22 or newer, and a browser. `npm install -g ./assetkit-<version>.tgz` adds the command `assetkit`, which
 starts the app and opens it. It is not on npm: the name and licence come first, and the package is marked private so it
 cannot be published by accident.
+
+## From the command line, and for agents
+
+`assetkit` alone opens the editor. With a command it does the work without opening anything:
+
+```sh
+assetkit create "Loam" --type android --tagline "Know your soil"
+assetkit add Loam ./captures                         # reads what each file is; the logo gives the colours
+assetkit preview Loam product-hunt --all             # one picture with every template
+assetkit set Loam '{"kits":{"product-hunt":{"template":"orbit","words":{"head.1":"Know your soil"}}}}'
+assetkit export Loam product-hunt mockups
+assetkit export Loam cinematics --film turntable --format wide
+```
+
+`assetkit help` lists everything. `--json` gives results for programs, and the exit code is 1 when something asked for
+was not made. In this repository, run `node apps/server/dist/main.js <command>` after `pnpm build`.
+
+`assetkit skill --to <folder>` saves the guide that teaches an agent all of this (`skill/SKILL.md`).
+
+It draws with an installed Chrome, Chromium, Brave or Edge, hidden, on a throwaway profile that can reach only this
+computer. `ASSETKIT_BROWSER` names another one, and `assetkit doctor` says what it can do. Tested on Linux with Brave and
+Chromium, also without a display; not yet on macOS or Windows.
 
 ## Edit on the canvas
 
@@ -69,7 +91,9 @@ These pictures are not checked against any store's rules, and no store kit uses 
 
 **Cinematics**, the fourth button, plays your screen recordings and screenshots on 3D devices with a moving camera. Pick
 a film and it plays; recordings go on the screens first, then screenshots. You can change the light, the colours, the
-devices, what is on each screen and where a recording starts. **Save this moment as PNG** keeps the picture on show as a
+devices, what is on each screen and where a recording starts. The preview shows every picture and waits for each, so on a slower
+computer it plays slower than the film, never with gaps. It is small while it moves and full size once it rests; the
+exported film always runs at full speed. **Save this moment as PNG** keeps the picture on show as a
 still, twice the size. **Export film** writes MP4 files (H.264, 30 frames a second, no sound) in
 1920×1080, 1080×1080 and 1080×1920 to `exports/cinematics/`, beside the films you exported before.
 

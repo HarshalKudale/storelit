@@ -278,7 +278,7 @@ function build(style: Style, kit: StoreKit) {
         line(c, { x: 0.35, y: 0.575, w: 0.36, h: 0.2 }, 0.0175, 'left', 1),
       ])
     if (a < 0.9 && id === 'post')
-      return scene(id, artifact, 0, { cx: 0.5, cy: 0.67 }, (c) => [
+      return scene(id, artifact, 0, { cx: 0.5, cy: 0.67, below: 0.42 }, (c) => [
         ...badge(a, 0.135, 0.115, 0.11),
         name(c, { x: 0.215, y: 0.08, w: 0.7, h: 0.07, valign: 'middle' }, 0.05),
         {

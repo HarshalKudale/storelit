@@ -69,7 +69,9 @@ const orbits = (p: Place): { at: Place; d: number }[] =>
   [0.62, 0.8, 1].map((d, i) => {
     // Under words they rise from the lower edge.
     if (p.below !== undefined) return { at: { ...p, cy: 1 }, d: (d * 2 * (1 - p.below)) / p.a }
-    if (p.cx === 0.5 || p.a > 4) return { at: p, d }
+    // In a strip the words reach far to the right, so they lie close together.
+    if (p.a > 4) return { at: p, d: 0.48 + i * 0.03 }
+    if (p.cx === 0.5) return { at: p, d }
     const edge = p.from + i * 0.012
     const cx = p.cx > 0.5 ? Math.max(p.cx, edge + d / 2) : Math.min(p.cx, 1 - edge - d / 2)
     return { at: { ...p, cx }, d }
