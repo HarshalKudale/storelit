@@ -94,5 +94,10 @@
  "screenshots": "android",
  "productTypes": [
   "android"
+ ],
+ "devices": [
+  "android-round",
+  "android-square",
+  "phone"
  ]
 }

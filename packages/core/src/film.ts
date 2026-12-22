@@ -1,7 +1,8 @@
 /** What a product's film is made of: the preset with the user's changes, and what plays on each screen. */
 import { type Film, type FilmTheme, FORMAT_IDS, type FormatId, films, LookId } from '@assetkit/films'
 import type { Issue } from '@assetkit/kits'
-import { type Asset, DEVICES, type FilmDocument, familyOf, type Product, type Shape } from '@assetkit/schema'
+import { type Asset, type FilmDocument, familyOf, type Product, type Shape } from '@assetkit/schema'
+import { appleNote, asItComes } from './devices'
 import { shapeOfAsset } from './index'
 
 /** Key of a device's or slot's changes. */
@@ -42,7 +43,7 @@ function mediaFor(product: Product, film: Film, doc: FilmDocument, slot: string)
 }
 
 /** The preset with the user's colours and devices. A device only ever gives way to one that stands the same way. */
-export function filmWith(film: Film, doc: FilmDocument): Film {
+export function filmWith(product: Product, film: Film, doc: FilmDocument, media: PlannedFilm['media']): Film {
   const look = LookId.safeParse(doc.looks[film.id])
   return {
     ...film,
@@ -51,7 +52,7 @@ export function filmWith(film: Film, doc: FilmDocument): Film {
     devices: film.devices.map((d) => {
       const { device, body } = doc.devices[inFilm(film, d.id)] ?? {}
       const fits = device && familyOf(device) === familyOf(d.device)
-      return { ...d, ...(fits ? { device } : {}), ...(body ? { body } : {}) }
+      return { ...d, device: fits ? device : asItComes(product, media[d.slot], d.device), ...(body ? { body } : {}) }
     }),
   }
 }
@@ -69,21 +70,15 @@ export function planFilm(product: Product, film: Film, doc: FilmDocument): Plann
     if (start?.at && start.asset === asset.id && isVideo(asset)) starts[slot] = start.at
   }
   const empty = slotsOf(film).find((s) => !media[s])
-  const made = filmWith(film, doc)
+  const made = filmWith(product, film, doc, media)
   return {
     job: { film: made, slots, starts },
     media,
     ...(empty ? { missing: `needs a ${shapeIn(empty)} recording or screenshot` } : {}),
-    issues: usesAppleStyle(made)
-      ? [
-          {
-            level: 'warning',
-            rule: 'apple-style',
-            message:
-              'Apple’s marketing guidelines object to 3D imitations of its products. Check them before publishing a film with an Apple-style device.',
-          },
-        ]
-      : [],
+    issues: appleNote(
+      made.devices.map((d) => d.device),
+      'this film',
+    ),
     files: FORMAT_IDS.filter((f) => !doc.skip.includes(f)).map((format) => ({
       format,
       // Each size and speed has its own file, so one never replaces another.
@@ -91,7 +86,6 @@ export function planFilm(product: Product, film: Film, doc: FilmDocument): Plann
     })),
   }
 }
-export const usesAppleStyle = (film: Film) => film.devices.some((d) => DEVICES[d.device].of === 'apple')
 
 /**
  * Every film with what this product lacks for it; those that lack nothing come first. The user's own choices do not

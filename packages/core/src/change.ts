@@ -4,7 +4,6 @@ import { type Artifact, type Kit, kitById, kits, MOCKUPS, productTypes } from '@
 import {
   type Asset,
   DEVICE_IDS,
-  DEVICES,
   type DeviceId,
   type FilmDocument,
   familyOf,
@@ -17,6 +16,7 @@ import {
 } from '@assetkit/schema'
 import { type Layer, type Scene, type Template, TemplateSchema, Theme } from '@assetkit/templates'
 import { z } from 'zod'
+import { deviceIn, devicesFor } from './devices'
 import { filmOf, inFilm, isVideo, type PlannedFilm, planFilm, slotsOf } from './film'
 import { emptyDocument, type Plan, placeKey, plan, templateOf, templatesOf, withScreen } from './index'
 
@@ -124,8 +124,11 @@ const layersOf = (kit: Kit, template: Template): Map<string, Found> =>
       ),
     ),
   )
-/** Whether a kit's pictures may show a device drawn after Apple's. A phone store's may not. */
-export const appleIn = (kit: Kit) => !kit.screenshots
+/** Refuses a device that would look wrong in a kit's pictures. */
+function belongs(kit: Kit, device: DeviceId, at: string) {
+  const all = devicesFor(kit)
+  if (!all.includes(device)) stop(`${at}: "${device}" does not belong in ${kit.name} pictures. Use ${all.join(', ')}.`)
+}
 
 function changeKit(
   product: Product,
@@ -186,7 +189,7 @@ function changeKit(
     for (const [key, l] of drawn) {
       const { artifact } = find(key)
       if (l.type !== 'screen' || l.frame === 'plain' || artifact.forbid.includes('device')) continue
-      const device = change.use[shapeOf(l.device ?? (l.frame === 'phone' ? 'phone' : 'window'))]
+      const device = change.use[shapeOf(deviceIn(l))]
       if (device && given[key] !== null) given[key] = { device, ...given[key] }
     }
   }
@@ -215,8 +218,7 @@ function changeKit(
         if (layer.type === 'screen' && artifact.forbid.includes('device'))
           stop(`${kit.name} does not allow devices in "${artifact.id}".`)
       }
-      if (edit.device !== undefined && DEVICES[read.data.device as DeviceId].of === 'apple' && !appleIn(kit))
-        stop(`${kit.name} pictures cannot use an Apple-style device. Mockups and cinematics can.`)
+      if (edit.device !== undefined) belongs(kit, read.data.device as DeviceId, key)
       const now = drawn.get(key)
       if (edit.device && read.data.pose === undefined && now?.type === 'screen') {
         // Without an angle it would be drawn flat, which is no device at all. Lying down suits only laptops.
@@ -385,8 +387,7 @@ export function readTemplate(input: unknown): Template {
         if (l.type !== 'screen') continue
         if (artifact.forbid.includes('device') && (l.frame !== 'plain' || l.pose || l.device))
           stop(`${at}/${l.id}: ${kit.name} does not allow devices here. Use "frame": "plain".`)
-        if (l.device && DEVICES[l.device].of === 'apple' && !appleIn(kit))
-          stop(`${at}/${l.id}: ${kit.name} pictures cannot use an Apple-style device.`)
+        if (l.device) belongs(kit, l.device, `${at}/${l.id}`)
       }
     }
   }

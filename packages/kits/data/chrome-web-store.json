@@ -110,5 +110,11 @@
  ],
  "productTypes": [
   "chrome-extension"
+ ],
+ "devices": [
+  "laptop",
+  "laptop-dark",
+  "monitor",
+  "window"
  ]
 }

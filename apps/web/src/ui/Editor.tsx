@@ -1,6 +1,7 @@
 import {
   allowedOn,
   assetForLayer,
+  choicesFor,
   emptyDocument,
   type Plan,
   type PlannedScene,
@@ -11,8 +12,7 @@ import {
   withScreen,
 } from '@assetkit/core'
 import { type Artifact, kitById, MOCKUPS } from '@assetkit/kits'
-import { deviceOf } from '@assetkit/render'
-import { DEVICES, type KitDocument, type LayerEdit, NO_EDIT } from '@assetkit/schema'
+import { type KitDocument, type LayerEdit, NO_EDIT } from '@assetkit/schema'
 import { FONT_IDS, FONTS, fontId, type Layer, templatesFor } from '@assetkit/templates'
 import { useState } from 'react'
 import { ACCEPT } from '../ingest'
@@ -37,11 +37,6 @@ const sample = (p: Plan) =>
 
 const layerName = (l: Layer) =>
   l.type === 'text' ? 'Text' : l.type === 'screen' ? 'Screenshot' : l.type === 'logo' ? 'Logo' : 'Shape'
-
-const usesApple = (l: Layer) => {
-  const device = deviceOf(l)
-  return !!device && DEVICES[device].of === 'apple'
-}
 
 function Slider({
   name,
@@ -353,7 +348,7 @@ function Workspace({ kitId, tab, go }: { kitId: string; tab: Tab; go(place: Plac
                     ? current.artifact.role !== 'icon'
                     : layer.type === 'screen' && layer.frame !== 'plain' && !current.artifact.forbid.includes('device')
                 }
-                apple={kit.screenshots !== 'android'}
+                devices={layer.type === 'screen' ? choicesFor(kit, layer) : []}
                 onPose={pose}
                 onColour={(color) =>
                   editLayer(`${current.job.key}/${layer.id}`, { color }, `${current.job.key}/${layer.id}-color`)
@@ -453,12 +448,13 @@ function Workspace({ kitId, tab, go }: { kitId: string; tab: Tab; go(place: Plac
               </button>
             </div>
           </Section>
-          {isMockups && all.some((s) => s.job.scene.layers.some(usesApple)) && (
-            <p className="px-2.5 py-2 text-[11px] text-warn">
-              Apple’s marketing guidelines object to 3D imitations of its products. Check them before publishing a
-              mockup with an Apple-style device.
-            </p>
-          )}
+          {planned.issues
+            .filter((i) => i.rule === 'apple-style')
+            .map((i) => (
+              <p key={i.rule} className="px-2.5 py-2 text-[11px] text-warn">
+                {i.message}
+              </p>
+            ))}
           {current && (
             <>
               <Section

@@ -18,12 +18,8 @@
    "alpha": false,
    "file": "iphone-large-{n}.png",
    "textPolicy": "allowed",
-   "forbid": [
-    "device"
-   ],
-   "advice": [
-    "Plain rounded frame or full bleed only; no Apple device imagery"
-   ],
+   "forbid": [],
+   "advice": [],
    "reminders": [
     "Never use a screenshot from another platform."
    ],
@@ -51,12 +47,8 @@
    "alpha": false,
    "file": "iphone-medium-{n}.png",
    "textPolicy": "allowed",
-   "forbid": [
-    "device"
-   ],
-   "advice": [
-    "Plain rounded frame or full bleed only; no Apple device imagery"
-   ],
+   "forbid": [],
+   "advice": [],
    "reminders": [
     "Never use a screenshot from another platform."
    ],
@@ -84,12 +76,8 @@
    "alpha": false,
    "file": "ipad-13-{n}.png",
    "textPolicy": "allowed",
-   "forbid": [
-    "device"
-   ],
-   "advice": [
-    "Plain rounded frame or full bleed only; no Apple device imagery"
-   ],
+   "forbid": [],
+   "advice": [],
    "reminders": [
     "Never use a screenshot from another platform."
    ],
@@ -105,5 +93,11 @@
  "screenshots": "ios",
  "productTypes": [
   "ios"
+ ],
+ "devices": [
+  "iphone-pro",
+  "iphone",
+  "iphone-notch",
+  "ipad"
  ]
 }

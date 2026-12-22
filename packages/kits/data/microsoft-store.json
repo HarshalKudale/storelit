@@ -129,10 +129,16 @@
     "Keep the subject in the centre and out of the bottom third"
    ],
    "reminders": [
-    "No words, and no part of the app\u2019s own screens."
+    "No words, and no part of the app’s own screens."
    ],
    "source": "https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/screenshots-and-images",
    "checkedOn": "2026-12-22"
   }
+ ],
+ "devices": [
+  "laptop",
+  "laptop-dark",
+  "monitor",
+  "window"
  ]
 }

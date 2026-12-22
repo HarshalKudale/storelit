@@ -265,7 +265,7 @@
        "pitch": 46,
        "spin": 24
       },
-      "device": "android-tablet",
+      "device": "window",
       "frame": "window"
      }
     ]

@@ -11,7 +11,7 @@ export function LayerOptions({
   asset,
   edited,
   canPose,
-  apple,
+  devices,
   onPose,
   onColour,
   onWrite,
@@ -26,8 +26,8 @@ export function LayerOptions({
   edited: boolean
   /** Whether the store lets this picture show it as a solid thing. */
   canPose: boolean
-  /** Whether Apple's devices are offered. An Android listing shows Android ones. */
-  apple: boolean
+  /** Devices that belong in this picture. */
+  devices: readonly DeviceId[]
   onPose(change: Pick<LayerEdit, 'pose' | 'device'>): void
   onColour(hex: string): void
   onWrite(): void
@@ -93,13 +93,11 @@ export function LayerOptions({
           {layer.type === 'logo' ? (
             <option value="tile">3D tile</option>
           ) : (
-            Object.entries(DEVICES)
-              .filter(([, { of }]) => apple || of !== 'apple')
-              .map(([id, { name }]) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))
+            devices.map((id) => (
+              <option key={id} value={id}>
+                {DEVICES[id].name}
+              </option>
+            ))
           )}
         </select>
       )}
