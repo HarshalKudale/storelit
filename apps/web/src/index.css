@@ -2,23 +2,30 @@
 
 @theme {
   --font-sans: "Inter Variable", system-ui, sans-serif;
-  --color-paper: #f6f5f2;
-  --color-ink: #1b1a17;
-  --color-soft: #6b675f;
-  --color-line: #dedbd3;
-  --color-go: #1f5c46;
-  --color-bad: #a32d1f;
-  --color-warn: #8a5a00;
+  --color-back: #1e1e1e;
+  --color-app: #262626;
+  --color-panel: #323232;
+  --color-head: #2b2b2b;
+  --color-control: #3d3d3d;
+  --color-edge: #1a1a1a;
+  --color-line: #555555;
+  --color-text: #e6e6e6;
+  --color-dim: #aaaaaa;
+  --color-go: #1469cc;
+  --color-pick: #4c9df3;
+  --color-bad: #ff8f85;
+  --color-warn: #f0c060;
 }
 
 @layer base {
-  body { @apply bg-paper text-ink antialiased; }
-  :focus-visible { @apply outline-2 outline-offset-2 outline-go; }
+  body { @apply bg-app text-text antialiased; color-scheme: dark; }
+  :focus-visible { @apply outline-2 outline-offset-1 outline-pick; }
 }
 
 @layer components {
-  .btn { @apply cursor-pointer rounded-md border border-line bg-white px-3 py-1.5 text-sm font-medium hover:border-soft disabled:cursor-default disabled:opacity-40; }
-  .btn-go { @apply border-go bg-go text-white hover:border-ink; }
-  .field { @apply w-full rounded-md border border-line bg-white px-3 py-1.5 text-sm; }
-  .card { @apply rounded-lg border border-line bg-white p-4; }
+  .btn { @apply inline-flex cursor-pointer items-center justify-center rounded border border-line bg-control px-3 py-1 text-xs font-medium hover:border-dim disabled:cursor-default disabled:opacity-40; }
+  .btn-go { @apply border-go bg-go text-white; }
+  .field { @apply w-full rounded border border-line bg-edge px-3 py-2 text-sm; }
+  .card { @apply rounded-lg border border-edge bg-panel p-4; }
+  .bar { @apply border-y border-edge bg-head px-2.5 py-1.5 text-[11px] font-semibold text-[#cfcfcf]; }
 }

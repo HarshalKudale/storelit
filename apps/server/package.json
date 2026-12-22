@@ -1,0 +1,9 @@
+{
+  "name": "@assetkit/server",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@assetkit/schema": "workspace:*",
+    "fflate": "~0.8.4"
+  }
+}

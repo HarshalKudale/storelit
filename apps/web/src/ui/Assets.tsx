@@ -1,299 +1,165 @@
-import type { Asset, Platform, ProjectData, Shot } from '@assetkit/schema'
-import { SCHEMA_VERSION, Surface } from '@assetkit/schema'
-import { platforms } from '@assetkit/store-specs'
-import { useEffect, useState } from 'react'
-import { opfs } from '../storage/blobs'
-import { ACCEPT, brandColours, describe, importFile } from '../storage/import'
-import { PlatformPicker } from './platforms'
-import { useStore } from './state'
+import { candidates } from '@assetkit/core'
+import { kitsFor } from '@assetkit/kits'
+import type { Asset, AssetPlatform, Product } from '@assetkit/schema'
+import { useState } from 'react'
+import { ACCEPT } from '../ingest'
+import { useStore } from '../store'
+import { Thumb } from './Thumb'
+import { setLogo, useImport } from './useImport'
 
-export function Thumb({ asset }: { asset: Asset }) {
-  const [url, setUrl] = useState('')
-  useEffect(() => {
-    let made = ''
-    let gone = false
-    void opfs.get(asset.fileHash).then((blob) => {
-      if (gone) return
-      made = URL.createObjectURL(new Blob([blob], { type: asset.mime }))
-      setUrl(made)
-    })
-    return () => {
-      gone = true
-      URL.revokeObjectURL(made)
-    }
-  }, [asset.fileHash, asset.mime])
-  const cls =
-    'h-24 w-full rounded bg-[repeating-conic-gradient(#e8e6e0_0_25%,#fff_0_50%)] bg-size-[16px_16px] object-contain'
-  if (!url) return <div className={cls} />
-  return asset.mime.startsWith('video/') ? (
-    <video className={cls} src={url} muted />
-  ) : (
-    <img className={cls} src={url} alt={asset.name} />
+export const label = (a: Asset) =>
+  a.kind === 'screenshot' ? `${a.orientation} screenshot` : a.kind === 'logo' ? 'logo' : `${a.orientation} recording`
+
+function without(product: Product, id: string): Product {
+  const brand = { ...product.brand }
+  if (brand.logoAssetId === id) delete brand.logoAssetId
+  return {
+    ...product,
+    brand,
+    assets: product.assets.filter((a) => a.id !== id),
+    documents: Object.fromEntries(
+      Object.entries(product.documents).map(([k, d]) => [
+        k,
+        { ...d, slots: Object.fromEntries(Object.entries(d.slots).filter(([, v]) => v !== id)) },
+      ]),
+    ),
+  }
+}
+
+function DropZone({
+  title,
+  note,
+  platform,
+  busy,
+  add,
+}: {
+  title: string
+  note: string
+  platform?: AssetPlatform
+  busy: boolean
+  add: (f: File[], p?: AssetPlatform) => void
+}) {
+  const [over, setOver] = useState(false)
+  return (
+    <label
+      onDragOver={(e) => {
+        e.preventDefault()
+        setOver(true)
+      }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(e) => {
+        e.preventDefault()
+        setOver(false)
+        add([...e.dataTransfer.files], platform)
+      }}
+      className={`block cursor-pointer rounded-xl border-2 border-dashed p-6 text-center focus-within:border-pick ${over ? 'border-pick bg-panel' : 'border-line'}`}
+    >
+      <span className="font-semibold">{busy ? 'Adding…' : title}</span>
+      <span className="mt-1 block text-xs text-dim">{note}</span>
+      <input
+        type="file"
+        multiple
+        accept={ACCEPT}
+        aria-label={title}
+        className="sr-only"
+        onChange={(e) => {
+          add([...(e.target.files ?? [])], platform)
+          e.target.value = ''
+        }}
+      />
+    </label>
   )
 }
 
-/** Every new screenshot becomes a shot, so the list is filled in already. */
-function withShot(data: ProjectData, asset: Asset): ProjectData {
-  if (asset.kind !== 'screenshot' || !asset.surface) return data
-  if (data.shots.some((s) => s.assets.some((a) => a.assetId === asset.id))) return data
-  const shot: Shot = {
-    id: crypto.randomUUID(),
-    schemaVersion: SCHEMA_VERSION,
-    projectId: data.project.id,
-    surface: asset.surface,
-    order: Math.max(-1, ...data.shots.map((s) => s.order)) + 1,
-    headline: { en: '' },
-    assets: [{ ...(asset.platform ? { platform: asset.platform } : {}), assetId: asset.id, focus: { x: 0.5, y: 0.5 } }],
-  }
-  return { ...data, shots: [...data.shots, shot] }
-}
-
-const withoutAsset = (data: ProjectData, id: string): ProjectData => ({
-  ...data,
-  shots: data.shots.map((s) => ({ ...s, assets: s.assets.filter((a) => a.assetId !== id) })),
-})
-
-export function usage(data: ProjectData, id: string) {
-  const uses = data.shots.flatMap((s, i) => (s.assets.some((a) => a.assetId === id) ? [`shot ${i + 1}`] : []))
-  if (data.project.brand.logoAssetId === id) uses.unshift('the logo')
-  return uses
-}
-
 export function Assets() {
-  const data = useStore((s) => s.data)!
+  const product = useStore((s) => s.product)!
   const { update, fail } = useStore.getState()
-  const { project, assets } = data
-  const [over, setOver] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [removing, setRemoving] = useState('')
-
-  async function makeLogo(asset: Asset) {
-    const colours = await brandColours(await opfs.get(asset.fileHash))
-    update((d) => ({
-      ...d,
-      project: { ...d.project, brand: { ...d.project.brand, ...colours, logoAssetId: asset.id } },
-    }))
-  }
-
-  async function add(files: File[]) {
-    setBusy(true)
-    const problems: string[] = []
-    for (const file of [...files].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))) {
-      try {
-        const asset = await importFile(file, project.id, project.platforms)
-        update((d) => withShot({ ...d, assets: [...d.assets, asset] }, asset))
-        if (asset.kind === 'logo' && !useStore.getState().data?.project.brand.logoAssetId) await makeLogo(asset)
-      } catch (e) {
-        problems.push(`${file.name}: ${e instanceof Error ? e.message : e}`)
-      }
-    }
-    await navigator.storage.persist()
-    if (problems.length) fail(problems.join(' '))
-    setBusy(false)
-  }
-
-  function correct(asset: Asset, patch: Partial<Asset>) {
-    const next: Asset = { ...asset, ...patch }
-    if (next.kind !== 'screenshot') delete next.surface
-    else
-      next.surface ??=
-        project.platforms.includes('android') || project.platforms.includes('iphone') ? 'phone' : 'desktop'
-    if (!next.platform) delete next.platform
-    update((d) => {
-      // Only shots that no longer fit are touched; an unused, empty shot goes away.
-      const moved = next.kind !== asset.kind || next.surface !== asset.surface || next.platform !== asset.platform
-      let out = { ...d, assets: d.assets.map((a) => (a.id === asset.id ? next : a)) }
-      if (moved) {
-        out = withoutAsset(out, asset.id)
-        out = { ...out, shots: out.shots.filter((s) => s.assets.length || s.headline.en) }
-        out = withShot(out, next)
-      }
-      if (next.kind !== 'logo' && out.project.brand.logoAssetId === asset.id) {
-        const { logoAssetId: _, ...brand } = out.project.brand
-        out = { ...out, project: { ...out.project, brand } }
-      }
-      return out
-    })
-  }
-
-  async function replace(asset: Asset, file: File) {
-    try {
-      const info = await describe(file)
-      const fileHash = await opfs.put(file)
-      update((d) => ({
-        ...d,
-        assets: d.assets.map((a) =>
-          a.id === asset.id
-            ? { ...a, fileHash, name: file.name, mime: file.type, width: info.width, height: info.height }
-            : a,
-        ),
-      }))
-    } catch (e) {
-      fail(e)
-    }
-  }
-
-  const remove = (id: string) =>
-    update((d) => {
-      const out = withoutAsset(d, id)
-      const brand = { ...out.project.brand }
-      if (brand.logoAssetId === id) delete brand.logoAssetId
-      return {
-        ...out,
-        project: { ...out.project, brand },
-        assets: out.assets.filter((a) => a.id !== id),
-        shots: out.shots.filter((s) => s.assets.length || s.headline.en),
-      }
-    })
-
-  const project_ = (patch: Partial<typeof project>) => update((d) => ({ ...d, project: { ...d.project, ...patch } }))
+  const { busy, add } = useImport()
+  const both = product.types.includes('android') && product.types.includes('ios')
+  const note = 'Type and orientation are read from each file. There is nothing to fill in.'
 
   return (
     <div className="space-y-6">
-      <label
-        onDragOver={(e) => {
-          e.preventDefault()
-          setOver(true)
-        }}
-        onDragLeave={() => setOver(false)}
-        onDrop={(e) => {
-          e.preventDefault()
-          setOver(false)
-          void add([...e.dataTransfer.files])
-        }}
-        className={`block cursor-pointer rounded-lg border-2 border-dashed p-8 text-center focus-within:border-go ${over ? 'border-go bg-go/10' : 'border-line'}`}
-      >
-        <span className="font-semibold">{busy ? 'Adding…' : 'Drop your logo, screenshots and recordings here'}</span>
-        <span className="mt-1 block text-sm text-soft">or click to choose files</span>
-        <input
-          type="file"
-          multiple
-          accept={ACCEPT}
-          className="sr-only"
-          onChange={(e) => {
-            void add([...(e.target.files ?? [])])
-            e.target.value = ''
-          }}
-        />
-      </label>
-
-      <ul className="grid gap-3 sm:grid-cols-3 lg:grid-cols-4">
-        {assets.map((asset) => (
-          <li key={asset.id} className="card space-y-2 p-3" data-testid="asset">
-            <Thumb asset={asset} />
-            <p className="truncate text-sm" title={asset.name}>
-              {asset.name}
-            </p>
-            <p className="text-xs text-soft">
-              {asset.width}×{asset.height}
-              {project.brand.logoAssetId === asset.id && ' · used as logo'}
-            </p>
-            <select
-              aria-label={`Type of ${asset.name}`}
-              className="field"
-              value={asset.kind}
-              onChange={(e) => correct(asset, { kind: e.target.value as Asset['kind'] })}
-            >
-              <option value="logo">Logo</option>
-              <option value="screenshot">Screenshot</option>
-              <option value="recording">Recording</option>
-            </select>
-            {asset.kind === 'screenshot' && (
-              <>
-                <select
-                  aria-label={`Screen type of ${asset.name}`}
-                  className="field"
-                  value={asset.surface}
-                  onChange={(e) => correct(asset, { surface: Surface.parse(e.target.value) })}
-                >
-                  {Surface.options.map((s) => (
-                    <option key={s} value={s}>
-                      {s}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  aria-label={`Platform of ${asset.name}`}
-                  className="field"
-                  value={asset.platform ?? ''}
-                  onChange={(e) => correct(asset, { platform: (e.target.value || undefined) as Platform | undefined })}
-                >
-                  <option value="">Any browser</option>
-                  {platforms.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      Only {p.label}
-                    </option>
-                  ))}
-                </select>
-              </>
-            )}
-            <div className="flex flex-wrap gap-1">
-              {asset.kind === 'logo' && project.brand.logoAssetId !== asset.id && (
-                <button type="button" className="btn" onClick={() => makeLogo(asset).catch(fail)}>
-                  Use as logo
-                </button>
-              )}
-              <label className="btn">
-                Replace
-                <input
-                  type="file"
-                  accept={ACCEPT}
-                  className="sr-only"
-                  onChange={(e) => e.target.files?.[0] && replace(asset, e.target.files[0])}
-                />
-              </label>
-              <button
-                type="button"
-                className="btn"
-                onClick={() =>
-                  usage(data, asset.id).length && removing !== asset.id ? setRemoving(asset.id) : remove(asset.id)
-                }
-              >
-                Delete
-              </button>
-            </div>
-            {removing === asset.id && (
-              <p className="text-xs text-bad">
-                Used by {usage(data, asset.id).join(', ')}. Press Delete again to remove it.
+      {both ? (
+        <div className="grid gap-4 md:grid-cols-2">
+          <DropZone
+            title="Drop Android files here"
+            note="Screenshots from Android. A logo can go in either box."
+            platform="android"
+            busy={busy}
+            add={add}
+          />
+          <DropZone
+            title="Drop iOS files here"
+            note="Screenshots from iPhone and iPad. Kept apart from Android ones."
+            platform="ios"
+            busy={busy}
+            add={add}
+          />
+        </div>
+      ) : (
+        <DropZone title="Drop everything here" note={note} busy={busy} add={add} />
+      )}
+      <div className="grid items-start gap-6 md:grid-cols-[1fr_16rem]">
+        <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {product.assets.map((asset) => (
+            <li key={asset.id} className="card space-y-1 p-3" data-testid="asset">
+              <Thumb asset={asset} className="h-36 w-full rounded bg-edge" />
+              <p className="truncate text-xs font-semibold" title={asset.name}>
+                {asset.name}
               </p>
-            )}
-          </li>
-        ))}
-      </ul>
-
-      <section className="card space-y-3">
-        <h2 className="font-semibold">Project</h2>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="text-sm font-medium">
-            Name
-            <input className="field mt-1" value={project.name} onChange={(e) => project_({ name: e.target.value })} />
-          </label>
-          <label className="text-sm font-medium">
-            Tagline
-            <input
-              className="field mt-1"
-              value={project.tagline.en ?? ''}
-              onChange={(e) => project_({ tagline: { ...project.tagline, en: e.target.value } })}
-            />
-          </label>
-        </div>
-        <div className="flex gap-4 text-sm font-medium">
-          {(['primary', 'accent'] as const).map((key) => (
-            <label key={key} className="flex items-center gap-2">
-              {key === 'primary' ? 'Main colour' : 'Accent colour'}
-              <input
-                type="color"
-                value={project.brand[key]}
-                onChange={(e) => project_({ brand: { ...project.brand, [key]: e.target.value } })}
-              />
-            </label>
+              <p className="text-xs text-dim">
+                {asset.width}×{asset.height}
+                {asset.platform && ` · ${asset.platform === 'ios' ? 'iOS' : 'Android'}`}
+              </p>
+              <p className="text-xs first-letter:uppercase">
+                {product.brand.logoAssetId === asset.id ? 'Logo in use' : label(asset)}
+              </p>
+              <div className="flex gap-1">
+                {asset.kind !== 'recording' && product.brand.logoAssetId !== asset.id && (
+                  <button type="button" className="btn" onClick={() => setLogo(asset.id).catch(fail)}>
+                    Use as logo
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => update((p) => without(p, asset.id))}
+                  aria-label={`Remove ${asset.name}`}
+                >
+                  Remove
+                </button>
+              </div>
+            </li>
           ))}
-        </div>
-        <PlatformPicker value={project.platforms} onChange={(next) => project_({ platforms: next })} />
-      </section>
-      <a className="btn btn-go inline-block" href={`#/${project.id}/shots`}>
-        Next: order the shots
-      </a>
+        </ul>
+        <aside className="card space-y-3">
+          <h2 className="font-semibold">Ready for your kits?</h2>
+          {kitsFor(product.types).map((kit) => {
+            const shots =
+              kit.artifacts.find((a) => a.role === 'screenshot' && a.required) ??
+              kit.artifacts.find((a) => a.role === 'screenshot')
+            const have = shots ? candidates(kit, product, shots).length : 0
+            const need = shots?.count.min ?? 0
+            const logo = !!product.brand.logoAssetId
+            return (
+              <p key={kit.id} className="text-xs">
+                <b className="block">
+                  {have >= Math.max(1, need) && logo ? '✓' : '!'} {kit.name}
+                </b>
+                <span className="text-dim">
+                  {have} screenshot{have === 1 ? '' : 's'}
+                  {need > 0 && `, needs ${need}`}
+                  {logo ? '' : ', no logo yet'}
+                </span>
+              </p>
+            )
+          })}
+          <a className="btn btn-go w-full py-2" href={`#/p/${product.id}/kits`}>
+            Show my kits
+          </a>
+        </aside>
+      </div>
     </div>
   )
 }

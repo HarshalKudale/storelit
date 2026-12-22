@@ -4,3 +4,5 @@ packages:
   - spikes
 allowBuilds:
   esbuild: true
+minimumReleaseAgeExclude:
+  - zustand@5.1.1

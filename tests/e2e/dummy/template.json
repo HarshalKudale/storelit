@@ -1,0 +1,30 @@
+{
+  "id": "dummy-template",
+  "kit": "dummy-board",
+  "name": "Dummy Template",
+  "theme": {
+    "ground": "#203040",
+    "ink": "#ffffff",
+    "accent": "#aa5533",
+    "alt": "#334455"
+  },
+  "artifacts": {
+    "card": [
+      {
+        "id": "s1",
+        "layers": [
+          {
+            "id": "words",
+            "type": "text",
+            "text": "head.1",
+            "x": 0.1,
+            "y": 0.4,
+            "w": 0.8,
+            "h": 0.3,
+            "size": 0.08
+          }
+        ]
+      }
+    ]
+  }
+}

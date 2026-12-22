@@ -1,0 +1,95 @@
+import { mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises'
+import { createServer, request } from 'node:http'
+import type { AddressInfo } from 'node:net'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { createApi } from './api'
+import { createStore } from './store'
+
+let home: string
+let port: number
+let server: ReturnType<typeof createServer>
+
+beforeAll(async () => {
+  home = await mkdtemp(join(tmpdir(), 'assetkit-test-'))
+  const api = createApi(createStore(join(home, 'root')), 'secret')
+  server = createServer((req, res) => void api(req, res, port))
+  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
+  port = (server.address() as AddressInfo).port
+})
+afterAll(async () => {
+  server.close()
+  await rm(home, { recursive: true, force: true })
+})
+
+/** node:http, so that Host and Origin can be forged. */
+function call(method: string, path: string, body?: unknown, headers: Record<string, string> = {}) {
+  // biome-ignore lint/suspicious/noExplicitAny: test responses have no fixed shape
+  return new Promise<{ status: number; data: any }>((resolve, reject) => {
+    const req = request(
+      { host: '127.0.0.1', port, method, path: `/api/${path}`, headers: { 'x-assetkit-token': 'secret', ...headers } },
+      (res) => {
+        const parts: Buffer[] = []
+        res.on('data', (d) => parts.push(d))
+        res.on('end', () => {
+          const text = Buffer.concat(parts).toString()
+          let data: unknown = text
+          try {
+            data = JSON.parse(text)
+          } catch {}
+          resolve({ status: res.statusCode!, data })
+        })
+      },
+    )
+    req.on('error', reject)
+    req.end(Buffer.isBuffer(body) ? body : body === undefined ? undefined : JSON.stringify(body))
+  })
+}
+const create = async (name: string) => (await call('POST', 'projects', { name, tagline: '', types: ['android'] })).data
+
+describe('guard', () => {
+  it('refuses a missing or wrong token', async () => {
+    expect((await call('GET', 'projects', undefined, { 'x-assetkit-token': 'nope' })).status).toBe(403)
+  })
+  it('refuses another site and a rebound host name', async () => {
+    expect((await call('GET', 'projects', undefined, { origin: 'https://evil.example' })).status).toBe(403)
+    expect((await call('GET', 'projects', undefined, { host: `evil.example:${port}` })).status).toBe(403)
+  })
+  it('accepts its own page', async () =>
+    expect((await call('GET', 'projects', undefined, { origin: `http://127.0.0.1:${port}` })).status).toBe(200))
+})
+
+describe('projects on disk', () => {
+  it('writes a folder and refuses a stale save', async () => {
+    const { product, folder } = await create('One')
+    expect(JSON.parse(await readFile(join(folder, 'project.json'), 'utf8')).name).toBe('One')
+    expect((await call('PUT', `projects/${product.id}`, { ...product, name: 'Two' })).data).toEqual({ revision: 1 })
+    expect((await call('PUT', `projects/${product.id}`, { ...product, name: 'Stale' })).status).toBe(409)
+    expect(JSON.parse(await readFile(join(folder, 'project.json'), 'utf8')).name).toBe('Two')
+  })
+  it('refuses a folder that already has other files', async () => {
+    await writeFile(join(home, 'other.txt'), 'x')
+    expect((await call('POST', 'projects', { name: 'x', tagline: '', types: [], folder: home })).status).toBe(400)
+    expect((await call('POST', 'projects', { name: 'x', tagline: '', types: [], folder: 'relative' })).status).toBe(400)
+  })
+  it('keeps every file inside the project', async () => {
+    const { product, folder } = await create('Three')
+    for (const path of [`assets/..%2f..%2fregistry.json`, 'assets/project.json'])
+      expect((await call('GET', `projects/${product.id}/${path}`)).status).toBe(400)
+    expect((await call('PUT', `projects/${product.id}/exports/play-store/..%2fx.png`, Buffer.from('x'))).status).toBe(
+      400,
+    )
+    expect((await call('PUT', `projects/${product.id}/exports/..%2f../x.png`, Buffer.from('x'))).status).toBe(400)
+    await symlink(home, join(folder, 'exports'))
+    expect((await call('PUT', `projects/${product.id}/exports/play-store/x.png`, Buffer.from('x'))).status).toBe(403)
+    await expect(readFile(join(home, 'play-store', 'x.png'))).rejects.toThrow()
+  })
+  it('stores an asset by its hash and reads it back', async () => {
+    const { product } = await create('Four')
+    const { data } = await call('POST', `projects/${product.id}/assets?ext=png`, Buffer.from('abc'))
+    expect(data.file).toMatch(/^ba7816bf.*\.png$/)
+    expect((await call('GET', `projects/${product.id}/assets/${data.file}`)).data).toBe('abc')
+    expect((await call('POST', `projects/${product.id}/assets?ext=sh`, Buffer.from('abc'))).status).toBe(400)
+  })
+})

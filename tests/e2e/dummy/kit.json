@@ -1,0 +1,32 @@
+{
+  "id": "dummy-board",
+  "name": "Dummy Board",
+  "productType": {
+    "id": "dummy-product",
+    "label": "Dummy product"
+  },
+  "artifacts": [
+    {
+      "id": "card",
+      "label": "Card",
+      "role": "graphic",
+      "size": {
+        "width": 600,
+        "height": 400
+      },
+      "count": {
+        "min": 1,
+        "max": 1
+      },
+      "required": true,
+      "alpha": false,
+      "textPolicy": "allowed",
+      "forbid": [],
+      "file": "card.png",
+      "advice": [],
+      "reminders": [],
+      "source": "https://example.com/rules",
+      "checkedOn": "2026-12-22"
+    }
+  ]
+}

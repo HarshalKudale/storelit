@@ -1,135 +1,132 @@
-import { type Platform, type Project, SCHEMA_VERSION } from '@assetkit/schema'
-import { styles } from '@assetkit/templates'
+import { productTypes } from '@assetkit/kits'
 import { useEffect, useState } from 'react'
-import { opfs } from '../storage/blobs'
-import { db, removeProject, restoreProject, saveProject } from '../storage/db'
-import { PlatformPicker } from './platforms'
-import { useStore } from './state'
+import { api, type ProjectEntry } from '../api'
+import { useStore } from '../store'
 
 export function Home() {
   const fail = useStore((s) => s.fail)
-  const [projects, setProjects] = useState<Project[]>([])
-  const [name, setName] = useState('')
-  const [tagline, setTagline] = useState('')
-  const [chosen, setChosen] = useState<Platform[]>([])
-  const [deleting, setDeleting] = useState('')
-  const [replacing, setReplacing] = useState<{ file: File; name: string } | null>(null)
-  const [storage, setStorage] = useState('')
-
-  const refresh = async () => {
-    setProjects(await db.projects.toArray())
-    const persisted = await navigator.storage.persisted()
-    const used = (await opfs.usage()) / 1048576
-    const { quota = 0 } = await navigator.storage.estimate()
-    setStorage(
-      `${used.toFixed(1)} MB of files stored, ${(quota / 1073741824).toFixed(0)} GB available. ${
-        persisted
-          ? 'The browser has agreed to keep this data.'
-          : 'The browser may clear this data when space runs low, so keep backups.'
-      }`,
-    )
-  }
+  const [projects, setProjects] = useState<ProjectEntry[] | null>(null)
+  const load = () => api.list().then(setProjects).catch(fail)
   // biome-ignore lint/correctness/useExhaustiveDependencies: load once
-  useEffect(() => void refresh().catch(fail), [])
+  useEffect(() => void load(), [])
 
-  async function create() {
-    const project: Project = {
-      id: crypto.randomUUID(),
-      schemaVersion: SCHEMA_VERSION,
-      name: name.trim(),
-      tagline: { en: tagline.trim() },
-      platforms: chosen,
-      brand: { primary: '#4b3fd1', accent: '#e0567a' },
-      styleId: styles[0]!.id,
-    }
-    await saveProject({ project, assets: [], shots: [], kitItems: [] })
-    location.hash = `#/${project.id}/assets`
-  }
-
-  async function restore(file: File, confirmed = false) {
+  async function importOld(file: File) {
     try {
-      const result = await restoreProject(file, confirmed)
-      setReplacing(result.exists ? { file, name: result.name } : null)
-      if (!result.exists) location.hash = `#/${result.id}/assets`
+      const { id } = await api.importBackup(file)
+      location.hash = `#/p/${id}/assets`
     } catch (e) {
       fail(e)
     }
   }
 
   return (
-    <div className="grid gap-8 md:grid-cols-2">
-      <section className="card">
-        <h2 className="mb-3 font-semibold">New project</h2>
-        <form
-          className="space-y-3"
-          onSubmit={(e) => {
-            e.preventDefault()
-            create().catch(fail)
-          }}
-        >
-          <label className="block text-sm font-medium">
-            Name
-            <input className="field mt-1" required value={name} onChange={(e) => setName(e.target.value)} />
-          </label>
-          <label className="block text-sm font-medium">
-            One-line tagline
-            <input className="field mt-1" value={tagline} onChange={(e) => setTagline(e.target.value)} />
-          </label>
-          <PlatformPicker value={chosen} onChange={setChosen} />
-          <button type="submit" className="btn btn-go" disabled={!name.trim() || !chosen.length}>
-            Create project
-          </button>
-        </form>
-      </section>
-      <section>
-        <h2 className="mb-3 font-semibold">Projects</h2>
-        {!projects.length && (
-          <p className="mb-3 text-sm text-soft">None yet. Everything you add stays in this browser.</p>
-        )}
-        <ul className="mb-4 space-y-2">
-          {projects.map((p) => (
-            <li key={p.id} className="card flex items-center gap-3 py-3">
-              <a className="font-medium underline" href={`#/${p.id}/assets`}>
-                {p.name}
-              </a>
-              <button
-                type="button"
-                className="btn ml-auto"
-                onClick={() => (deleting === p.id ? removeProject(p.id).then(refresh).catch(fail) : setDeleting(p.id))}
-              >
-                {deleting === p.id ? 'Delete for good?' : 'Delete'}
-              </button>
-            </li>
-          ))}
-        </ul>
-        <label className="btn inline-block">
-          Restore a backup
+    <div className="mx-auto max-w-2xl space-y-4">
+      <div className="flex items-center gap-2">
+        <h1 className="grow text-2xl font-bold">Products</h1>
+        <label className="btn">
+          Import old backup
           <input
             type="file"
             accept=".zip"
             className="sr-only"
-            onChange={(e) => {
-              const file = e.target.files?.[0]
-              if (file) void restore(file)
-              e.target.value = ''
-            }}
+            onChange={(e) => e.target.files?.[0] && importOld(e.target.files[0])}
           />
         </label>
-        {replacing && (
-          <div className="card mt-3 text-sm">
-            “{replacing.name}” is already here. Replace it with the backup?
-            <div className="mt-2 flex gap-2">
-              <button type="button" className="btn btn-go" onClick={() => restore(replacing.file, true)}>
-                Replace
-              </button>
-              <button type="button" className="btn" onClick={() => setReplacing(null)}>
-                Cancel
-              </button>
+        <a className="btn btn-go" href="#/new">
+          New product
+        </a>
+      </div>
+      {projects && !projects.length && <p className="text-sm text-dim">None yet.</p>}
+      <ul className="space-y-2">
+        {projects?.map((p) => (
+          <li key={p.id} className="card flex items-center gap-3">
+            <div className="grow">
+              {p.missing ? (
+                <span className="font-semibold text-bad">{p.name} (folder not found)</span>
+              ) : (
+                <a className="font-semibold underline" href={`#/p/${p.id}/assets`}>
+                  {p.name}
+                </a>
+              )}
+              <p className="text-xs text-dim">{p.folder}</p>
             </div>
-          </div>
-        )}
-        <p className="mt-6 text-xs text-soft">{storage}</p>
-      </section>
+            <button
+              type="button"
+              className="btn"
+              title="The folder and its files are kept"
+              onClick={() => api.forget(p.id).then(load).catch(fail)}
+            >
+              Remove from list
+            </button>
+          </li>
+        ))}
+      </ul>
     </div>
+  )
+}
+
+export function NewProduct() {
+  const fail = useStore((s) => s.fail)
+  const [name, setName] = useState('')
+  const [tagline, setTagline] = useState('')
+  const [folder, setFolder] = useState('')
+  const [types, setTypes] = useState<string[]>([])
+
+  return (
+    <form
+      className="space-y-6"
+      onSubmit={(e) => {
+        e.preventDefault()
+        api
+          .create({ name: name.trim(), tagline: tagline.trim(), types, folder: folder.trim() || undefined })
+          .then(({ product }) => {
+            location.hash = `#/p/${product.id}/assets`
+          })
+          .catch(fail)
+      }}
+    >
+      <div>
+        <h1 className="text-3xl font-bold">What are you shipping?</h1>
+        <p className="mt-2 text-sm text-dim">Asked once. This decides which store kits you see.</p>
+      </div>
+      <div className="grid gap-10 md:grid-cols-2">
+        <div className="space-y-4">
+          <label className="block text-sm font-semibold">
+            Product name
+            <input className="field mt-1" required value={name} onChange={(e) => setName(e.target.value)} />
+          </label>
+          <label className="block text-sm font-semibold">
+            One-line description
+            <input className="field mt-1" value={tagline} onChange={(e) => setTagline(e.target.value)} />
+          </label>
+          <label className="block text-sm font-semibold">
+            Project folder
+            <input
+              className="field mt-1"
+              value={folder}
+              placeholder={`~/Assetkit/${name.trim() || 'Product name'}`}
+              onChange={(e) => setFolder(e.target.value)}
+            />
+          </label>
+          <p className="text-xs text-dim">Originals, settings and exports are ordinary files in this folder.</p>
+        </div>
+        <fieldset className="space-y-2">
+          <legend className="mb-1 text-sm font-semibold">Kind of product</legend>
+          {productTypes().map((t) => (
+            <label key={t.id} className="card flex cursor-pointer items-center gap-3 has-checked:border-pick">
+              <input
+                type="checkbox"
+                checked={types.includes(t.id)}
+                onChange={(e) => setTypes(e.target.checked ? [...types, t.id] : types.filter((x) => x !== t.id))}
+              />
+              <span className="font-semibold">{t.label}</span>
+            </label>
+          ))}
+        </fieldset>
+      </div>
+      <button type="submit" className="btn btn-go px-6 py-2 text-sm" disabled={!name.trim() || !types.length}>
+        Create and add assets
+      </button>
+    </form>
   )
 }

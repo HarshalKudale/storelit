@@ -3,6 +3,24 @@
 Working name in this document: `assetkit` (placeholder, rename before the first public commit).
 Written 22 December 2026. For: Harshal, and the Claude Code session that will implement it.
 
+## 0. Direction change (2026-12-22)
+
+This section replaces anything below that disagrees with it (sections 2, 5, 6 and 10 above all).
+
+- **A local desktop app whose UI opens in a browser or installed PWA.** A small Node program bound to 127.0.0.1 serves the UI and owns the files. No Electron, no Tauri, no hosted service, no requests to other machines.
+- **Projects are folders** (default `~/Assetkit/<name>`): `project.json`, `assets/` (originals), `exports/<kit>/`. Nothing important is kept in browser storage.
+- **Flow:** product (name, line, what kind of app) → drop assets (type and orientation detected, no dropdowns; separate Android and iOS drop areas only when the product ships both) → kits for that product → editor.
+- **Kit:** data file for one store or launch platform listing every artifact it asks for, with exact specs, source and date checked.
+- **Template:** data file belonging to one kit. A theme plus a distinct layout for every screenshot slot and artifact. A scene may span several frames (split view).
+- **Editor:** neutral, image-editor style. Section rail, child panel (templates, assets), canvas with the whole kit, right panel with theme, layers and properties.
+- **Goal:** 10 kits, at least 5 templates each. Infrastructure first, content after review.
+
+### Milestones from here
+
+- **B1 Base:** local server, schema v2 with migration, kit and template formats, renderer, editor, export to the project folder. Four kits and a few templates as proof. **Stop and show Harshal.**
+- **B2 Kits:** the other kits, each artifact checked against its official page.
+- **B3 Templates:** at least five per kit, each approved by eye.
+
 ## 1. What we are building
 
 A developer creates a project, adds screenshots, recordings and a logo once, and gets a finished, matching set of store images for the stores they ship to. Everything runs on their machine. No account, no server, no upload.

@@ -1,42 +1,71 @@
 # assetkit (working name)
 
-Makes a matching set of store images from your screenshots and logo. It runs in the browser.
-No account, no server, no upload.
+Makes store images from your screenshots and logo. It is a local desktop app whose window is your browser:
+a small program on your computer keeps each product as a folder of ordinary files and serves the interface
+on `127.0.0.1`. No account, no upload, no requests to other machines.
+
+## Run it
 
 ```sh
 pnpm install
-pnpm dev                 # development server
-pnpm build               # static site in apps/web/dist
-pnpm check               # lint, types, unit tests, build, browser tests
-node scripts/make-fixtures.ts   # redraw the sample files in fixtures/
+pnpm start        # build, start, and open the app
+pnpm serve        # start without rebuilding
 ```
 
-Browser tests need `pnpm exec playwright install chromium` once. After a deliberate visual change, run
-`pnpm test:e2e --update-snapshots` and look at the new images.
+The app is at <http://127.0.0.1:4178/>. In Chrome, Edge or Brave you can install it from the address bar to
+give it its own window. The local program must still be running.
+
+Each product is a folder, by default `~/Assetkit/<name>`:
+
+```
+project.json        names, choices, words, position changes
+assets/             your original files
+exports/<kit>/      the finished store images
+```
+
+`ASSETKIT_HOME` changes where new projects go, and `ASSETKIT_PORT` changes the port. "Remove from list" never
+deletes a folder. A backup from the first version can be brought in with "Import old backup".
+
+## Add a kit or a template
+
+Both are JSON files. No code changes are needed; rebuild and they appear.
+
+- **Kit** (`packages/kits/data/<kit>.json`): the product type it serves and each artifact the store takes:
+  size, count, alpha, byte limit, text and device rules, file name, `source` URL and `checkedOn` date.
+  `packages/kits/src/schema.ts` lists every field.
+- **Template** (`packages/templates/data/<kit>/<name>.json`): theme colours, and for every artifact of the kit a
+  list of scenes made of `screen`, `text`, `logo` and `shape` layers. A scene with `span: 2` is one picture cut
+  into two frames. `packages/templates/src/schema.ts` lists every field.
+
+`pnpm test` checks every kit and template file.
+
+## Develop
+
+```sh
+pnpm check                       # lint, types, unit tests, build, browser tests
+pnpm exec playwright install chromium   # once, for the browser tests
+node scripts/make-fixtures.ts    # redraw the sample files in fixtures/
+```
+
+| Folder               | Holds                                                |
+| -------------------- | ---------------------------------------------------- |
+| `packages/schema`    | Product records, validation, migration               |
+| `packages/kits`      | Store rules as data, and the validator               |
+| `packages/templates` | Templates as data                                    |
+| `packages/core`      | Which file goes where, and which frames are exported |
+| `packages/render`    | Canvas 2D renderer                                   |
+| `packages/export`    | RGB PNG writer                                       |
+| `apps/server`        | Local server and project folders                     |
+| `apps/web`           | Interface and render worker                          |
 
 ## Status
 
-Milestones M0 to M2 of `PLAN.md`: Chrome Web Store and Firefox Add-ons, one style (Dusk).
-Waiting for review before M3 (Google Play and Apple).
+`PLAN.md` section 0, milestone B1: base app and infrastructure. Four kits (Play Store, App Store, Chrome Web
+Store, Firefox Add-ons) and a few templates to prove it. More kits and templates come next.
 
-| Folder                 | Holds                                                       |
-| ---------------------- | ----------------------------------------------------------- |
-| `packages/schema`      | Records, validation, migrations                             |
-| `packages/store-specs` | Store rules with source and date checked, and the validator |
-| `packages/templates`   | Styles and layouts as JSON                                  |
-| `packages/render`      | Canvas 2D renderer                                          |
-| `packages/export`      | PNG writer, kit builder, ZIP and backup                     |
-| `apps/web`             | React app, storage, render worker                           |
-
-## Open points
-
-- Name and licence are not decided, so there is no `LICENSE` file yet.
-- Store rules, checked 2026-12-22: Google only advises against device imagery in the feature graphic
-  (the spec forbids it, as planned). Chrome advises avoiding text on promo images; the tile and marquee
-  show name and tagline.
-- Recheck before M3: the Apple and Firefox rules were confirmed through a summary of each page, not its exact
-  text, and Apple's marketing guidelines page was not fetched again, although the specs carry that date.
-- Proposed changes to `PLAN.md`: `render()` returns `{ bitmap, report }` so text fit can be checked;
-  every record carries `schemaVersion`; output specs also hold role, file name, padding and text policy.
-- Not built yet: 3D stills, single-image adjustments, stills from recordings, SVG logos, styles two and three.
-- CI (`.github/workflows/ci.yml`) has not run. Image snapshots may need regenerating on the CI machine.
+- Not built: dragging on the canvas (position is set with sliders), 3D, stills from recordings, SVG logos,
+  a serif font for Field Notes.
+- The Apple and Firefox rules were confirmed through summaries of the official pages, not their exact text.
+  Apple's marketing guidelines page was not read again, although the specs carry that date.
+- Not tested: Safari, Windows, macOS, and installing as an app. CI has not run.
+- Name and licence are not decided.

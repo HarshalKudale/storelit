@@ -83,7 +83,7 @@ export function encodePng(
   const parts = [
     new Uint8Array(SIGNATURE),
     chunk('IHDR', ihdr),
-    chunk('IDAT', zlibSync(raw, { level: 9 })),
+    chunk('IDAT', zlibSync(raw, { level: 6 })),
     chunk('IEND', new Uint8Array()),
   ]
   const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0))

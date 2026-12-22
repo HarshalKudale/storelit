@@ -1,0 +1,79 @@
+import { timingSafeEqual } from 'node:crypto'
+import type { IncomingMessage, ServerResponse } from 'node:http'
+import { Fail, type Store } from './store'
+
+const LIMIT = 500 * 1024 * 1024
+
+async function body(req: IncomingMessage) {
+  const parts: Buffer[] = []
+  let size = 0
+  for await (const part of req) {
+    size += (part as Buffer).length
+    if (size > LIMIT) throw new Fail(413, 'That file is larger than 500 MB.')
+    parts.push(part as Buffer)
+  }
+  return Buffer.concat(parts)
+}
+const json = async (req: IncomingMessage) => JSON.parse((await body(req)).toString('utf8'))
+
+/** Only this computer, only our own page. Stops other websites, including through DNS rebinding. */
+export function guard(req: IncomingMessage, port: number) {
+  const hosts = [`127.0.0.1:${port}`, `localhost:${port}`]
+  const origin = req.headers.origin
+  return hosts.includes(req.headers.host ?? '') && (!origin || hosts.some((h) => origin === `http://${h}`))
+}
+
+function sameToken(given: unknown, token: string) {
+  const a = Buffer.from(typeof given === 'string' ? given : '')
+  const b = Buffer.from(token)
+  return a.length === b.length && timingSafeEqual(a, b)
+}
+
+export function createApi(store: Store, token: string) {
+  async function route(req: IncomingMessage, url: URL): Promise<unknown> {
+    const [, first, id, section, a, b] = url.pathname.split('/').map(decodeURIComponent)
+    const method = req.method
+    if (first !== 'api') throw new Fail(404, 'Not found.')
+    if (id === 'ping') return { app: 'assetkit' }
+    if (!sameToken(req.headers['x-assetkit-token'], token)) throw new Fail(403, 'This page is out of date. Reload it.')
+    if (id === 'import' && method === 'POST') return store.importBackup(await body(req))
+    if (id !== 'projects') throw new Fail(404, 'Not found.')
+    const project = section
+    if (!project) {
+      if (method === 'GET') return store.list()
+      if (method === 'POST') return store.create(await json(req))
+    } else if (!a) {
+      if (method === 'GET') return store.open(project)
+      if (method === 'PUT') return store.save(project, await json(req))
+      if (method === 'DELETE') return store.forget(project)
+    } else if (a === 'assets') {
+      if (method === 'POST') return store.addAsset(project, url.searchParams.get('ext') ?? '', await body(req))
+      if (method === 'GET' && b) return store.asset(project, b)
+    } else if (a === 'exports' && b) {
+      const file = url.pathname.split('/')[6]
+      if (method === 'DELETE') return store.clearExports(project, b)
+      if (method === 'PUT' && file) return store.writeExport(project, b, decodeURIComponent(file), await body(req))
+    }
+    throw new Fail(404, 'Not found.')
+  }
+
+  return async function handle(req: IncomingMessage, res: ServerResponse, port: number) {
+    const send = (status: number, value: unknown) => {
+      const raw = Buffer.isBuffer(value)
+      res.writeHead(status, {
+        'content-type': raw ? 'application/octet-stream' : 'application/json',
+        'cache-control': 'no-store',
+        'x-content-type-options': 'nosniff',
+      })
+      res.end(raw ? value : JSON.stringify(value ?? {}))
+    }
+    try {
+      if (!guard(req, port)) throw new Fail(403, 'Refused.')
+      send(200, await route(req, new URL(req.url ?? '/', 'http://127.0.0.1')))
+    } catch (e) {
+      const status = e instanceof Fail ? e.status : e instanceof SyntaxError ? 400 : 500
+      if (status === 500) console.error(e)
+      send(status, { error: e instanceof Error ? e.message : String(e) })
+    }
+  }
+}

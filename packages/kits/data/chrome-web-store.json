@@ -1,0 +1,113 @@
+{
+  "id": "chrome-web-store",
+  "name": "Chrome Web Store",
+  "productType": {
+    "id": "chrome-extension",
+    "label": "Chrome extension"
+  },
+  "artifacts": [
+    {
+      "id": "screenshot",
+      "label": "Screenshots",
+      "role": "screenshot",
+      "size": {
+        "width": 1280,
+        "height": 800
+      },
+      "count": {
+        "min": 1,
+        "max": 5
+      },
+      "required": true,
+      "alpha": false,
+      "file": "screenshot-{n}.png",
+      "textPolicy": "allowed",
+      "forbid": [],
+      "advice": [
+        "Images are downscaled to 640x400, so keep text large"
+      ],
+      "reminders": [],
+      "source": "https://developer.chrome.com/docs/webstore/images",
+      "checkedOn": "2026-12-22",
+      "screenAspect": [
+        1.2,
+        2.4
+      ]
+    },
+    {
+      "id": "small-tile",
+      "label": "Small promo tile",
+      "role": "graphic",
+      "size": {
+        "width": 440,
+        "height": 280
+      },
+      "count": {
+        "min": 1,
+        "max": 1
+      },
+      "required": false,
+      "alpha": false,
+      "file": "promo-small-440x280.png",
+      "textPolicy": "allowed",
+      "forbid": [],
+      "advice": [],
+      "reminders": [],
+      "source": "https://developer.chrome.com/docs/webstore/images",
+      "checkedOn": "2026-12-22",
+      "screenAspect": [
+        1.2,
+        2.4
+      ]
+    },
+    {
+      "id": "marquee",
+      "label": "Marquee",
+      "role": "graphic",
+      "size": {
+        "width": 1400,
+        "height": 560
+      },
+      "count": {
+        "min": 1,
+        "max": 1
+      },
+      "required": false,
+      "alpha": false,
+      "file": "promo-marquee-1400x560.png",
+      "textPolicy": "allowed",
+      "forbid": [],
+      "advice": [],
+      "reminders": [],
+      "source": "https://developer.chrome.com/docs/webstore/images",
+      "checkedOn": "2026-12-22",
+      "screenAspect": [
+        1.2,
+        2.4
+      ]
+    },
+    {
+      "id": "icon",
+      "label": "Store icon",
+      "role": "icon",
+      "size": {
+        "width": 128,
+        "height": 128
+      },
+      "count": {
+        "min": 1,
+        "max": 1
+      },
+      "required": true,
+      "alpha": true,
+      "file": "icon-128.png",
+      "textPolicy": "allowed",
+      "forbid": [],
+      "advice": [],
+      "reminders": [],
+      "source": "https://developer.chrome.com/docs/webstore/images",
+      "checkedOn": "2026-12-22",
+      "iconPadding": 16
+    }
+  ]
+}

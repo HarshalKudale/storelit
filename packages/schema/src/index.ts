@@ -1,99 +1,65 @@
 import { z } from 'zod'
 
 export const APP_NAME = 'assetkit'
-export const SCHEMA_VERSION = 1
+export const SCHEMA_VERSION = 2
 
-export const Platform = z.enum(['android', 'iphone', 'ipad', 'chrome', 'firefox'])
-export type Platform = z.infer<typeof Platform>
-export const Surface = z.enum(['phone', 'tablet', 'desktop'])
-export type Surface = z.infer<typeof Surface>
-export const Localized = z.record(z.string(), z.string())
-export type Localized = z.infer<typeof Localized>
+export const Id = z.string().regex(/^[a-z0-9][a-z0-9._-]{0,63}$/i)
+export const AssetPlatform = z.enum(['android', 'ios'])
+export type AssetPlatform = z.infer<typeof AssetPlatform>
 
-const Focus = z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) })
-export type Focus = z.infer<typeof Focus>
-const Color = z.string().regex(/^#[0-9a-fA-F]{6}$/)
-const record = { id: z.string().min(1), schemaVersion: z.literal(SCHEMA_VERSION) }
-
-export const Project = z.object({
-  ...record,
-  name: z.string(),
-  tagline: Localized,
-  platforms: z.array(Platform),
-  brand: z.object({ primary: Color, accent: Color, logoAssetId: z.string().optional() }),
-  styleId: z.string(),
-})
-export type Project = z.infer<typeof Project>
-
-export const Asset = z.object({
-  ...record,
-  projectId: z.string(),
+export const Asset = z.strictObject({
+  id: Id,
   kind: z.enum(['logo', 'screenshot', 'recording']),
-  surface: Surface.optional(),
-  platform: Platform.optional(),
-  fileHash: z.string().regex(/^[0-9a-f]{64}$/),
+  orientation: z.enum(['portrait', 'landscape', 'square']),
+  /** Set by the drop area, only for products that ship both Android and iOS. */
+  platform: AssetPlatform.optional(),
+  hash: z.string().regex(/^[0-9a-f]{64}$/),
+  file: z.string().regex(/^[0-9a-f]{64}\.(png|jpg|webp|gif|mp4|webm|mov)$/),
   name: z.string(),
   mime: z.string(),
   width: z.number().int().nonnegative(),
   height: z.number().int().nonnegative(),
-  durationMs: z.number().optional(),
 })
 export type Asset = z.infer<typeof Asset>
 
-export const ShotAsset = z.object({ platform: Platform.optional(), assetId: z.string(), focus: Focus })
-export const Shot = z.object({
-  ...record,
-  projectId: z.string(),
-  surface: Surface,
-  order: z.number().int(),
-  headline: Localized,
-  subline: Localized.optional(),
-  assets: z.array(ShotAsset),
+export const LayerEdit = z.strictObject({
+  dx: z.number().default(0),
+  dy: z.number().default(0),
+  scale: z.number().default(1),
+  rotation: z.number().default(0),
+  hidden: z.boolean().default(false),
 })
-export type Shot = z.infer<typeof Shot>
+export type LayerEdit = z.infer<typeof LayerEdit>
 
-export const KitItem = z.object({
-  ...record,
-  projectId: z.string(),
-  outputId: z.string(),
-  shotId: z.string().optional(),
-  layoutId: z.string(),
-  enabled: z.boolean(),
-  overrides: z.object({
-    headline: Localized.optional(),
-    subline: Localized.optional(),
-    assetId: z.string().optional(),
-    focus: Focus.optional(),
-  }),
+/** Everything the user changed in one kit. Keys are stable ids, never positions in a list. */
+export const KitDocument = z.strictObject({
+  templateId: z.string(),
+  theme: z.record(z.string(), z.union([z.string(), z.number()])).default({}),
+  /** Frame ids switched off. */
+  disabled: z.array(z.string()).default([]),
+  /** Slot id to asset id. null means left empty on purpose. Absent means filled automatically. */
+  slots: z.record(z.string(), z.string().nullable()).default({}),
+  texts: z.record(z.string(), z.string()).default({}),
+  /** Template id, then artifact/scene/layer. Position edits belong to the template they were made on. */
+  layers: z.record(z.string(), z.record(z.string(), LayerEdit)).default({}),
 })
-export type KitItem = z.infer<typeof KitItem>
+export type KitDocument = z.infer<typeof KitDocument>
 
-export const ProjectData = z.object({
-  project: Project,
+const Color = z.string().regex(/^#[0-9a-fA-F]{6}$/)
+
+export const Product = z.strictObject({
+  id: Id,
+  schemaVersion: z.literal(SCHEMA_VERSION),
+  /** Goes up on every save, so an old window cannot overwrite newer work. */
+  revision: z.number().int().nonnegative(),
+  name: z.string().min(1),
+  tagline: z.string(),
+  /** Product type ids, as declared by the kits. */
+  types: z.array(z.string()),
+  brand: z.strictObject({ primary: Color, accent: Color, logoAssetId: z.string().optional() }),
   assets: z.array(Asset),
-  shots: z.array(Shot),
-  kitItems: z.array(KitItem),
+  documents: z.record(z.string(), KitDocument),
 })
-export type ProjectData = z.infer<typeof ProjectData>
+export type Product = z.infer<typeof Product>
 
-type Raw = Record<string, unknown>
-/** migrations[n] turns a version-n backup into version n+1. Add one with every schema change. */
-export const migrations: Record<number, (data: Raw) => Raw> = {}
-
-/** Parses project.json from any supported version. */
-export function migrate(input: unknown, steps = migrations, target: number = SCHEMA_VERSION): unknown {
-  let data = z.record(z.string(), z.unknown()).parse(input) as Raw
-  let version = z.object({ schemaVersion: z.number().int() }).parse(data.project).schemaVersion
-  if (version > target) throw new Error('This backup was made by a newer version of the app.')
-  while (version < target) {
-    const step = steps[version]
-    if (!step) throw new Error(`No migration from schema version ${version}.`)
-    data = step(data)
-    version++
-  }
-  return data
-}
-
-export function parseProjectData(input: unknown): ProjectData {
-  return ProjectData.parse(migrate(input))
-}
+export * from './migrate'

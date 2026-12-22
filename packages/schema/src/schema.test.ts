@@ -1,16 +1,64 @@
-import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { migrate, parseProjectData } from './index'
+import { parseProduct } from './index'
 
-const v1 = JSON.parse(readFileSync(new URL('./fixtures/backup-v1.json', import.meta.url), 'utf8'))
+const hash = 'a'.repeat(64)
+const v1 = {
+  project: {
+    id: 'p1',
+    schemaVersion: 1,
+    name: 'Sample',
+    tagline: { en: 'A sample' },
+    platforms: ['chrome', 'firefox'],
+    brand: { primary: '#0f8c78', accent: '#dc6e28', logoAssetId: 'l' },
+    styleId: 'dusk',
+  },
+  assets: [
+    {
+      id: 'a',
+      schemaVersion: 1,
+      projectId: 'p1',
+      kind: 'screenshot',
+      surface: 'desktop',
+      fileHash: hash,
+      name: 'one.png',
+      mime: 'image/png',
+      width: 1280,
+      height: 800,
+    },
+  ],
+  shots: [
+    {
+      id: 's',
+      schemaVersion: 1,
+      projectId: 'p1',
+      surface: 'desktop',
+      order: 0,
+      headline: { en: 'One' },
+      subline: { en: 'Two' },
+      assets: [{ assetId: 'a', focus: { x: 0.5, y: 0.5 } }],
+    },
+  ],
+  kitItems: [],
+}
 
-describe('schema', () => {
-  it('opens a version 1 backup unchanged', () => expect(parseProjectData(v1)).toEqual(v1))
-  it('refuses a newer version', () => expect(() => migrate({ project: { schemaVersion: 2 } })).toThrow(/newer/))
-  it('runs migration steps in order', () => {
-    const steps = { 1: (d: Record<string, unknown>) => ({ ...d, added: true }) }
-    expect(migrate(v1, steps, 2)).toMatchObject({ added: true })
+describe('parseProduct', () => {
+  it('carries a version 1 project over', () => {
+    const p = parseProduct(v1)
+    expect(p).toMatchObject({
+      schemaVersion: 2,
+      name: 'Sample',
+      tagline: 'A sample',
+      types: ['chrome-extension', 'firefox-addon'],
+      brand: { logoAssetId: 'l' },
+    })
+    expect(p.assets[0]).toMatchObject({ file: `${hash}.png`, orientation: 'landscape' })
+    for (const kit of ['chrome-web-store', 'firefox-addons'])
+      expect(p.documents[kit]).toMatchObject({ slots: { 'screen.1': 'a' }, texts: { 'head.1': 'One', 'sub.1': 'Two' } })
   })
-  it('rejects a bad record', () =>
-    expect(() => parseProjectData({ ...v1, project: { ...v1.project, platforms: ['amiga'] } })).toThrow())
+  it('reads its own output unchanged', () => expect(parseProduct(parseProduct(v1))).toEqual(parseProduct(v1)))
+  it('refuses a newer version', () => expect(() => parseProduct({ schemaVersion: 3 })).toThrow(/newer/))
+  it('refuses an asset path that leaves the folder', () => {
+    const p = parseProduct(v1)
+    expect(() => parseProduct({ ...p, assets: [{ ...p.assets[0], file: '../../etc/passwd' }] })).toThrow()
+  })
 })

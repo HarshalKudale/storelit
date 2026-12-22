@@ -1,8 +1,9 @@
 {
   "extends": "./tsconfig.base.json",
-  "compilerOptions": { "lib": ["ES2023", "DOM"], "types": ["node"], "allowImportingTsExtensions": true },
+  "compilerOptions": { "lib": ["ES2023", "DOM"], "types": ["node", "vite/client"], "allowImportingTsExtensions": true },
   "include": [
     "apps/web/vite.config.ts",
+    "apps/server/**/*.ts",
     "packages/**/*.test.ts",
     "tests/**/*.ts",
     "vitest.config.ts",

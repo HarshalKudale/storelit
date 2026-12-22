@@ -1,18 +1,12 @@
 import { APP_NAME } from '@assetkit/schema'
 import { useEffect, useState } from 'react'
+import { useStore } from '../store'
 import { Assets } from './Assets'
-import { Home } from './Home'
-import { Kit } from './Kit'
-import { Shots } from './Shots'
-import { useStore } from './state'
+import { Editor } from './Editor'
+import { Home, NewProduct } from './Home'
+import { Kits } from './Kits'
 
-const STEPS = [
-  ['assets', '1. Assets'],
-  ['shots', '2. Shots'],
-  ['kit', '3. Kit and export'],
-] as const
-
-function useHash() {
+function useRoute() {
   const [hash, setHash] = useState(location.hash)
   useEffect(() => {
     const on = () => setHash(location.hash)
@@ -22,32 +16,52 @@ function useHash() {
   return hash.replace(/^#\/?/, '').split('/')
 }
 
+export function ErrorBar() {
+  const error = useStore((s) => s.error)
+  if (!error) return null
+  return (
+    <p role="alert" className="flex gap-3 border-b border-bad bg-panel px-4 py-2 text-sm text-bad">
+      <span className="grow">{error}</span>
+      <button type="button" className="btn" onClick={() => useStore.setState({ error: '' })}>
+        Dismiss
+      </button>
+    </p>
+  )
+}
+
 export function App() {
-  const [id, step = 'assets'] = useHash()
-  const { data, missing, error, pending, open } = useStore()
+  const [first, id, screen = 'assets', kit] = useRoute()
+  const { product, pending, unsaved, open } = useStore()
+  const projectId = first === 'p' ? id : undefined
   useEffect(() => {
-    if (id) void open(id)
-  }, [id, open])
+    if (projectId) void open(projectId)
+  }, [projectId, open])
+
+  const ready = product && product.id === projectId ? product : null
+  if (ready && screen === 'kit' && kit) return <Editor kitId={kit} />
 
   return (
-    <div className="mx-auto max-w-5xl px-5 py-6">
-      <header className="mb-6 flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line pb-4">
-        <a href="#/" className="text-lg font-bold tracking-tight">
+    <div className="flex min-h-screen flex-col">
+      <header className="flex h-14 items-center gap-4 border-b border-edge bg-panel px-6">
+        <a href="#/" className="font-bold">
           {APP_NAME}
         </a>
-        {id && data && (
+        {ready && (
           <>
-            <span className="text-sm text-soft">{data.project.name}</span>
-            <span role="status" className="text-xs text-soft">
-              {pending ? 'Saving…' : 'Saved'}
+            <span className="text-sm text-dim">{ready.name}</span>
+            <span role="status" className="text-xs text-dim">
+              {pending ? 'Saving…' : unsaved ? 'Not saved' : 'Saved'}
             </span>
             <nav className="ml-auto flex gap-1">
-              {STEPS.map(([key, label]) => (
+              {[
+                ['assets', 'Assets'],
+                ['kits', 'Kits'],
+              ].map(([key, label]) => (
                 <a
                   key={key}
-                  href={`#/${id}/${key}`}
-                  aria-current={step === key ? 'page' : undefined}
-                  className="rounded-md px-3 py-1.5 text-sm font-medium aria-[current=page]:bg-ink aria-[current=page]:text-white"
+                  href={`#/p/${ready.id}/${key}`}
+                  aria-current={screen === key ? 'page' : undefined}
+                  className="rounded-full px-4 py-1.5 text-sm font-semibold text-dim aria-[current=page]:bg-text aria-[current=page]:text-app"
                 >
                   {label}
                 </a>
@@ -56,27 +70,16 @@ export function App() {
           </>
         )}
       </header>
-      {error && (
-        <p role="alert" className="mb-4 rounded-md border border-bad px-3 py-2 text-sm text-bad">
-          {error}
-        </p>
-      )}
-      <main>
-        {!id ? (
+      <ErrorBar />
+      <main className="mx-auto w-full max-w-6xl grow px-6 py-8">
+        {first === 'new' ? (
+          <NewProduct />
+        ) : !projectId ? (
           <Home />
-        ) : missing ? (
-          <p>
-            This project is not here.{' '}
-            <a className="underline" href="#/">
-              Back to projects
-            </a>
-          </p>
-        ) : !data || data.project.id !== id ? (
-          <p className="text-soft">Opening…</p>
-        ) : step === 'shots' ? (
-          <Shots />
-        ) : step === 'kit' ? (
-          <Kit />
+        ) : !ready ? (
+          <p className="text-dim">Opening…</p>
+        ) : screen === 'kits' ? (
+          <Kits />
         ) : (
           <Assets />
         )}
