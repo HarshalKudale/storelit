@@ -23,6 +23,16 @@ assets/             your original files
 exports/<kit>/      the finished store images
 ```
 
+## Give it to someone
+
+```sh
+pnpm pack:app     # writes out/assetkit-<version>.tgz, one file of about 1.3 MB
+```
+
+They need Node 22 or newer and nothing else. `npm install -g ./assetkit-<version>.tgz` adds the command `assetkit`, which
+starts the app and opens it. It is not on npm: the name and licence come first, and the package is marked private so it
+cannot be published by accident.
+
 ## Edit on the canvas
 
 | To                      | Do                                                                         |
@@ -37,8 +47,9 @@ exports/<kit>/      the finished store images
 
 Screenshots in the 3D templates sit on solid devices. Pick another device or angle in the bar above the canvas, or drag
 the round cube handle to turn it freely (Shift moves in steps of 15°). Any phone or window in the other templates can be
-made solid the same way, and a logo can become a tile. The App Store kit has no devices, because Apple does not allow
-pictures of them there.
+made solid the same way. Templates start with plain devices; Apple-style ones are in the menu, and Apple's marketing
+guidelines object to 3D imitations of its products, so check them before publishing one. A logo can become a tile too.
+The App Store kit has no devices, because Apple does not allow pictures of them there.
 
 Background shapes move only once selected, so dragging a background moves the canvas. "Save as new template" keeps the
 layout, colours and font for every product, in `~/Assetkit/_templates/<kit>/`. Words and screenshots stay with the

@@ -66,9 +66,8 @@ describe.each(templates.map((t) => [`${t.kit}/${t.id}`, t] as const))('%s', (_, 
       const layers = template.artifacts[artifact.id]!.flatMap((s) => s.layers)
       if (artifact.forbid.includes('device'))
         expect(layers.filter((l) => l.type === 'screen' && (l.frame !== 'plain' || l.pose || l.device))).toEqual([])
-      // An Android listing shows Android devices.
-      if (kit.screenshots === 'android')
-        for (const l of layers) if (l.type === 'screen' && l.device) expect(DEVICES[l.device].of).not.toBe('apple')
+      // Apple-style devices are only ever the user's choice.
+      for (const l of layers) if (l.type === 'screen' && l.device) expect(DEVICES[l.device].of).not.toBe('apple')
       if (artifact.textPolicy === 'avoid') expect(layers.filter((l) => l.type === 'text')).toEqual([])
     }
   })

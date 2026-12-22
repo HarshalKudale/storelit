@@ -7,6 +7,7 @@
     "start": "pnpm build && node apps/server/dist/main.js",
     "serve": "node apps/server/dist/main.js",
     "build": "pnpm --filter @assetkit/web build && vite build apps/server",
+    "pack:app": "pnpm build && node scripts/pack.ts",
     "typecheck": "tsc -p tsconfig.pure.json && tsc -p tsconfig.web.json && tsc -p tsconfig.node.json",
     "lint": "biome check .",
     "test": "vitest run",

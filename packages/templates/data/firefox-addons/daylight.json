@@ -39,7 +39,7 @@
        "pitch": -10,
        "spin": 0
       },
-      "device": "macbook-air",
+      "device": "laptop",
       "frame": "window"
      }
     ]
@@ -100,7 +100,7 @@
        "pitch": -4,
        "spin": 0
       },
-      "device": "imac",
+      "device": "monitor",
       "frame": "window"
      }
     ]
@@ -132,7 +132,7 @@
        "pitch": -26,
        "spin": 0
       },
-      "device": "macbook-air",
+      "device": "laptop",
       "frame": "window"
      }
     ]
@@ -162,7 +162,7 @@
        "pitch": 0,
        "spin": 0
       },
-      "device": "ipad",
+      "device": "android-tablet",
       "frame": "window"
      },
      {

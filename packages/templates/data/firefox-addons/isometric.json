@@ -51,7 +51,7 @@
        "pitch": 50,
        "spin": -24
       },
-      "device": "ipad",
+      "device": "android-tablet",
       "frame": "window"
      }
     ]
@@ -94,7 +94,7 @@
        "pitch": 50,
        "spin": 24
       },
-      "device": "ipad",
+      "device": "android-tablet",
       "body": "#ddd8cd",
       "frame": "window"
      }
