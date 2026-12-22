@@ -123,6 +123,17 @@ for (const [type, kit, files] of [
   })
 }
 
+test('a launch kit fills itself from an app that only has phone captures', async ({ page }) => {
+  await create(page, 'Launch', ['Android app'])
+  await page.getByLabel('Drop everything here').setInputFiles(['fixtures/logo.png', ...phones.slice(0, 5)])
+  await expect(page.getByTestId('asset')).toHaveCount(6)
+  await openKit(page, 'Product Hunt')
+  const files = await headers(await exportKit(page))
+  expect(files['thumbnail-240.png']).toEqual([240, 240, 2])
+  expect(Object.keys(files)).toHaveLength(6)
+  for (const n of [1, 2, 3, 4, 5]) expect(files[`gallery-0${n}.png`]).toEqual([1270, 760, 2])
+})
+
 test('a kit and template added as data files only can be used', async ({ page }) => {
   await create(page, 'Dummy', ['Dummy product'])
   await openKit(page, 'Dummy Board')
@@ -476,6 +487,7 @@ test('cinematics play a recording and are exported as video', async ({ page }) =
   await section('cinematics').click()
   await page.getByRole('button', { name: /^Dummy film/ }).click()
   for (const name of ['Wide', 'Tall']) await page.getByRole('checkbox', { name }).uncheck()
+  await page.getByRole('combobox', { name: 'Speed' }).selectOption('60')
   await page.getByRole('button', { name: 'Save this moment as PNG' }).click()
   await expect(page.getByRole('dialog', { name: 'Export result' })).toContainText('1 file written', {
     timeout: 30_000,
@@ -492,18 +504,18 @@ test('cinematics play a recording and are exported as video', async ({ page }) =
   const folder = (await dialog.locator('p').first().innerText()).trim()
   await dialog.getByRole('button', { name: 'Close' }).click()
   const [video, still, ...others] = (await readdir(folder)).sort()
-  expect([video, others]).toEqual(['zz-dummy-square.mp4', []])
+  expect([video, others]).toEqual(['zz-dummy-square-60fps.mp4', []])
   expect(still).toMatch(/^zz-dummy-wide-\d+\.png$/)
   const png = await readFile(join(folder, still!))
   expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([3840, 2160])
   const input = new Input({
-    source: new BufferSource(await readFile(join(folder, 'zz-dummy-square.mp4'))),
+    source: new BufferSource(await readFile(join(folder, 'zz-dummy-square-60fps.mp4'))),
     formats: [MP4],
   })
   const track = (await input.getPrimaryVideoTrack())!
   expect(await track.getCodec()).toBe('avc')
   expect([await track.getDisplayWidth(), await track.getDisplayHeight()]).toEqual([1080, 1080])
-  expect((await track.computePacketStats()).packetCount).toBe(30)
+  expect((await track.computePacketStats()).packetCount).toBe(60)
 
   await expect(page.getByRole('status')).toHaveText('Saved')
   await page.reload()

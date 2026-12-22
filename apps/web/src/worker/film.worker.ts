@@ -1,4 +1,4 @@
-import type { FormatId } from '@assetkit/films'
+import { FORMATS, type FormatId } from '@assetkit/films'
 import { type FilmJob, filmDrawer, type Light, type Media, makeFilm, makeStill, openMedia } from '@assetkit/render/film'
 import weights from '@assetkit/render/weights/rt_hdr_alb_nrm.tza?url'
 import { expose, transfer } from 'comlink'
@@ -54,7 +54,12 @@ const api = {
       return transfer(bytes, [bytes.buffer])
     }),
   /** An MP4, or null when `step` stopped it. */
-  make: (job: FilmJob, format: FormatId, light: Light, step: (part: number) => Promise<boolean>) =>
+  make: (
+    job: FilmJob,
+    format: FormatId,
+    { light, times, fps }: { light: Light; times: number; fps: number },
+    step: (part: number) => Promise<boolean>,
+  ) =>
     inTurn(async () => {
       const bytes = await makeFilm(
         drawer,
@@ -62,7 +67,7 @@ const api = {
         format,
         // Quick frames would spend more time asking than drawing.
         (done, all) => (light === 'quick' && done % 5 ? true : step(done / all)),
-        { light },
+        { light, fps, width: FORMATS[format].width * times },
       )
       return bytes && transfer(bytes, [bytes.buffer])
     }),

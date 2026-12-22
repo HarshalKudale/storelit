@@ -62,6 +62,8 @@ describe('parseProduct', () => {
       filmId: '',
       skip: [],
       quality: 'traced',
+      resolution: '1080p',
+      fps: 30,
       theme: {},
       looks: {},
       devices: {},

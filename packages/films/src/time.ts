@@ -3,7 +3,7 @@ import type { Ease, Film, Offset, Place, Shot, View } from './schema'
 
 export const FPS = 30
 export const secondsOf = (film: Film) => film.shots.reduce((n, s) => n + s.seconds, 0)
-export const framesOf = (film: Film) => Math.round(secondsOf(film) * FPS)
+export const framesOf = (film: Film, fps = FPS) => Math.round(secondsOf(film) * fps)
 
 export function eased(ease: Ease, t: number) {
   const x = Math.min(1, Math.max(0, t))

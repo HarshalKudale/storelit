@@ -39,7 +39,7 @@ export async function exportFilm(
     const bytes = await filmWorker().make(
       job,
       format,
-      light,
+      { light, times: product.cinematics.resolution === '4k' ? 2 : 1, fps: product.cinematics.fps },
       proxy(async (part: number) => step((i + part) / files.length)),
     )
     // Stopped: what was written before stays, and is named.

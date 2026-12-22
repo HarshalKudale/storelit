@@ -86,7 +86,8 @@ export function planFilm(product: Product, film: Film, doc: FilmDocument): Plann
       : [],
     files: FORMAT_IDS.filter((f) => !doc.skip.includes(f)).map((format) => ({
       format,
-      name: `${film.id}-${format}.mp4`,
+      // Each size and speed has its own file, so one never replaces another.
+      name: `${film.id}-${format}${doc.resolution === '4k' ? '-4k' : ''}${doc.fps === 60 ? '-60fps' : ''}.mp4`,
     })),
   }
 }

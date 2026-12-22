@@ -145,7 +145,7 @@ export async function makeFilm(
   job: FilmJob,
   format: FormatId,
   step: (done: number, all: number) => boolean | Promise<boolean> = () => true,
-  options: { width?: number; fine?: number; light?: Light } = {},
+  options: { width?: number; fine?: number; light?: Light; fps?: number } = {},
 ): Promise<Uint8Array<ArrayBuffer> | null> {
   const full = FORMATS[format]
   const width = options.width ?? full.width
@@ -154,11 +154,12 @@ export async function makeFilm(
   const canvas = new OffscreenCanvas(width, height)
   const ctx = canvas.getContext('2d', { alpha: false })!
   ctx.imageSmoothingQuality = 'high'
-  const file = await writeFilm(canvas, FPS)
-  const all = framesOf(job.film)
+  const { fps = FPS } = options
+  const file = await writeFilm(canvas, fps)
+  const all = framesOf(job.film, fps)
   try {
     for (let i = 0; i < all; i++) {
-      const drawn = await drawer.draw(job, i / FPS, { width, height, fine: options.fine, light: options.light })
+      const drawn = await drawer.draw(job, i / fps, { width, height, fine: options.fine, light: options.light })
       ctx.drawImage(drawn, 0, 0, width, height)
       await file.add(i)
       if (!(await step(i + 1, all))) {

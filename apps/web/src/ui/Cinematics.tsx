@@ -413,6 +413,40 @@ export function Cinematics({ tab, go }: { tab: Tab; go(place: Place, tab: Tab): 
                   Traced light needs WebGPU, which this browser does not offer on this computer.
                 </p>
               )}
+              <div className="grid grid-cols-2 gap-2">
+                <label className="block text-[11px] text-[#c4c4c4]">
+                  Size
+                  <select
+                    aria-label="Size"
+                    className="field mt-0.5 py-0.5 text-xs"
+                    value={doc.resolution}
+                    onChange={(e) =>
+                      change((d) => ({ ...d, resolution: e.target.value as FilmDocument['resolution'] }))
+                    }
+                  >
+                    <option value="1080p">Full HD</option>
+                    <option value="4k">4K</option>
+                  </select>
+                </label>
+                <label className="block text-[11px] text-[#c4c4c4]">
+                  Speed
+                  <select
+                    aria-label="Speed"
+                    className="field mt-0.5 py-0.5 text-xs"
+                    value={doc.fps}
+                    onChange={(e) => change((d) => ({ ...d, fps: Number(e.target.value) as FilmDocument['fps'] }))}
+                  >
+                    <option value={30}>30 fps</option>
+                    <option value={60}>60 fps</option>
+                  </select>
+                </label>
+              </div>
+              {doc.quality === 'traced' && able && (doc.resolution === '4k' || doc.fps === 60) && (
+                <p className="text-[11px] text-dim">
+                  About {(doc.resolution === '4k' ? 4 : 1) * (doc.fps === 60 ? 2 : 1)} times the wait of Full HD at 30
+                  fps.
+                </p>
+              )}
               {FORMAT_IDS.map((f) => (
                 <label key={f} className="flex items-center gap-2 text-xs">
                   <input
@@ -427,7 +461,8 @@ export function Cinematics({ tab, go }: { tab: Tab; go(place: Place, tab: Tab): 
                   />
                   {FORMATS[f].name}
                   <span className="text-dim">
-                    {FORMATS[f].width} × {FORMATS[f].height}
+                    {FORMATS[f].width * (doc.resolution === '4k' ? 2 : 1)} ×{' '}
+                    {FORMATS[f].height * (doc.resolution === '4k' ? 2 : 1)}
                   </span>
                 </label>
               ))}

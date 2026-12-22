@@ -84,6 +84,10 @@ export const FilmDocument = z.strictObject({
   skip: z.array(z.string()).default([]),
   /** How exported light is made: `traced` follows it and takes about a second a frame, `quick` guesses it. */
   quality: z.enum(['traced', 'quick']).default('traced'),
+  /** Size of exported films: full HD, or twice as many pixels along each side. */
+  resolution: z.enum(['1080p', '4k']).default('1080p'),
+  /** Pictures a second in exported films. */
+  fps: z.union([z.literal(30), z.literal(60)]).default(30),
   /** Film id to colours by name. */
   theme: z.record(z.string(), z.record(z.string(), Color)).default({}),
   /** Film id to the way its stage is lit. */
