@@ -1,0 +1,138 @@
+{
+ "id": "microsoft-store",
+ "name": "Microsoft Store",
+ "productTypes": [
+  "desktop",
+  "web"
+ ],
+ "artifacts": [
+  {
+   "id": "screenshot",
+   "label": "Desktop screenshots",
+   "role": "screenshot",
+   "size": {
+    "width": 1920,
+    "height": 1080
+   },
+   "count": {
+    "min": 1,
+    "max": 10
+   },
+   "required": true,
+   "alpha": false,
+   "file": "desktop-{n}.png",
+   "textPolicy": "avoid",
+   "forbid": [],
+   "advice": [
+    "Four or more are suggested"
+   ],
+   "reminders": [
+    "No added logos, icons or marketing messages. Captions are typed in separately."
+   ],
+   "source": "https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/screenshots-and-images",
+   "checkedOn": "2026-12-22",
+   "maxBytes": 52428800
+  },
+  {
+   "id": "icon",
+   "label": "App tile icon",
+   "role": "icon",
+   "size": {
+    "width": 300,
+    "height": 300
+   },
+   "count": {
+    "min": 1,
+    "max": 1
+   },
+   "required": false,
+   "alpha": true,
+   "file": "tile-300.png",
+   "textPolicy": "allowed",
+   "forbid": [],
+   "advice": [],
+   "reminders": [],
+   "source": "https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/screenshots-and-images",
+   "checkedOn": "2026-12-22",
+   "maxBytes": 52428800
+  },
+  {
+   "id": "box",
+   "label": "Box art",
+   "role": "graphic",
+   "size": {
+    "width": 2160,
+    "height": 2160
+   },
+   "count": {
+    "min": 1,
+    "max": 1
+   },
+   "required": false,
+   "alpha": false,
+   "file": "box-art-2160.png",
+   "textPolicy": "allowed",
+   "forbid": [],
+   "advice": [
+    "Keep words and the logo out of the bottom third"
+   ],
+   "reminders": [],
+   "source": "https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/screenshots-and-images",
+   "checkedOn": "2026-12-22",
+   "maxBytes": 52428800
+  },
+  {
+   "id": "poster",
+   "label": "Poster art",
+   "role": "graphic",
+   "size": {
+    "width": 1440,
+    "height": 2160
+   },
+   "count": {
+    "min": 1,
+    "max": 1
+   },
+   "required": false,
+   "alpha": false,
+   "file": "poster-1440x2160.png",
+   "textPolicy": "allowed",
+   "forbid": [],
+   "advice": [
+    "Keep words and the logo out of the bottom third"
+   ],
+   "reminders": [],
+   "source": "https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/screenshots-and-images",
+   "checkedOn": "2026-12-22",
+   "maxBytes": 52428800
+  },
+  {
+   "id": "hero",
+   "label": "Super hero art",
+   "role": "graphic",
+   "size": {
+    "width": 3840,
+    "height": 2160
+   },
+   "count": {
+    "min": 1,
+    "max": 1
+   },
+   "required": false,
+   "alpha": false,
+   "file": "hero-3840x2160.png",
+   "textPolicy": "avoid",
+   "forbid": [
+    "device"
+   ],
+   "advice": [
+    "Keep the subject in the centre and out of the bottom third"
+   ],
+   "reminders": [
+    "No words, and no part of the app\u2019s own screens."
+   ],
+   "source": "https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/screenshots-and-images",
+   "checkedOn": "2026-12-22"
+  }
+ ]
+}

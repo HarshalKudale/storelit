@@ -1,0 +1,99 @@
+{
+ "id": "edge-addons",
+ "name": "Edge Add-ons",
+ "productTypes": [
+  "chrome-extension"
+ ],
+ "artifacts": [
+  {
+   "id": "screenshot",
+   "label": "Screenshots",
+   "role": "screenshot",
+   "size": {
+    "width": 1280,
+    "height": 800
+   },
+   "count": {
+    "min": 0,
+    "max": 6
+   },
+   "required": false,
+   "alpha": false,
+   "file": "screenshot-{n}.png",
+   "textPolicy": "allowed",
+   "forbid": [],
+   "advice": [],
+   "reminders": [
+    "The extension and its listing must not mention other browsers."
+   ],
+   "source": "https://learn.microsoft.com/en-us/microsoft-edge/extensions/publish/publish-extension",
+   "checkedOn": "2026-12-22"
+  },
+  {
+   "id": "small-tile",
+   "label": "Small promotional tile",
+   "role": "graphic",
+   "size": {
+    "width": 440,
+    "height": 280
+   },
+   "count": {
+    "min": 1,
+    "max": 1
+   },
+   "required": false,
+   "alpha": false,
+   "file": "promo-small-440x280.png",
+   "textPolicy": "allowed",
+   "forbid": [],
+   "advice": [],
+   "reminders": [],
+   "source": "https://learn.microsoft.com/en-us/microsoft-edge/extensions/publish/publish-extension",
+   "checkedOn": "2026-12-22"
+  },
+  {
+   "id": "large-tile",
+   "label": "Large promotional tile",
+   "role": "graphic",
+   "size": {
+    "width": 1400,
+    "height": 560
+   },
+   "count": {
+    "min": 1,
+    "max": 1
+   },
+   "required": false,
+   "alpha": false,
+   "file": "promo-large-1400x560.png",
+   "textPolicy": "allowed",
+   "forbid": [],
+   "advice": [],
+   "reminders": [],
+   "source": "https://learn.microsoft.com/en-us/microsoft-edge/extensions/publish/publish-extension",
+   "checkedOn": "2026-12-22"
+  },
+  {
+   "id": "logo",
+   "label": "Extension logo",
+   "role": "icon",
+   "size": {
+    "width": 300,
+    "height": 300
+   },
+   "count": {
+    "min": 1,
+    "max": 1
+   },
+   "required": true,
+   "alpha": true,
+   "file": "logo-300.png",
+   "textPolicy": "allowed",
+   "forbid": [],
+   "advice": [],
+   "reminders": [],
+   "source": "https://learn.microsoft.com/en-us/microsoft-edge/extensions/publish/publish-extension",
+   "checkedOn": "2026-12-22"
+  }
+ ]
+}

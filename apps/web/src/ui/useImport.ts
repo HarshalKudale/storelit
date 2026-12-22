@@ -1,3 +1,4 @@
+import { withAsset } from '@assetkit/core'
 import type { AssetPlatform } from '@assetkit/schema'
 import { useState } from 'react'
 import { api } from '../api'
@@ -23,21 +24,22 @@ export function useImport() {
     if (!product) return
     setBusy(true)
     const problems: string[] = []
+    let replaced = 0
     for (const file of [...files].sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }))) {
       try {
         const asset = await importFile(file, product.id, platform)
-        update(
-          (p) =>
-            p.id !== product.id || p.assets.some((a) => a.hash === asset.hash && a.platform === asset.platform)
-              ? p
-              : { ...p, assets: [...p.assets, asset] },
-          'import',
-        )
+        const now = useStore.getState().product
+        if (now?.id === product.id && withAsset(now, asset).replaced) replaced++
+        update((p) => (p.id === product.id ? withAsset(p, asset).product : p), 'import')
         if (asset.kind === 'logo' && !useStore.getState().product?.brand.logoAssetId) await setLogo(asset.id)
       } catch (e) {
         problems.push(`${file.name}: ${e instanceof Error ? e.message : e}`)
       }
     }
+    if (replaced)
+      useStore.setState({
+        notice: `${replaced === 1 ? 'One file was' : `${replaced} files were`} replaced by the new version with the same name. Undo brings the old back.`,
+      })
     if (problems.length) fail(problems.join(' '))
     setBusy(false)
   }

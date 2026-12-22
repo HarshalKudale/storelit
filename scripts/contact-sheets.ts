@@ -1,5 +1,5 @@
 // Draws each template with the sample products into out/sheets/, to judge by eye, and lists what the checks found.
-// Run: node scripts/contact-sheets.ts [kit/template ...] [--awkward] [--shape=short|tall] [--brand=<sample>] [--swap] [--font=<id>] [--size=220] [--only=phone,feature] [--sample=loam] [--port=4197]
+// Run: node scripts/contact-sheets.ts [kit/template ...] [--awkward] [--shape=short|tall] [--brand=<sample>] [--swap] [--font=<id>] [--size=220] [--only=phone,feature] [--bytes] [--sample=loam] [--port=4197]
 // Mockups (`mockups/<preset>`) are drawn with Loam's phones, Halfpace's tablets and Penmark's desktops, or one --sample.
 import { mkdirSync } from 'node:fs'
 import { chromium, type Page } from '@playwright/test'
@@ -53,6 +53,7 @@ const forKit: Record<string, string> = {
   'app-store': 'ios',
   'chrome-web-store': 'chrome-extension',
   'firefox-addons': 'firefox-addon',
+  'edge-addons': 'chrome-extension',
 }
 /** Every kind of screen in one product, each from the sample that is made for it. */
 function everyScreen(): (typeof samples)[number] {
@@ -78,7 +79,7 @@ async function sheet(page: Page, { kit, id }: { kit: string; id: string }) {
     ? samples.find((s) => s.product.id === `sample-${only}`)
     : kit === 'mockups'
       ? everyScreen()
-      : samples.find((s) => s.product.types.includes(forKit[kit] ?? ''))
+      : samples.find((s) => s.product.types.includes(forKit[kit] ?? 'chrome-extension'))
   if (!sample) return
   const { files, document } = sample
   let product = sample.product
@@ -121,6 +122,7 @@ async function sheet(page: Page, { kit, id }: { kit: string; id: string }) {
       ...(font ? { font } : {}),
     },
     size: Number(option('size') ?? 220),
+    bytes: args.includes('--bytes'),
     only: option('only')?.split(',') ?? [],
   }
   const problems = await page.evaluate(

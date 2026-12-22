@@ -1,0 +1,547 @@
+{
+ "id": "orbit",
+ "kit": "link-previews",
+ "name": "Orbit",
+ "order": 30,
+ "theme": {
+  "ground": "#10142c",
+  "ink": "#f4f1ea",
+  "accent": "#ff8a5c",
+  "alt": "#28306a",
+  "font": "space-grotesk",
+  "radius": 0.03
+ },
+ "artifacts": {
+  "github": [
+   {
+    "id": "github",
+    "layers": [
+     {
+      "id": "ellipse",
+      "type": "shape",
+      "shape": "ellipse",
+      "x": 0.49,
+      "y": 0.04,
+      "w": 0.46,
+      "h": 0.92,
+      "color": "alt",
+      "opacity": 0.75
+     },
+     {
+      "id": "ellipse2",
+      "type": "shape",
+      "shape": "ellipse",
+      "x": 0.41,
+      "y": -0.12,
+      "w": 0.62,
+      "h": 1.24,
+      "color": "accent",
+      "stroke": 0.0022,
+      "opacity": 0.7
+     },
+     {
+      "id": "ellipse3",
+      "type": "shape",
+      "shape": "ellipse",
+      "x": 0.32,
+      "y": -0.3,
+      "w": 0.8,
+      "h": 1.6,
+      "color": "accent",
+      "stroke": 0.0016,
+      "opacity": 0.45
+     },
+     {
+      "id": "ellipse4",
+      "type": "shape",
+      "shape": "ellipse",
+      "x": 0.22,
+      "y": -0.5,
+      "w": 1,
+      "h": 2,
+      "color": "accent",
+      "stroke": 0.0012,
+      "opacity": 0.28
+     },
+     {
+      "id": "ellipse5",
+      "type": "shape",
+      "shape": "ellipse",
+      "x": 0.4137,
+      "y": 0.2579,
+      "w": 0.03,
+      "h": 0.06,
+      "color": "accent"
+     },
+     {
+      "id": "ellipse6",
+      "type": "shape",
+      "shape": "ellipse",
+      "x": 1.0584,
+      "y": 0.084,
+      "w": 0.016,
+      "h": 0.032,
+      "color": "accent"
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.1",
+      "x": 0.48,
+      "y": 0.12,
+      "w": 0.48,
+      "h": 0.76,
+      "frame": "window",
+      "device": "window",
+      "pose": {
+       "yaw": -26,
+       "pitch": 6,
+       "spin": 0
+      }
+     },
+     {
+      "id": "plate",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0.055,
+      "y": 0.1564,
+      "w": 0.0836,
+      "h": 0.1672,
+      "color": "#ffffff",
+      "radius": 0.23
+     },
+     {
+      "id": "logo",
+      "type": "logo",
+      "x": 0.065,
+      "y": 0.1765,
+      "w": 0.0635,
+      "h": 0.1271,
+      "radius": 0.12
+     },
+     {
+      "id": "name",
+      "type": "text",
+      "text": "name",
+      "size": 0.0627,
+      "lines": 1,
+      "align": "left",
+      "color": "ink",
+      "weight": 700,
+      "x": 0.055,
+      "y": 0.37,
+      "w": 0.4,
+      "h": 0.17,
+      "valign": "bottom"
+     },
+     {
+      "id": "tagline",
+      "type": "text",
+      "text": "tagline",
+      "size": 0.0285,
+      "lines": 3,
+      "align": "left",
+      "weight": 500,
+      "color": "ink",
+      "x": 0.055,
+      "y": 0.575,
+      "w": 0.37,
+      "h": 0.28
+     }
+    ]
+   }
+  ],
+  "website": [
+   {
+    "id": "website",
+    "ground": "accent",
+    "layers": [
+     {
+      "id": "ellipse",
+      "type": "shape",
+      "shape": "ellipse",
+      "x": 0.49,
+      "y": 0.0619,
+      "w": 0.46,
+      "h": 0.8762,
+      "color": "ground",
+      "opacity": 0.75
+     },
+     {
+      "id": "ellipse2",
+      "type": "shape",
+      "shape": "ellipse",
+      "x": 0.41,
+      "y": -0.0905,
+      "w": 0.62,
+      "h": 1.181,
+      "color": "alt",
+      "stroke": 0.0022,
+      "opacity": 0.7
+     },
+     {
+      "id": "ellipse3",
+      "type": "shape",
+      "shape": "ellipse",
+      "x": 0.32,
+      "y": -0.2619,
+      "w": 0.8,
+      "h": 1.5238,
+      "color": "alt",
+      "stroke": 0.0016,
+      "opacity": 0.45
+     },
+     {
+      "id": "ellipse4",
+      "type": "shape",
+      "shape": "ellipse",
+      "x": 0.22,
+      "y": -0.4524,
+      "w": 1,
+      "h": 1.9048,
+      "color": "alt",
+      "stroke": 0.0012,
+      "opacity": 0.28
+     },
+     {
+      "id": "ellipse5",
+      "type": "shape",
+      "shape": "ellipse",
+      "x": 0.9981,
+      "y": 0.2792,
+      "w": 0.03,
+      "h": 0.0571,
+      "color": "alt"
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.1",
+      "x": 0.48,
+      "y": 0.12,
+      "w": 0.48,
+      "h": 0.76,
+      "frame": "window",
+      "device": "window",
+      "pose": {
+       "yaw": -26,
+       "pitch": 6,
+       "spin": 0
+      }
+     },
+     {
+      "id": "plate",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0.055,
+      "y": 0.1564,
+      "w": 0.0878,
+      "h": 0.1672,
+      "color": "#ffffff",
+      "radius": 0.23
+     },
+     {
+      "id": "logo",
+      "type": "logo",
+      "x": 0.0655,
+      "y": 0.1765,
+      "w": 0.0667,
+      "h": 0.1271,
+      "radius": 0.12
+     },
+     {
+      "id": "name",
+      "type": "text",
+      "text": "name",
+      "size": 0.0658,
+      "lines": 1,
+      "align": "left",
+      "color": "ground",
+      "weight": 700,
+      "x": 0.055,
+      "y": 0.37,
+      "w": 0.4,
+      "h": 0.17,
+      "valign": "bottom"
+     },
+     {
+      "id": "tagline",
+      "type": "text",
+      "text": "tagline",
+      "size": 0.0299,
+      "lines": 3,
+      "align": "left",
+      "weight": 500,
+      "color": "ground",
+      "x": 0.055,
+      "y": 0.575,
+      "w": 0.37,
+      "h": 0.28
+     }
+    ]
+   }
+  ],
+  "post": [
+   {
+    "id": "post",
+    "layers": [
+     {
+      "id": "ellipse",
+      "type": "shape",
+      "shape": "ellipse",
+      "x": 0.27,
+      "y": 0.486,
+      "w": 0.46,
+      "h": 0.368,
+      "color": "alt",
+      "opacity": 0.75
+     },
+     {
+      "id": "ellipse2",
+      "type": "shape",
+      "shape": "ellipse",
+      "x": 0.19,
+      "y": 0.422,
+      "w": 0.62,
+      "h": 0.496,
+      "color": "accent",
+      "stroke": 0.0022,
+      "opacity": 0.7
+     },
+     {
+      "id": "ellipse3",
+      "type": "shape",
+      "shape": "ellipse",
+      "x": 0.1,
+      "y": 0.35,
+      "w": 0.8,
+      "h": 0.64,
+      "color": "accent",
+      "stroke": 0.0016,
+      "opacity": 0.45
+     },
+     {
+      "id": "ellipse4",
+      "type": "shape",
+      "shape": "ellipse",
+      "x": 0,
+      "y": 0.27,
+      "w": 1,
+      "h": 0.8,
+      "color": "accent",
+      "stroke": 0.0012,
+      "opacity": 0.28
+     },
+     {
+      "id": "ellipse5",
+      "type": "shape",
+      "shape": "ellipse",
+      "x": 0.1937,
+      "y": 0.5732,
+      "w": 0.03,
+      "h": 0.024,
+      "color": "accent"
+     },
+     {
+      "id": "ellipse6",
+      "type": "shape",
+      "shape": "ellipse",
+      "x": 0.8384,
+      "y": 0.5036,
+      "w": 0.016,
+      "h": 0.0128,
+      "color": "accent"
+     },
+     {
+      "id": "plate",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0.08,
+      "y": 0.071,
+      "w": 0.11,
+      "h": 0.088,
+      "color": "#ffffff",
+      "radius": 0.23
+     },
+     {
+      "id": "logo",
+      "type": "logo",
+      "x": 0.0932,
+      "y": 0.0816,
+      "w": 0.0836,
+      "h": 0.0669,
+      "radius": 0.12
+     },
+     {
+      "id": "name",
+      "type": "text",
+      "text": "name",
+      "size": 0.05,
+      "lines": 1,
+      "align": "left",
+      "color": "ink",
+      "weight": 700,
+      "x": 0.215,
+      "y": 0.08,
+      "w": 0.7,
+      "h": 0.07,
+      "valign": "middle"
+     },
+     {
+      "id": "headline",
+      "type": "text",
+      "text": "head.1",
+      "x": 0.08,
+      "y": 0.2,
+      "w": 0.84,
+      "h": 0.2,
+      "size": 0.105,
+      "lines": 2,
+      "valign": "top",
+      "color": "ink",
+      "weight": 700
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.1",
+      "x": 0.04,
+      "y": 0.42,
+      "w": 0.92,
+      "h": 0.5,
+      "frame": "window",
+      "device": "window",
+      "pose": {
+       "yaw": -26,
+       "pitch": 6,
+       "spin": 0
+      }
+     }
+    ]
+   }
+  ],
+  "cover": [
+   {
+    "id": "cover",
+    "layers": [
+     {
+      "id": "ellipse",
+      "type": "shape",
+      "shape": "ellipse",
+      "x": 0.75,
+      "y": -0.8584,
+      "w": 0.46,
+      "h": 2.7169,
+      "color": "alt",
+      "opacity": 0.75
+     },
+     {
+      "id": "ellipse2",
+      "type": "shape",
+      "shape": "ellipse",
+      "x": 0.67,
+      "y": -1.3309,
+      "w": 0.62,
+      "h": 3.6619,
+      "color": "accent",
+      "stroke": 0.0022,
+      "opacity": 0.7
+     },
+     {
+      "id": "ellipse3",
+      "type": "shape",
+      "shape": "ellipse",
+      "x": 0.58,
+      "y": -1.8625,
+      "w": 0.8,
+      "h": 4.725,
+      "color": "accent",
+      "stroke": 0.0016,
+      "opacity": 0.45
+     },
+     {
+      "id": "ellipse4",
+      "type": "shape",
+      "shape": "ellipse",
+      "x": 0.48,
+      "y": -2.4531,
+      "w": 1,
+      "h": 5.9063,
+      "color": "accent",
+      "stroke": 0.0012,
+      "opacity": 0.28
+     },
+     {
+      "id": "ellipse5",
+      "type": "shape",
+      "shape": "ellipse",
+      "x": 0.6737,
+      "y": -0.2148,
+      "w": 0.03,
+      "h": 0.1772,
+      "color": "accent"
+     },
+     {
+      "id": "ellipse6",
+      "type": "shape",
+      "shape": "ellipse",
+      "x": 1.3184,
+      "y": -0.7285,
+      "w": 0.016,
+      "h": 0.0945,
+      "color": "accent"
+     },
+     {
+      "id": "plate",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0.2575,
+      "y": 0.2785,
+      "w": 0.075,
+      "h": 0.443,
+      "color": "#ffffff",
+      "radius": 0.23
+     },
+     {
+      "id": "logo",
+      "type": "logo",
+      "x": 0.2665,
+      "y": 0.3317,
+      "w": 0.057,
+      "h": 0.3367,
+      "radius": 0.12
+     },
+     {
+      "id": "name",
+      "type": "text",
+      "text": "name",
+      "size": 0.042,
+      "lines": 1,
+      "align": "left",
+      "color": "ink",
+      "weight": 700,
+      "x": 0.35,
+      "y": 0.2,
+      "w": 0.36,
+      "h": 0.34,
+      "valign": "bottom"
+     },
+     {
+      "id": "tagline",
+      "type": "text",
+      "text": "tagline",
+      "size": 0.0175,
+      "lines": 1,
+      "align": "left",
+      "weight": 500,
+      "color": "ink",
+      "x": 0.35,
+      "y": 0.575,
+      "w": 0.36,
+      "h": 0.2
+     }
+    ]
+   }
+  ]
+ }
+}

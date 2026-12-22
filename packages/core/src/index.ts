@@ -1,6 +1,14 @@
 /** Pure rules that turn a product, a kit and a template into the pictures to draw. */
 import { type Artifact, type Issue, type Kit, validateCount } from '@assetkit/kits'
-import { type Asset, type DeviceId, type KitDocument, type Product, type Shape, shapeOf } from '@assetkit/schema'
+import {
+  type Asset,
+  type DeviceId,
+  type KitDocument,
+  type Product,
+  type Shape,
+  shapeOf,
+  stands,
+} from '@assetkit/schema'
 import type { Layer, Scene, Template, Theme } from '@assetkit/templates'
 import { editedScene } from './edit'
 
@@ -141,6 +149,8 @@ export function candidates(kit: Kit, product: Product, artifact: Artifact) {
   const wanted = orientationOf(artifact.size)
   if (artifact.screenAspect === undefined && wanted === 'square') return fits
   const same = fits.filter((a) => a.orientation === wanted)
+  // Launch sites take any capture, and `suited` gives each the device it came from.
+  if (kit.productTypes.includes('any')) return [...same, ...fits.filter((a) => a.orientation !== wanted)]
   const mobile = product.types.includes('android') || product.types.includes('ios')
   return mobile && !kit.screenshots ? same : [...same, ...fits.filter((a) => a.orientation !== wanted)]
 }
@@ -205,6 +215,20 @@ export function assetForLayer(
   return assetForSlot(kit, product, artifact, doc, layer.slot, key)
 }
 
+/**
+ * A launch site's templates are drawn for wide screens. A phone's or tablet's capture gets a phone or tablet there,
+ * in the same place and at the same angle, unless the user chose the device.
+ */
+function suited(product: Product, layer: ScreenLayer, asset: Asset, chosen?: DeviceId): ScreenLayer {
+  const shape = shapeOfAsset(product, asset)
+  if (chosen || layer.frame === 'plain' || shape === 'desktop' || shapeOf(deviceIn(layer)) !== 'desktop') return layer
+  const device = shape === 'phone' ? 'android-round' : 'android-tablet'
+  // Laptops are seen from above, which would lay a phone on its back.
+  const pose =
+    layer.pose && stands(deviceIn(layer)) ? { ...layer.pose, pitch: 0 } : (layer.pose ?? { yaw: 0, pitch: 0, spin: 0 })
+  return { ...layer, frame: 'phone', device, pose }
+}
+
 export function plan(product: Product, kit: Kit, template: Template, doc: KitDocument): Plan {
   const theme = themeFor(template, doc)
   const logo = product.assets.find((a) => a.id === product.brand.logoAssetId)
@@ -243,8 +267,15 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
         } else if (layer.type === 'screen') {
           const key = placeKey(template, artifact, scene.id, layer.slot)
           const asset = assetForLayer(kit, product, artifact, doc, layer, key)
-          if (asset) job.screens[layer.id] = asset.hash
-          else
+          if (asset) {
+            job.screens[layer.id] = asset.hash
+            if (kit.productTypes.includes('any') && artifact.role !== 'mockup') {
+              const chosen = doc.layers[template.id]?.[`${job.key}/${layer.id}`]?.device
+              const as = suited(product, layer, asset, chosen)
+              if (as !== layer)
+                job.scene = { ...job.scene, layers: job.scene.layers.map((l) => (l === layer ? as : l)) }
+            }
+          } else
             missing =
               artifact.role === 'mockup' ? `needs a ${shapeOf(deviceIn(layer))} screenshot` : 'needs a screenshot'
         } else if (layer.type === 'logo') {
@@ -300,4 +331,28 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
     return { artifact, scenes }
   })
   return { artifacts, issues, notes }
+}
+
+/**
+ * The product with a file added. A new version of a capture, known by its name, kind, platform and shape, takes the
+ * place of the old one, so every kit, mockup and film that showed it shows the new one. Anything less certain is added
+ * beside the others.
+ */
+export function withAsset(product: Product, asset: Asset): { product: Product; replaced: boolean } {
+  if (product.assets.some((a) => a.hash === asset.hash && a.platform === asset.platform))
+    return { product, replaced: false }
+  const shape = (a: Asset) => a.width / a.height
+  const old = product.assets.filter(
+    (a) =>
+      a.name === asset.name &&
+      a.kind === asset.kind &&
+      a.platform === asset.platform &&
+      Math.abs(shape(a) / shape(asset) - 1) < 0.02,
+  )
+  if (old.length !== 1) return { product: { ...product, assets: [...product.assets, asset] }, replaced: false }
+  const [{ id }] = old as [Asset]
+  return {
+    product: { ...product, assets: product.assets.map((a) => (a.id === id ? { ...asset, id } : a)) },
+    replaced: true,
+  }
 }

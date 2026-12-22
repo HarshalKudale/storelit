@@ -107,6 +107,14 @@ node scripts/contact-sheets.ts --brand=penmark      # with a sample's logo colou
 node scripts/contact-sheets.ts --swap               # phone screens of another product
 node scripts/contact-sheets.ts --font=fraunces      # every headline in another font
 node scripts/contact-sheets.ts mockups/ --size=420  # the mockup presets, larger
+node scripts/contact-sheets.ts link-previews/ --bytes  # also how close files come to the store's size limit
+```
+
+Eight styles in `scripts/templates/styles.ts` are laid out for any kit, as a start for a new one. This replaces the kit's
+files of the same names:
+
+```sh
+node scripts/build-templates.ts product-hunt gumroad
 ```
 
 Films are drawn as strips of frames, and with `--make` as the MP4 files the app would write:

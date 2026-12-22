@@ -1,0 +1,105 @@
+{
+ "id": "link-previews",
+ "name": "Links and social",
+ "productTypes": [
+  "any"
+ ],
+ "artifacts": [
+  {
+   "id": "github",
+   "label": "GitHub social preview",
+   "role": "graphic",
+   "size": {
+    "width": 1280,
+    "height": 640
+   },
+   "count": {
+    "min": 1,
+    "max": 1
+   },
+   "required": false,
+   "alpha": false,
+   "file": "github-1280x640.png",
+   "textPolicy": "allowed",
+   "forbid": [],
+   "advice": [],
+   "reminders": [],
+   "source": "https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/customizing-your-repositorys-social-media-preview",
+   "checkedOn": "2026-12-22",
+   "maxBytes": 1000000
+  },
+  {
+   "id": "website",
+   "label": "Website link preview",
+   "role": "graphic",
+   "size": {
+    "width": 1200,
+    "height": 630
+   },
+   "count": {
+    "min": 1,
+    "max": 1
+   },
+   "required": false,
+   "alpha": false,
+   "file": "link-1200x630.png",
+   "textPolicy": "allowed",
+   "forbid": [],
+   "advice": [],
+   "reminders": [
+    "Set it as og:image on your page, with og:image:alt."
+   ],
+   "source": "https://developers.facebook.com/docs/sharing/webmasters/images/",
+   "checkedOn": "2026-12-22",
+   "maxBytes": 8000000
+  },
+  {
+   "id": "post",
+   "label": "LinkedIn post",
+   "role": "graphic",
+   "size": {
+    "width": 1080,
+    "height": 1350
+   },
+   "count": {
+    "min": 1,
+    "max": 1
+   },
+   "required": false,
+   "alpha": false,
+   "file": "linkedin-post-1080x1350.png",
+   "textPolicy": "allowed",
+   "forbid": [],
+   "advice": [],
+   "reminders": [],
+   "source": "https://www.linkedin.com/help/linkedin/answer/a527229",
+   "checkedOn": "2026-12-22",
+   "maxBytes": 5000000
+  },
+  {
+   "id": "cover",
+   "label": "LinkedIn page cover",
+   "role": "graphic",
+   "size": {
+    "width": 1512,
+    "height": 256
+   },
+   "count": {
+    "min": 1,
+    "max": 1
+   },
+   "required": false,
+   "alpha": false,
+   "file": "linkedin-cover-1512x256.png",
+   "textPolicy": "allowed",
+   "forbid": [],
+   "advice": [
+    "Keep words in the middle, away from the edges and the lower right"
+   ],
+   "reminders": [],
+   "source": "https://www.linkedin.com/help/linkedin/answer/a563309",
+   "checkedOn": "2026-12-22",
+   "maxBytes": 3000000
+  }
+ ]
+}

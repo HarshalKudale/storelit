@@ -1,0 +1,55 @@
+{
+ "id": "gumroad",
+ "name": "Gumroad",
+ "productTypes": [
+  "any"
+ ],
+ "artifacts": [
+  {
+   "id": "cover",
+   "label": "Covers",
+   "role": "screenshot",
+   "size": {
+    "width": 1280,
+    "height": 720
+   },
+   "count": {
+    "min": 0,
+    "max": 15
+   },
+   "required": false,
+   "alpha": false,
+   "file": "cover-{n}.png",
+   "textPolicy": "allowed",
+   "forbid": [],
+   "advice": [],
+   "reminders": [],
+   "source": "https://gumroad.com/help/article/60-adding-a-cover-image",
+   "checkedOn": "2026-12-22",
+   "maxBytes": 50000000
+  },
+  {
+   "id": "thumbnail",
+   "label": "Thumbnail",
+   "role": "icon",
+   "size": {
+    "width": 600,
+    "height": 600
+   },
+   "count": {
+    "min": 1,
+    "max": 1
+   },
+   "required": false,
+   "alpha": false,
+   "file": "thumbnail-600.png",
+   "textPolicy": "allowed",
+   "forbid": [],
+   "advice": [],
+   "reminders": [],
+   "source": "https://raw.githubusercontent.com/antiwork/gumroad/main/app/javascript/components/ApiDocumentation/Endpoints/Thumbnails.tsx",
+   "checkedOn": "2026-12-22",
+   "maxBytes": 5000000
+  }
+ ]
+}

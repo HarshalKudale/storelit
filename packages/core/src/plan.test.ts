@@ -2,7 +2,17 @@ import { type Artifact, kitById, kits } from '@assetkit/kits'
 import { type Asset, FilmDocument, NO_EDIT, type Product, parseProduct } from '@assetkit/schema'
 import { templatesFor } from '@assetkit/templates'
 import { describe, expect, it } from 'vitest'
-import { allowedOn, assetForSlot, candidates, emptyDocument, plan, slotKey, themeFor, withScreen } from './index'
+import {
+  allowedOn,
+  assetForSlot,
+  candidates,
+  emptyDocument,
+  plan,
+  slotKey,
+  themeFor,
+  withAsset,
+  withScreen,
+} from './index'
 
 const shot = (n: number, width = 1080, height = 2400, extra: Partial<Asset> = {}): Asset => ({
   id: `a${n}`,
@@ -171,4 +181,48 @@ describe('plan', () => {
     const spread = frames(eight, doc).filter((f) => f.id.startsWith('phone/s6'))
     expect(spread.map((f) => f.unfinished)).toEqual([undefined, 'no headline'])
   })
+})
+
+describe('a launch site', () => {
+  const kit = kitById('product-hunt')!
+  const [template] = templatesFor(kit.id)
+  const first = (p: Product) => {
+    const scenes = plan(p, kit, template!, emptyDocument(template!.id)).artifacts[0]!.scenes
+    return scenes.flatMap((s) => s.job.scene.layers).find((l) => l.type === 'screen')!
+  }
+  it('puts phone captures on phones and tablet captures on tablets', () => {
+    expect(first(product([shot(1)]))).toMatchObject({ frame: 'phone', device: 'android-round' })
+    expect(first(product([shot(1, 1600, 2560)]))).toMatchObject({ frame: 'phone', device: 'android-tablet' })
+  })
+  it('keeps the template’s device for wide captures', () =>
+    expect(first(product([shot(1, 1280, 800)], ['web']))).toMatchObject({ frame: 'window' }))
+  it('uses wide captures first and then the others', () =>
+    expect(
+      candidates(kit, product([shot(1), shot(2, 1280, 800)], ['android', 'web']), kit.artifacts[0]!).map((a) => a.id),
+    ).toEqual(['a2', 'a1']))
+})
+
+describe('a file with a known name', () => {
+  const p = product([shot(1), shot(2)])
+  const newer = (extra: Partial<Asset> = {}): Asset => ({ ...shot(3), name: 'shot-1.png', ...extra })
+  it('takes the place of the old one and keeps its id, so choices stay', () => {
+    const { product: next, replaced } = withAsset(p, newer())
+    expect(replaced).toBe(true)
+    expect(next.assets.map((a) => [a.id, a.hash])).toEqual([
+      ['logo', logo.hash],
+      ['a1', shot(3).hash],
+      ['a2', shot(2).hash],
+    ])
+  })
+  it('is added beside it when its shape, kind or platform differs', () => {
+    for (const other of [
+      newer({ width: 2400, height: 1080 }),
+      newer({ kind: 'recording' }),
+      newer({ platform: 'ios' }),
+    ])
+      expect(withAsset(p, other)).toMatchObject({ replaced: false, product: { assets: { length: 4 } } })
+  })
+  it('is added when two files have that name', () =>
+    expect(withAsset(product([shot(1), { ...shot(2), name: 'shot-1.png' }]), newer()).replaced).toBe(false))
+  it('is left out when it is the same file', () => expect(withAsset(p, shot(1)).product).toBe(p))
 })

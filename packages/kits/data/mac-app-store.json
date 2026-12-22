@@ -1,0 +1,36 @@
+{
+ "id": "mac-app-store",
+ "name": "Mac App Store",
+ "productTypes": [
+  "desktop"
+ ],
+ "artifacts": [
+  {
+   "id": "screenshot",
+   "label": "Mac screenshots",
+   "role": "screenshot",
+   "size": {
+    "width": 2880,
+    "height": 1800
+   },
+   "count": {
+    "min": 1,
+    "max": 10
+   },
+   "required": true,
+   "alpha": false,
+   "file": "mac-{n}.png",
+   "textPolicy": "allowed",
+   "forbid": [
+    "device"
+   ],
+   "advice": [],
+   "reminders": [
+    "Show the app in use, not only a title or login page.",
+    "Do not show or name other mobile platforms or app stores."
+   ],
+   "source": "https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/",
+   "checkedOn": "2026-12-22"
+  }
+ ]
+}

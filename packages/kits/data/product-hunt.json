@@ -1,0 +1,58 @@
+{
+ "id": "product-hunt",
+ "name": "Product Hunt",
+ "productTypes": [
+  "any"
+ ],
+ "artifacts": [
+  {
+   "id": "gallery",
+   "label": "Gallery images",
+   "role": "screenshot",
+   "size": {
+    "width": 1270,
+    "height": 760
+   },
+   "count": {
+    "min": 1,
+    "max": null
+   },
+   "required": true,
+   "alpha": false,
+   "file": "gallery-{n}.png",
+   "textPolicy": "allowed",
+   "forbid": [],
+   "advice": [
+    "Three or more are encouraged"
+   ],
+   "reminders": [
+    "Show the product in use, not only its logo."
+   ],
+   "source": "https://help.producthunt.com/en/articles/17834537-4-build-your-product-page",
+   "checkedOn": "2026-12-22"
+  },
+  {
+   "id": "thumbnail",
+   "label": "Thumbnail",
+   "role": "icon",
+   "size": {
+    "width": 240,
+    "height": 240
+   },
+   "count": {
+    "min": 1,
+    "max": 1
+   },
+   "required": true,
+   "alpha": false,
+   "file": "thumbnail-240.png",
+   "textPolicy": "allowed",
+   "forbid": [],
+   "advice": [],
+   "reminders": [],
+   "source": "https://help.producthunt.com/en/articles/17834537-4-build-your-product-page",
+   "checkedOn": "2026-12-22",
+   "maxBytes": 2000000
+  }
+ ]
+}

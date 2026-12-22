@@ -1,0 +1,448 @@
+{
+ "id": "bento",
+ "kit": "mac-app-store",
+ "name": "Bento",
+ "order": 35,
+ "theme": {
+  "ground": "#18191d",
+  "ink": "#f6f3ee",
+  "accent": "#ffb1c4",
+  "alt": "#2c2e36",
+  "font": "inter",
+  "radius": 0.03
+ },
+ "artifacts": {
+  "screenshot": [
+   {
+    "id": "s1",
+    "layers": [
+     {
+      "id": "rect",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0.4,
+      "y": 0.0288,
+      "w": 0.42,
+      "h": 0.7,
+      "color": "alt",
+      "radius": 0.09
+     },
+     {
+      "id": "rect2",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0.838,
+      "y": 0.0288,
+      "w": 0.144,
+      "h": 0.34,
+      "color": "accent",
+      "radius": 0.09
+     },
+     {
+      "id": "rect3",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0.838,
+      "y": 0.3976,
+      "w": 0.144,
+      "h": 0.5736,
+      "color": "alt",
+      "radius": 0.09
+     },
+     {
+      "id": "rect4",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0.4,
+      "y": 0.7576,
+      "w": 0.42,
+      "h": 0.2136,
+      "color": "accent",
+      "radius": 0.09
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.1",
+      "x": 0.42,
+      "y": 0.1,
+      "w": 0.54,
+      "h": 0.8,
+      "frame": "plain",
+      "round": 0.7
+     },
+     {
+      "id": "headline",
+      "type": "text",
+      "text": "head.1",
+      "x": 0.055,
+      "y": 0.16,
+      "w": 0.33,
+      "h": 0.4,
+      "size": 0.052,
+      "lines": 4,
+      "valign": "bottom",
+      "color": "ink",
+      "weight": 800
+     },
+     {
+      "id": "subline",
+      "type": "text",
+      "text": "sub.1",
+      "x": 0.055,
+      "y": 0.585,
+      "w": 0.33,
+      "h": 0.16,
+      "size": 0.0225,
+      "lines": 3,
+      "weight": 500,
+      "color": "ink"
+     }
+    ]
+   },
+   {
+    "id": "s2",
+    "layers": [
+     {
+      "id": "rect",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0.18,
+      "y": 0.0288,
+      "w": 0.42,
+      "h": 0.7,
+      "color": "alt",
+      "radius": 0.09
+     },
+     {
+      "id": "rect2",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0.018,
+      "y": 0.0288,
+      "w": 0.144,
+      "h": 0.34,
+      "color": "accent",
+      "radius": 0.09
+     },
+     {
+      "id": "rect3",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0.018,
+      "y": 0.3976,
+      "w": 0.144,
+      "h": 0.5736,
+      "color": "alt",
+      "radius": 0.09
+     },
+     {
+      "id": "rect4",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0.18,
+      "y": 0.7576,
+      "w": 0.42,
+      "h": 0.2136,
+      "color": "accent",
+      "radius": 0.09
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.2",
+      "x": 0.04,
+      "y": 0.1,
+      "w": 0.54,
+      "h": 0.8,
+      "frame": "plain",
+      "round": 0.7
+     },
+     {
+      "id": "headline",
+      "type": "text",
+      "text": "head.2",
+      "x": 0.63,
+      "y": 0.16,
+      "w": 0.32,
+      "h": 0.4,
+      "size": 0.052,
+      "lines": 4,
+      "valign": "bottom",
+      "color": "ink",
+      "weight": 800
+     },
+     {
+      "id": "subline",
+      "type": "text",
+      "text": "sub.2",
+      "x": 0.63,
+      "y": 0.585,
+      "w": 0.32,
+      "h": 0.16,
+      "size": 0.0225,
+      "lines": 3,
+      "weight": 500,
+      "color": "ink"
+     }
+    ]
+   },
+   {
+    "id": "s3",
+    "ground": "accent",
+    "layers": [
+     {
+      "id": "rect",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0.4,
+      "y": 0.0288,
+      "w": 0.42,
+      "h": 0.7,
+      "color": "ground",
+      "radius": 0.09
+     },
+     {
+      "id": "rect2",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0.838,
+      "y": 0.0288,
+      "w": 0.144,
+      "h": 0.34,
+      "color": "alt",
+      "radius": 0.09
+     },
+     {
+      "id": "rect3",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0.838,
+      "y": 0.3976,
+      "w": 0.144,
+      "h": 0.5736,
+      "color": "ground",
+      "radius": 0.09
+     },
+     {
+      "id": "rect4",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0.4,
+      "y": 0.7576,
+      "w": 0.42,
+      "h": 0.2136,
+      "color": "alt",
+      "radius": 0.09
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.3",
+      "x": 0.42,
+      "y": 0.1,
+      "w": 0.54,
+      "h": 0.8,
+      "frame": "plain",
+      "round": 0.7
+     },
+     {
+      "id": "headline",
+      "type": "text",
+      "text": "head.3",
+      "x": 0.055,
+      "y": 0.16,
+      "w": 0.33,
+      "h": 0.4,
+      "size": 0.052,
+      "lines": 4,
+      "valign": "bottom",
+      "color": "ground",
+      "weight": 800
+     },
+     {
+      "id": "subline",
+      "type": "text",
+      "text": "sub.3",
+      "x": 0.055,
+      "y": 0.585,
+      "w": 0.33,
+      "h": 0.16,
+      "size": 0.0225,
+      "lines": 3,
+      "weight": 500,
+      "color": "ground"
+     }
+    ]
+   },
+   {
+    "id": "s4",
+    "layers": [
+     {
+      "id": "rect",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0.018,
+      "y": 0.34,
+      "w": 0.2,
+      "h": 0.6312,
+      "color": "alt",
+      "radius": 0.09
+     },
+     {
+      "id": "rect2",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0.236,
+      "y": 0.34,
+      "w": 0.564,
+      "h": 0.6312,
+      "color": "accent",
+      "radius": 0.09
+     },
+     {
+      "id": "rect3",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0.818,
+      "y": 0.34,
+      "w": 0.164,
+      "h": 0.6312,
+      "color": "alt",
+      "radius": 0.09
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.4",
+      "x": 0.14,
+      "y": 0.3,
+      "w": 0.72,
+      "h": 0.64,
+      "frame": "plain",
+      "round": 0.7
+     },
+     {
+      "id": "headline",
+      "type": "text",
+      "text": "head.4",
+      "x": 0.08,
+      "y": 0.06,
+      "w": 0.84,
+      "h": 0.11,
+      "size": 0.052,
+      "lines": 1,
+      "align": "center",
+      "valign": "bottom",
+      "color": "ink",
+      "weight": 800
+     },
+     {
+      "id": "subline",
+      "type": "text",
+      "text": "sub.4",
+      "x": 0.12,
+      "y": 0.185,
+      "w": 0.76,
+      "h": 0.07,
+      "size": 0.0225,
+      "lines": 1,
+      "align": "center",
+      "weight": 500,
+      "color": "ink"
+     }
+    ]
+   },
+   {
+    "id": "s5",
+    "ground": "ink",
+    "layers": [
+     {
+      "id": "rect",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0.018,
+      "y": 0.34,
+      "w": 0.2,
+      "h": 0.6312,
+      "color": "alt",
+      "radius": 0.09
+     },
+     {
+      "id": "rect2",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0.236,
+      "y": 0.34,
+      "w": 0.564,
+      "h": 0.6312,
+      "color": "accent",
+      "radius": 0.09
+     },
+     {
+      "id": "rect3",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0.818,
+      "y": 0.34,
+      "w": 0.164,
+      "h": 0.6312,
+      "color": "alt",
+      "radius": 0.09
+     },
+     {
+      "id": "screen2",
+      "type": "screen",
+      "slot": "screen.1",
+      "x": 0.51,
+      "y": 0.33,
+      "w": 0.44,
+      "h": 0.54,
+      "frame": "plain",
+      "round": 0.7
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.5",
+      "x": 0.05,
+      "y": 0.33,
+      "w": 0.44,
+      "h": 0.54,
+      "frame": "plain",
+      "round": 0.7
+     },
+     {
+      "id": "headline",
+      "type": "text",
+      "text": "head.5",
+      "x": 0.08,
+      "y": 0.06,
+      "w": 0.84,
+      "h": 0.11,
+      "size": 0.052,
+      "lines": 1,
+      "align": "center",
+      "valign": "bottom",
+      "color": "ground",
+      "weight": 800
+     },
+     {
+      "id": "subline",
+      "type": "text",
+      "text": "sub.5",
+      "x": 0.12,
+      "y": 0.185,
+      "w": 0.76,
+      "h": 0.07,
+      "size": 0.0225,
+      "lines": 1,
+      "align": "center",
+      "weight": 500,
+      "color": "ground"
+     }
+    ]
+   }
+  ]
+ }
+}

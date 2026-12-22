@@ -1,0 +1,433 @@
+{
+ "id": "tide",
+ "kit": "link-previews",
+ "name": "Tide",
+ "order": 34,
+ "theme": {
+  "ground": "#e3f1f3",
+  "ink": "#0c2c3d",
+  "accent": "#138aa3",
+  "alt": "#98d0d8",
+  "font": "nunito",
+  "radius": 0.04
+ },
+ "artifacts": {
+  "github": [
+   {
+    "id": "github",
+    "layers": [
+     {
+      "id": "path",
+      "type": "shape",
+      "shape": "path",
+      "d": "M0 70C12.5 70 12.5 74.33 25 74.33C37.5 74.33 37.5 65.67 50 65.67C62.5 65.67 62.5 70 75 70C87.5 70 87.5 74.33 100 74.33V100H0Z",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "color": "alt",
+      "opacity": 0.55
+     },
+     {
+      "id": "path2",
+      "type": "shape",
+      "shape": "path",
+      "d": "M0 83.93C12.5 83.93 12.5 77.27 25 77.27C37.5 77.27 37.5 75.8 50 75.8C62.5 75.8 62.5 83.93 75 83.93C87.5 83.93 87.5 77.27 100 77.27V100H0Z",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "color": "accent",
+      "opacity": 0.6
+     },
+     {
+      "id": "path3",
+      "type": "shape",
+      "shape": "path",
+      "d": "M0 89.67C12.5 89.67 12.5 83.08 25 83.08C37.5 83.08 37.5 91.24 50 91.24C62.5 91.24 62.5 89.67 75 89.67C87.5 89.67 87.5 83.08 100 83.08V100H0Z",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "color": "alt",
+      "opacity": 0.9
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.1",
+      "x": 0.48,
+      "y": 0.12,
+      "w": 0.48,
+      "h": 0.76,
+      "frame": "window",
+      "device": "laptop",
+      "pose": {
+       "yaw": -28,
+       "pitch": -16,
+       "spin": 0
+      }
+     },
+     {
+      "id": "plate",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0.055,
+      "y": 0.1564,
+      "w": 0.0836,
+      "h": 0.1672,
+      "color": "#ffffff",
+      "radius": 0.23
+     },
+     {
+      "id": "logo",
+      "type": "logo",
+      "x": 0.065,
+      "y": 0.1765,
+      "w": 0.0635,
+      "h": 0.1271,
+      "radius": 0.12
+     },
+     {
+      "id": "name",
+      "type": "text",
+      "text": "name",
+      "size": 0.0627,
+      "lines": 1,
+      "align": "left",
+      "color": "ink",
+      "weight": 800,
+      "x": 0.055,
+      "y": 0.37,
+      "w": 0.4,
+      "h": 0.17,
+      "valign": "bottom"
+     },
+     {
+      "id": "tagline",
+      "type": "text",
+      "text": "tagline",
+      "size": 0.0285,
+      "lines": 3,
+      "align": "left",
+      "weight": 500,
+      "color": "ink",
+      "x": 0.055,
+      "y": 0.575,
+      "w": 0.37,
+      "h": 0.28
+     }
+    ]
+   }
+  ],
+  "website": [
+   {
+    "id": "website",
+    "ground": "alt",
+    "layers": [
+     {
+      "id": "path",
+      "type": "shape",
+      "shape": "path",
+      "d": "M0 69.21C12.5 69.21 12.5 66.12 25 66.12C37.5 66.12 37.5 74.67 50 74.67C62.5 74.67 62.5 69.21 75 69.21C87.5 69.21 87.5 66.12 100 66.12V100H0Z",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "color": "ground",
+      "opacity": 0.55
+     },
+     {
+      "id": "path2",
+      "type": "shape",
+      "shape": "path",
+      "d": "M0 74C12.5 74 12.5 81.45 25 81.45C37.5 81.45 37.5 81.55 50 81.55C62.5 81.55 62.5 74 75 74C87.5 74 87.5 81.45 100 81.45V100H0Z",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "color": "accent",
+      "opacity": 0.6
+     },
+     {
+      "id": "path3",
+      "type": "shape",
+      "shape": "path",
+      "d": "M0 87.09C12.5 87.09 12.5 92.71 25 92.71C37.5 92.71 37.5 84.2 50 84.2C62.5 84.2 62.5 87.09 75 87.09C87.5 87.09 87.5 92.71 100 92.71V100H0Z",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "color": "ground",
+      "opacity": 0.9
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.1",
+      "x": 0.48,
+      "y": 0.12,
+      "w": 0.48,
+      "h": 0.76,
+      "frame": "window",
+      "device": "laptop",
+      "pose": {
+       "yaw": -28,
+       "pitch": -16,
+       "spin": 0
+      }
+     },
+     {
+      "id": "plate",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0.055,
+      "y": 0.1564,
+      "w": 0.0878,
+      "h": 0.1672,
+      "color": "#ffffff",
+      "radius": 0.23
+     },
+     {
+      "id": "logo",
+      "type": "logo",
+      "x": 0.0655,
+      "y": 0.1765,
+      "w": 0.0667,
+      "h": 0.1271,
+      "radius": 0.12
+     },
+     {
+      "id": "name",
+      "type": "text",
+      "text": "name",
+      "size": 0.0658,
+      "lines": 1,
+      "align": "left",
+      "color": "ink",
+      "weight": 800,
+      "x": 0.055,
+      "y": 0.37,
+      "w": 0.4,
+      "h": 0.17,
+      "valign": "bottom"
+     },
+     {
+      "id": "tagline",
+      "type": "text",
+      "text": "tagline",
+      "size": 0.0299,
+      "lines": 3,
+      "align": "left",
+      "weight": 500,
+      "color": "ink",
+      "x": 0.055,
+      "y": 0.575,
+      "w": 0.37,
+      "h": 0.28
+     }
+    ]
+   }
+  ],
+  "post": [
+   {
+    "id": "post",
+    "layers": [
+     {
+      "id": "path",
+      "type": "shape",
+      "shape": "path",
+      "d": "M0 70C12.5 70 12.5 74.33 25 74.33C37.5 74.33 37.5 65.67 50 65.67C62.5 65.67 62.5 70 75 70C87.5 70 87.5 74.33 100 74.33V100H0Z",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "color": "alt",
+      "opacity": 0.55
+     },
+     {
+      "id": "path2",
+      "type": "shape",
+      "shape": "path",
+      "d": "M0 83.93C12.5 83.93 12.5 77.27 25 77.27C37.5 77.27 37.5 75.8 50 75.8C62.5 75.8 62.5 83.93 75 83.93C87.5 83.93 87.5 77.27 100 77.27V100H0Z",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "color": "accent",
+      "opacity": 0.6
+     },
+     {
+      "id": "path3",
+      "type": "shape",
+      "shape": "path",
+      "d": "M0 89.67C12.5 89.67 12.5 83.08 25 83.08C37.5 83.08 37.5 91.24 50 91.24C62.5 91.24 62.5 89.67 75 89.67C87.5 89.67 87.5 83.08 100 83.08V100H0Z",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "color": "alt",
+      "opacity": 0.9
+     },
+     {
+      "id": "plate",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0.08,
+      "y": 0.071,
+      "w": 0.11,
+      "h": 0.088,
+      "color": "#ffffff",
+      "radius": 0.23
+     },
+     {
+      "id": "logo",
+      "type": "logo",
+      "x": 0.0932,
+      "y": 0.0816,
+      "w": 0.0836,
+      "h": 0.0669,
+      "radius": 0.12
+     },
+     {
+      "id": "name",
+      "type": "text",
+      "text": "name",
+      "size": 0.05,
+      "lines": 1,
+      "align": "left",
+      "color": "ink",
+      "weight": 800,
+      "x": 0.215,
+      "y": 0.08,
+      "w": 0.7,
+      "h": 0.07,
+      "valign": "middle"
+     },
+     {
+      "id": "headline",
+      "type": "text",
+      "text": "head.1",
+      "x": 0.08,
+      "y": 0.2,
+      "w": 0.84,
+      "h": 0.2,
+      "size": 0.105,
+      "lines": 2,
+      "valign": "top",
+      "color": "ink",
+      "weight": 800
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.1",
+      "x": 0.04,
+      "y": 0.42,
+      "w": 0.92,
+      "h": 0.5,
+      "frame": "window",
+      "device": "laptop",
+      "pose": {
+       "yaw": -28,
+       "pitch": -16,
+       "spin": 0
+      }
+     }
+    ]
+   }
+  ],
+  "cover": [
+   {
+    "id": "cover",
+    "layers": [
+     {
+      "id": "path",
+      "type": "shape",
+      "shape": "path",
+      "d": "M0 70C12.5 70 12.5 74.33 25 74.33C37.5 74.33 37.5 65.67 50 65.67C62.5 65.67 62.5 70 75 70C87.5 70 87.5 74.33 100 74.33V100H0Z",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "color": "alt",
+      "opacity": 0.55
+     },
+     {
+      "id": "path2",
+      "type": "shape",
+      "shape": "path",
+      "d": "M0 83.93C12.5 83.93 12.5 77.27 25 77.27C37.5 77.27 37.5 75.8 50 75.8C62.5 75.8 62.5 83.93 75 83.93C87.5 83.93 87.5 77.27 100 77.27V100H0Z",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "color": "accent",
+      "opacity": 0.6
+     },
+     {
+      "id": "path3",
+      "type": "shape",
+      "shape": "path",
+      "d": "M0 89.67C12.5 89.67 12.5 83.08 25 83.08C37.5 83.08 37.5 91.24 50 91.24C62.5 91.24 62.5 89.67 75 89.67C87.5 89.67 87.5 83.08 100 83.08V100H0Z",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "color": "alt",
+      "opacity": 0.9
+     },
+     {
+      "id": "plate",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0.2575,
+      "y": 0.2785,
+      "w": 0.075,
+      "h": 0.443,
+      "color": "#ffffff",
+      "radius": 0.23
+     },
+     {
+      "id": "logo",
+      "type": "logo",
+      "x": 0.2665,
+      "y": 0.3317,
+      "w": 0.057,
+      "h": 0.3367,
+      "radius": 0.12
+     },
+     {
+      "id": "name",
+      "type": "text",
+      "text": "name",
+      "size": 0.042,
+      "lines": 1,
+      "align": "left",
+      "color": "ink",
+      "weight": 800,
+      "x": 0.35,
+      "y": 0.2,
+      "w": 0.36,
+      "h": 0.34,
+      "valign": "bottom"
+     },
+     {
+      "id": "tagline",
+      "type": "text",
+      "text": "tagline",
+      "size": 0.0175,
+      "lines": 1,
+      "align": "left",
+      "weight": 500,
+      "color": "ink",
+      "x": 0.35,
+      "y": 0.575,
+      "w": 0.36,
+      "h": 0.2
+     }
+    ]
+   }
+  ]
+ }
+}

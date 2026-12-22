@@ -1,0 +1,365 @@
+{
+ "id": "paper",
+ "kit": "link-previews",
+ "name": "Paper",
+ "order": 31,
+ "theme": {
+  "ground": "#f3ecdf",
+  "ink": "#2b2a33",
+  "accent": "#ee6a41",
+  "alt": "#c9d8cf",
+  "font": "newsreader",
+  "radius": 0.014,
+  "shadow": 0.22
+ },
+ "artifacts": {
+  "github": [
+   {
+    "id": "github",
+    "layers": [
+     {
+      "id": "rect",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0.42,
+      "y": 0.221,
+      "w": 0.6,
+      "h": 0.558,
+      "color": "alt",
+      "rotation": 9
+     },
+     {
+      "id": "rect2",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0.44,
+      "y": 0.2396,
+      "w": 0.56,
+      "h": 0.5208,
+      "color": "accent",
+      "rotation": -5
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.1",
+      "x": 0.48,
+      "y": 0.12,
+      "w": 0.48,
+      "h": 0.76,
+      "frame": "window"
+     },
+     {
+      "id": "plate",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0.055,
+      "y": 0.1564,
+      "w": 0.0836,
+      "h": 0.1672,
+      "color": "#ffffff",
+      "radius": 0.23
+     },
+     {
+      "id": "logo",
+      "type": "logo",
+      "x": 0.065,
+      "y": 0.1765,
+      "w": 0.0635,
+      "h": 0.1271,
+      "radius": 0.12
+     },
+     {
+      "id": "name",
+      "type": "text",
+      "text": "name",
+      "size": 0.0627,
+      "lines": 1,
+      "align": "left",
+      "color": "ink",
+      "weight": 600,
+      "leading": 1.02,
+      "x": 0.055,
+      "y": 0.37,
+      "w": 0.4,
+      "h": 0.17,
+      "valign": "bottom"
+     },
+     {
+      "id": "tagline",
+      "type": "text",
+      "text": "tagline",
+      "size": 0.0285,
+      "lines": 3,
+      "align": "left",
+      "weight": 500,
+      "color": "ink",
+      "x": 0.055,
+      "y": 0.575,
+      "w": 0.37,
+      "h": 0.28
+     }
+    ]
+   }
+  ],
+  "website": [
+   {
+    "id": "website",
+    "ground": "ink",
+    "layers": [
+     {
+      "id": "rect",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0.42,
+      "y": 0.221,
+      "w": 0.6,
+      "h": 0.558,
+      "color": "alt",
+      "rotation": -9
+     },
+     {
+      "id": "rect2",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0.44,
+      "y": 0.2396,
+      "w": 0.56,
+      "h": 0.5208,
+      "color": "accent",
+      "rotation": 5
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.1",
+      "x": 0.48,
+      "y": 0.12,
+      "w": 0.48,
+      "h": 0.76,
+      "frame": "window"
+     },
+     {
+      "id": "plate",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0.055,
+      "y": 0.1564,
+      "w": 0.0878,
+      "h": 0.1672,
+      "color": "#ffffff",
+      "radius": 0.23
+     },
+     {
+      "id": "logo",
+      "type": "logo",
+      "x": 0.0655,
+      "y": 0.1765,
+      "w": 0.0667,
+      "h": 0.1271,
+      "radius": 0.12
+     },
+     {
+      "id": "name",
+      "type": "text",
+      "text": "name",
+      "size": 0.0658,
+      "lines": 1,
+      "align": "left",
+      "color": "ground",
+      "weight": 600,
+      "leading": 1.02,
+      "x": 0.055,
+      "y": 0.37,
+      "w": 0.4,
+      "h": 0.17,
+      "valign": "bottom"
+     },
+     {
+      "id": "tagline",
+      "type": "text",
+      "text": "tagline",
+      "size": 0.0299,
+      "lines": 3,
+      "align": "left",
+      "weight": 500,
+      "color": "ground",
+      "x": 0.055,
+      "y": 0.575,
+      "w": 0.37,
+      "h": 0.28
+     }
+    ]
+   }
+  ],
+  "post": [
+   {
+    "id": "post",
+    "layers": [
+     {
+      "id": "rect",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0.05,
+      "y": 0.4468,
+      "w": 0.9,
+      "h": 0.4464,
+      "color": "alt",
+      "rotation": 9
+     },
+     {
+      "id": "rect2",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0.07,
+      "y": 0.4567,
+      "w": 0.86,
+      "h": 0.4266,
+      "color": "accent",
+      "rotation": -5
+     },
+     {
+      "id": "plate",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0.08,
+      "y": 0.071,
+      "w": 0.11,
+      "h": 0.088,
+      "color": "#ffffff",
+      "radius": 0.23
+     },
+     {
+      "id": "logo",
+      "type": "logo",
+      "x": 0.0932,
+      "y": 0.0816,
+      "w": 0.0836,
+      "h": 0.0669,
+      "radius": 0.12
+     },
+     {
+      "id": "name",
+      "type": "text",
+      "text": "name",
+      "size": 0.05,
+      "lines": 1,
+      "align": "left",
+      "color": "ink",
+      "weight": 600,
+      "leading": 1.02,
+      "x": 0.215,
+      "y": 0.08,
+      "w": 0.7,
+      "h": 0.07,
+      "valign": "middle"
+     },
+     {
+      "id": "headline",
+      "type": "text",
+      "text": "head.1",
+      "x": 0.08,
+      "y": 0.2,
+      "w": 0.84,
+      "h": 0.2,
+      "size": 0.105,
+      "lines": 2,
+      "valign": "top",
+      "color": "ink",
+      "weight": 600,
+      "leading": 1.02
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.1",
+      "x": 0.04,
+      "y": 0.42,
+      "w": 0.92,
+      "h": 0.5,
+      "frame": "window"
+     }
+    ]
+   }
+  ],
+  "cover": [
+   {
+    "id": "cover",
+    "layers": [
+     {
+      "id": "rect",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0.8,
+      "y": 0.3326,
+      "w": 0.36,
+      "h": 0.3348,
+      "color": "alt",
+      "rotation": 9
+     },
+     {
+      "id": "rect2",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0.82,
+      "y": 0.3512,
+      "w": 0.32,
+      "h": 0.2976,
+      "color": "accent",
+      "rotation": -5
+     },
+     {
+      "id": "plate",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0.2575,
+      "y": 0.2785,
+      "w": 0.075,
+      "h": 0.443,
+      "color": "#ffffff",
+      "radius": 0.23
+     },
+     {
+      "id": "logo",
+      "type": "logo",
+      "x": 0.2665,
+      "y": 0.3317,
+      "w": 0.057,
+      "h": 0.3367,
+      "radius": 0.12
+     },
+     {
+      "id": "name",
+      "type": "text",
+      "text": "name",
+      "size": 0.042,
+      "lines": 1,
+      "align": "left",
+      "color": "ink",
+      "weight": 600,
+      "leading": 1.02,
+      "x": 0.35,
+      "y": 0.2,
+      "w": 0.36,
+      "h": 0.34,
+      "valign": "bottom"
+     },
+     {
+      "id": "tagline",
+      "type": "text",
+      "text": "tagline",
+      "size": 0.0175,
+      "lines": 1,
+      "align": "left",
+      "weight": 500,
+      "color": "ink",
+      "x": 0.35,
+      "y": 0.575,
+      "w": 0.36,
+      "h": 0.2
+     }
+    ]
+   }
+  ]
+ }
+}

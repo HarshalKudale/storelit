@@ -44,7 +44,7 @@ describe.each(kits.flatMap((k) => k.artifacts.map((a) => [`${k.id}/${a.id}`, a] 
 })
 
 it('shows the kits of the product types, including shared and “any” kits', () => {
-  expect(kitsFor(['ios']).map((k) => k.id)).toEqual(['app-store'])
+  expect(kitsFor(['ios']).map((k) => k.id)).toEqual(['app-store', 'gumroad', 'link-previews', 'product-hunt'])
   const shared = { ...kits[0]!, id: 'shared', productTypes: ['ios', 'chrome-extension'] }
   const any = { ...kits[0]!, id: 'any', productTypes: ['any'] }
   for (const type of ['ios', 'chrome-extension'])

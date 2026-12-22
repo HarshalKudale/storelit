@@ -2,6 +2,7 @@
 
 import { fontReady } from '../../apps/web/src/worker/fonts.ts'
 import { emptyDocument, plan } from '../../packages/core/src/index.ts'
+import { encodePng } from '../../packages/export/src/png.ts'
 import { kitById, validateFile } from '../../packages/kits/src/index.ts'
 import { renderScene } from '../../packages/render/src/index.ts'
 import { solidDrawer } from '../../packages/render/src/solid.ts'
@@ -48,6 +49,8 @@ export interface SheetInput {
   size: number
   /** Artifact ids to draw; all when empty. */
   only: string[]
+  /** Also writes every picture as a PNG at full size and holds it to the store's limit. */
+  bytes?: boolean
 }
 
 async function draw(input: SheetInput) {
@@ -61,6 +64,7 @@ async function draw(input: SheetInput) {
   const sheet = document.getElementById('sheet')!
   sheet.replaceChildren()
   const problems: string[] = []
+  const sizes: Record<string, number> = {}
   for (const { artifact, scenes } of plan(input.product, kit, template, doc).artifacts) {
     if (input.only.length && !input.only.includes(artifact.id)) continue
     const row = document.createElement('div')
@@ -77,6 +81,13 @@ async function draw(input: SheetInput) {
       const note = (m: string) => problems.push(`${job.key}: ${m}`)
       for (const e of report.errors) note(`error: ${e}`)
       for (const w of report.warnings) note(`warning: ${w}`)
+      let bytes = 0
+      if (input.bytes && job.scene.span === 1) {
+        const { width: w, height: h } = canvas
+        const { data } = canvas.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, w, h)
+        bytes = (await encodePng(data, w, h, artifact.alpha)).length
+        if (artifact.maxBytes) sizes[artifact.id] = Math.max(sizes[artifact.id] ?? 0, bytes / artifact.maxBytes)
+      }
       for (const f of frames) {
         if (!f.file) note(`not exported: ${f.missing ?? 'over the limit'}`)
         const text = report.text[f.index]!
@@ -84,7 +95,7 @@ async function draw(input: SheetInput) {
           isPng: true,
           ...artifact.size,
           alpha: artifact.alpha,
-          bytes: 0,
+          bytes,
           padding: artifact.iconPadding,
           hasText: text.has,
           hasDevice: report.hasDevice,
@@ -103,6 +114,8 @@ async function draw(input: SheetInput) {
       }
     }
   }
+  for (const [id, part] of Object.entries(sizes))
+    problems.push(`${id}: at most ${Math.round(part * 100)}% of the size allowed`)
   return problems
 }
 
