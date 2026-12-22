@@ -34,6 +34,8 @@ Waiting for review before M3 (Google Play and Apple).
 - Store rules, checked 2026-12-22: Google only advises against device imagery in the feature graphic
   (the spec forbids it, as planned). Chrome advises avoiding text on promo images; the tile and marquee
   show name and tagline.
+- Recheck before M3: the Apple and Firefox rules were confirmed through a summary of each page, not its exact
+  text, and Apple's marketing guidelines page was not fetched again, although the specs carry that date.
 - Proposed changes to `PLAN.md`: `render()` returns `{ bitmap, report }` so text fit can be checked;
   every record carries `schemaVersion`; output specs also hold role, file name, padding and text policy.
 - Not built yet: 3D stills, single-image adjustments, stills from recordings, SVG logos, styles two and three.

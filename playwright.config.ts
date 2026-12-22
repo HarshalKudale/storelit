@@ -8,7 +8,7 @@ export default defineConfig({
     baseURL: 'http://127.0.0.1:4173',
     launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] },
   },
-  expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.01 } },
+  expect: { toHaveScreenshot: { threshold: 0.05, maxDiffPixelRatio: 0.001 } },
   snapshotPathTemplate: 'tests/e2e/snapshots/{arg}{ext}',
   webServer: {
     command: 'HARNESS=1 pnpm build && pnpm preview --host 127.0.0.1',
