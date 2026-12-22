@@ -4,7 +4,6 @@ import type { Light } from '@assetkit/render/film'
 import type { Product } from '@assetkit/schema'
 import { proxy } from 'comlink'
 import { api } from '../api'
-import { useStore } from '../store'
 import { canTrace, filmWorker, supplyFilm } from '../worker/film'
 import type { Exported } from './exportKit'
 
@@ -17,9 +16,10 @@ export async function exportFilm(
   product: Product,
   planned: PlannedFilm,
   step: (part: number) => boolean,
+  folder: string,
 ): Promise<Exported | null> {
   const result: Exported = {
-    folder: `${useStore.getState().folder}/exports/cinematics`,
+    folder: `${folder}/exports/cinematics`,
     files: [],
     issues: planned.issues.map((i) => ({ ...i, where: planned.job.film.name })),
   }
@@ -56,6 +56,7 @@ export async function exportStill(
   planned: PlannedFilm,
   format: FormatId,
   frame: number,
+  folder: string,
 ): Promise<Exported> {
   await supplyFilm(product, planned)
   const { film } = planned.job
@@ -63,7 +64,7 @@ export async function exportStill(
   const bytes = await filmWorker().still(planned.job, format, frame / FPS, await lightOf(product, planned))
   await api.writeExport(product.id, 'cinematics', name, new Blob([bytes], { type: 'image/png' }))
   return {
-    folder: `${useStore.getState().folder}/exports/cinematics`,
+    folder: `${folder}/exports/cinematics`,
     files: [name],
     issues: planned.issues.map((i) => ({ ...i, where: film.name })),
   }

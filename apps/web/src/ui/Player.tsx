@@ -1,18 +1,27 @@
 import type { PlannedFilm } from '@assetkit/core'
 import { FORMATS, type FormatId, FPS, framesOf } from '@assetkit/films'
-import { useEffect, useRef, useState } from 'react'
+import { type RefObject, useEffect, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { filmWorker, supplyFilm } from '../worker/film'
 
-/** Plays a film as it will be exported. The clock runs here; the worker only draws the moments it is asked for. */
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+/** Part of the full size, along one side, that is drawn while things move: usual, and where that is too slow. */
+const SMALL = 0.5
+const SMALLEST = 0.34
+/** Milliseconds without a touch after which the handle counts as let go. */
+const REST = 180
+
+/**
+ * Plays a film as it will be exported. It shows every picture in turn and waits for each one, so on a slow machine it
+ * runs slower than the film and never skips. Small while it moves, full size and then with traced light once it rests.
+ */
 export function Player({
   planned,
   format,
   held,
   run,
-  onMove,
-  frame,
-  setFrame,
+  onBusy,
+  at,
   traced,
 }: {
   planned: PlannedFilm
@@ -21,93 +30,168 @@ export function Player({
   format: FormatId
   held: boolean
   run: number
-  /** Hears whether it plays. */
-  onMove(moving: boolean): void
-  frame: number
-  setFrame(frame: number): void
+  /** Hears whether it draws, so that lesser work can wait. */
+  onBusy(busy: boolean): void
+  /** The picture on show. */
+  at: RefObject<number>
 }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const { film } = planned.job
   const frames = framesOf(film)
+  const [frame, setFrame] = useState(0)
   const [playing, setPlaying] = useState(false)
-  const moving = playing && !held
-  const at = Math.min(frame, frames - 1)
-  useEffect(() => onMove(moving), [moving, onMove])
+  const [doing, setDoing] = useState('')
+  /** Pictures a second, where that is less than the film's. */
+  const [speed, setSpeed] = useState(0)
+  const move = (to: number) => {
+    at.current = to
+    setFrame(to)
+  }
 
   // Choosing a film plays it from the start.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only a new choice starts it
   useEffect(() => {
-    setFrame(0)
+    move(0)
     setPlaying(run > 0 && !matchMedia('(prefers-reduced-motion: reduce)').matches)
-  }, [run, setFrame])
+  }, [run])
 
-  const first = useRef(0)
-  first.current = at
-  useEffect(() => {
-    if (!moving) return
-    const from = performance.now() - (first.current / FPS) * 1000
-    let next = requestAnimationFrame(function tick(now) {
-      setFrame(Math.max(0, Math.floor(((now - from) / 1000) * FPS)) % frames)
-      next = requestAnimationFrame(tick)
-    })
-    return () => cancelAnimationFrame(next)
-  }, [moving, frames, setFrame])
-
-  // One picture at a time, always of the latest wish, so that a slow machine skips pictures and does not fall behind.
-  const { width, height } = FORMATS[format]
-  const scale = moving ? 0.5 : 1
-  const wish = useRef({ planned, at, width: 0, height: 0, traced })
-  wish.current = { planned, at, width: width * scale, height: height * scale, traced: traced && !moving }
+  const wish = useRef({ planned, format, traced, moving: false, held })
+  wish.current = { planned, format, traced, moving: playing && !held, held }
+  const touched = useRef(0)
   const drawing = useRef(false)
-  const shown = useRef('')
-  const [refining, setRefining] = useState(false)
+  const refining = useRef('')
+  const gone = useRef(false)
+  /** What is on screen, and how long pictures of this film take. Outlives a run, or a resting picture would be drawn again and again. */
+  const memory = useRef({ small: SMALL, shown: '', lit: '', filmId: '', took: [] as number[] })
   useEffect(() => {
-    if (drawing.current || held) return
+    gone.current = false
+    return () => {
+      gone.current = true
+      void filmWorker().stop()
+    }
+  }, [])
+
+  /** What rests on screen, told by everything that changes it. */
+  const still = () => {
+    const w = wish.current
+    return JSON.stringify([w.planned.job, w.format, Math.min(at.current, framesOf(w.planned.job.film) - 1)])
+  }
+
+  // Runs after every change. While one run is under way it picks changes up by itself.
+  useEffect(() => {
+    if (drawing.current) {
+      // Nobody waits for the light on a picture that is no longer wanted.
+      if (refining.current && (wish.current.moving || refining.current !== still())) void filmWorker().stop()
+      return
+    }
+    if (held) return
     drawing.current = true
+    const kept = memory.current
+    const show = (bitmap: ImageBitmap, n: number, light: string) => {
+      const c = canvas.current
+      if (!c) return bitmap.close()
+      c.width = bitmap.width
+      c.height = bitmap.height
+      c.getContext('bitmaprenderer')!.transferFromImageBitmap(bitmap)
+      c.dataset.frame = String(n)
+      c.dataset.light = light
+    }
     void (async () => {
-      for (;;) {
+      onBusy(true)
+      while (!gone.current && !wish.current.held) {
         const w = wish.current
-        const signature = JSON.stringify([w.planned.job, w.at, w.width, w.height, w.traced])
-        if (signature === shown.current) break
-        shown.current = signature
-        const show = (bitmap: ImageBitmap) => {
-          const c = canvas.current
-          if (!c) return bitmap.close()
-          c.width = bitmap.width
-          c.height = bitmap.height
-          c.getContext('bitmaprenderer')!.transferFromImageBitmap(bitmap)
-          c.dataset.frame = String(w.at)
+        const { job } = w.planned
+        const last = framesOf(job.film) - 1
+        const n = Math.min(at.current, last)
+        const hurried = w.moving || performance.now() - touched.current < REST
+        const { width, height } = FORMATS[w.format]
+        const scale = hurried ? kept.small : 1
+        const key = still()
+        const began = performance.now()
+        if (job.film.id !== kept.filmId) {
+          kept.filmId = job.film.id
+          kept.small = SMALL
+          kept.took = []
+          setSpeed(0)
         }
-        try {
-          await supplyFilm(useStore.getState().product!, w.planned)
-          show(await filmWorker().frame(w.planned.job, w.at / FPS, w.width, w.height))
-          if (!w.traced) continue
-          // Only for a moment that stays: a slider on the move asks for the next one before this is over.
-          await new Promise((r) => setTimeout(r, 250))
+        if (w.moving || kept.shown !== `${key}@${scale}`) {
+          // Said only when there is something to wait for.
+          const late = setTimeout(() => setDoing('Loading…'), kept.took.length ? 500 : 120)
+          try {
+            await supplyFilm(useStore.getState().product!, w.planned)
+            show(
+              await filmWorker().frame(job, n / FPS, Math.round(width * scale), Math.round(height * scale)),
+              n,
+              'quick',
+            )
+          } catch (e) {
+            setPlaying(false)
+            wish.current = { ...wish.current, moving: false }
+            useStore.getState().fail(e)
+          }
+          clearTimeout(late)
+          setDoing('')
+          kept.shown = `${key}@${scale}`
+          kept.lit = ''
           const now = wish.current
-          if (JSON.stringify([now.planned.job, now.at, now.width, now.height, now.traced]) !== signature) continue
-          setRefining(true)
-          show(await filmWorker().frame(w.planned.job, w.at / FPS, w.width, w.height, 'traced'))
+          if (!now.moving || at.current !== n || now.planned.job.film.id !== kept.filmId) continue
+          kept.took.push(performance.now() - began)
+          if (kept.took.length >= 12) {
+            const mean = kept.took.slice(2).reduce((a, b) => a + b, 0) / (kept.took.length - 2)
+            if (mean > 40 && kept.small === SMALL) kept.small = SMALLEST
+            setSpeed(mean > 1100 / FPS ? Math.max(1, Math.round(1000 / mean)) : 0)
+            kept.took = kept.took.slice(-3)
+          }
+          const early = 1000 / FPS - (performance.now() - began)
+          if (early > 1) await wait(early)
+          // Touched or changed while it waited: that comes first.
+          if (wish.current.moving && at.current === n) move(n >= last ? 0 : n + 1)
+          continue
+        }
+        if (hurried) {
+          await wait(16)
+          continue
+        }
+        if (!w.traced || kept.lit === key) break
+        setDoing('Adding light…')
+        refining.current = key
+        try {
+          const bitmap = await filmWorker().traced(job, n / FPS, width, height)
+          if (bitmap && !wish.current.moving && still() === key) show(bitmap, n, 'traced')
+          else bitmap?.close()
+          if (bitmap) kept.lit = key
         } catch (e) {
-          setPlaying(false)
+          kept.lit = key
           useStore.getState().fail(e)
         }
-        setRefining(false)
+        refining.current = ''
+        setDoing('')
       }
       drawing.current = false
+      if (!gone.current) onBusy(false)
     })()
   })
 
+  const { width, height } = FORMATS[format]
   return (
     <div className="flex min-h-0 min-w-0 grow flex-col bg-back">
-      <div className="flex min-h-0 grow items-center justify-center p-6">
+      <div className="relative flex min-h-0 grow items-center justify-center p-6">
         <canvas
           ref={canvas}
           width={width}
           height={height}
           data-testid="film"
           aria-label={`${film.name}, ${FORMATS[format].name}`}
-          className="h-full w-full object-contain"
+          className={`h-full w-full object-contain transition-opacity ${doing === 'Loading…' ? 'opacity-40' : ''}`}
         />
+        <p
+          role="status"
+          aria-label="Preview"
+          className={`absolute top-9 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full bg-[#000000b0] px-3 py-1.5 text-xs text-white ${doing ? '' : 'hidden'}`}
+        >
+          <span className="size-3 animate-spin rounded-full border-2 border-white border-t-transparent" />
+          {doing}
+        </p>
       </div>
       <div className="flex h-11 shrink-0 items-center gap-3 border-t border-edge bg-panel px-3 text-xs">
         <button type="button" className="btn w-16" disabled={held} onClick={() => setPlaying(!playing)}>
@@ -119,16 +203,22 @@ export function Player({
           className="grow accent-[#b4b4b4]"
           min={0}
           max={frames - 1}
-          value={at}
+          value={Math.min(frame, frames - 1)}
           disabled={held}
           onChange={(e) => {
+            touched.current = performance.now()
             setPlaying(false)
-            setFrame(Number(e.target.value))
+            move(Number(e.target.value))
           }}
         />
-        <span className="w-20 text-dim">{refining ? 'Lighting…' : ''}</span>
+        <span
+          className="w-24 text-right text-dim"
+          title="The preview shows every picture and takes the time it needs. The exported film runs at full speed."
+        >
+          {playing && speed ? `Preview ${speed} fps` : ''}
+        </span>
         <span className="w-24 text-right tabular-nums text-dim">
-          {(at / FPS).toFixed(1)} / {(frames / FPS).toFixed(1)} s
+          {(Math.min(frame, frames - 1) / FPS).toFixed(1)} / {(frames / FPS).toFixed(1)} s
         </span>
       </div>
     </div>

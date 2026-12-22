@@ -1,14 +1,18 @@
 // Puts the built app into one installable npm file. Run through: pnpm pack:app
+// Built somewhere else: node scripts/pack.ts --server=<folder> --web=<folder>
 import { execFileSync } from 'node:child_process'
 import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 
 const VERSION = '0.1.0'
+const from = (name: string, usual: string) =>
+  process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? usual
 const dir = 'out/package'
 rmSync(dir, { recursive: true, force: true })
 mkdirSync(`${dir}/bin`, { recursive: true })
 // The server finds the interface at ../../web/dist, as it does in this repository.
-cpSync('apps/server/dist', `${dir}/server/dist`, { recursive: true })
-cpSync('apps/web/dist', `${dir}/web/dist`, { recursive: true })
+cpSync(from('server', 'apps/server/dist'), `${dir}/server/dist`, { recursive: true })
+cpSync(from('web', 'apps/web/dist'), `${dir}/web/dist`, { recursive: true })
+cpSync('skill', `${dir}/skill`, { recursive: true })
 writeFileSync(
   `${dir}/bin/assetkit.js`,
   `#!/usr/bin/env node
@@ -27,6 +31,9 @@ writeFileSync(
 Makes store images from your screenshots and logo. Run \`assetkit\` and it opens in your browser. It runs only on your
 computer and sends nothing anywhere. Projects are folders in \`~/Assetkit\`. Press Ctrl+C to stop it.
 
+\`assetkit help\` lists the commands, which do the same without opening anything. They draw with an installed Chrome,
+Chromium, Brave or Edge. For an agent: \`assetkit skill --to <its skills folder>\`.
+
 Licences of the bundled fonts and libraries: \`web/dist/licences.txt\`.
 `,
 )
@@ -43,7 +50,7 @@ writeFileSync(
       type: 'module',
       bin: { assetkit: 'bin/assetkit.js' },
       engines: { node: '>=22' },
-      files: ['bin', 'server', 'web'],
+      files: ['bin', 'server', 'skill', 'web'],
     },
     null,
     2,

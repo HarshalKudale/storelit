@@ -1,0 +1,128 @@
+/** The page nobody sees. It draws and exports for the command line with the same code as the editor. */
+import '@fontsource-variable/inter'
+import type { Plan, PlannedFilm, PlannedScene } from '@assetkit/core'
+import { encodePng } from '@assetkit/export'
+import { FORMATS, type FormatId } from '@assetkit/films'
+import type { Product } from '@assetkit/schema'
+import { api, call } from './api'
+import { brandColours, inspect } from './ingest'
+import { exportFilm, exportStill } from './ui/exportFilm'
+import { exportKit } from './ui/exportKit'
+import { renderer, supply } from './worker/client'
+import { canTrace, filmWorker, supplyFilm } from './worker/film'
+
+export interface SheetRow {
+  label: string
+  /** Height of its pictures. */
+  height: number
+  scenes?: PlannedScene[]
+  film?: { planned: PlannedFilm; format: FormatId; times: number[] }
+}
+export type Task =
+  | { do: 'able' }
+  | { do: 'inspect'; file: string; name: string; mime: string; logo: boolean }
+  | { do: 'kit'; product: Product; folder: string; kit: string; plan: Plan }
+  | { do: 'film'; product: Product; folder: string; planned: PlannedFilm; still?: { format: FormatId; frame: number } }
+  | { do: 'sheet'; product: Product; name: string; rows: SheetRow[] }
+
+const post = (path: string, body: unknown) => call(`agent/${path}`, { method: 'POST', body: JSON.stringify(body) })
+let told = 0
+const step = (part: number) => {
+  // Often enough to see that it moves.
+  if (performance.now() - told < 500) return true
+  told = performance.now()
+  void post('step', { part }).catch(() => {})
+  return true
+}
+
+async function able() {
+  const codec = { codec: 'avc1.640028', width: 1920, height: 1080, bitrate: 1e7 }
+  return {
+    webgl: !!new OffscreenCanvas(1, 1).getContext('webgl2'),
+    trace: await canTrace(),
+    h264: 'VideoEncoder' in self && !!(await VideoEncoder.isConfigSupported(codec)).supported,
+  }
+}
+
+const GAP = 16
+const TITLE = 30
+/** Pictures in rows, each with its name above, to look at before exporting. */
+async function sheet(product: Product, name: string, rows: SheetRow[]) {
+  await document.fonts.load('600 15px "Inter Variable"')
+  const drawn: { label: string; height: number; cells: { image: ImageBitmap; w: number; note: string }[] }[] = []
+  for (const row of rows) {
+    const cells: { image: ImageBitmap; w: number; note: string }[] = []
+    for (const { job, frames } of row.scenes ?? []) {
+      await supply(product, [job])
+      const w = Math.round((row.height * job.frame.width) / job.frame.height)
+      const { frames: images } = await renderer.preview(job, w)
+      images.forEach((image, i) => {
+        const f = frames[i]!
+        cells.push({ image, w, note: !f.enabled ? 'off' : (f.missing ?? f.unfinished ?? '') })
+      })
+    }
+    if (row.film) {
+      const { planned, format, times } = row.film
+      const w = Math.round((row.height * FORMATS[format].width) / FORMATS[format].height)
+      await supplyFilm(product, planned)
+      for (const t of times)
+        cells.push({ image: await filmWorker().card(planned.job, t, w, row.height), w, note: `${t.toFixed(1)} s` })
+    }
+    drawn.push({ label: row.label, height: row.height, cells })
+  }
+  const widthOf = (cells: { w: number }[]) => cells.reduce((n, c) => n + c.w + GAP, GAP)
+  const canvas = new OffscreenCanvas(
+    Math.max(600, ...drawn.map((r) => widthOf(r.cells))),
+    drawn.reduce((n, r) => n + TITLE + r.height + GAP, GAP),
+  )
+  const ctx = canvas.getContext('2d', { alpha: false, willReadFrequently: true })!
+  ctx.fillStyle = '#6f7177'
+  ctx.fillRect(0, 0, canvas.width, canvas.height)
+  ctx.font = '600 15px "Inter Variable"'
+  let y = GAP
+  for (const { label, height, cells } of drawn) {
+    ctx.fillStyle = '#ffffff'
+    ctx.fillText(label, GAP, y + 16)
+    y += TITLE
+    let x = GAP
+    for (const { image, w, note } of cells) {
+      ctx.drawImage(image, x, y, w, height)
+      image.close()
+      if (note) {
+        ctx.fillStyle = '#000000c0'
+        ctx.fillRect(x, y + height - 24, Math.min(w, ctx.measureText(note).width + 12), 24)
+        ctx.fillStyle = '#ffffff'
+        ctx.fillText(note, x + 6, y + height - 7, w - 12)
+      }
+      x += w + GAP
+    }
+    y += height + GAP
+  }
+  const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height)
+  const png = encodePng(data, canvas.width, canvas.height, false)
+  await api.writeExport(product.id, 'previews', name, new Blob([png as BlobPart], { type: 'image/png' }))
+}
+
+async function work(task: Task): Promise<unknown> {
+  if (task.do === 'able') return able()
+  if (task.do === 'inspect') {
+    const file = new Blob([await (await call(`agent/file/${task.file}`)).blob()], { type: task.mime })
+    const found = await inspect(file, task.name)
+    const logo = task.logo || found.kind === 'logo'
+    return { ...found, ...(logo && task.mime.startsWith('image/') ? { colours: await brandColours(file) } : {}) }
+  }
+  if (task.do === 'kit') return exportKit(task.product, task.kit, task.plan, task.folder)
+  if (task.do === 'sheet') return sheet(task.product, task.name, task.rows)
+  const { product, planned, folder, still } = task
+  if (still) return exportStill(product, planned, still.format, still.frame, folder)
+  return exportFilm(product, planned, step, folder)
+}
+
+for (;;) {
+  const task = (await (await call('agent/next')).json()) as Task
+  try {
+    await post('done', { result: (await work(task)) ?? null })
+  } catch (e) {
+    await post('done', { error: e instanceof Error ? e.message : String(e) })
+  }
+}

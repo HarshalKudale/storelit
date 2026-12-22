@@ -8,7 +8,6 @@ import {
   Input,
   Mp4OutputFormat,
   Output,
-  QUALITY_VERY_HIGH,
   type VideoSample,
   VideoSampleSink,
 } from 'mediabunny'
@@ -94,11 +93,14 @@ export interface FilmFile {
 /** An MP4 made of what is on the canvas each time `add` is called. */
 export async function writeFilm(canvas: OffscreenCanvas, fps: number): Promise<FilmFile> {
   const { width, height } = canvas
-  if (!(await canEncodeVideo('avc', { width, height, quality: QUALITY_VERY_HIGH })))
+  // Every picture is stored whole. Chrome's encoder leaves specks in flat colours where it stores only changes, at any
+  // bitrate; whole pictures cost about half as much again. The limit is seldom reached, and keeps to what players take.
+  const bitrate = Math.min(240e6, Math.round(width * height * fps * 0.64))
+  if (!(await canEncodeVideo('avc', { width, height, bitrate })))
     throw new Error('This browser cannot write MP4 video. Use a current Chrome, Edge, Brave or Firefox.')
   const target = new BufferTarget()
   const output = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target })
-  const source = new CanvasSource(canvas, { codec: 'avc', quality: QUALITY_VERY_HIGH, keyFrameInterval: 1 })
+  const source = new CanvasSource(canvas, { codec: 'avc', bitrate, keyFrameInterval: 0 })
   output.addVideoTrack(source, { frameRate: fps })
   await output.start()
   return {

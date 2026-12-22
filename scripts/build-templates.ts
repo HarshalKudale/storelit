@@ -37,7 +37,7 @@ function build(style: Style, kit: StoreKit) {
     id: string,
     artifact: Artifact,
     n: number,
-    at: { cx: number; cy: number; from?: number },
+    at: { cx: number; cy: number; from?: number; below?: number },
     make: (c: Paint) => Loose[],
   ): Scene {
     const ground = style.grounds[n % style.grounds.length]!
@@ -208,11 +208,11 @@ function build(style: Style, kit: StoreKit) {
         ...words(c, 0.63, 0.32),
       ])
     if (flow === 'top')
-      return scene(`s${n}`, artifact, i, { cx: 0.5, cy: 0.63 }, (c) => [
+      return scene(`s${n}`, artifact, i, { cx: 0.5, cy: 0.63, below: 0.28 }, (c) => [
         screen(artifact, n, { x: 0.14, y: 0.3, w: 0.72, h: 0.64 }, stand),
         ...above(c),
       ])
-    return scene(`s${n}`, artifact, i, { cx: 0.5, cy: 0.63 }, (c) => [
+    return scene(`s${n}`, artifact, i, { cx: 0.5, cy: 0.63, below: 0.28 }, (c) => [
       { ...screen(artifact, 1, { x: 0.51, y: 0.33, w: 0.44, h: 0.54 }, stand), id: 'screen2' },
       screen(artifact, n, { x: 0.05, y: 0.33, w: 0.44, h: 0.54 }, stand),
       ...above(c),
@@ -278,7 +278,7 @@ function build(style: Style, kit: StoreKit) {
         line(c, { x: 0.35, y: 0.575, w: 0.36, h: 0.2 }, 0.0175, 'left', 1),
       ])
     if (a < 0.9 && id === 'post')
-      return scene(id, artifact, 0, { cx: 0.5, cy: 0.67 }, (c) => [
+      return scene(id, artifact, 0, { cx: 0.5, cy: 0.67, below: 0.42 }, (c) => [
         ...badge(a, 0.135, 0.115, 0.11),
         name(c, { x: 0.215, y: 0.08, w: 0.7, h: 0.07, valign: 'middle' }, 0.05),
         {

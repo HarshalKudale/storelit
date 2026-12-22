@@ -29,13 +29,29 @@ function sameToken(given: unknown, token: string) {
   return a.length === b.length && timingSafeEqual(a, b)
 }
 
-export function createApi(store: Store, token: string) {
+/** The way to the hidden page, which asks for work and hands back what came of it. */
+export interface Agent {
+  next(): Promise<unknown>
+  /** A file the page is asked to look at. */
+  file(id: string): Uint8Array | undefined
+  step(part: number): void
+  done(answer: { result?: unknown; error?: string }): void
+}
+
+export function createApi(store: Store, token: string, agent?: Agent) {
   async function route(req: IncomingMessage, url: URL): Promise<unknown> {
     const [, first, id, section, a, b] = url.pathname.split('/').map(decodeURIComponent)
     const method = req.method
     if (first !== 'api') throw new Fail(404, 'Not found.')
     if (id === 'ping') return { app: 'assetkit' }
     if (!sameToken(req.headers['x-assetkit-token'], token)) throw new Fail(403, 'This page is out of date. Reload it.')
+    if (id === 'agent' && agent) {
+      if (section === 'next' && method === 'GET') return agent.next()
+      if (section === 'step' && method === 'POST') return agent.step(Number((await json(req)).part))
+      if (section === 'done' && method === 'POST') return agent.done(await json(req))
+      const file = section === 'file' && method === 'GET' && agent.file(a ?? '')
+      if (file) return Buffer.from(file)
+    }
     if (id === 'import' && method === 'POST') return store.importBackup(await body(req))
     if (id === 'templates') {
       if (!section && method === 'GET') return store.listTemplates()

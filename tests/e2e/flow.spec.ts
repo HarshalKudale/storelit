@@ -465,7 +465,19 @@ test('cinematics play a recording and are exported as video', async ({ page }) =
 
   await page.getByRole('button', { name: /^Hero/ }).click()
   const film = page.getByTestId('film')
-  await expect.poll(async () => Number(await film.getAttribute('data-frame'))).toBeGreaterThan(5)
+  // However slowly it draws, it shows every picture in its turn.
+  const seen = await film.evaluate(
+    (canvas) =>
+      new Promise<number[]>((done) => {
+        const list: number[] = []
+        new MutationObserver(() => {
+          list.push(Number((canvas as HTMLElement).dataset.frame))
+          if (list.length === 12) done(list)
+        }).observe(canvas, { attributes: true, attributeFilter: ['data-frame'] })
+      }),
+  )
+  expect(seen.at(-1)).toBeGreaterThan(5)
+  for (const [i, n] of seen.entries()) if (i) expect(n - seen[i - 1]!, seen.join()).toBeLessThanOrEqual(1)
   await page.getByRole('button', { name: 'Pause' }).click()
   await page.getByRole('slider', { name: 'Time' }).fill('30')
   await expect(film).toHaveAttribute('data-frame', '30')

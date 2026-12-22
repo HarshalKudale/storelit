@@ -1,0 +1,121 @@
+import { execFile, spawn } from 'node:child_process'
+import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { chromium, expect, test } from '@playwright/test'
+import { decodePng } from '../../packages/export/src/png'
+
+const app = resolve('test-results-app')
+const work = mkdtempSync(join(tmpdir(), 'ak-test-'))
+const env = {
+  ...process.env,
+  ASSETKIT_HOME: join(work, 'home'),
+  ASSETKIT_WEB: `${app}/web`,
+  ASSETKIT_BROWSER: chromium.executablePath(),
+  // Where the hidden browser's profile goes, to see that it is taken away again.
+  TMPDIR: work,
+  DISPLAY: '',
+  WAYLAND_DISPLAY: '',
+}
+const main = `${app}/server/main.js`
+/** Runs a command and gives what it printed. */
+const assetkit = (args: string[], more: Record<string, string> = {}) =>
+  new Promise<{ code: number; out: string; err: string }>((done) => {
+    const child = execFile('node', [main, ...args], { env: { ...env, ...more } }, (_, out, err) =>
+      done({ code: child.exitCode ?? -1, out, err }),
+    )
+  })
+const json = async (...args: string[]) => {
+  const { code, out, err } = await assetkit([...args, '--json'])
+  expect(code, out + err).toBe(0)
+  return JSON.parse(out)
+}
+/** Rows of a dark screen's upper left corner, on a light ground, that begin with a pixel in between. */
+function smoothRows(png: Uint8Array) {
+  const { data, width, height } = decodePng(png)
+  const green = (x: number, y: number) => data[(y * width + x) * 4 + 1]!
+  const start = (y: number) => {
+    let x = 0
+    while (x < width && green(x, y) >= 140) x++
+    return x
+  }
+  const side = start(height >> 1)
+  let rows = 0
+  // Up along the side until the corner ends; what is above it are words.
+  for (let y = height >> 1; y > 0; y--) {
+    const x = start(y)
+    if (x > side + width * 0.1) break
+    if (x > side && green(x, y) > 50) rows++
+  }
+  return rows
+}
+const profiles = () => readdirSync(work).filter((n) => n.startsWith('assetkit-'))
+
+test('the command line makes a project, changes it and exports, with no window', async () => {
+  const made = await json('create', 'Loam', '--type', 'android', '--tagline', 'Know your soil')
+  const { added, project } = await json('add', 'Loam', 'fixtures/samples/loam')
+  expect(added).toHaveLength(9)
+  expect(project.logo).toBe('logo.png')
+  expect(project.brand.primary).not.toBe('#3b4a5a')
+
+  const change = join(work, 'change.json')
+  writeFileSync(
+    change,
+    JSON.stringify({ kits: { 'product-hunt': { template: 'orbit', words: { 'head.1': 'Grow' } } } }),
+  )
+  await json('set', 'Loam', change)
+  const [checked] = await json('check', made.folder, 'product-hunt')
+  expect(checked.template).toBe('orbit')
+  expect(checked.pictures[0].pictures[0].words['head.1']).toBe('Grow')
+
+  const { files } = await json('preview', 'Loam', 'product-hunt')
+  expect(readFileSync(files[0]).readUInt32BE(16)).toBeGreaterThan(1000)
+
+  const { ok, exports } = await json('export', 'Loam', 'product-hunt', 'mockups')
+  expect(ok).toBe(true)
+  expect(exports.map((e: { kit: string }) => e.kit)).toEqual(['product-hunt', 'mockups'])
+  const [first] = exports[0].files
+  expect([16, 20].map((at) => readFileSync(first).readUInt32BE(at))).toEqual([1270, 760])
+
+  const still = await json('export', 'Loam', 'cinematics', '--film', 'turntable', '--quality', 'quick', '--still', '1')
+  expect(still.exports[0].light).toBe('quick')
+  expect(existsSync(still.exports[0].files[0])).toBe(true)
+  expect(profiles()).toEqual([])
+})
+
+test('screens have smooth round corners', async () => {
+  await json('create', 'Smooth', '--type', 'ios')
+  await json('add', 'Smooth', 'fixtures/samples/halfpace/phone-1-today.png')
+  // It is one picture of a set, so the store's count is not met; the picture itself is what matters here.
+  const { out } = await assetkit(['export', 'Smooth', 'app-store', '--template', 'clean', '--json'])
+  const [first] = JSON.parse(out).exports[0].files
+  // 9 when smoothed, 2 when cut with a clip.
+  expect(smoothRows(readFileSync(first))).toBeGreaterThan(5)
+})
+
+test('the command line says what is wrong and never lowers quality in silence', async () => {
+  const wrong = await assetkit(['export', 'Nobody', 'mockups'])
+  expect(wrong.code).toBe(1)
+  expect(wrong.err).toContain('There is no project "Nobody"')
+  expect((await assetkit(['list', 'kits', '--nope'])).code).toBe(1)
+  const none = await assetkit(['doctor'], { ASSETKIT_BROWSER: '/no/such/browser' })
+  expect(none.err).toContain('/no/such/browser')
+
+  await json('create', 'Dark', '--type', 'android')
+  await json('add', 'Dark', 'fixtures/samples/loam/phone-1-today.png')
+  const able = JSON.parse((await assetkit(['doctor', '--json'])).out)
+  if (!able.trace) {
+    const film = await assetkit(['export', 'Dark', 'cinematics', '--film', 'turntable'])
+    expect(film.code).toBe(1)
+    expect(film.err).toContain('--quality quick')
+  }
+
+  // Cut short, it takes the browser and its profile with it.
+  const child = spawn('node', [main, 'export', 'Dark', 'cinematics', '--film', 'turntable', '--quality', 'quick'], {
+    env,
+  })
+  await new Promise<void>((go) => child.stderr.on('data', (d) => String(d).includes('Making') && go()))
+  child.kill('SIGINT')
+  expect(await new Promise((done) => child.on('exit', done))).toBe(130)
+  expect(profiles()).toEqual([])
+})

@@ -55,9 +55,8 @@ function sample(image: ImageBitmap, max: number) {
   return ctx.getImageData(0, 0, canvas.width, canvas.height).data
 }
 
-export async function importFile(file: File, projectId: string, platform?: AssetPlatform): Promise<Asset> {
-  const extension = EXTENSIONS[file.type]
-  if (!extension) throw new Error('Not a supported file. Use PNG, JPEG, WebP, GIF, MP4, WebM or MOV.')
+/** What a file is, read from the file itself. */
+export async function inspect(file: Blob, name: string) {
   let size: { width: number; height: number }
   let transparent = false
   if (file.type.startsWith('video/')) size = await videoSize(file)
@@ -68,7 +67,13 @@ export async function importFile(file: File, projectId: string, platform?: Asset
     for (let i = 3; i < data.length; i += 4) if (data[i]! < 250) transparent = true
     image.close()
   }
-  const found = classify({ name: file.name, mime: file.type, ...size, transparent })
+  return { ...classify({ name, mime: file.type, ...size, transparent }), ...size }
+}
+
+export async function importFile(file: File, projectId: string, platform?: AssetPlatform): Promise<Asset> {
+  const extension = EXTENSIONS[file.type]
+  if (!extension) throw new Error('Not a supported file. Use PNG, JPEG, WebP, GIF, MP4, WebM or MOV.')
+  const found = await inspect(file, file.name)
   return {
     id: crypto.randomUUID(),
     ...found,
@@ -76,7 +81,6 @@ export async function importFile(file: File, projectId: string, platform?: Asset
     ...(await api.addAsset(projectId, extension, file)),
     name: file.name,
     mime: file.type,
-    ...size,
   }
 }
 

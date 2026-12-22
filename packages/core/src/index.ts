@@ -1,5 +1,5 @@
 /** Pure rules that turn a product, a kit and a template into the pictures to draw. */
-import { type Artifact, type Issue, type Kit, validateCount } from '@assetkit/kits'
+import { type Artifact, type Issue, type Kit, MOCKUPS, validateCount } from '@assetkit/kits'
 import {
   type Asset,
   type DeviceId,
@@ -10,9 +10,10 @@ import {
   shapeOf,
   stands,
 } from '@assetkit/schema'
-import type { Layer, Scene, Template, Theme } from '@assetkit/templates'
+import { type Layer, type Scene, type Template, type Theme, templatesFor } from '@assetkit/templates'
 import { editedScene } from './edit'
 
+export * from './change'
 export * from './edit'
 export * from './film'
 
@@ -334,6 +335,22 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
     return { artifact, scenes }
   })
   return { artifacts, issues, notes }
+}
+
+/** A kit's templates in the order they are offered: ours, then the user's own. */
+export function templatesOf(product: Product, kit: Kit, mine: readonly Template[] = []): Template[] {
+  const supplied = templatesFor(kit.id)
+  if (kit.id !== MOCKUPS.id) return [...supplied, ...templatesFor(kit.id, mine)]
+  // Mockups this product has the captures for come first. Judged as they come, so that editing one never moves it.
+  const gaps = (t: Template) =>
+    plan(product, kit, t, emptyDocument(t.id)).artifacts[0]!.scenes.filter((s) => s.frames[0]!.missing).length
+  const listed = supplied.map((t) => ({ t, n: gaps(t) })).sort((a, b) => a.n - b.n)
+  return [...listed.map(({ t }) => t), ...templatesFor(kit.id, mine)]
+}
+/** The template the user chose, or the first one offered. */
+export function templateOf(product: Product, kit: Kit, mine: readonly Template[] = []): Template | undefined {
+  const all = templatesOf(product, kit, mine)
+  return all.find((t) => t.id === product.documents[kit.id]?.templateId) ?? all[0]
 }
 
 /**

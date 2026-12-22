@@ -29,7 +29,7 @@ function left(part: number, began: number) {
   return seconds < 90 ? `, ${Math.ceil(seconds / 10) * 10} s left` : `, ${Math.round(seconds / 60)} min left`
 }
 
-/** The last picture of every film with this product on it. Drawn one after another, and only while nothing plays. */
+/** The last picture of every film with this product on it. Drawn one after another, and only while the player rests. */
 function useCards(document: FilmDocument, held: boolean) {
   const product = useStore((s) => s.product)!
   const [cards, setCards] = useState<Record<string, ImageBitmap>>({})
@@ -47,7 +47,7 @@ function useCards(document: FilmDocument, held: boolean) {
           if (gone) return
           const width = CARD * Math.min(2, Math.ceil(devicePixelRatio))
           const height = Math.round((width * FORMATS.wide.height) / FORMATS.wide.width)
-          const bitmap = await filmWorker().frame(planned.job, (framesOf(film) - 1) / FPS, width, height)
+          const bitmap = await filmWorker().card(planned.job, (framesOf(film) - 1) / FPS, width, height)
           if (gone) return bitmap.close()
           setCards((c) => ({ ...c, [film.id]: bitmap }))
         } catch (e) {
@@ -94,10 +94,10 @@ export function Cinematics({ tab, go }: { tab: Tab; go(place: Place, tab: Tab): 
   useEffect(() => {
     void canTrace().then(setAble, () => setAble(false))
   }, [])
-  const [moving, setMoving] = useState(false)
-  const [frame, setFrame] = useState(0)
+  const [drawing, setDrawing] = useState(false)
+  const at = useRef(0)
   const [saving, setSaving] = useState(false)
-  const cards = useCards(doc, exporting || moving || tab !== 'templates')
+  const cards = useCards(doc, exporting || drawing || tab !== 'templates')
 
   const change = (patch: (d: FilmDocument) => FilmDocument, merge?: string) =>
     update((p) => ({ ...p, cinematics: patch({ ...p.cinematics, filmId: film.id }) }), merge)
@@ -118,10 +118,15 @@ export function Cinematics({ tab, go }: { tab: Tab; go(place: Place, tab: Tab): 
     setResult(null)
     try {
       setResult(
-        await exportFilm(product, planned, (part) => {
-          if (!stopped.current) setProgress(part)
-          return !stopped.current
-        }),
+        await exportFilm(
+          product,
+          planned,
+          (part) => {
+            if (!stopped.current) setProgress(part)
+            return !stopped.current
+          },
+          useStore.getState().folder,
+        ),
       )
     } catch (e) {
       fail(e)
@@ -175,7 +180,11 @@ export function Cinematics({ tab, go }: { tab: Tab; go(place: Place, tab: Tab): 
                     <span className="font-normal text-dim">{(framesOf(f) / FPS).toFixed(1)} s</span>
                   </b>
                   <span className="block min-h-[115px]">
-                    {cards[f.id] && <Picture bitmap={cards[f.id]!} width={CARD} />}
+                    {cards[f.id] ? (
+                      <Picture bitmap={cards[f.id]!} width={CARD} />
+                    ) : (
+                      <span className="block h-[115px] animate-pulse rounded-sm bg-control" />
+                    )}
                   </span>
                   {missing && <span className="mt-1 block text-[11px] text-dim">{missing}</span>}
                 </button>
@@ -243,9 +252,8 @@ export function Cinematics({ tab, go }: { tab: Tab; go(place: Place, tab: Tab): 
             format={format}
             held={exporting}
             run={run}
-            onMove={setMoving}
-            frame={frame}
-            setFrame={setFrame}
+            onBusy={setDrawing}
+            at={at}
             traced={!!able && doc.quality === 'traced' && planned.job.film.stage.look !== 'flat'}
           />
         </div>
@@ -473,7 +481,15 @@ export function Cinematics({ tab, go }: { tab: Tab; go(place: Place, tab: Tab): 
                 onClick={async () => {
                   setSaving(true)
                   try {
-                    setResult(await exportStill(product, planned, format, Math.min(frame, framesOf(film) - 1)))
+                    setResult(
+                      await exportStill(
+                        product,
+                        planned,
+                        format,
+                        Math.min(at.current, framesOf(film) - 1),
+                        useStore.getState().folder,
+                      ),
+                    )
                   } catch (e) {
                     fail(e)
                   }
