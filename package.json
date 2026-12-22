@@ -1,0 +1,24 @@
+{
+  "name": "assetkit-root",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.29.0",
+  "scripts": {
+    "dev": "pnpm --filter @assetkit/web dev",
+    "build": "pnpm --filter @assetkit/web build",
+    "preview": "pnpm --filter @assetkit/web preview",
+    "typecheck": "tsc -p tsconfig.pure.json && tsc -p tsconfig.web.json && tsc -p tsconfig.node.json",
+    "lint": "biome check .",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm test:e2e"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "~2.6.11",
+    "@playwright/test": "~1.66.1",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  }
+}

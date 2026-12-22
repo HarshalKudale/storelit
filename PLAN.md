@@ -1,0 +1,387 @@
+# Plan: local, open-source store asset generator
+
+Working name in this document: `assetkit` (placeholder, rename before the first public commit).
+Written 22 December 2026. For: Harshal, and the Claude Code session that will implement it.
+
+## 1. What we are building
+
+A developer creates a project, adds screenshots, recordings and a logo once, and gets a finished, matching set of store images for the stores they ship to. Everything runs on their machine. No account, no server, no upload.
+
+It is not a design editor. Layouts are fixed and good-looking. The user changes content, not design.
+
+### MVP scope
+
+| In | Out for now (section 12) |
+|---|---|
+| Google Play: icon, feature graphic, phone screenshots | Tablets, foldables, Wear, TV, Auto, XR |
+| Chrome Web Store: icon, screenshots, small tile, marquee | Edge, Opera |
+| Firefox Add-ons: icons, screenshots | |
+| Apple App Store: iPhone and iPad screenshots | iPhone Duo, Mac, Watch, TV, Vision, app previews |
+| 2D layouts, and 3D still images | 3D video and MP4 export |
+| Storing recordings and grabbing a still from them | Placing recordings inside devices |
+| Browser app | Desktop app, CLI |
+
+Video waits because no MVP store accepts a 3D video as a direct upload: Play and Chrome take YouTube links, Firefox lists no video, and Apple wants footage from inside the app. The renderer is still built so that video can be added without a rewrite (section 7).
+
+### The MVP works if
+
+1. A new user gets from an empty project to a downloaded ZIP in under 5 minutes, with 5 screenshots and a logo.
+2. Every file in the ZIP passes its store's written format rules, checked automatically by reading the exported file back.
+3. Harshal would use the output for his own release without opening another design tool.
+
+Number 3 decides whether it is worth continuing. Test it with the GTA 6 spoiler extension, which needs both the Chrome and Firefox kits.
+
+## 2. User flow
+
+1. **Create.** Name, one-line tagline, and where it ships: Android, iPhone, iPad, Chrome, Firefox (choose any).
+2. **Add assets.** One drop zone for everything. The app reads dimensions and guesses what each file is (logo, phone, tablet or desktop screenshot, recording). The user corrects wrong guesses. Brand colours are suggested from the logo.
+3. **Order the shots.** One ordered list per screen type (phone, tablet, desktop). Each shot is a screenshot plus a headline and optional subline. The stores that use that screen type all read from this list.
+4. **See the kit.** Every image for the chosen stores, already filled in. Nothing is shown for stores they did not choose. A Chrome project never mentions Android.
+5. **Adjust.** Switch the style for the whole kit. On a single image: drop in another asset, edit text, move the crop, pick another layout, reset.
+6. **Export.** Problems are listed first. Then one ZIP, a folder per store, files named in upload order.
+
+Replacing a screenshot in the library updates every image that uses it.
+
+## 3. Main decisions
+
+| Question | Decision | Why |
+|---|---|---|
+| 3D engine | **Three.js**, plain `WebGLRenderer` | MIT, runs in the browser, enough for product shots. Blender would mean a large install or a server. |
+| React wrapper for 3D | **No React Three Fiber** | Scenes are fixed presets, and export must render exact frames outside the UI. Plain Three.js is simpler for that and avoids tying us to R3F's React version range. |
+| What draws the final images | **Our own small renderer on Canvas 2D** | Layouts need about six node types. The same code draws preview and export, and it runs in a worker. |
+| Konva or Fabric | **Not in the MVP** | They are for interactive editing. If free positioning is added later, use Konva as an overlay for handles; the renderer stays the same. |
+| HTML/CSS to image | **No** | Results vary by browser, and reliable export needs a headless browser. |
+| How 2D and 3D combine | 3D renders to a transparent image that becomes one layer in the 2D layout | One pipeline, one export path. |
+| Where data lives | **IndexedDB** for records, **OPFS** for files | Section 5. |
+| App form | **Static web app, browser first** | No install. System webviews differ in video encoding support, so choose a desktop shell only after testing it. |
+| Server | **None** | Promise: nothing leaves the machine. |
+
+## 4. Libraries
+
+Versions and licences were read from npm on 22 December 2026. Use these or newer compatible ones, and commit the lockfile.
+
+| Package | Version | Licence | Used for |
+|---|---|---|---|
+| typescript | 7.1.2 | Apache-2.0 | Language, strict mode |
+| react, react-dom | 19.3.1 (react checked) | MIT | UI only |
+| vite | 8.4.5 | MIT | Build and dev server |
+| tailwindcss | 4.3.5 | MIT | UI styling |
+| zustand | 5.1.1 | MIT | UI state |
+| zod | 4.6.7 | MIT | Schemas for projects, templates and store specs |
+| dexie | 4.4.7 | Apache-2.0 | IndexedDB |
+| three | 0.188.0 | MIT | 3D stills |
+| comlink | 4.4.2 | Apache-2.0 | Calling the render worker |
+| fflate | 0.8.4 | MIT | ZIP, and compression inside our PNG writer |
+| @fontsource-variable/inter | 5.3.2 | OFL-1.1 | Default font, bundled |
+| vitest | 5.1.2 | MIT | Unit tests |
+| @playwright/test | 1.66.1 | Apache-2.0 | Browser and image tests |
+| @biomejs/biome | 2.6.11 | MIT or Apache-2.0 | Lint and format |
+| pnpm | 12.30.1 | MIT | Workspaces |
+| @types/react, @types/react-dom, @types/three | latest | MIT | Type definitions (added 2026-12-22, approved) |
+| @tailwindcss/vite | 4.3.5 | MIT | Tailwind build plugin (added 2026-12-22, approved) |
+| @vitejs/plugin-react | 6.x | MIT | React fast refresh (added 2026-12-22, approved) |
+
+Video phase only: `mediabunny` 1.66.8 and `@mediabunny/aac-encoder` 1.66.8 (both MPL-2.0).
+
+Not needed: a router (four screens, use the URL hash), a component library, a drag-and-drop library (native drag and drop, plus tap to pick for touch and keyboard).
+
+## 5. Storage
+
+- **IndexedDB through Dexie:** projects, asset records, shots, kit items, settings.
+- **OPFS (the browser's private file system):** original files, named by SHA-256 hash, so duplicates are stored once.
+- All file access goes through a `BlobStore` interface with `put`, `get`, `delete` and `usage`. A desktop app or a real project folder can replace OPFS later without touching anything else.
+- Originals are never modified. Thumbnails and renders are cache and can be rebuilt.
+- Call `navigator.storage.persist()` after the first import, and show the result and space used in settings.
+- Browser storage can still be cleared by the user or the browser. So **project backup is an MVP feature**: export and import one `.assetkit.zip` holding `project.json` and the original files. Remind the user after the first export.
+- Every record has a `schemaVersion`. Every schema change ships with a migration and a test that opens an old backup.
+- Deleting an asset that is in use lists where it is used and asks first. Unreferenced files are cleaned up on project open.
+
+### Data model
+
+```ts
+type Platform = 'android' | 'iphone' | 'ipad' | 'chrome' | 'firefox'
+type Surface = 'phone' | 'tablet' | 'desktop'
+type Localized = Record<string, string>   // { en: '…' }; MVP UI edits 'en' only
+
+interface Project {
+  id: string; schemaVersion: number
+  name: string; tagline: Localized
+  platforms: Platform[]
+  brand: { primary: string; accent: string; logoAssetId?: string }
+  styleId: string
+}
+
+interface Asset {
+  id: string; projectId: string
+  kind: 'logo' | 'screenshot' | 'recording'
+  surface?: Surface; platform?: Platform   // guessed, user can correct
+  fileHash: string                         // replacing a file changes only this
+  name: string; mime: string; width: number; height: number; durationMs?: number
+}
+
+interface Shot {
+  id: string; projectId: string; surface: Surface; order: number
+  headline: Localized; subline?: Localized
+  // One screenshot per platform: an Android screen must not appear in an App Store image
+  assets: { platform?: Platform; assetId: string; focus: { x: number; y: number } }[]
+}
+
+interface KitItem {
+  id: string; projectId: string
+  outputId: string        // 'google-play/feature-graphic'
+  shotId?: string
+  layoutId: string; enabled: boolean
+  overrides: { headline?: Localized; subline?: Localized; assetId?: string; focus?: { x: number; y: number } }
+}
+```
+
+Overrides hold only what the user changed. Everything else follows the project, so later changes still reach the image.
+
+## 6. Repository
+
+```
+apps/web/              React app: screens, state, drop zones
+packages/schema/       zod schemas, types, migrations
+packages/store-specs/  one JSON file per store + validator
+packages/templates/    styles and layouts as JSON + preview images
+packages/render/       layout engine, Canvas 2D drawing, Three.js scenes
+packages/export/       PNG writer, file checks, ZIP
+fixtures/              sample projects and screenshots we own
+```
+
+Rules:
+
+- `render`, `export`, `schema` and `store-specs` never import React or touch the DOM or storage. They take data and return images. This is what allows a CLI and a desktop app later.
+- Store rules never appear in templates or UI code. They live only in `store-specs`.
+- Adding a store must need only a spec file and layouts, never a change to `render` or the UI. If it does, the design is wrong.
+
+## 7. Rendering
+
+One function does everything, for preview and export:
+
+```ts
+render(layout, content, { width, height, scale, timeMs: 0 }): Promise<ImageBitmap>
+```
+
+`timeMs` is always 0 in the MVP. It exists so that a video is later the same function called once per frame. **Never read the clock or use unseeded random numbers inside `render`.**
+
+### Layouts
+
+A **style** is a family of layouts, one or more per output, that look like they belong together. The user picks a style, never thirty templates.
+
+A layout is JSON, validated by zod, with these node types:
+
+| Node | Purpose |
+|---|---|
+| `background` | Solid, gradient or pattern, from brand colours |
+| `shape` | Rounded rectangle, circle, line |
+| `text` | Bound to headline, subline, name or tagline |
+| `image` | Bound to screenshot or logo; cover or contain, radius, shadow |
+| `scene3d` | Named 3D scene, bound to a screenshot, with a camera preset |
+| `group` | Position and clipping |
+
+- Positions are fractions of the canvas. Each layout declares the aspect ratios it supports. Do not stretch one layout across very different shapes; make another.
+- Text declares a maximum and minimum size and a line limit. It shrinks to fit. If it still does not fit at the minimum, that is an export error, never silent clipping.
+- Text colour is chosen for contrast against the background behind it (target 4.5:1).
+- Fonts are bundled and must be loaded inside the worker before the first draw.
+
+### 3D
+
+- Two scenes: `phone` and `browser-window`. Camera presets: `front`, `tilt-left`, `tilt-right`, `lying`.
+- Geometry is built in code as an **original, generic design**. No downloaded models. No Apple details: no Home button, sensor housing, side switch or volume buttons.
+- Light comes from Three.js's procedural `RoomEnvironment`, so there are no HDR files to license.
+- The screenshot uses an unlit material with tone mapping off, so its colours stay true. Turn on mipmaps and anisotropic filtering so tilted text stays readable.
+- Reuse one WebGL context and dispose of textures after each render.
+- Run in a worker with `OffscreenCanvas`. If WebGL is missing, use the style's 2D layout and tell the user.
+
+### PNG export
+
+**Do not use `canvas.toBlob` or `convertToBlob` for screenshots.** Tested in Chrome 158: an opaque canvas created with `{ alpha: false }` still saves as an RGBA PNG. Apple and Google Play do not accept an alpha channel in screenshots.
+
+Write the RGB PNG ourselves: image data, drop alpha, compress with fflate's `zlibSync`, write IHDR (colour type 2), IDAT and IEND with checksums. A prototype of this produced a valid 1024×500 RGB file that the browser read back. It used no row filtering, so add standard PNG row filters to keep files small.
+
+Icons that need transparency use the normal RGBA path.
+
+## 8. Store rules
+
+Read from the official pages on 20–22 December 2026. Each goes into `store-specs` with its source URL and `checkedOn` date. Recheck before release.
+
+```json
+{
+  "id": "google-play/feature-graphic",
+  "platform": "android",
+  "source": "https://support.google.com/googleplay/android-developer/answer/9866151",
+  "checkedOn": "2026-12-20",
+  "required": true,
+  "count": { "min": 1, "max": 1 },
+  "size": { "width": 1024, "height": 500 },
+  "format": { "type": "png", "alpha": false },
+  "forbid": ["device"],
+  "advice": ["Keep key visuals near the centre", "Do not repeat the icon as heavy branding"]
+}
+```
+
+The validator has three levels: **error** (blocks export of that file), **warning** (can export), **reminder** (a person must check it).
+
+### Google Play
+Source: https://support.google.com/googleplay/android-developer/answer/9866151
+
+| Output | We export | Count | Rules |
+|---|---|---|---|
+| Icon | 512×512 PNG with alpha, at most 1024 KB | 1, required | No ranking, price or category text |
+| Feature graphic | 1024×500 PNG, no alpha | 1, required | **No device imagery**, no Play badges |
+| Phone screenshots | 1080×1920 PNG, no alpha, at most 8 MB | 2–8 | Real app screens. Tagline at most 20% of the image: measure the text box and warn above it |
+
+The store accepts other phone sizes: 320–3840 px per side, 9:16 or 16:9. The feature graphic must use a layout without `scene3d`, enforced by the spec's `forbid` list.
+
+### Chrome Web Store
+Sources: https://developer.chrome.com/docs/webstore/images and https://developer.chrome.com/docs/webstore/cws-dashboard-listing
+
+| Output | We export | Count | Rules |
+|---|---|---|---|
+| Icon | 128×128 PNG | 1, required | Artwork 96×96 with 16 px transparent padding |
+| Screenshots | 1280×800 | 1–5 | Square corners, full bleed |
+| Small promo tile | 440×280 | 1, optional | Extensions without one rank below those with one, so generate it by default |
+| Marquee | 1400×560 | 1, optional | Needed to be featured in the marquee, so generate it by default |
+
+### Firefox Add-ons
+Source: https://extensionworkshop.com/documentation/develop/create-an-appealing-listing/
+
+| Output | We export | Count | Rules |
+|---|---|---|---|
+| Icons | 32×32 and 64×64 PNG | 1 each | |
+| Screenshots | 1280×800 | No practical limit | **Mozilla advises against text on the image** |
+
+So Firefox gets its own text-free layouts. Reusing the Chrome screenshots would be wrong. Headlines go into a text file in the ZIP for the listing description.
+
+### Apple App Store
+Sources: https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/ and https://developer.apple.com/app-store/marketing/guidelines/
+
+| Output | We export | Count | Rules |
+|---|---|---|---|
+| iPhone, large Dynamic Island | 1320×2868 PNG, no alpha | 1–10 | Avoids needing the large Face ID size |
+| iPhone, medium Dynamic Island | 1206×2622 PNG, no alpha | 1–10 | Listed as required |
+| iPad 13-inch | 2064×2752 PNG, no alpha | 1–10 | Required if the app supports iPad |
+
+Apple's marketing guidelines forbid rendering or simulating Apple products in 3D, and tilting, cropping, animating or adding shadows to its product images. Therefore:
+
+- App Store layouts use the screenshot in a **plain rounded frame or full bleed**. No device, no `scene3d`.
+- Do not bundle Apple's official bezels. We have not checked whether they may be redistributed.
+- Never show an Android screenshot in an App Store output. `Shot.assets` is per platform for this reason; a missing iPhone screenshot is an error, not a silent fallback.
+
+The App Store icon is not generated. It normally ships inside the app build (not rechecked for this plan).
+
+## 9. Making the presets look good
+
+Free tools with the right sizes already exist. Quality is the reason to choose this one, so treat it as a feature with its own acceptance check.
+
+- Ship **three** styles, all excellent, rather than ten average ones.
+- Each style needs at least three phone-shot layouts, so a row of screenshots has rhythm instead of one design repeated.
+- Test every style with awkward content: a very long headline, a two-letter app name, a white screenshot on a light brand colour, a dark screenshot on a dark one, a logo with no transparency.
+- Judge screenshots at real store thumbnail size, not zoomed in. The headline must be readable there.
+- Harshal approves each style by eye. Tests cannot decide this.
+
+## 10. Milestones
+
+Finish and check each one before starting the next. Commit at each checkpoint.
+
+### M0. Prove the risky parts (throwaway code)
+- In a worker: render a Three.js scene to `OffscreenCanvas`, use it in a Canvas 2D image, export an RGB PNG.
+- Render 60 frames at 1920×1080 and encode them to H.264 MP4 with mediabunny.
+- Write and read a 200 MB file through OPFS.
+- Try all three in Chrome, Firefox and Safari where available. Record results in `docs/browser-support.md`.
+
+**Done when** the PNG has colour type 2, the MP4 plays, and the results are written down. *Known so far, on a cloud machine without a GPU: the PNG writer worked, H.264 was reported as supported at 1080p and 4K, and a Three.js frame rendered in a worker. The browser then crashed during the MP4 step, so video export is **unproven**. If MP4 fails here too, the MVP can continue, because it does not need video.*
+
+### M1. Foundations
+- Workspace, strict TypeScript, lint, tests, CI.
+- Schemas, all four store specs, validator.
+- `BlobStore`, Dexie tables, project backup and restore.
+
+**Done when** a project with files survives a page reload, and a backup restores into a clean browser profile unchanged.
+
+### M2. One store, end to end
+- Canvas 2D renderer with every node type except `scene3d`.
+- One style, for Chrome and Firefox only.
+- Plain but usable UI: create, add assets, order shots, see the kit, export the ZIP.
+
+**Done when** the GTA 6 spoiler extension's screenshots become a complete Chrome and Firefox kit, and every file passes the validator after being read back from the ZIP. **Stop and show Harshal.**
+
+### M3. Google Play and Apple
+- Phone and tablet layouts for the first style, icon outputs, per-platform assets.
+
+**Done when** choosing Android and iPhone gives both kits from one shot list, and tests confirm no output breaks its spec's `forbid` list.
+
+### M4. 3D stills
+- Phone and browser-window scenes, camera presets, 2D fallback.
+- Used only in Play phone screenshots, Chrome screenshots, the Chrome tile and the marquee.
+
+**Done when** screenshot text stays readable when tilted, and a full kit exports without the tab running out of memory. **Stop and show Harshal.**
+
+### M5. Finish and release
+- Styles two and three, single-image adjustments, stills from recordings, empty and error states, keyboard use.
+- README with real output, contributor guides for "fix a store rule" and "add a style", licence notices, hosted static build.
+
+**Done when** the three tests in section 1 pass with someone who has never seen the app.
+
+## 11. Testing
+
+- **Specs:** a passing and a failing case for each rule.
+- **Exported files:** parse the bytes. Check dimensions, colour type and size. Never trust the canvas.
+- **Images:** snapshot tests for every layout with normal and awkward content, on one pinned Chromium, with a small tolerance. 3D varies by GPU, so run those with software rendering in CI and a looser tolerance.
+- **Flow:** one Playwright test from empty project to ZIP per store.
+- **Privacy:** a test that fails on any request to another origin. Ship a Content Security Policy that blocks them too.
+- **Migrations:** keep one old backup per schema version and open it in tests.
+
+## 12. After the MVP
+
+In order, only if the MVP passes its three tests:
+
+1. **Video.** `render` called per frame, encoded by mediabunny. Check `canEncodeVideo` first; H.264 goes in MP4, WebM is the fallback. Two separate products:
+   - *Promo video* with 3D and camera moves, for YouTube (then linked from Play and Chrome), websites and social media.
+   - *App Store preview*: trims and converts a real recording, with **no 3D**. Apple's rules: 15–30 s, up to 30 fps, at most 500 MB, 886×1920 for current large iPhones, up to 3 per device size. Check the iPad size on Apple's page.
+2. **More outputs:** Play tablets, iPhone Duo, Microsoft Store and Xbox, Product Hunt, website and social images.
+3. **Languages:** translated headlines, one folder per language. The data model already supports it. Needs fonts beyond Inter.
+4. **CLI:** regenerate the kit in CI when screenshots change. Needs a Canvas and WebGL solution outside the browser.
+5. **Desktop app:** pick the shell after testing its webview against M0.
+6. **Free positioning:** Konva handles over the same renderer.
+
+## 13. Risks
+
+| Risk | Response |
+|---|---|
+| Presets look generic | Stop points at M2 and M4. Fewer, better styles. |
+| Store rules change | Rules are data with a source and date. The app shows when each was last checked. |
+| Similar free tools (MockMyApp, mockreel and others) | Do not compete on number of sizes. Compete on one drop, only the relevant kit, checked files and better presets. |
+| Browser clears storage | Persistence request, backup file, reminder. |
+| Firefox or Safari lack a feature | Chromium is the main target. Detect features, show a clear message, use 2D fallback. |
+| Large recordings fill storage | Show size and remaining space before import. |
+| Scope creep into an editor | If a request needs free positioning, it goes to section 12. |
+
+## 14. Decisions for Harshal
+
+1. **Name.** Check npm, GitHub and domains first. Avoid "Launch Kit", which Screenhance uses.
+2. **Licence.** Suggested: MIT, for the widest use. The trade-off is that a paid product may reuse the styles.
+3. **Style direction.** Collect 5–10 store listings you think look great before M2. This helps more than any written description.
+
+## 15. Instructions for Claude Code
+
+Put this in `CLAUDE.md`:
+
+```md
+- Read PLAN.md before starting. Work on one milestone at a time and stop at its "Done when".
+- Stop and show Harshal where the plan says so. Do not continue on your own.
+- No network requests at runtime. No accounts, analytics or server code.
+- packages/render, export, schema and store-specs must not import React, the DOM or storage.
+- render() is deterministic: no clock, no unseeded randomness.
+- Store rules live only in packages/store-specs, each with a source URL and checkedOn date.
+- Never export screenshots through canvas.toBlob. Use the RGB PNG writer.
+- No Apple device details, brand logos, or models and fonts without a clear licence.
+- Do not copy code or designs from similar tools.
+- Ask before adding a dependency that is not in PLAN.md section 4.
+- If the plan turns out to be wrong, say so and propose a change to PLAN.md first.
+```
+
+First prompt:
+
+> Read PLAN.md. Create CLAUDE.md from section 15, then do milestone M0 only. Keep the spike code in `spikes/`. Report what worked in each browser and anything that changes the plan, then stop.
