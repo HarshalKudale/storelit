@@ -1,0 +1,145 @@
+{
+ "id": "window",
+ "kit": "mockups",
+ "name": "Browser window",
+ "order": 22,
+ "theme": {
+  "ground": "#2a50d3",
+  "ink": "#101c4a",
+  "accent": "#ff8748",
+  "alt": "#f3d9c4",
+  "radius": 0.022,
+  "shadow": 0.4
+ },
+ "artifacts": {
+  "wide": [
+   {
+    "id": "main",
+    "layers": [
+     {
+      "id": "sun",
+      "type": "shape",
+      "shape": "ellipse",
+      "x": 0.53,
+      "y": -0.18,
+      "w": 0.54,
+      "h": 0.96,
+      "color": "accent"
+     },
+     {
+      "id": "disc",
+      "type": "shape",
+      "shape": "ellipse",
+      "x": -0.12,
+      "y": 0.5733,
+      "w": 0.48,
+      "h": 0.8533,
+      "color": "ink"
+     },
+     {
+      "id": "desktop-1",
+      "type": "screen",
+      "slot": "desktop.1",
+      "x": 0.1393,
+      "y": 0.0955,
+      "w": 0.6948,
+      "h": 0.8276,
+      "frame": "window",
+      "device": "window",
+      "pose": {
+       "yaw": -14,
+       "pitch": 5,
+       "spin": 0
+      }
+     }
+    ]
+   }
+  ],
+  "square": [
+   {
+    "id": "main",
+    "layers": [
+     {
+      "id": "sun",
+      "type": "shape",
+      "shape": "ellipse",
+      "x": 0.34,
+      "y": -0.16,
+      "w": 0.8,
+      "h": 0.8,
+      "color": "accent"
+     },
+     {
+      "id": "disc",
+      "type": "shape",
+      "shape": "ellipse",
+      "x": -0.1,
+      "y": 0.56,
+      "w": 0.6,
+      "h": 0.6,
+      "color": "ink"
+     },
+     {
+      "id": "desktop-1",
+      "type": "screen",
+      "slot": "desktop.1",
+      "x": 0.0385,
+      "y": 0.2089,
+      "w": 0.889,
+      "h": 0.5956,
+      "frame": "window",
+      "device": "window",
+      "pose": {
+       "yaw": -14,
+       "pitch": 5,
+       "spin": 0
+      }
+     }
+    ]
+   }
+  ],
+  "tall": [
+   {
+    "id": "main",
+    "layers": [
+     {
+      "id": "sun",
+      "type": "shape",
+      "shape": "ellipse",
+      "x": 0.26,
+      "y": -0.128,
+      "w": 0.92,
+      "h": 0.736,
+      "color": "accent"
+     },
+     {
+      "id": "disc",
+      "type": "shape",
+      "shape": "ellipse",
+      "x": -0.16,
+      "y": 0.552,
+      "w": 0.72,
+      "h": 0.576,
+      "color": "ink"
+     },
+     {
+      "id": "desktop-1",
+      "type": "screen",
+      "slot": "desktop.1",
+      "x": 0.012,
+      "y": 0.2538,
+      "w": 0.94,
+      "h": 0.5039,
+      "frame": "window",
+      "device": "window",
+      "pose": {
+       "yaw": -14,
+       "pitch": 5,
+       "spin": 0
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

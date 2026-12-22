@@ -1,7 +1,8 @@
 import type { Plan } from '@assetkit/core'
-import type { Issue } from '@assetkit/kits'
+import { type Issue, MOCKUPS } from '@assetkit/kits'
 import type { Product } from '@assetkit/schema'
 import { api } from '../api'
+import { useStore } from '../store'
 import { renderer, supply } from '../worker/client'
 
 export interface Exported {
@@ -10,7 +11,7 @@ export interface Exported {
   issues: (Issue & { where: string })[]
 }
 
-/** Renders and checks everything first, then replaces the kit's export folder. */
+/** Renders and checks everything first, then replaces the kit's export folder. Mockups join the ones exported before. */
 export async function exportKit(product: Product, kitId: string, plan: Plan): Promise<Exported> {
   const issues: Exported['issues'] = plan.issues.map((i) => ({
     ...i,
@@ -19,6 +20,16 @@ export async function exportKit(product: Product, kitId: string, plan: Plan): Pr
   const output: { name: string; data: Blob }[] = []
   for (const { artifact, scenes } of plan.artifacts) {
     for (const { job, frames } of scenes) {
+      // No store count notices a mockup that is left out.
+      if (artifact.role === 'mockup')
+        for (const { enabled, missing } of frames)
+          if (enabled && missing)
+            issues.push({
+              level: 'warning',
+              rule: 'missing',
+              message: `Not exported: ${missing}.`,
+              where: artifact.label,
+            })
       if (!frames.some((f) => f.file)) continue
       await supply(product, [job])
       const results = await renderer.exportScene(job, artifact)
@@ -40,7 +51,10 @@ export async function exportKit(product: Product, kitId: string, plan: Plan): Pr
     }
   }
   for (const note of plan.notes) output.push({ name: note.file, data: new Blob([note.text]) })
-  const { folder } = await api.clearExports(product.id, kitId)
+  const folder =
+    kitId === MOCKUPS.id
+      ? `${useStore.getState().folder}/exports/${kitId}`
+      : (await api.clearExports(product.id, kitId)).folder
   for (const f of output) await api.writeExport(product.id, kitId, f.name, f.data)
   return { folder, files: output.map((f) => f.name), issues }
 }

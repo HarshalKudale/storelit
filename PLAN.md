@@ -21,12 +21,14 @@ This section replaces anything below that disagrees with it (sections 2, 5, 6 an
 - **What the product is (Harshal, 2026-12-22):** everything is already set up. The user brings assets, picks a preset and exports. Moving things, turning devices and changing templates are optional. So every default (2D templates, 3D devices in templates, 3D mockups, 3D cinematics) must be production quality as it comes.
 - **Goal:** 10 kits, at least 5 templates each. Infrastructure first, content after review.
 
+- **Mockups work like a kit (2026-12-22):** they are planned, edited, saved and drawn by the same code as store pictures, in three sizes of our own: 2400×1350, 2000×2000 and 1600×2000. They are not a store kit: `packages/kits/src/mockups.ts` holds no store rules and they never appear in the list of kits. Each device is filled with a capture from its own kind of screen. All devices may be chosen, also from inside the Play and App Store editors, because the files go to `exports/mockups/` and never into a kit. Presets start with plain devices.
+
 ### Milestones from here
 
 - **B1 Base:** local server, schema v2 with migration, kit and template formats, renderer, editor, export to the project folder. Four kits and a few templates as proof. **Stop and show Harshal.**
 - **B2 Kits:** the other kits, each artifact checked against its official page.
 - **B3 Templates:** at least five per kit, each approved by eye.
-- **D1 3D mockups:** a third section in the left rail beside Templates and Assets. The user puts their screenshots on the screens of the devices, chooses models, angles and poses from presets, and exports still pictures. Reuses the devices of `packages/render/src/solid.ts` and the angle presets. **Stop and show Harshal.**
+- **D1 3D mockups (built 2026-12-22, waiting for Harshal's eye):** a third section in the left rail beside Templates and Assets. The user puts their screenshots on the screens of the devices, chooses models, angles and poses from presets, and exports still pictures. Reuses the devices of `packages/render/src/solid.ts` and the angle presets. **Stop and show Harshal.**
 - **D2 3D cinematics:** the same models and assets with preset camera moves, exported as video. Needs the video work of section 12 and its two packages. **Stop and show Harshal.**
 
 ## 1. What we are building

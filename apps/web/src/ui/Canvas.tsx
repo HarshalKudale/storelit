@@ -511,9 +511,13 @@ export function Canvas(props: Props) {
                                 className="absolute w-full truncate text-dim"
                                 style={{ top: i.h + 5, fontSize: label * 0.92 }}
                               >
-                                {artifact.role === 'screenshot' && frame.number}
-                                {i.scene.job.scene.span > 1 && ' · split'}
-                                {note && ` · ${note}`}
+                                {[
+                                  artifact.role === 'screenshot' && frame.number,
+                                  i.scene.job.scene.span > 1 && 'split',
+                                  note,
+                                ]
+                                  .filter(Boolean)
+                                  .join(' · ')}
                               </figcaption>
                             </figure>
                           )

@@ -1,16 +1,18 @@
 import {
   allowedOn,
-  assetForSlot,
+  assetForLayer,
   emptyDocument,
+  type Plan,
   type PlannedScene,
+  placeKey,
   plan,
-  slotKey,
   themeFor,
   withScreen,
 } from '@assetkit/core'
-import { type Artifact, kitById } from '@assetkit/kits'
-import { type KitDocument, type LayerEdit, NO_EDIT } from '@assetkit/schema'
-import { FONT_IDS, FONTS, fontId, type Layer, templatesFor } from '@assetkit/templates'
+import { type Artifact, kitById, MOCKUPS } from '@assetkit/kits'
+import { deviceOf } from '@assetkit/render'
+import { DEVICES, type KitDocument, type LayerEdit, NO_EDIT } from '@assetkit/schema'
+import { FONT_IDS, FONTS, fontId, type Layer, type Template, templatesFor } from '@assetkit/templates'
 import { type ReactNode, useEffect, useState } from 'react'
 import { ACCEPT } from '../ingest'
 import { editDocument, useStore } from '../store'
@@ -24,10 +26,19 @@ import { MyTemplates } from './MyTemplates'
 import { Thumb } from './Thumb'
 import { useImport } from './useImport'
 import { usePreviews, type Wanted } from './usePreviews'
-import { shown } from './view'
+import { shown, swapScale } from './view'
+
+/** What a template's card shows. */
+const sample = (p: Plan) =>
+  p.artifacts.find((a) => a.artifact.role === 'screenshot' || a.artifact.role === 'mockup')?.scenes ?? []
 
 const layerName = (l: Layer) =>
   l.type === 'text' ? 'Text' : l.type === 'screen' ? 'Screenshot' : l.type === 'logo' ? 'Logo' : 'Shape'
+
+const usesApple = (l: Layer) => {
+  const device = deviceOf(l)
+  return !!device && DEVICES[device].of === 'apple'
+}
 
 function Slider({
   name,
@@ -67,14 +78,39 @@ const Section = ({ title, children }: { title: string; children: ReactNode }) =>
   </section>
 )
 
+type Tab = 'templates' | 'assets'
+/** A kit and, one click away, the product's mockups. Undo starts afresh in each, so it never changes what is out of sight. */
 export function Editor({ kitId }: { kitId: string }) {
+  const [mockups, setMockups] = useState(false)
+  const [tab, setTab] = useState<Tab>('templates')
+  const id = mockups ? MOCKUPS.id : kitId
+  return <Workspace key={id} kitId={id} tab={tab} setTab={setTab} setMockups={setMockups} />
+}
+
+const ICONS = {
+  templates: 'M3 3h7v18H3zM14 3h7v18h-7z',
+  assets: 'M3 4h18v16H3zM3 17l5-5 4 4 3-3 6 6',
+  mockups: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9',
+}
+
+function Workspace({
+  kitId,
+  tab,
+  setTab,
+  setMockups,
+}: {
+  kitId: string
+  tab: Tab
+  setTab(t: Tab): void
+  setMockups(on: boolean): void
+}) {
+  const isMockups = kitId === MOCKUPS.id
   const product = useStore((s) => s.product)!
   const status = useStore((s) => (s.pending ? 'Saving…' : s.unsaved ? 'Not saved' : 'Saved'))
   const canUndo = useStore((s) => s.past.length > 0)
   const canRedo = useStore((s) => s.future.length > 0)
   const { undo, redo, fail } = useStore.getState()
   const { busy, add } = useImport()
-  const [tab, setTab] = useState<'templates' | 'assets'>('templates')
   const [sight, setSight] = useState<{ zoom: number; keys: string[] }>({ zoom: 1, keys: [] })
   /** The words being typed on the canvas. */
   const [writing, setWriting] = useState<Selected | null>(null)
@@ -110,8 +146,19 @@ export function Editor({ kitId }: { kitId: string }) {
   const mine = useStore((s) => s.mine) ?? []
   const own = kit ? templatesFor(kit.id, mine) : []
   const supplied = kit ? templatesFor(kit.id) : []
-  const templates = [...supplied, ...own]
   const stored = product.documents[kitId]
+  /** Mockups this product has the captures for come first. Judged as they come, so that editing one never moves it. */
+  const gaps = (t: Template) =>
+    kit && isMockups
+      ? plan(product, kit, t, emptyDocument(t.id)).artifacts[0]!.scenes.filter((s) => s.frames[0]!.missing).length
+      : 0
+  const templates = [
+    ...supplied
+      .map((t) => ({ t, n: gaps(t) }))
+      .sort((a, b) => a.n - b.n)
+      .map(({ t }) => t),
+    ...own,
+  ]
   const template = templates.find((t) => t.id === stored?.templateId) ?? templates[0]
   const doc = stored ?? (template ? emptyDocument(template.id) : undefined)
   const planned = kit && template && doc ? plan(product, kit, template, doc) : null
@@ -132,10 +179,10 @@ export function Editor({ kitId }: { kitId: string }) {
       }),
     ) ?? []),
     ...thumbs.flatMap(({ t, p }) =>
-      (p.artifacts.find((a) => a.artifact.role === 'screenshot')?.scenes ?? []).map((s) => ({
+      sample(p).map((s) => ({
         key: `thumb/${t.id}/${s.job.key}`,
         job: s.job,
-        width: Math.round(96 * ratio),
+        width: Math.round((isMockups ? 216 : 96) * ratio),
       })),
     ),
   ]
@@ -189,15 +236,29 @@ export function Editor({ kitId }: { kitId: string }) {
   const screen = layer?.type === 'screen' ? layer : layers.find((l) => l.type === 'screen')
   const place =
     current && screen?.type === 'screen'
-      ? slotKey(current.artifact, template.artifacts[current.artifact.id] ?? [], current.job.scene.id, screen.slot)
+      ? placeKey(template, current.artifact, current.job.scene.id, screen.slot)
       : undefined
   const inSlot =
-    current && screen?.type === 'screen'
-      ? assetForSlot(kit, product, current.artifact, doc, screen.slot, place)
+    current && screen?.type === 'screen' && place
+      ? assetForLayer(kit, product, current.artifact, doc, screen, place)
       : undefined
   const assign = (assetId: string | null | undefined) => {
     if (!current || screen?.type !== 'screen' || !place) return
     change((d) => withScreen(kit, d, current.artifact, screen.slot, place, assetId))
+  }
+  const pose = (values: Pick<LayerEdit, 'pose' | 'device'>) => {
+    if (!current || !layer) return
+    const id = `${current.job.key}/${layer.id}`
+    const { width, height } = current.artifact.size
+    const before =
+      layer.type === 'screen' ? (layer.device ?? (layer.frame === 'phone' ? 'phone' : 'window')) : undefined
+    // In a mockup the device is the picture, so another one takes up as much room as the last.
+    const factor =
+      isMockups && layer.type === 'screen' && before && values.device
+        ? swapScale({ w: layer.w * width, h: layer.h && layer.h * height }, before, values.device)
+        : 1
+    const { scale } = doc.layers[template.id]?.[id] ?? NO_EDIT
+    editLayer(id, factor === 1 ? values : { ...values, scale: scale * factor })
   }
   const wordsOf = (key: string) =>
     key === 'name' ? product.name : key === 'tagline' ? product.tagline : (doc.texts[key] ?? '')
@@ -230,11 +291,15 @@ export function Editor({ kitId }: { kitId: string }) {
     >
       <b className="mb-1.5 block text-xs">{t.name}</b>
       <span className="flex flex-wrap gap-0.5">
-        {(p.artifacts.find((a) => a.artifact.role === 'screenshot')?.scenes ?? []).flatMap((s) =>
+        {sample(p).flatMap((s) =>
           s.frames.map((frame) => {
             const bitmap = drawn[`thumb/${t.id}/${s.job.key}`]?.frames[frame.index]
             return bitmap ? (
-              <Picture key={frame.id} bitmap={bitmap} width={s.job.frame.width > s.job.frame.height ? 100 : 49} />
+              <Picture
+                key={frame.id}
+                bitmap={bitmap}
+                width={isMockups ? 204 : s.job.frame.width > s.job.frame.height ? 100 : 49}
+              />
             ) : null
           }),
         )}
@@ -263,7 +328,7 @@ export function Editor({ kitId }: { kitId: string }) {
             Redo
           </button>
           <button type="button" className="btn btn-go ml-3" disabled={exporting} onClick={runExport}>
-            {exporting ? 'Rendering…' : 'Export'}
+            {exporting ? 'Rendering…' : isMockups ? 'Export mockup' : 'Export'}
           </button>
         </div>
       </header>
@@ -273,12 +338,18 @@ export function Editor({ kitId }: { kitId: string }) {
           aria-label="Sections"
           className="flex w-14 shrink-0 flex-col items-center gap-1 border-r border-edge bg-panel pt-2"
         >
-          {(['templates', 'assets'] as const).map((key) => (
+          {(['templates', 'assets', 'mockups'] as const).map((key) => (
             <button
               key={key}
               type="button"
-              aria-pressed={tab === key}
-              onClick={() => setTab(key)}
+              // The result of an export is shown where it was started.
+              disabled={exporting && key !== 'assets'}
+              aria-pressed={key === 'assets' ? tab === 'assets' : tab !== 'assets' && isMockups === (key === 'mockups')}
+              onClick={() => {
+                // Assets belong to whichever of the two is open.
+                if (key !== 'assets') setMockups(key === 'mockups')
+                setTab(key === 'assets' ? 'assets' : 'templates')
+              }}
               className="flex h-12 w-13 cursor-pointer flex-col items-center justify-center gap-1 rounded text-[10px] text-dim capitalize aria-pressed:bg-[#4a4a4a] aria-pressed:text-white"
             >
               <svg
@@ -290,11 +361,7 @@ export function Editor({ kitId }: { kitId: string }) {
                 stroke="currentColor"
                 strokeWidth="1.6"
               >
-                {key === 'templates' ? (
-                  <path d="M3 3h7v18H3zM14 3h7v18h-7z" />
-                ) : (
-                  <path d="M3 4h18v16H3zM3 17l5-5 4 4 3-3 6 6" />
-                )}
+                <path d={ICONS[key]} />
               </svg>
               {key}
             </button>
@@ -313,13 +380,15 @@ export function Editor({ kitId }: { kitId: string }) {
               {own.length > 0 && (
                 <Section title="My templates">{thumbs.filter(({ t }) => own.includes(t)).map(card)}</Section>
               )}
-              <Section title={`Templates · ${kit.name}`}>
+              <Section title={isMockups ? 'Mockups' : `Templates · ${kit.name}`}>
                 {thumbs.filter(({ t }) => !own.includes(t)).map(card)}
               </Section>
             </>
           ) : (
             <Section title="Assets">
-              <p className="text-[11px] text-dim">Click a screenshot to place it in the selected frame.</p>
+              <p className="text-[11px] text-dim">
+                Click a screenshot to place it {isMockups ? 'on the selected device' : 'in the selected frame'}.
+              </p>
               <div className="grid grid-cols-3 gap-1.5">
                 {usable.map((a) => (
                   <button
@@ -382,7 +451,7 @@ export function Editor({ kitId }: { kitId: string }) {
                     : layer.type === 'screen' && layer.frame !== 'plain' && !current.artifact.forbid.includes('device')
                 }
                 apple={kit.screenshots !== 'android'}
-                onPose={(values) => editLayer(`${current.job.key}/${layer.id}`, values)}
+                onPose={pose}
                 onColour={(color) =>
                   editLayer(`${current.job.key}/${layer.id}`, { color }, `${current.job.key}/${layer.id}-color`)
                 }
@@ -396,7 +465,7 @@ export function Editor({ kitId }: { kitId: string }) {
           onSettle={(zoom, keys) => setSight({ zoom, keys })}
         />
         <aside className="w-68 shrink-0 overflow-auto border-l border-edge bg-panel">
-          <Section title="Whole kit">
+          <Section title={isMockups ? 'All sizes' : 'Whole kit'}>
             <div className="flex justify-between text-[11px] text-[#c4c4c4]">
               {(['ground', 'ink', 'accent', 'alt'] as const).map((key) => (
                 <label key={key} className="flex items-center gap-1 capitalize">
@@ -410,28 +479,32 @@ export function Editor({ kitId }: { kitId: string }) {
                 </label>
               ))}
             </div>
-            <label className="grid grid-cols-[4.5rem_1fr] items-center gap-2 text-[11px] text-[#c4c4c4]">
-              Headline
-              <select
-                className="rounded border border-line bg-edge px-1.5 py-1 text-xs"
-                value={fontId(theme.font)}
-                onChange={(e) => setTheme('font', e.target.value)}
-              >
-                {FONT_IDS.map((id) => (
-                  <option key={id} value={id}>
-                    {FONTS[id].name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <Slider
-              name="Text size"
-              value={theme.textScale}
-              min={0.7}
-              max={1.3}
-              step={0.05}
-              onChange={(v) => setTheme('textScale', v)}
-            />
+            {!isMockups && (
+              <>
+                <label className="grid grid-cols-[4.5rem_1fr] items-center gap-2 text-[11px] text-[#c4c4c4]">
+                  Headline
+                  <select
+                    className="rounded border border-line bg-edge px-1.5 py-1 text-xs"
+                    value={fontId(theme.font)}
+                    onChange={(e) => setTheme('font', e.target.value)}
+                  >
+                    {FONT_IDS.map((id) => (
+                      <option key={id} value={id}>
+                        {FONTS[id].name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <Slider
+                  name="Text size"
+                  value={theme.textScale}
+                  min={0.7}
+                  max={1.3}
+                  step={0.05}
+                  onChange={(v) => setTheme('textScale', v)}
+                />
+              </>
+            )}
             <Slider
               name="Corners"
               value={theme.radius}
@@ -477,6 +550,12 @@ export function Editor({ kitId }: { kitId: string }) {
               </button>
             </div>
           </Section>
+          {isMockups && all.some((s) => s.job.scene.layers.some(usesApple)) && (
+            <p className="px-2.5 py-2 text-[11px] text-warn">
+              Apple’s marketing guidelines object to 3D imitations of its products. Check them before publishing a
+              mockup with an Apple-style device.
+            </p>
+          )}
           {current && (
             <>
               <Section

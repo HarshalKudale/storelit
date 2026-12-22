@@ -1,0 +1,364 @@
+{
+ "id": "monitor",
+ "kit": "mockups",
+ "name": "Studio display",
+ "order": 21,
+ "theme": {
+  "ground": "#b7c4c6",
+  "ink": "#1c2b33",
+  "accent": "#dda63a",
+  "alt": "#eceae1",
+  "radius": 0.02,
+  "shadow": 0.3
+ },
+ "artifacts": {
+  "wide": [
+   {
+    "id": "main",
+    "layers": [
+     {
+      "id": "wall",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0.7,
+      "y": -0.01,
+      "w": 0.31,
+      "h": 0.7958,
+      "color": "accent"
+     },
+     {
+      "id": "arch",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.1,
+      "y": 0.1,
+      "w": 0.3,
+      "h": 0.6778,
+      "color": "alt",
+      "opacity": 0.45,
+      "d": "M0 100 L0 39.46 C0 17.6663 22.39 0 50 0 C77.61 0 100 17.6663 100 39.46 L100 100 Z"
+     },
+     {
+      "id": "wall-shadow",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.242,
+      "y": 0.1061,
+      "w": 0.56,
+      "h": 0.6397,
+      "d": "M1.18 96.94 L0 0 L100 0.46 L98.69 100 Z",
+      "color": "ink",
+      "opacity": 0.22,
+      "soft": 0.05
+     },
+     {
+      "id": "top",
+      "type": "shape",
+      "shape": "rect",
+      "x": -0.01,
+      "y": 0.7758,
+      "w": 1.02,
+      "h": 0.1301,
+      "color": "alt"
+     },
+     {
+      "id": "cast",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.4177,
+      "y": 0.811,
+      "w": 0.1941,
+      "h": 0.0319,
+      "d": "M0 55.03 L3.71 0 L74.24 31 L100 43.52 L97.94 100 L25.76 67.55 Z",
+      "color": "ink",
+      "opacity": 0.35,
+      "soft": 0.02
+     },
+     {
+      "id": "contact",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.4177,
+      "y": 0.813,
+      "w": 0.1441,
+      "h": 0.0279,
+      "d": "M5 0 L100 35.44 L97.23 100 L0 62.91 Z",
+      "color": "ink",
+      "opacity": 0.6,
+      "soft": 0.012
+     },
+     {
+      "id": "base",
+      "type": "shape",
+      "shape": "rect",
+      "x": -0.01,
+      "y": 0.9039,
+      "w": 1.02,
+      "h": 0.1061,
+      "color": "alt"
+     },
+     {
+      "id": "front",
+      "type": "shape",
+      "shape": "rect",
+      "x": -0.01,
+      "y": 0.9039,
+      "w": 1.02,
+      "h": 0.1061,
+      "color": "ink",
+      "opacity": 0.16
+     },
+     {
+      "id": "desktop-1",
+      "type": "screen",
+      "slot": "desktop.1",
+      "x": 0.2117,
+      "y": 0.0725,
+      "w": 0.5624,
+      "h": 0.6434,
+      "frame": "window",
+      "device": "monitor",
+      "shadow": false,
+      "pose": {
+       "yaw": -9,
+       "pitch": -7,
+       "spin": 0
+      }
+     }
+    ]
+   }
+  ],
+  "square": [
+   {
+    "id": "main",
+    "layers": [
+     {
+      "id": "wall",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0.73,
+      "y": -0.01,
+      "w": 0.28,
+      "h": 0.7794,
+      "color": "accent"
+     },
+     {
+      "id": "arch",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.06,
+      "y": 0.07,
+      "w": 0.5,
+      "h": 0.6914,
+      "color": "alt",
+      "opacity": 0.45,
+      "d": "M0 100 L0 36.2641 C0 16.2354 22.39 0 50 0 C77.61 0 100 16.2354 100 36.2641 L100 100 Z"
+     },
+     {
+      "id": "wall-shadow",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.092,
+      "y": 0.1904,
+      "w": 0.86,
+      "h": 0.539,
+      "d": "M1.18 99.39 L0 0 L100 0.48 L98.69 100 Z",
+      "color": "ink",
+      "opacity": 0.22,
+      "soft": 0.05
+     },
+     {
+      "id": "top",
+      "type": "shape",
+      "shape": "rect",
+      "x": -0.01,
+      "y": 0.7594,
+      "w": 1.02,
+      "h": 0.1222,
+      "color": "alt"
+     },
+     {
+      "id": "cast",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.3736,
+      "y": 0.7946,
+      "w": 0.2713,
+      "h": 0.0281,
+      "d": "M0 53.97 L4.08 0 L81.57 30.4 L100 44.61 L97.74 100 L18.43 68.18 Z",
+      "color": "ink",
+      "opacity": 0.35,
+      "soft": 0.02
+     },
+     {
+      "id": "contact",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.3736,
+      "y": 0.7966,
+      "w": 0.2213,
+      "h": 0.0241,
+      "d": "M5 0 L100 35.44 L97.23 100 L0 62.91 Z",
+      "color": "ink",
+      "opacity": 0.6,
+      "soft": 0.012
+     },
+     {
+      "id": "base",
+      "type": "shape",
+      "shape": "rect",
+      "x": -0.01,
+      "y": 0.8796,
+      "w": 1.02,
+      "h": 0.1304,
+      "color": "alt"
+     },
+     {
+      "id": "front",
+      "type": "shape",
+      "shape": "rect",
+      "x": -0.01,
+      "y": 0.8796,
+      "w": 1.02,
+      "h": 0.1304,
+      "color": "ink",
+      "opacity": 0.16
+     },
+     {
+      "id": "desktop-1",
+      "type": "screen",
+      "slot": "desktop.1",
+      "x": 0.0573,
+      "y": 0.1566,
+      "w": 0.8637,
+      "h": 0.5558,
+      "frame": "window",
+      "device": "monitor",
+      "shadow": false,
+      "pose": {
+       "yaw": -9,
+       "pitch": -7,
+       "spin": 0
+      }
+     }
+    ]
+   }
+  ],
+  "tall": [
+   {
+    "id": "main",
+    "layers": [
+     {
+      "id": "wall",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0.75,
+      "y": -0.01,
+      "w": 0.26,
+      "h": 0.7569,
+      "color": "accent"
+     },
+     {
+      "id": "arch",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.06,
+      "y": 0.09,
+      "w": 0.56,
+      "h": 0.6489,
+      "color": "alt",
+      "opacity": 0.45,
+      "d": "M0 100 L0 34.6245 C0 15.5014 22.39 0 50 0 C77.61 0 100 15.5014 100 34.6245 L100 100 Z"
+     },
+     {
+      "id": "wall-shadow",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.062,
+      "y": 0.2601,
+      "w": 0.92,
+      "h": 0.4469,
+      "d": "M1.18 100 L0 0 L100 0.49 L98.69 100 Z",
+      "color": "ink",
+      "opacity": 0.22,
+      "soft": 0.05
+     },
+     {
+      "id": "top",
+      "type": "shape",
+      "shape": "rect",
+      "x": -0.01,
+      "y": 0.7369,
+      "w": 1.02,
+      "h": 0.115,
+      "color": "alt"
+     },
+     {
+      "id": "cast",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.3648,
+      "y": 0.7721,
+      "w": 0.2867,
+      "h": 0.0247,
+      "d": "M0 52.7 L4.13 0 L82.56 29.69 L100 45.91 L97.71 100 L17.44 68.92 Z",
+      "color": "ink",
+      "opacity": 0.35,
+      "soft": 0.02
+     },
+     {
+      "id": "contact",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.3648,
+      "y": 0.7741,
+      "w": 0.2367,
+      "h": 0.0207,
+      "d": "M5 0 L100 35.44 L97.23 100 L0 62.91 Z",
+      "color": "ink",
+      "opacity": 0.6,
+      "soft": 0.012
+     },
+     {
+      "id": "base",
+      "type": "shape",
+      "shape": "rect",
+      "x": -0.01,
+      "y": 0.8499,
+      "w": 1.02,
+      "h": 0.1601,
+      "color": "alt"
+     },
+     {
+      "id": "front",
+      "type": "shape",
+      "shape": "rect",
+      "x": -0.01,
+      "y": 0.8499,
+      "w": 1.02,
+      "h": 0.1601,
+      "color": "ink",
+      "opacity": 0.16
+     },
+     {
+      "id": "desktop-1",
+      "type": "screen",
+      "slot": "desktop.1",
+      "x": 0.0264,
+      "y": 0.2261,
+      "w": 0.9239,
+      "h": 0.4756,
+      "frame": "window",
+      "device": "monitor",
+      "shadow": false,
+      "pose": {
+       "yaw": -9,
+       "pitch": -7,
+       "spin": 0
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

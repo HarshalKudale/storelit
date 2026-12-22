@@ -1,0 +1,583 @@
+{
+ "id": "tablet-phone",
+ "kit": "mockups",
+ "name": "Tablet and phone",
+ "order": 31,
+ "theme": {
+  "ground": "#6da398",
+  "ink": "#0f2b28",
+  "accent": "#e58a4e",
+  "alt": "#e4ece0",
+  "radius": 0.1,
+  "shadow": 0.22
+ },
+ "artifacts": {
+  "wide": [
+   {
+    "id": "main",
+    "layers": [
+     {
+      "id": "wall-light",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "color": "alt",
+      "to": "ground",
+      "angle": 35,
+      "opacity": 0.5
+     },
+     {
+      "id": "floor",
+      "type": "shape",
+      "shape": "rect",
+      "x": -0.4,
+      "y": 0.8,
+      "w": 1.8,
+      "h": 0.6,
+      "color": "alt",
+      "opacity": 0.3,
+      "soft": 0.2
+     },
+     {
+      "id": "plinth-shade",
+      "type": "shape",
+      "shape": "ellipse",
+      "x": 0.20958333333333334,
+      "y": 0.697378993368478,
+      "w": 0.7516666666666668,
+      "h": 0.3085848179426873,
+      "color": "ink",
+      "opacity": 0.4,
+      "soft": 0.05
+     },
+     {
+      "id": "plinth-side",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.15833333333333333,
+      "y": 0.762962962962963,
+      "w": 0.6833333333333333,
+      "h": 0.21361181806794632,
+      "d": "M0 0 L100 0 L100 31.2 A50 68.8 0 0 1 0 31.2 Z",
+      "color": "alt",
+      "to": "ground",
+      "angle": 0
+     },
+     {
+      "id": "plinth-dark",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.15833333333333333,
+      "y": 0.762962962962963,
+      "w": 0.6833333333333333,
+      "h": 0.21361181806794632,
+      "d": "M0 0 L100 0 L100 31.2 A50 68.8 0 0 1 0 31.2 Z",
+      "color": "ink",
+      "opacity": 0.14
+     },
+     {
+      "id": "plinth-top",
+      "type": "shape",
+      "shape": "ellipse",
+      "x": 0.1583,
+      "y": 0.616,
+      "w": 0.6833,
+      "h": 0.2939,
+      "color": "alt"
+     },
+     {
+      "id": "tablet-cast",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.3029,
+      "y": 0.6377,
+      "w": 0.4032,
+      "h": 0.1381,
+      "d": "M0.0 94.5 L42.1 26.5 L98.8 0.0 L100.0 3.9 L66.7 66.1 L0.5 100.0 L0.4 98.8 Z",
+      "color": "ink",
+      "opacity": 0.35,
+      "soft": 0.035
+     },
+     {
+      "id": "tablet-near",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.3029,
+      "y": 0.702,
+      "w": 0.3013,
+      "h": 0.0721,
+      "d": "M0.0 91.9 L13.6 60.5 L98.5 0.0 L100.0 8.9 L89.2 35.2 L0.5 100.0 Z",
+      "color": "ink",
+      "opacity": 0.4,
+      "soft": 0.014
+     },
+     {
+      "id": "tablet-touch",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.3029,
+      "y": 0.7222,
+      "w": 0.2686,
+      "h": 0.0518,
+      "d": "M0.0 88.7 L98.6 0.0 L100.0 9.9 L0.5 100.0 Z",
+      "color": "ink",
+      "opacity": 0.65,
+      "soft": 0.008
+     },
+     {
+      "id": "phone-cast",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.5827,
+      "y": 0.7695,
+      "w": 0.2138,
+      "h": 0.0843,
+      "d": "M0.0 72.5 L1.9 65.7 L54.7 0.0 L100.0 19.6 L99.8 27.3 L49.7 100.0 L0.3 74.7 Z",
+      "color": "ink",
+      "opacity": 0.35,
+      "soft": 0.035
+     },
+     {
+      "id": "phone-near",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.5827,
+      "y": 0.8115,
+      "w": 0.1337,
+      "h": 0.0403,
+      "d": "M0.0 47.2 L3.1 32.9 L23.3 0.0 L100.0 48.8 L98.8 68.1 L79.1 100.0 Z",
+      "color": "ink",
+      "opacity": 0.4,
+      "soft": 0.014
+     },
+     {
+      "id": "phone-touch",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.5827,
+      "y": 0.8248,
+      "w": 0.1083,
+      "h": 0.027,
+      "d": "M0.0 21.3 L3.8 0.0 L100.0 76.6 L97.6 100.0 Z",
+      "color": "ink",
+      "opacity": 0.65,
+      "soft": 0.008
+     },
+     {
+      "id": "tablet",
+      "type": "screen",
+      "slot": "tablet.1",
+      "x": 0.2907,
+      "y": 0.1003,
+      "w": 0.2902,
+      "h": 0.6593,
+      "frame": "phone",
+      "device": "android-tablet",
+      "pose": {
+       "yaw": 13.9,
+       "pitch": -7.8,
+       "spin": 1.5
+      }
+     },
+     {
+      "id": "phone",
+      "type": "screen",
+      "slot": "phone.1",
+      "x": 0.572,
+      "y": 0.4171,
+      "w": 0.1353,
+      "h": 0.4296,
+      "frame": "phone",
+      "device": "android-round",
+      "pose": {
+       "yaw": -15.9,
+       "pitch": -7.8,
+       "spin": -1.7
+      }
+     }
+    ]
+   }
+  ],
+  "square": [
+   {
+    "id": "main",
+    "layers": [
+     {
+      "id": "wall-light",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "color": "alt",
+      "to": "ground",
+      "angle": 35,
+      "opacity": 0.5
+     },
+     {
+      "id": "floor",
+      "type": "shape",
+      "shape": "rect",
+      "x": -0.4,
+      "y": 0.8,
+      "w": 1.8,
+      "h": 0.6,
+      "color": "alt",
+      "opacity": 0.3,
+      "soft": 0.2
+     },
+     {
+      "id": "plinth-shade",
+      "type": "shape",
+      "shape": "ellipse",
+      "x": 0.1345,
+      "y": 0.7283283432988213,
+      "w": 0.9460000000000001,
+      "h": 0.24890053230275028,
+      "color": "ink",
+      "opacity": 0.4,
+      "soft": 0.05
+     },
+     {
+      "id": "plinth-side",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.07,
+      "y": 0.77,
+      "w": 0.86,
+      "h": 0.18352406300130963,
+      "d": "M0 0 L100 0 L100 35.4 A50 64.6 0 0 1 0 35.4 Z",
+      "color": "alt",
+      "to": "ground",
+      "angle": 0
+     },
+     {
+      "id": "plinth-dark",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.07,
+      "y": 0.77,
+      "w": 0.86,
+      "h": 0.18352406300130963,
+      "d": "M0 0 L100 0 L100 35.4 A50 64.6 0 0 1 0 35.4 Z",
+      "color": "ink",
+      "opacity": 0.14
+     },
+     {
+      "id": "plinth-top",
+      "type": "shape",
+      "shape": "ellipse",
+      "x": 0.07,
+      "y": 0.6515,
+      "w": 0.86,
+      "h": 0.237,
+      "color": "alt"
+     },
+     {
+      "id": "tablet-cast",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.2032,
+      "y": 0.639,
+      "w": 0.6496,
+      "h": 0.135,
+      "d": "M0.0 94.5 L42.1 26.5 L98.8 0.0 L100.0 3.9 L66.7 66.2 L0.5 100.0 L0.4 98.9 Z",
+      "color": "ink",
+      "opacity": 0.35,
+      "soft": 0.035
+     },
+     {
+      "id": "tablet-near",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.2032,
+      "y": 0.702,
+      "w": 0.4849,
+      "h": 0.0705,
+      "d": "M0.0 91.7 L13.6 60.4 L98.5 0.0 L100.0 8.9 L89.1 35.4 L0.5 100.0 Z",
+      "color": "ink",
+      "opacity": 0.4,
+      "soft": 0.014
+     },
+     {
+      "id": "tablet-touch",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.2032,
+      "y": 0.7218,
+      "w": 0.4322,
+      "h": 0.0507,
+      "d": "M0.0 88.4 L98.6 0.0 L100.0 10.2 L0.6 100.0 Z",
+      "color": "ink",
+      "opacity": 0.65,
+      "soft": 0.008
+     },
+     {
+      "id": "phone-cast",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.616,
+      "y": 0.7631,
+      "w": 0.3392,
+      "h": 0.0811,
+      "d": "M0.0 72.8 L1.9 65.7 L54.7 0.0 L100.0 19.6 L99.8 27.4 L49.7 100.0 L0.3 74.7 Z",
+      "color": "ink",
+      "opacity": 0.35,
+      "soft": 0.035
+     },
+     {
+      "id": "phone-near",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.616,
+      "y": 0.8036,
+      "w": 0.2119,
+      "h": 0.0389,
+      "d": "M0.0 47.4 L3.1 32.8 L23.3 0.0 L100.0 48.6 L98.8 67.8 L79.0 100.0 Z",
+      "color": "ink",
+      "opacity": 0.4,
+      "soft": 0.014
+     },
+     {
+      "id": "phone-touch",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.616,
+      "y": 0.8163,
+      "w": 0.1717,
+      "h": 0.0262,
+      "d": "M0.0 21.8 L3.8 0.0 L100.0 76.1 L97.6 100.0 Z",
+      "color": "ink",
+      "opacity": 0.65,
+      "soft": 0.008
+     },
+     {
+      "id": "tablet",
+      "type": "screen",
+      "slot": "tablet.1",
+      "x": 0.1822,
+      "y": 0.1607,
+      "w": 0.4696,
+      "h": 0.6,
+      "frame": "phone",
+      "device": "android-tablet",
+      "pose": {
+       "yaw": 13.9,
+       "pitch": -9.8,
+       "spin": 1.5
+      }
+     },
+     {
+      "id": "phone",
+      "type": "screen",
+      "slot": "phone.1",
+      "x": 0.5985,
+      "y": 0.454,
+      "w": 0.2155,
+      "h": 0.385,
+      "frame": "phone",
+      "device": "android-round",
+      "pose": {
+       "yaw": -15.9,
+       "pitch": -9.8,
+       "spin": -1.7
+      }
+     }
+    ]
+   }
+  ],
+  "tall": [
+   {
+    "id": "main",
+    "layers": [
+     {
+      "id": "wall-light",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "color": "alt",
+      "to": "ground",
+      "angle": 35,
+      "opacity": 0.5
+     },
+     {
+      "id": "floor",
+      "type": "shape",
+      "shape": "rect",
+      "x": -0.4,
+      "y": 0.8,
+      "w": 1.8,
+      "h": 0.6,
+      "color": "alt",
+      "opacity": 0.3,
+      "soft": 0.2
+     },
+     {
+      "id": "plinth-shade",
+      "type": "shape",
+      "shape": "ellipse",
+      "x": 0.1175,
+      "y": 0.7352715676698333,
+      "w": 0.9900000000000001,
+      "h": 0.22103300877038898,
+      "color": "ink",
+      "opacity": 0.4,
+      "soft": 0.05
+     },
+     {
+      "id": "plinth-side",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.05,
+      "y": 0.765,
+      "w": 0.9,
+      "h": 0.17025381370018522,
+      "d": "M0 0 L100 0 L100 38.2 A50 61.8 0 0 1 0 38.2 Z",
+      "color": "alt",
+      "to": "ground",
+      "angle": 0
+     },
+     {
+      "id": "plinth-dark",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.05,
+      "y": 0.765,
+      "w": 0.9,
+      "h": 0.17025381370018522,
+      "d": "M0 0 L100 0 L100 38.2 A50 61.8 0 0 1 0 38.2 Z",
+      "color": "ink",
+      "opacity": 0.14
+     },
+     {
+      "id": "plinth-top",
+      "type": "shape",
+      "shape": "ellipse",
+      "x": 0.05,
+      "y": 0.6597,
+      "w": 0.9,
+      "h": 0.2105,
+      "color": "alt"
+     },
+     {
+      "id": "tablet-cast",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.1719,
+      "y": 0.6332,
+      "w": 0.7829,
+      "h": 0.1282,
+      "d": "M0.0 94.3 L41.9 23.8 L98.9 0.0 L100.0 4.2 L66.5 69.7 L0.4 100.0 L0.3 98.9 Z",
+      "color": "ink",
+      "opacity": 0.35,
+      "soft": 0.035
+     },
+     {
+      "id": "tablet-near",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.1719,
+      "y": 0.6961,
+      "w": 0.5836,
+      "h": 0.0639,
+      "d": "M0.0 90.8 L13.5 56.7 L98.7 0.0 L100.0 9.9 L89.1 39.3 L0.4 100.0 Z",
+      "color": "ink",
+      "opacity": 0.4,
+      "soft": 0.014
+     },
+     {
+      "id": "tablet-touch",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.1719,
+      "y": 0.7159,
+      "w": 0.5199,
+      "h": 0.0441,
+      "d": "M0.0 86.6 L98.7 0.0 L100.0 12.0 L0.4 100.0 Z",
+      "color": "ink",
+      "opacity": 0.65,
+      "soft": 0.008
+     },
+     {
+      "id": "phone-cast",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.6433,
+      "y": 0.7571,
+      "w": 0.3956,
+      "h": 0.0784,
+      "d": "M0.0 72.9 L1.9 65.7 L54.7 0.0 L100.0 19.7 L99.8 27.4 L49.6 100.0 L0.3 74.7 Z",
+      "color": "ink",
+      "opacity": 0.35,
+      "soft": 0.035
+     },
+     {
+      "id": "phone-near",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.6433,
+      "y": 0.7963,
+      "w": 0.247,
+      "h": 0.0377,
+      "d": "M0.0 47.6 L3.1 32.7 L23.3 0.0 L100.0 48.5 L98.8 67.7 L79.0 100.0 Z",
+      "color": "ink",
+      "opacity": 0.4,
+      "soft": 0.014
+     },
+     {
+      "id": "phone-touch",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.6433,
+      "y": 0.8086,
+      "w": 0.2001,
+      "h": 0.0254,
+      "d": "M0.0 22.1 L3.8 0.0 L100.0 75.9 L97.6 100.0 Z",
+      "color": "ink",
+      "opacity": 0.65,
+      "soft": 0.008
+     },
+     {
+      "id": "tablet",
+      "type": "screen",
+      "slot": "tablet.1",
+      "x": 0.148,
+      "y": 0.1776,
+      "w": 0.5625,
+      "h": 0.575,
+      "frame": "phone",
+      "device": "android-tablet",
+      "pose": {
+       "yaw": 11.9,
+       "pitch": -10.9,
+       "spin": 1.3
+      }
+     },
+     {
+      "id": "phone",
+      "type": "screen",
+      "slot": "phone.1",
+      "x": 0.6225,
+      "y": 0.4713,
+      "w": 0.2519,
+      "h": 0.36,
+      "frame": "phone",
+      "device": "android-round",
+      "pose": {
+       "yaw": -15.9,
+       "pitch": -10.8,
+       "spin": -1.7
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

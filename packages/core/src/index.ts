@@ -1,7 +1,7 @@
 /** Pure rules that turn a product, a kit and a template into the pictures to draw. */
 import { type Artifact, type Issue, type Kit, validateCount } from '@assetkit/kits'
-import type { Asset, KitDocument, Product } from '@assetkit/schema'
-import type { Scene, Template, Theme } from '@assetkit/templates'
+import { type Asset, type DeviceId, type KitDocument, type Product, type Shape, shapeOf } from '@assetkit/schema'
+import type { Layer, Scene, Template, Theme } from '@assetkit/templates'
 import { editedScene } from './edit'
 
 export * from './edit'
@@ -72,6 +72,18 @@ export function slotKey(artifact: Artifact, scenes: readonly Scene[], sceneId: s
   const home = scenes.find((s) => s.layers.some((l) => l.type === 'screen' && l.slot === slot))
   const key = `${artifact.id}:${slot}`
   return !home || home.id === sceneId ? key : `${key}@${sceneId}`
+}
+/** The key for one device of a template. In a mockup the choice stays with the preset: elsewhere the slot may be another device. */
+export function placeKey(template: Template, artifact: Artifact, sceneId: string, slot: string) {
+  if (artifact.role === 'mockup') return `${artifact.id}:${slot}@${template.id}`
+  return slotKey(artifact, template.artifacts[artifact.id] ?? [], sceneId, slot)
+}
+/** The document with a mockup's chosen screenshots also given to the preset saved from it. */
+export function withPlacesOf(doc: KitDocument, from: string, to: string): KitDocument {
+  const copies = Object.entries(doc.slots)
+    .filter(([key]) => key.endsWith(`@${from}`))
+    .map(([key, id]) => [key.slice(0, -from.length) + to, id])
+  return { ...doc, slots: { ...doc.slots, ...Object.fromEntries(copies) } }
 }
 /** Keys an older project may hold for a device that has the plain key: one choice for several artifacts. */
 const sharedKeys = (artifact: Artifact, slot: string) => [`${artifact.group ?? artifact.id}:${slot}`, slot]
@@ -152,6 +164,46 @@ export function assetForSlot(
   return candidates(kit, product, artifact)[n - 1]
 }
 
+type ScreenLayer = Extract<Layer, { type: 'screen' }>
+/** The device a screenshot layer stands for, also while it is drawn flat. */
+const deviceIn = (layer: ScreenLayer): DeviceId => layer.device ?? (layer.frame === 'phone' ? 'phone' : 'window')
+
+/** The kind of screen a capture came from, judged by its proportions and what the product runs on. */
+export function shapeOfAsset(product: Pick<Product, 'types'>, asset: Asset): Shape {
+  const long = Math.max(asset.width, asset.height) / Math.min(asset.width, asset.height)
+  const mobile = (t: string) => t === 'android' || t === 'ios'
+  // Tablets reach 16:10, phones start at 16:9.
+  const handheld = long < 1.7 ? 'tablet' : 'phone'
+  if (asset.height > asset.width || asset.platform) return handheld
+  if (product.types.length > 0 && product.types.every(mobile)) return handheld
+  // A browser without its bars is wide too, so only a product with an app has phones on their side.
+  if (long > 1.9 && product.types.some(mobile)) return 'phone'
+  return 'desktop'
+}
+/**
+ * What fills a mockup's device on its own: the Nth capture from that kind of screen. Starts again when they run out,
+ * since a mockup may show one screen on several devices.
+ */
+function forDevice(product: Product, layer: ScreenLayer): Asset | undefined {
+  const shape = shapeOf(deviceIn(layer))
+  const fits = product.assets.filter((a) => a.kind === 'screenshot' && shapeOfAsset(product, a) === shape)
+  const n = Number(/(\d+)$/.exec(layer.slot)?.[1] ?? 1)
+  return fits[(n - 1) % fits.length]
+}
+
+/** The asset on one device of a scene, chosen or automatic. */
+export function assetForLayer(
+  kit: Kit,
+  product: Product,
+  artifact: Artifact,
+  doc: KitDocument,
+  layer: ScreenLayer,
+  key: string,
+) {
+  if (artifact.role === 'mockup' && !(key in doc.slots)) return forDevice(product, layer)
+  return assetForSlot(kit, product, artifact, doc, layer.slot, key)
+}
+
 export function plan(product: Product, kit: Kit, template: Template, doc: KitDocument): Plan {
   const theme = themeFor(template, doc)
   const logo = product.assets.find((a) => a.id === product.brand.logoAssetId)
@@ -188,16 +240,12 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
                 ? product.tagline
                 : (doc.texts[layer.text] ?? '')
         } else if (layer.type === 'screen') {
-          const asset = assetForSlot(
-            kit,
-            product,
-            artifact,
-            doc,
-            layer.slot,
-            slotKey(artifact, originals, scene.id, layer.slot),
-          )
+          const key = placeKey(template, artifact, scene.id, layer.slot)
+          const asset = assetForLayer(kit, product, artifact, doc, layer, key)
           if (asset) job.screens[layer.id] = asset.hash
-          else missing = 'needs a screenshot'
+          else
+            missing =
+              artifact.role === 'mockup' ? `needs a ${shapeOf(deviceIn(layer))} screenshot` : 'needs a screenshot'
         } else if (layer.type === 'logo') {
           if (logo) job.logo = logo.hash
           else missing = 'needs a logo'
@@ -229,7 +277,7 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
         if (exported + scene.span <= max) {
           for (const f of frames) {
             exported++
-            f.file = artifact.file.replace('{n}', String(exported).padStart(2, '0'))
+            f.file = artifact.file.replace('{n}', String(exported).padStart(2, '0')).replace('{template}', template.id)
           }
         }
       }

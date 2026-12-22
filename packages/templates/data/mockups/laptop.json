@@ -1,0 +1,297 @@
+{
+ "id": "laptop",
+ "kit": "mockups",
+ "name": "Laptop",
+ "order": 20,
+ "theme": {
+  "ground": "#edcf9f",
+  "ink": "#43190c",
+  "accent": "#c4603a",
+  "alt": "#fbecc9",
+  "radius": 0.03,
+  "shadow": 0.3
+ },
+ "artifacts": {
+  "wide": [
+   {
+    "id": "main",
+    "layers": [
+     {
+      "id": "light-1",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.05,
+      "y": -0.1,
+      "w": 0.27,
+      "h": 0.5,
+      "d": "M0 0 L62.96 0 L100 100 L37.04 100 Z",
+      "color": "alt",
+      "opacity": 0.75,
+      "soft": 0.008
+     },
+     {
+      "id": "light-2",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.245,
+      "y": -0.1,
+      "w": 0.27,
+      "h": 0.5,
+      "d": "M0 0 L62.96 0 L100 100 L37.04 100 Z",
+      "color": "alt",
+      "opacity": 0.75,
+      "soft": 0.008
+     },
+     {
+      "id": "light-3",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.68,
+      "y": -0.1,
+      "w": 0.27,
+      "h": 0.5,
+      "d": "M0 0 L62.96 0 L100 100 L37.04 100 Z",
+      "color": "alt",
+      "opacity": 0.75,
+      "soft": 0.008
+     },
+     {
+      "id": "light-4",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.875,
+      "y": -0.1,
+      "w": 0.27,
+      "h": 0.5,
+      "d": "M0 0 L62.96 0 L100 100 L37.04 100 Z",
+      "color": "alt",
+      "opacity": 0.75,
+      "soft": 0.008
+     },
+     {
+      "id": "desk",
+      "type": "shape",
+      "shape": "rect",
+      "x": -0.01,
+      "y": 0.4,
+      "w": 1.02,
+      "h": 0.61,
+      "color": "accent"
+     },
+     {
+      "id": "cast",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.2714,
+      "y": 0.4952,
+      "w": 0.4986,
+      "h": 0.4583,
+      "d": "M0 29.98 L71.39 0 L98.79 9.16 L100 55.9 L16.32 100 Z",
+      "color": "ink",
+      "opacity": 0.3,
+      "soft": 0.03
+     },
+     {
+      "id": "contact",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.3007,
+      "y": 0.505,
+      "w": 0.4164,
+      "h": 0.3767,
+      "d": "M20.66 22.06 L72.35 0 L100 56.45 L15.47 100 L0 31.16 Z",
+      "color": "ink",
+      "opacity": 0.8,
+      "soft": 0.02
+     },
+     {
+      "id": "desktop-1",
+      "type": "screen",
+      "slot": "desktop.1",
+      "x": 0.2464,
+      "y": 0.0888,
+      "w": 0.3908,
+      "h": 0.4631,
+      "frame": "window",
+      "device": "laptop",
+      "pose": {
+       "yaw": 20,
+       "pitch": -6,
+       "spin": 7.5
+      }
+     }
+    ]
+   }
+  ],
+  "square": [
+   {
+    "id": "main",
+    "layers": [
+     {
+      "id": "light-1",
+      "type": "shape",
+      "shape": "path",
+      "x": -0.04,
+      "y": -0.1,
+      "w": 0.42,
+      "h": 0.57,
+      "d": "M0 0 L76.19 0 L100 100 L23.81 100 Z",
+      "color": "alt",
+      "opacity": 0.75,
+      "soft": 0.008
+     },
+     {
+      "id": "light-2",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.32,
+      "y": -0.1,
+      "w": 0.42,
+      "h": 0.57,
+      "d": "M0 0 L76.19 0 L100 100 L23.81 100 Z",
+      "color": "alt",
+      "opacity": 0.75,
+      "soft": 0.008
+     },
+     {
+      "id": "desk",
+      "type": "shape",
+      "shape": "rect",
+      "x": -0.01,
+      "y": 0.47,
+      "w": 1.02,
+      "h": 0.54,
+      "color": "accent"
+     },
+     {
+      "id": "cast",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.1444,
+      "y": 0.5158,
+      "w": 0.7756,
+      "h": 0.401,
+      "d": "M0 29.98 L71.39 0 L98.79 9.16 L100 55.9 L16.32 100 Z",
+      "color": "ink",
+      "opacity": 0.3,
+      "soft": 0.03
+     },
+     {
+      "id": "contact",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.19,
+      "y": 0.5243,
+      "w": 0.6478,
+      "h": 0.3296,
+      "d": "M20.66 22.06 L72.35 0 L100 56.45 L15.47 100 L0 31.16 Z",
+      "color": "ink",
+      "opacity": 0.8,
+      "soft": 0.02
+     },
+     {
+      "id": "desktop-1",
+      "type": "screen",
+      "slot": "desktop.1",
+      "x": 0.1055,
+      "y": 0.1602,
+      "w": 0.6079,
+      "h": 0.4052,
+      "frame": "window",
+      "device": "laptop",
+      "pose": {
+       "yaw": 20,
+       "pitch": -6,
+       "spin": 7.5
+      }
+     }
+    ]
+   }
+  ],
+  "tall": [
+   {
+    "id": "main",
+    "layers": [
+     {
+      "id": "light-1",
+      "type": "shape",
+      "shape": "path",
+      "x": -0.06,
+      "y": -0.1,
+      "w": 0.48,
+      "h": 0.59,
+      "d": "M0 0 L79.17 0 L100 100 L20.83 100 Z",
+      "color": "alt",
+      "opacity": 0.75,
+      "soft": 0.008
+     },
+     {
+      "id": "light-2",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.36,
+      "y": -0.1,
+      "w": 0.48,
+      "h": 0.59,
+      "d": "M0 0 L79.17 0 L100 100 L20.83 100 Z",
+      "color": "alt",
+      "opacity": 0.75,
+      "soft": 0.008
+     },
+     {
+      "id": "desk",
+      "type": "shape",
+      "shape": "rect",
+      "x": -0.01,
+      "y": 0.49,
+      "w": 1.02,
+      "h": 0.52,
+      "color": "accent"
+     },
+     {
+      "id": "cast",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.119,
+      "y": 0.5264,
+      "w": 0.831,
+      "h": 0.3438,
+      "d": "M0 29.98 L71.39 0 L98.79 9.16 L100 55.9 L16.32 100 Z",
+      "color": "ink",
+      "opacity": 0.3,
+      "soft": 0.03
+     },
+     {
+      "id": "contact",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.1679,
+      "y": 0.5337,
+      "w": 0.6941,
+      "h": 0.2825,
+      "d": "M20.66 22.06 L72.35 0 L100 56.45 L15.47 100 L0 31.16 Z",
+      "color": "ink",
+      "opacity": 0.8,
+      "soft": 0.02
+     },
+     {
+      "id": "desktop-1",
+      "type": "screen",
+      "slot": "desktop.1",
+      "x": 0.0773,
+      "y": 0.2216,
+      "w": 0.6513,
+      "h": 0.3473,
+      "frame": "window",
+      "device": "laptop",
+      "pose": {
+       "yaw": 20,
+       "pitch": -6,
+       "spin": 7.5
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

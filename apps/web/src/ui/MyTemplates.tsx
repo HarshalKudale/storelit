@@ -1,5 +1,5 @@
-import { isChanged, savedTemplate, withoutChanges } from '@assetkit/core'
-import type { Kit } from '@assetkit/kits'
+import { isChanged, savedTemplate, withoutChanges, withPlacesOf } from '@assetkit/core'
+import { type Kit, MOCKUPS } from '@assetkit/kits'
 import type { KitDocument } from '@assetkit/schema'
 import type { Template } from '@assetkit/templates'
 import { useState } from 'react'
@@ -47,7 +47,10 @@ export function MyTemplates({
       const id = ['my', word, crypto.randomUUID().slice(0, 8)].filter(Boolean).join('-')
       await saveTemplate(savedTemplate(kit, template, doc, { id, name: title }))
       // The changes now live in the new template, so the old one goes back to how it came.
-      change((d) => ({ ...withoutChanges(d, template.id), templateId: id }))
+      change((d) => {
+        const kept = kit.id === MOCKUPS.id ? withPlacesOf(d, template.id, id) : d
+        return { ...withoutChanges(kept, template.id), templateId: id }
+      })
     })
   const update = () =>
     run(async () => {

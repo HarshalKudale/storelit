@@ -18,5 +18,11 @@ export const DEVICES = {
 } as const
 export type DeviceId = keyof typeof DEVICES
 export const DEVICE_IDS = Object.keys(DEVICES) as [DeviceId, ...DeviceId[]]
+/** The kind of capture a device is made for. */
+export type Shape = 'phone' | 'tablet' | 'desktop'
+export const shapeOf = (id: DeviceId): Shape =>
+  id === 'ipad' || id === 'android-tablet' ? 'tablet' : id === 'window' || stands(id) ? 'desktop' : 'phone'
+/** Usual width / height of a capture of each kind, for a device that has none yet. */
+export const USUAL: Record<Shape, number> = { phone: 0.48, tablet: 0.75, desktop: 1.55 }
 /** Things on a desk, which are looked at from above rather than laid on their back. */
 export const stands = (id: DeviceId) => 'stands' in DEVICES[id]

@@ -1,7 +1,10 @@
-import { kits } from '@assetkit/kits'
-import { DEVICES } from '@assetkit/schema'
+import { MOCKUPS, kits as stores } from '@assetkit/kits'
+import { DEVICES, shapeOf } from '@assetkit/schema'
 import { describe, expect, it } from 'vitest'
 import { templates, templatesFor } from './index'
+
+/** Mockup presets are templates too, and keep to the same rules. */
+const kits = [...stores, MOCKUPS]
 
 it('every kit has at least five templates, with their own ids and names', () => {
   for (const kit of kits) {
@@ -70,5 +73,32 @@ describe.each(templates.map((t) => [`${t.kit}/${t.id}`, t] as const))('%s', (_, 
       for (const l of layers) if (l.type === 'screen' && l.device) expect(DEVICES[l.device].of).not.toBe('apple')
       if (artifact.textPolicy === 'avoid') expect(layers.filter((l) => l.type === 'text')).toEqual([])
     }
+  })
+})
+
+describe.each(templatesFor(MOCKUPS.id).map((t) => [t.id, t] as const))('mockup %s', (_, preset) => {
+  const pictures = Object.entries(preset.artifacts)
+  it('is one picture in each size, without words', () => {
+    for (const [id, scenes] of pictures) {
+      expect(scenes, id).toHaveLength(1)
+      expect(scenes[0]!.span).toBe(1)
+      expect(scenes[0]!.layers.filter((l) => l.type === 'text')).toEqual([])
+    }
+  })
+  it('puts every screenshot on a solid device, in a box, in a slot named after its kind of screen', () => {
+    for (const [id, [scene]] of pictures) {
+      const screens = scene!.layers.flatMap((l) => (l.type === 'screen' ? [l] : []))
+      expect(screens.length, id).toBeGreaterThan(0)
+      for (const l of screens) {
+        expect(l.pose && l.device && l.h, `${id}/${l.id}`).toBeTruthy()
+        expect(l.slot, `${id}/${l.id}`).toMatch(new RegExp(`^${shapeOf(l.device!)}\\.[1-9]$`))
+      }
+    }
+  })
+  it('shows the same devices in every size', () => {
+    const slots = pictures.map(([, [s]]) =>
+      s!.layers.flatMap((l) => (l.type === 'screen' ? [`${l.slot} ${l.device}`] : [])),
+    )
+    for (const list of slots) expect(list.sort()).toEqual(slots[0]!.sort())
   })
 })

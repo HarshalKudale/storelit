@@ -1,5 +1,5 @@
 import type { SceneJob } from '@assetkit/core'
-import type { DeviceId } from '@assetkit/schema'
+import { type DeviceId, shapeOf, USUAL } from '@assetkit/schema'
 import type { Layer, Theme } from '@assetkit/templates'
 import { FONTS, type FontId, fontId } from '@assetkit/templates/fonts'
 import { contrast, hexToRgb, luminance, type Rgb } from './color'
@@ -79,6 +79,17 @@ function drawShape(ctx: Ctx, theme: Theme, layer: Extract<Layer, { type: 'shape'
     outline.addPath(new Path2D(layer.d ?? ''), new DOMMatrix([r.w / 100, 0, 0, r.h / 100, r.x, r.y]))
   else outline.roundRect(r.x, r.y, r.w, r.h, layer.radius * Math.min(r.w, r.h))
   ctx.globalAlpha = layer.opacity
+  if (layer.soft) {
+    // Only the shadow of the shape is seen: the shape itself is drawn far outside. Unlike filters, every browser has this.
+    const away = 4 * (ctx.canvas.width + ctx.canvas.height + r.w + r.h)
+    ctx.shadowColor = colour(theme, layer.color)
+    ctx.shadowBlur = layer.soft * W
+    ctx.shadowOffsetX = away
+    ctx.setTransform(new DOMMatrix().translate(-away, 0).multiply(ctx.getTransform()))
+    ctx.fillStyle = '#000'
+    ctx.fill(outline)
+    return
+  }
   const paint = paintFor(ctx, theme, layer, r)
   ctx.fillStyle = paint
   ctx.strokeStyle = paint
@@ -126,24 +137,25 @@ function over(top: string, under: string) {
 }
 
 type ScreenLayer = Extract<Layer, { type: 'screen' }>
+type Size = Pick<ImageBitmap, 'width' | 'height'>
 /** The solid thing a screenshot is on, or undefined where it is drawn flat. */
 export const deviceOf = (layer: Layer): DeviceId | undefined =>
   layer.type === 'screen' && layer.pose && layer.frame !== 'plain' ? (layer.device ?? layer.frame) : undefined
 
 /** Laptops and monitors keep a lying screen, with bars beside an upright capture. */
 const WIDE = 1.6
-const staysWide = (id: DeviceId | undefined, image?: ImageBitmap) =>
+const staysWide = (id: DeviceId | undefined, image?: Size) =>
   !!id && SPECS[id].form !== 'slab' && !!image && image.width < image.height * 1.2
 
 /** Thickness of the device's edge, the window's bar and the part below the screen, as fractions of the outer width. */
-const trim = (layer: ScreenLayer, image?: ImageBitmap) => {
+const trim = (layer: ScreenLayer, image?: Size) => {
   const as = deviceOf(layer) ?? layer.frame
   if (as === 'plain') return { bezel: 0, bar: 0, chin: 0 }
   const { bezel, chin = 0, bar = 0 } = SPECS[as]
   return { bezel, chin, bar: image && image.width >= image.height ? bar : 0 }
 }
 /** Outer width/height that leaves the capture its own shape inside the frame, so nothing is trimmed off it. */
-function aspectOf(layer: ScreenLayer, image: ImageBitmap) {
+function aspectOf(layer: ScreenLayer, image: Size) {
   const { bezel, bar, chin } = trim(layer, image)
   const screen = staysWide(deviceOf(layer), image) ? 1 / WIDE : image.height / image.width
   return 1 / ((1 - bezel * 2) * screen + bezel * 2 + bar + chin)
@@ -211,8 +223,12 @@ export function renderScene(
     if (layer.type === 'screen' && layer.h === undefined && layer.anchor === 'bottom') y -= h
     let box: Rect = { x, y, w, h }
     // A screen with a fixed box shows the whole capture inside it, whatever its shape.
-    if (layer.type === 'screen' && layer.h !== undefined && image)
-      box = contain(aspectOf(layer, image), 1, box, 'center', 'center')
+    // A solid device without one keeps its usual shape.
+    if (layer.type === 'screen' && layer.h !== undefined) {
+      const device = deviceOf(layer)
+      const size = image ?? (device && { width: USUAL[shapeOf(device)], height: 1 })
+      if (size) box = contain(aspectOf(layer, size), 1, box, 'center', 'center')
+    }
 
     let text: Pick<LayerBox, 'ink' | 'words' | 'posed'> = {}
     const solid = (thing: Solid, shadow: boolean) => {

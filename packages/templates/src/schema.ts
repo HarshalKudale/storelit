@@ -38,6 +38,8 @@ export const Layer = z.discriminatedUnion('type', [
     gap: z.number().min(0.005).default(0.04),
     radius: z.number().default(0),
     opacity: z.number().default(1),
+    /** Blurs the edge, this wide as a fraction of frame width, for glows and shadows on a floor. One colour only. */
+    soft: z.number().positive().optional(),
   }),
   z.strictObject({
     ...box,

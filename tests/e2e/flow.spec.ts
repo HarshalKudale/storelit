@@ -359,3 +359,81 @@ test('changing the screenshot of one device leaves the same screenshot on other 
   await slide(1).click()
   await expect(use(3)).toHaveAttribute('aria-pressed', 'true')
 })
+
+test('mockups fill themselves, take another device and are exported beside each other', async ({ page }) => {
+  await create(page, 'Shown', ['Android app'])
+  await page.getByLabel('Drop everything here').setInputFiles(['fixtures/logo.png', ...phones])
+  await expect(page.getByTestId('asset')).toHaveCount(9)
+  await openKit(page, 'Play Store')
+  const rail = page.getByRole('navigation', { name: 'Sections' })
+  const section = (name: string) => rail.getByRole('button', { name, exact: true })
+  const kitFolder = await exportKit(page)
+  const kitFiles = await headers(kitFolder)
+
+  await section('mockups').click()
+  await page.getByRole('button', { name: 'Solo', exact: true }).click()
+  await expect(page.getByTestId('frame')).toHaveCount(3)
+  await expect(page.getByText(/needs a/)).toHaveCount(0)
+
+  // Any device may be chosen here. The warning about Apple's rules comes with its styles.
+  await page.getByRole('button', { name: 'Wide 1' }).click()
+  await page
+    .getByRole('button', { name: /^Screenshot/ })
+    .first()
+    .click()
+  const device = page.getByRole('combobox', { name: 'Device' })
+  await expect(page.getByText(/marketing guidelines/)).toHaveCount(0)
+  await device.selectOption('iphone-pro')
+  await expect(page.getByText(/marketing guidelines/)).toBeVisible()
+  // A laptop wants a desktop capture, which this product does not have until one is chosen.
+  await device.selectOption('laptop')
+  await expect(page.getByText(/needs a desktop screenshot/)).toHaveCount(1)
+  await device.selectOption('android-square')
+  await expect(page.getByText(/needs a/)).toHaveCount(0)
+
+  // Choosing a screenshot stays with the mockup.
+  await page.getByRole('button', { name: 'Change…' }).click()
+  await expect(section('assets')).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: 'Use phone-5.png' }).click()
+  await expect(page.getByRole('button', { name: 'Use phone-5.png' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: 'Wide 1' })).toBeVisible()
+
+  const exportMockup = async () => {
+    await page.getByRole('button', { name: 'Export mockup' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Export result' })
+    await expect(dialog).toBeVisible({ timeout: 90_000 })
+    await expect(dialog.locator('.text-bad')).toHaveCount(0)
+    const folder = (await dialog.locator('p').first().innerText()).trim()
+    await dialog.getByRole('button', { name: 'Close' }).click()
+    return folder
+  }
+  const sizes = (id: string) => ({
+    [`${id}-wide.png`]: [2400, 1350, 2],
+    [`${id}-square.png`]: [2000, 2000, 2],
+    [`${id}-tall.png`]: [1600, 2000, 2],
+  })
+  const folder = await exportMockup()
+  expect(await headers(folder)).toEqual(sizes('solo'))
+  await section('mockups').click()
+  await page.getByRole('button', { name: 'Duo', exact: true }).click()
+  await exportMockup()
+  expect(await headers(folder)).toEqual({ ...sizes('solo'), ...sizes('duo') })
+
+  // Without a desktop screenshot this one cannot be made, and says why.
+  await page.getByRole('button', { name: 'Laptop', exact: true }).click()
+  await page.getByRole('button', { name: 'Export mockup' }).click()
+  const refused = page.getByRole('dialog', { name: 'Export result' })
+  await expect(refused).toContainText('0 files written')
+  await expect(refused.getByText(/Not exported: needs a desktop screenshot/)).toHaveCount(3)
+  await refused.getByRole('button', { name: 'Close' }).click()
+  await page.getByRole('button', { name: 'Duo', exact: true }).click()
+
+  // The kit is as it was.
+  await section('templates').click()
+  await expect(page.getByTestId('frame')).toHaveCount(10)
+  expect(await headers(kitFolder)).toEqual(kitFiles)
+  await expect(page.getByRole('status')).toHaveText('Saved')
+  await page.reload()
+  await section('mockups').click()
+  await expect(page.getByRole('region', { name: 'Current template' })).toContainText('Duo')
+})

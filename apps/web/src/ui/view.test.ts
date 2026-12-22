@@ -3,7 +3,7 @@ import { kitById } from '@assetkit/kits'
 import { LayerEdit, NO_EDIT } from '@assetkit/schema'
 import { Layer } from '@assetkit/templates'
 import { describe, expect, it } from 'vitest'
-import { type Box, fit, type Handle, middle, resized, tilted, toCanvas, turn, zoomAt } from './view'
+import { type Box, fit, type Handle, middle, resized, swapScale, tilted, toCanvas, turn, zoomAt } from './view'
 
 describe('view', () => {
   it('keeps the point under the pointer while zooming, also at the limits', () => {
@@ -98,4 +98,13 @@ it('turning follows the finger, settles at the front and stops before the back',
   expect(tilted(from, { x: 50, y: -25 }, false)).toEqual({ yaw: 30, pitch: 10, spin: 5 })
   expect(tilted(from, { x: -24, y: 0 }, false).yaw).toBe(0)
   expect(tilted(from, { x: 900, y: 900 }, false)).toEqual({ yaw: 75, pitch: -75, spin: 5 })
+})
+
+it('draws another device as large as the one it replaces, and back again', () => {
+  const box = { w: 0.475, h: 1 }
+  const there = swapScale(box, 'phone', 'laptop')
+  // Fitted into the box, the laptop's area is now that of the phone.
+  expect((box.w * there) ** 2 / 1.55 / (box.w * box.h)).toBeCloseTo(1, 1)
+  expect(there * swapScale(box, 'laptop', 'phone')).toBeCloseTo(1)
+  expect(swapScale(box, 'phone', 'android-round')).toBe(1)
 })

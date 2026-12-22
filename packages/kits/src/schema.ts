@@ -1,9 +1,10 @@
 import { z } from 'zod'
 
-export const Artifact = z.strictObject({
+/** One picture of a set, and what it must be like. */
+const Picture = {
   id: z.string(),
   label: z.string(),
-  role: z.enum(['screenshot', 'graphic', 'icon']),
+  role: z.enum(['screenshot', 'graphic', 'icon', 'mockup']),
   size: z.strictObject({ width: z.number().int(), height: z.number().int() }),
   count: z.strictObject({ min: z.number().int(), max: z.number().int().nullable() }),
   required: z.boolean(),
@@ -20,10 +21,11 @@ export const Artifact = z.strictObject({
   file: z.string().regex(/^[a-z0-9{}._-]+\.png$/),
   advice: z.array(z.string()),
   reminders: z.array(z.string()),
-  source: z.url(),
-  checkedOn: z.iso.date(),
-})
+}
+const Artifact = z.strictObject(Picture)
 export type Artifact = z.infer<typeof Artifact>
+/** What a store asks for, with the page that says so. */
+export const StoreArtifact = z.strictObject({ ...Picture, source: z.url(), checkedOn: z.iso.date() })
 
 export const KitSchema = z.strictObject({
   id: z.string().regex(/^[a-z0-9-]+$/),
@@ -32,9 +34,10 @@ export const KitSchema = z.strictObject({
   productTypes: z.array(z.string()).min(1),
   /** Set when the store may only show screenshots from one mobile platform. */
   screenshots: z.enum(['android', 'ios']).optional(),
-  artifacts: z.array(Artifact).min(1),
+  artifacts: z.array(StoreArtifact).min(1),
 })
-export type Kit = z.infer<typeof KitSchema>
+export type StoreKit = z.infer<typeof KitSchema>
+export type Kit = Omit<StoreKit, 'artifacts'> & { artifacts: Artifact[] }
 
 export const ProductTypeSchema = z.strictObject({
   id: z.string(),

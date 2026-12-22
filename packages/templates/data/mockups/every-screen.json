@@ -1,0 +1,802 @@
+{
+ "id": "every-screen",
+ "kit": "mockups",
+ "name": "Every screen",
+ "order": 33,
+ "theme": {
+  "ground": "#76a3c2",
+  "ink": "#13283a",
+  "accent": "#e0795a",
+  "alt": "#d2dfe7",
+  "radius": 0.1,
+  "shadow": 0.2
+ },
+ "artifacts": {
+  "wide": [
+   {
+    "id": "main",
+    "layers": [
+     {
+      "id": "wall-light",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "color": "alt",
+      "to": "ground",
+      "angle": 35,
+      "opacity": 0.5
+     },
+     {
+      "id": "desk",
+      "type": "shape",
+      "shape": "rect",
+      "x": -0.05,
+      "y": 0.63,
+      "w": 1.1,
+      "h": 0.42000000000000004,
+      "color": "alt",
+      "soft": 0.0025
+     },
+     {
+      "id": "desk-back",
+      "type": "shape",
+      "shape": "rect",
+      "x": -0.2,
+      "y": 0.63,
+      "w": 1.4,
+      "h": 0.03,
+      "color": "ground",
+      "opacity": 0.5,
+      "soft": 0.06
+     },
+     {
+      "id": "desk-light",
+      "type": "shape",
+      "shape": "ellipse",
+      "x": -0.1,
+      "y": 0.69,
+      "w": 0.8,
+      "h": 0.3,
+      "color": "#ffffff",
+      "opacity": 0.35,
+      "soft": 0.2
+     },
+     {
+      "id": "monitor-cast",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.3091,
+      "y": 0.6094,
+      "w": 0.577,
+      "h": 0.0578,
+      "d": "M0.0 100.0 L0.3 84.9 L25.8 0.0 L99.4 0.0 L100.0 13.5 L78.6 100.0 Z",
+      "color": "ink",
+      "opacity": 0.42,
+      "soft": 0.035
+     },
+     {
+      "id": "monitor-near",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.4459,
+      "y": 0.6538,
+      "w": 0.1207,
+      "h": 0.0418,
+      "d": "M0.0 100.0 L2.2 0.0 L97.7 0.0 L100.0 3.8 L99.9 100.0 Z",
+      "color": "ink",
+      "opacity": 0.42,
+      "soft": 0.016
+     },
+     {
+      "id": "monitor-touch",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.4459,
+      "y": 0.6538,
+      "w": 0.1206,
+      "h": 0.0418,
+      "d": "M0.0 100.0 L2.2 0.0 L97.8 0.0 L100.0 100.0 Z",
+      "color": "ink",
+      "opacity": 0.65,
+      "soft": 0.008
+     },
+     {
+      "id": "laptop-cast",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.0852,
+      "y": 0.6778,
+      "w": 0.2965,
+      "h": 0.2051,
+      "d": "M0.0 40.7 L0.5 39.0 L26.6 10.6 L94.0 0.0 L94.8 0.8 L100.0 79.2 L5.6 100.0 Z",
+      "color": "ink",
+      "opacity": 0.42,
+      "soft": 0.035
+     },
+     {
+      "id": "laptop-touch",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.0852,
+      "y": 0.7334,
+      "w": 0.2965,
+      "h": 0.1495,
+      "d": "M0.0 18.6 L77.1 0.0 L100.0 71.5 L5.6 100.0 Z",
+      "color": "ink",
+      "opacity": 0.65,
+      "soft": 0.02
+     },
+     {
+      "id": "tablet-cast",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.6528,
+      "y": 0.788,
+      "w": 0.2548,
+      "h": 0.076,
+      "d": "M0.0 64.8 L0.9 61.2 L42.5 0.0 L99.9 26.4 L100.0 30.8 L62.9 100.0 L0.1 66.1 Z",
+      "color": "ink",
+      "opacity": 0.42,
+      "soft": 0.035
+     },
+     {
+      "id": "tablet-near",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.6528,
+      "y": 0.8233,
+      "w": 0.1834,
+      "h": 0.0396,
+      "d": "M0.0 35.0 L1.2 28.2 L15.1 0.0 L100.0 60.6 L99.8 70.6 L87.2 100.0 Z",
+      "color": "ink",
+      "opacity": 0.42,
+      "soft": 0.014
+     },
+     {
+      "id": "tablet-touch",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.6528,
+      "y": 0.8345,
+      "w": 0.1608,
+      "h": 0.0285,
+      "d": "M0.0 9.6 L1.4 0.0 L100.0 89.0 L99.5 100.0 Z",
+      "color": "ink",
+      "opacity": 0.65,
+      "soft": 0.008
+     },
+     {
+      "id": "phone-cast",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.8077,
+      "y": 0.8795,
+      "w": 0.1315,
+      "h": 0.0477,
+      "d": "M0.0 72.2 L1.9 65.6 L54.7 0.0 L100.0 19.6 L99.8 27.3 L49.8 100.0 L0.3 74.6 Z",
+      "color": "ink",
+      "opacity": 0.42,
+      "soft": 0.035
+     },
+     {
+      "id": "phone-near",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.8077,
+      "y": 0.9032,
+      "w": 0.0823,
+      "h": 0.0227,
+      "d": "M0.0 46.9 L3.1 33.1 L23.3 0.0 L100.0 49.0 L98.8 68.5 L79.1 100.0 Z",
+      "color": "ink",
+      "opacity": 0.42,
+      "soft": 0.014
+     },
+     {
+      "id": "phone-touch",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.8077,
+      "y": 0.9107,
+      "w": 0.0667,
+      "h": 0.0152,
+      "d": "M0.0 20.7 L3.8 0.0 L100.0 77.2 L97.6 100.0 Z",
+      "color": "ink",
+      "opacity": 0.65,
+      "soft": 0.008
+     },
+     {
+      "id": "monitor",
+      "type": "screen",
+      "slot": "desktop.1",
+      "x": 0.2463,
+      "y": 0.0445,
+      "w": 0.5199,
+      "h": 0.5407,
+      "frame": "window",
+      "device": "monitor",
+      "pose": {
+       "yaw": 0,
+       "pitch": -12,
+       "spin": 0
+      }
+     },
+     {
+      "id": "laptop",
+      "type": "screen",
+      "slot": "desktop.2",
+      "x": 0.0498,
+      "y": 0.4195,
+      "w": 0.2923,
+      "h": 0.3148,
+      "frame": "window",
+      "device": "laptop",
+      "pose": {
+       "yaw": 11.3,
+       "pitch": 8.4,
+       "spin": 4.2
+      }
+     },
+     {
+      "id": "tablet",
+      "type": "screen",
+      "slot": "tablet.1",
+      "x": 0.6476,
+      "y": 0.4611,
+      "w": 0.1728,
+      "h": 0.3926,
+      "frame": "phone",
+      "device": "android-tablet",
+      "pose": {
+       "yaw": -13.9,
+       "pitch": -5.8,
+       "spin": -1.5
+      }
+     },
+     {
+      "id": "phone",
+      "type": "screen",
+      "slot": "phone.1",
+      "x": 0.8013,
+      "y": 0.6593,
+      "w": 0.0828,
+      "h": 0.263,
+      "frame": "phone",
+      "device": "android-round",
+      "pose": {
+       "yaw": -15.9,
+       "pitch": -5.8,
+       "spin": -1.7
+      }
+     }
+    ]
+   }
+  ],
+  "square": [
+   {
+    "id": "main",
+    "layers": [
+     {
+      "id": "wall-light",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "color": "alt",
+      "to": "ground",
+      "angle": 35,
+      "opacity": 0.5
+     },
+     {
+      "id": "desk",
+      "type": "shape",
+      "shape": "rect",
+      "x": -0.05,
+      "y": 0.585,
+      "w": 1.1,
+      "h": 0.4650000000000001,
+      "color": "alt",
+      "soft": 0.0025
+     },
+     {
+      "id": "desk-back",
+      "type": "shape",
+      "shape": "rect",
+      "x": -0.2,
+      "y": 0.585,
+      "w": 1.4,
+      "h": 0.03,
+      "color": "ground",
+      "opacity": 0.5,
+      "soft": 0.06
+     },
+     {
+      "id": "desk-light",
+      "type": "shape",
+      "shape": "ellipse",
+      "x": -0.1,
+      "y": 0.645,
+      "w": 0.8,
+      "h": 0.3,
+      "color": "#ffffff",
+      "opacity": 0.35,
+      "soft": 0.2
+     },
+     {
+      "id": "monitor-cast",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.1878,
+      "y": 0.5632,
+      "w": 0.9142,
+      "h": 0.0586,
+      "d": "M0.0 100.0 L0.3 84.9 L25.8 0.0 L99.4 0.0 L100.0 13.5 L78.5 100.0 Z",
+      "color": "ink",
+      "opacity": 0.42,
+      "soft": 0.035
+     },
+     {
+      "id": "monitor-near",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.4046,
+      "y": 0.6083,
+      "w": 0.1911,
+      "h": 0.0423,
+      "d": "M0.0 100.0 L2.2 0.0 L97.7 0.0 L100.0 3.8 L99.9 100.0 Z",
+      "color": "ink",
+      "opacity": 0.42,
+      "soft": 0.016
+     },
+     {
+      "id": "monitor-touch",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.4046,
+      "y": 0.6083,
+      "w": 0.1909,
+      "h": 0.0423,
+      "d": "M0.0 100.0 L2.2 0.0 L97.8 0.0 L100.0 100.0 Z",
+      "color": "ink",
+      "opacity": 0.65,
+      "soft": 0.008
+     },
+     {
+      "id": "laptop-cast",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.0751,
+      "y": 0.6923,
+      "w": 0.4274,
+      "h": 0.1919,
+      "d": "M0.0 40.8 L0.5 39.1 L26.6 10.7 L94.4 0.0 L95.1 0.8 L100.0 79.4 L5.8 100.0 Z",
+      "color": "ink",
+      "opacity": 0.42,
+      "soft": 0.035
+     },
+     {
+      "id": "laptop-touch",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.0751,
+      "y": 0.7446,
+      "w": 0.4274,
+      "h": 0.1396,
+      "d": "M0.0 18.7 L77.3 0.0 L100.0 71.6 L5.8 100.0 Z",
+      "color": "ink",
+      "opacity": 0.65,
+      "soft": 0.02
+     },
+     {
+      "id": "tablet-cast",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.5794,
+      "y": 0.777,
+      "w": 0.3896,
+      "h": 0.0739,
+      "d": "M0.0 65.0 L0.9 61.3 L42.5 0.0 L99.9 26.5 L100.0 30.8 L62.8 100.0 L0.1 66.2 Z",
+      "color": "ink",
+      "opacity": 0.42,
+      "soft": 0.035
+     },
+     {
+      "id": "tablet-near",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.5794,
+      "y": 0.8114,
+      "w": 0.2802,
+      "h": 0.0386,
+      "d": "M0.0 35.3 L1.2 28.1 L15.1 0.0 L100.0 60.4 L99.8 70.3 L87.2 100.0 Z",
+      "color": "ink",
+      "opacity": 0.42,
+      "soft": 0.014
+     },
+     {
+      "id": "tablet-touch",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.5794,
+      "y": 0.8222,
+      "w": 0.2456,
+      "h": 0.0278,
+      "d": "M0.0 10.1 L1.4 0.0 L100.0 88.5 L99.5 100.0 Z",
+      "color": "ink",
+      "opacity": 0.65,
+      "soft": 0.008
+     },
+     {
+      "id": "phone-cast",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.8102,
+      "y": 0.8737,
+      "w": 0.2163,
+      "h": 0.0498,
+      "d": "M0.0 72.6 L1.9 65.7 L54.7 0.0 L100.0 19.6 L99.8 27.3 L49.7 100.0 L0.3 74.7 Z",
+      "color": "ink",
+      "opacity": 0.42,
+      "soft": 0.035
+     },
+     {
+      "id": "phone-near",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.8102,
+      "y": 0.8986,
+      "w": 0.1352,
+      "h": 0.0239,
+      "d": "M0.0 47.3 L3.1 32.8 L23.3 0.0 L100.0 48.7 L98.8 68.0 L79.1 100.0 Z",
+      "color": "ink",
+      "opacity": 0.42,
+      "soft": 0.014
+     },
+     {
+      "id": "phone-touch",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.8102,
+      "y": 0.9065,
+      "w": 0.1095,
+      "h": 0.016,
+      "d": "M0.0 21.6 L3.8 0.0 L100.0 76.4 L97.6 100.0 Z",
+      "color": "ink",
+      "opacity": 0.65,
+      "soft": 0.008
+     },
+     {
+      "id": "monitor",
+      "type": "screen",
+      "slot": "desktop.1",
+      "x": 0.0855,
+      "y": 0.0704,
+      "w": 0.8291,
+      "h": 0.485,
+      "frame": "window",
+      "device": "monitor",
+      "pose": {
+       "yaw": 0,
+       "pitch": -15,
+       "spin": 0
+      }
+     },
+     {
+      "id": "laptop",
+      "type": "screen",
+      "slot": "desktop.2",
+      "x": 0.0227,
+      "y": 0.4896,
+      "w": 0.425,
+      "h": 0.2575,
+      "frame": "window",
+      "device": "laptop",
+      "pose": {
+       "yaw": 11.3,
+       "pitch": 5.4,
+       "spin": 4.2
+      }
+     },
+     {
+      "id": "tablet",
+      "type": "screen",
+      "slot": "tablet.1",
+      "x": 0.5705,
+      "y": 0.5029,
+      "w": 0.2661,
+      "h": 0.34,
+      "frame": "phone",
+      "device": "android-tablet",
+      "pose": {
+       "yaw": -13.9,
+       "pitch": -8.8,
+       "spin": -1.5
+      }
+     },
+     {
+      "id": "phone",
+      "type": "screen",
+      "slot": "phone.1",
+      "x": 0.7992,
+      "y": 0.6749,
+      "w": 0.1371,
+      "h": 0.245,
+      "frame": "phone",
+      "device": "android-round",
+      "pose": {
+       "yaw": -15.9,
+       "pitch": -8.8,
+       "spin": -1.7
+      }
+     }
+    ]
+   }
+  ],
+  "tall": [
+   {
+    "id": "main",
+    "layers": [
+     {
+      "id": "wall-light",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "color": "alt",
+      "to": "ground",
+      "angle": 35,
+      "opacity": 0.5
+     },
+     {
+      "id": "desk",
+      "type": "shape",
+      "shape": "rect",
+      "x": -0.05,
+      "y": 0.58,
+      "w": 1.1,
+      "h": 0.4700000000000001,
+      "color": "alt",
+      "soft": 0.0025
+     },
+     {
+      "id": "desk-back",
+      "type": "shape",
+      "shape": "rect",
+      "x": -0.2,
+      "y": 0.58,
+      "w": 1.4,
+      "h": 0.03,
+      "color": "ground",
+      "opacity": 0.5,
+      "soft": 0.06
+     },
+     {
+      "id": "desk-light",
+      "type": "shape",
+      "shape": "ellipse",
+      "x": -0.1,
+      "y": 0.6399999999999999,
+      "w": 0.8,
+      "h": 0.3,
+      "color": "#ffffff",
+      "opacity": 0.35,
+      "soft": 0.2
+     },
+     {
+      "id": "monitor-cast",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.1668,
+      "y": 0.5536,
+      "w": 0.9758,
+      "h": 0.052,
+      "d": "M0.0 100.0 L0.3 84.9 L25.8 0.0 L99.4 0.0 L100.0 13.5 L78.5 100.0 Z",
+      "color": "ink",
+      "opacity": 0.42,
+      "soft": 0.035
+     },
+     {
+      "id": "monitor-near",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.3982,
+      "y": 0.5936,
+      "w": 0.2039,
+      "h": 0.0375,
+      "d": "M0.0 100.0 L2.2 0.0 L97.7 0.0 L100.0 3.8 L99.9 100.0 Z",
+      "color": "ink",
+      "opacity": 0.42,
+      "soft": 0.016
+     },
+     {
+      "id": "monitor-touch",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.3982,
+      "y": 0.5936,
+      "w": 0.2037,
+      "h": 0.0375,
+      "d": "M0.0 100.0 L2.2 0.0 L97.8 0.0 L100.0 100.0 Z",
+      "color": "ink",
+      "opacity": 0.65,
+      "soft": 0.008
+     },
+     {
+      "id": "laptop-cast",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.0768,
+      "y": 0.7,
+      "w": 0.45,
+      "h": 0.1686,
+      "d": "M0.0 40.9 L0.5 39.2 L26.6 10.7 L94.5 0.0 L95.3 0.8 L100.0 79.4 L5.9 100.0 Z",
+      "color": "ink",
+      "opacity": 0.42,
+      "soft": 0.035
+     },
+     {
+      "id": "laptop-touch",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.0768,
+      "y": 0.746,
+      "w": 0.45,
+      "h": 0.1226,
+      "d": "M0.0 18.7 L77.4 0.0 L100.0 71.7 L5.9 100.0 Z",
+      "color": "ink",
+      "opacity": 0.65,
+      "soft": 0.02
+     },
+     {
+      "id": "tablet-cast",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.5622,
+      "y": 0.7783,
+      "w": 0.4288,
+      "h": 0.0675,
+      "d": "M0.0 65.1 L0.9 61.3 L42.5 0.0 L99.9 26.5 L100.0 30.9 L62.8 100.0 L0.1 66.2 Z",
+      "color": "ink",
+      "opacity": 0.42,
+      "soft": 0.035
+     },
+     {
+      "id": "tablet-near",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.5622,
+      "y": 0.8097,
+      "w": 0.3082,
+      "h": 0.0353,
+      "d": "M0.0 35.4 L1.2 28.1 L15.1 0.0 L100.0 60.4 L99.8 70.3 L87.2 100.0 Z",
+      "color": "ink",
+      "opacity": 0.42,
+      "soft": 0.014
+     },
+     {
+      "id": "tablet-touch",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.5622,
+      "y": 0.8196,
+      "w": 0.2701,
+      "h": 0.0254,
+      "d": "M0.0 10.2 L1.4 0.0 L100.0 88.4 L99.4 100.0 Z",
+      "color": "ink",
+      "opacity": 0.65,
+      "soft": 0.008
+     },
+     {
+      "id": "phone-cast",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.8102,
+      "y": 0.8641,
+      "w": 0.245,
+      "h": 0.0469,
+      "d": "M0.0 72.8 L1.9 65.7 L54.7 0.0 L100.0 19.6 L99.8 27.4 L49.7 100.0 L0.3 74.7 Z",
+      "color": "ink",
+      "opacity": 0.42,
+      "soft": 0.035
+     },
+     {
+      "id": "phone-near",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.8102,
+      "y": 0.8875,
+      "w": 0.1531,
+      "h": 0.0225,
+      "d": "M0.0 47.4 L3.1 32.8 L23.3 0.0 L100.0 48.6 L98.8 67.8 L79.0 100.0 Z",
+      "color": "ink",
+      "opacity": 0.42,
+      "soft": 0.014
+     },
+     {
+      "id": "phone-touch",
+      "type": "shape",
+      "shape": "path",
+      "x": 0.8102,
+      "y": 0.8949,
+      "w": 0.124,
+      "h": 0.0151,
+      "d": "M0.0 21.8 L3.8 0.0 L100.0 76.1 L97.6 100.0 Z",
+      "color": "ink",
+      "opacity": 0.65,
+      "soft": 0.008
+     },
+     {
+      "id": "monitor",
+      "type": "screen",
+      "slot": "desktop.1",
+      "x": 0.0566,
+      "y": 0.1358,
+      "w": 0.8868,
+      "h": 0.415,
+      "frame": "window",
+      "device": "monitor",
+      "pose": {
+       "yaw": 0,
+       "pitch": -16,
+       "spin": 0
+      }
+     },
+     {
+      "id": "laptop",
+      "type": "screen",
+      "slot": "desktop.2",
+      "x": 0.0211,
+      "y": 0.5312,
+      "w": 0.4487,
+      "h": 0.2175,
+      "frame": "window",
+      "device": "laptop",
+      "pose": {
+       "yaw": 11.3,
+       "pitch": 4.4,
+       "spin": 4.2
+      }
+     },
+     {
+      "id": "tablet",
+      "type": "screen",
+      "slot": "tablet.1",
+      "x": 0.552,
+      "y": 0.5391,
+      "w": 0.2935,
+      "h": 0.3,
+      "frame": "phone",
+      "device": "android-tablet",
+      "pose": {
+       "yaw": -13.9,
+       "pitch": -9.8,
+       "spin": -1.5
+      }
+     },
+     {
+      "id": "phone",
+      "type": "screen",
+      "slot": "phone.1",
+      "x": 0.7976,
+      "y": 0.6855,
+      "w": 0.1557,
+      "h": 0.2225,
+      "frame": "phone",
+      "device": "android-round",
+      "pose": {
+       "yaw": -15.9,
+       "pitch": -9.8,
+       "spin": -1.7
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

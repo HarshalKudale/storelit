@@ -1,5 +1,6 @@
 // Draws each template with the sample products into out/sheets/, to judge by eye, and lists what the checks found.
-// Run: node scripts/contact-sheets.ts [kit/template ...] [--awkward] [--shape=short|tall] [--brand=<sample>] [--swap] [--font=<id>] [--size=220] [--only=phone,feature]
+// Run: node scripts/contact-sheets.ts [kit/template ...] [--awkward] [--shape=short|tall] [--brand=<sample>] [--swap] [--font=<id>] [--size=220] [--only=phone,feature] [--sample=loam] [--port=4197]
+// Mockups (`mockups/<preset>`) are drawn with Loam's phones, Halfpace's tablets and Penmark's desktops, or one --sample.
 import { mkdirSync } from 'node:fs'
 import { chromium, type Page } from '@playwright/test'
 import { createServer } from 'vite'
@@ -53,16 +54,31 @@ const forKit: Record<string, string> = {
   'chrome-web-store': 'chrome-extension',
   'firefox-addons': 'firefox-addon',
 }
+/** Every kind of screen in one product, each from the sample that is made for it. */
+function everyScreen(): (typeof samples)[number] {
+  const kinds = { loam: ['logo', 'phone'], halfpace: ['tablet'], penmark: ['desktop'] } as Record<string, string[]>
+  const files = samples.flatMap((s) =>
+    s.files.filter((f) => kinds[s.product.id.replace('sample-', '')]?.includes(f.asset.name.split(/[-.]/)[0]!)),
+  )
+  const base = samples.find((s) => s.product.id === 'sample-loam')!
+  const types = [...new Set(samples.flatMap((s) => s.product.types))]
+  return { ...base, files, product: { ...base.product, types, assets: files.map((f) => f.asset) } }
+}
 /** One flat colour, for the hardest case: a screenshot that melts into its ground. */
 const flat = (c: string, w: number, h: number) => `flat:${c}:${w}:${h}`
 const kindOf = (name: string) => name.split('-')[0] as 'phone' | 'tablet' | 'desktop'
 
 const logo = samples.find((s) => s.product.id === `sample-${brand}`)?.product.brand
-const folder = `out/sheets${awkward ? '-awkward' : ''}${shape ? `-${shape}` : ''}${brand ? `-brand-${brand}` : ''}${swap ? '-swap' : ''}${font ? `-font-${font}` : ''}`
+const folder = `out/sheets${awkward ? '-awkward' : ''}${shape ? `-${shape}` : ''}${brand ? `-brand-${brand}` : ''}${swap ? '-swap' : ''}${font ? `-font-${font}` : ''}${option('sample') ? `-sample-${option('sample')}` : ''}`
 mkdirSync(folder, { recursive: true })
 let count = 0
 async function sheet(page: Page, { kit, id }: { kit: string; id: string }) {
-  const sample = samples.find((s) => s.product.types.includes(forKit[kit] ?? ''))
+  const only = option('sample')
+  const sample = only
+    ? samples.find((s) => s.product.id === `sample-${only}`)
+    : kit === 'mockups'
+      ? everyScreen()
+      : samples.find((s) => s.product.types.includes(forKit[kit] ?? ''))
   if (!sample) return
   const { files, document } = sample
   let product = sample.product

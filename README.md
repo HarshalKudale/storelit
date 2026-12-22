@@ -55,6 +55,16 @@ Background shapes move only once selected, so dragging a background moves the ca
 layout, colours and font for every product, in `~/Assetkit/_templates/<kit>/`. Words and screenshots stay with the
 product.
 
+## Mockups
+
+**Mockups**, the third button on the left in any kit, puts your screenshots on 3D devices for a website, a post or a
+press kit. Pick a preset and press **Export mockup**: it is written in three sizes (2400×1350, 2000×2000, 1600×2000) to
+`exports/mockups/`, beside the mockups you exported before. Phones, tablets and desktop screens are filled with
+screenshots of that kind; presets you have no screenshots for come last. Devices, angles, colours and positions are
+changed on the canvas like anything else, and "Save as new template" keeps the result as a preset.
+
+These pictures are not checked against any store's rules, and no store kit uses them.
+
 `ASSETKIT_HOME` changes where new projects go, and `ASSETKIT_PORT` changes the port. "Remove from list" never
 deletes a folder. A backup from the first version can be brought in with "Import old backup".
 
@@ -66,6 +76,8 @@ Both are JSON files. No code changes are needed; rebuild and they appear.
   `packages/kits/data/types/`, or `any` for a launch site) and each artifact the store takes:
   group, size, count, alpha, byte limit, text and device rules, file name, `source` URL and `checkedOn` date.
   `packages/kits/src/schema.ts` lists every field.
+- **Mockup preset** (`packages/templates/data/mockups/<name>.json`): a template with one scene per size, made of `screen`
+  layers with a `device` and a `pose`, and `shape` layers. Slots are named after the kind of screen: `phone.1`, `desktop.2`.
 - **Template** (`packages/templates/data/<kit>/<name>.json`): theme colours and headline font, and for every artifact of the kit a
   list of scenes made of `screen`, `text`, `logo` and `shape` layers. A scene with `span: 2` is one picture cut
   into two frames. `packages/templates/src/schema.ts` lists every field.
@@ -80,6 +92,7 @@ node scripts/contact-sheets.ts --shape=tall         # the tallest screenshots a 
 node scripts/contact-sheets.ts --brand=penmark      # with a sample's logo colours
 node scripts/contact-sheets.ts --swap               # phone screens of another product
 node scripts/contact-sheets.ts --font=fraunces      # every headline in another font
+node scripts/contact-sheets.ts mockups/ --size=420  # the mockup presets, larger
 ```
 
 It also lists text that is hard to read, text that does not fit, and frames that break a store rule.
@@ -128,10 +141,12 @@ node scripts/make-fixtures.ts    # redraw the sample files in fixtures/
 
 ## Status
 
-`PLAN.md` section 0, milestone B3 for the four kits there are: Play Store (15 templates), App Store, Chrome Web
-Store and Firefox Add-ons (14 each). Thirteen styles run through all four kits. Press, Cutout, Ledger, Signal, Toybox,
+`PLAN.md` section 0. Milestone D1, the mockups section, is built and waits for approval. Of ten kits there are four: Play
+Store (18 templates), Chrome Web Store and Firefox Add-ons (17 each) and App Store (14). Thirteen styles run through all
+four, and three 3D styles through all but the App Store. Press, Cutout, Ledger, Signal, Toybox,
 Horizon, Arcade and Close Up are approved. Billboard, Blueprint, Gumdrop, Groove and Ticket, and the new fonts in
-Cutout, Ledger, Arcade and Field Notes, wait for approval by eye. The other kits (B2) come next.
+Cutout, Ledger, Arcade and Field Notes, wait for approval by eye. Still to come: the
+other kits (B2) and 3D cinematics (D2).
 
 - Not built: stills from recordings, SVG logos.
 - The Apple and Firefox rules were confirmed through summaries of the official pages, not their exact text.

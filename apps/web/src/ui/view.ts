@@ -1,7 +1,7 @@
 /** Arithmetic of the canvas: pan and zoom, where every slide lies, and what dragging a handle means. No DOM. */
 import type { PlannedArtifact, PlannedScene } from '@assetkit/core'
 import type { Artifact } from '@assetkit/kits'
-import type { LayerEdit, Pose } from '@assetkit/schema'
+import { type DeviceId, type LayerEdit, type Pose, shapeOf, USUAL } from '@assetkit/schema'
 import type { Layer } from '@assetkit/templates'
 
 export interface Point {
@@ -55,7 +55,11 @@ const GAP = 22
 const LABEL = 26
 const CAPTION = 20
 /** Width of one frame on the canvas at 100%. */
-export const shown = (a: Artifact) => (a.role === 'icon' ? 96 : a.size.width > a.size.height ? 380 : 180)
+export const shown = (a: Artifact) => {
+  const wide = a.size.width > a.size.height
+  if (a.role === 'mockup') return wide ? 640 : 380
+  return a.role === 'icon' ? 96 : wide ? 380 : 180
+}
 
 /** Every artifact below the last, its slides in rows. */
 export function arrange(artifacts: PlannedArtifact[]) {
@@ -117,6 +121,17 @@ export const handlesFor = (layer: Layer): Handle[] => [
     : []),
 ]
 
+/** How much larger another device must be drawn in the same box to look as big as the one it replaces. */
+export function swapScale(box: { w: number; h?: number }, from: DeviceId, to: DeviceId) {
+  const size = (id: DeviceId) => {
+    const aspect = USUAL[shapeOf(id)]
+    if (box.h === undefined) return Math.sqrt(aspect)
+    const ratio = aspect / (box.w / box.h)
+    return Math.sqrt(Math.max(ratio, 1 / ratio))
+  }
+  return size(to) / size(from)
+}
+
 /** Ready-made angles. Things that stand on a desk are seen from above, others can lie on their back. */
 export const anglesFor = (standing: boolean): Record<string, Pose> =>
   standing
@@ -124,13 +139,21 @@ export const anglesFor = (standing: boolean): Record<string, Pose> =>
         Front: { yaw: 0, pitch: 0, spin: 0 },
         'Turned left': { yaw: -30, pitch: -10, spin: 0 },
         'Turned right': { yaw: 30, pitch: -10, spin: 0 },
+        'Slightly left': { yaw: -16, pitch: -6, spin: 0 },
+        'Slightly right': { yaw: 16, pitch: -6, spin: 0 },
         'From above': { yaw: -34, pitch: -30, spin: 0 },
+        'From above, right': { yaw: 34, pitch: -30, spin: 0 },
       }
     : {
         Front: { yaw: 0, pitch: 0, spin: 0 },
         'Turned left': { yaw: -32, pitch: 6, spin: 0 },
         'Turned right': { yaw: 32, pitch: 6, spin: 0 },
+        'Slightly left': { yaw: -16, pitch: 4, spin: 0 },
+        'Slightly right': { yaw: 16, pitch: 4, spin: 0 },
+        'Tilted left': { yaw: -26, pitch: 14, spin: 10 },
+        'Tilted right': { yaw: 26, pitch: 14, spin: -10 },
         Lying: { yaw: 0, pitch: 50, spin: -30 },
+        'Lying, right': { yaw: 0, pitch: 50, spin: 30 },
       }
 /** The angle after dragging a solid by so many pixels, as if the front were held by the finger. */
 export function tilted(from: Pose, by: Point, steps: boolean): Pose {
