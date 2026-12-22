@@ -1,8 +1,8 @@
 import { kits } from '@assetkit/kits'
 import { LayerEdit, parseProduct } from '@assetkit/schema'
-import { TemplateSchema, templatesFor } from '@assetkit/templates'
+import { Layer, TemplateSchema, templatesFor } from '@assetkit/templates'
 import { describe, expect, it } from 'vitest'
-import { emptyDocument, isChanged, plan, savedTemplate, withoutChanges } from './index'
+import { editedLayer, emptyDocument, isChanged, plan, savedTemplate, withoutChanges } from './index'
 
 const product = parseProduct({
   id: 'p',
@@ -21,7 +21,16 @@ describe.each(kits.map((k) => [k.id, k] as const))('a template saved from %s', (
   const all = Object.entries(template.artifacts).flatMap(([a, scenes]) =>
     scenes.map((s) => ({ key: `${a}/${s.id}`, layers: s.layers.map((l) => l.id) })),
   )
-  const edit = LayerEdit.parse({ dx: 0.1, dy: -0.05, scale: 1.3, stretchX: 0.8, rotation: 7, color: '#abcdef' })
+  const edit = LayerEdit.parse({
+    dx: 0.1,
+    dy: -0.05,
+    scale: 1.3,
+    stretchX: 0.8,
+    rotation: 7,
+    color: '#abcdef',
+    pose: { yaw: 20, pitch: 5, spin: 0 },
+    device: 'laptop',
+  })
   const hiddenIn = all.find((s) => s.layers.length > 1)!
   const doc = {
     ...emptyDocument(template.id),
@@ -55,5 +64,23 @@ describe.each(kits.map((k) => [k.id, k] as const))('a template saved from %s', (
     expect(isChanged(doc, template.id)).toBe(true)
     expect(isChanged(withoutChanges(doc, template.id), template.id)).toBe(false)
     expect(withoutChanges(doc, template.id).texts).toEqual(doc.texts)
+  })
+})
+
+describe('the angle of a device', () => {
+  const kit = kits.find((k) => k.id === 'play-store')!
+  const artifact = kit.artifacts[0]!
+  const pose = { yaw: 10, pitch: 0, spin: 0 }
+  const layer = Layer.parse({ id: 'a', type: 'screen', slot: 'screen.1', frame: 'phone', x: 0, y: 0, w: 1, pose })
+  it('stays when only the place changes', () =>
+    expect(editedLayer(layer, LayerEdit.parse({ dx: 0.1 }), artifact)).toMatchObject({ pose, x: 0.1 }))
+  it('is replaced, or dropped for a flat picture', () => {
+    const turned = { yaw: -40, pitch: 9, spin: 3 }
+    expect(editedLayer(layer, LayerEdit.parse({ pose: turned }), artifact)).toMatchObject({ pose: turned })
+    expect(editedLayer(layer, LayerEdit.parse({ pose: null }), artifact)).not.toHaveProperty('pose')
+  })
+  it('is never given to words', () => {
+    const words = Layer.parse({ id: 'b', type: 'text', text: 'head.1', size: 0.1, x: 0, y: 0, w: 1, h: 0.1 })
+    expect(editedLayer(words, LayerEdit.parse({ pose, device: 'laptop' }), artifact)).toEqual(words)
   })
 })

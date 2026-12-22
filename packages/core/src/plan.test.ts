@@ -1,8 +1,8 @@
-import { kitById } from '@assetkit/kits'
+import { type Artifact, kitById, kits } from '@assetkit/kits'
 import { type Asset, NO_EDIT, type Product, parseProduct } from '@assetkit/schema'
 import { templatesFor } from '@assetkit/templates'
 import { describe, expect, it } from 'vitest'
-import { allowedOn, assetForSlot, candidates, emptyDocument, plan, slotKey, themeFor } from './index'
+import { allowedOn, assetForSlot, candidates, emptyDocument, plan, slotKey, themeFor, withScreen } from './index'
 
 const shot = (n: number, width = 1080, height = 2400, extra: Partial<Asset> = {}): Asset => ({
   id: `a${n}`,
@@ -62,7 +62,7 @@ describe('plan', () => {
     expect(off.filter((f) => f.id.startsWith('phone/s6')).map((f) => f.file)).toEqual([undefined, undefined])
   })
   it('changing one slot changes only that slot', () => {
-    const doc = { ...emptyDocument(field.id), slots: { [slotKey(phone, 'screen.6')]: 'a1' } }
+    const doc = { ...emptyDocument(field.id), slots: { 'phone:screen.6': 'a1' } }
     for (const n of [1, 2, 3, 4, 5, 7, 8])
       expect(assetForSlot(play, eight, phone, doc, `screen.${n}`)?.id).toBe(`a${n}`)
     expect(assetForSlot(play, eight, phone, doc, 'screen.6')?.id).toBe('a1')
@@ -110,8 +110,56 @@ describe('plan', () => {
     const after = { ...before, assets: [...before.assets, shot(1)] }
     expect(candidates(play, after, phone).map((a) => a.id)).toEqual(['a5', 'a6', 'a1'])
   })
-  it('keys choices by group and theme changes by template', () => {
-    expect(slotKey(phone, 'screen.1')).toBe('phone:screen.1')
+  it('changing the screenshot of one device changes no other device, in any template', () => {
+    for (const kit of kits) {
+      const [lo, hi] = [0.4, 2]
+      const android = kit.screenshots === 'android' ? 'android' : kit.screenshots === 'ios' ? 'ios' : undefined
+      const all = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => shot(n, 1200, 1200, android ? { platform: android } : {}))
+      const one = product([...all, shot(99, 1200, 1200, android ? { platform: android } : {})], kit.productTypes)
+      const open = {
+        ...kit,
+        artifacts: kit.artifacts.map((a) => ({ ...a, screenAspect: [lo, hi] as [number, number] })),
+      }
+      for (const template of templatesFor(kit.id)) {
+        const shown = (doc = emptyDocument(template.id)) =>
+          Object.fromEntries(
+            plan(one, open, template, doc).artifacts.flatMap((a) =>
+              a.scenes.flatMap(({ job }) =>
+                Object.entries(job.screens).map(([id, hash]) => [`${job.key}/${id}`, hash]),
+              ),
+            ),
+          )
+        const before = shown()
+        for (const artifact of open.artifacts) {
+          const scenes = template.artifacts[artifact.id] ?? []
+          for (const s of scenes)
+            for (const l of s.layers) {
+              if (l.type !== 'screen') continue
+              const key = slotKey(artifact, scenes, s.id, l.slot)
+              const doc = withScreen(open, emptyDocument(template.id), artifact, l.slot, key, 'a99')
+              const at = `${artifact.id}/${s.id}/${l.id}`
+              const after = shown(doc)
+              const changed = Object.keys(after).filter((k) => after[k] !== before[k])
+              expect(changed, `${kit.id}/${template.id}`).toEqual([at])
+              expect(shown(withScreen(open, doc, artifact, l.slot, key, undefined))).toEqual(before)
+            }
+        }
+      }
+    }
+  })
+  it('an older choice shared by two sizes still shows on both, and each can be changed alone', () => {
+    const kit = kitById('app-store')!
+    const [large, medium] = kit.artifacts as [Artifact, Artifact]
+    const both = product([shot(1), shot(2), shot(3)], ['ios'])
+    const old = { ...emptyDocument(''), slots: { 'phone:screen.1': 'a3' } }
+    const see = (doc: ReturnType<typeof emptyDocument>) =>
+      [large, medium].map((a) => assetForSlot({ ...kit }, both, { ...a, screenAspect: undefined }, doc, 'screen.1')?.id)
+    expect(see(old)).toEqual(['a3', 'a3'])
+    const set = (to: string | undefined) => withScreen(kit, old, large, 'screen.1', `${large.id}:screen.1`, to)
+    expect(see(set('a2'))).toEqual(['a2', 'a3'])
+    expect(see(set(undefined))).toEqual(['a1', 'a3'])
+  })
+  it('keeps theme changes with their template', () => {
     const other = templatesFor('play-store')[1]!
     const doc = { ...emptyDocument(field.id), theme: { [field.id]: { ground: '#000000' } } }
     expect(themeFor(field, doc).ground).toBe('#000000')

@@ -1,0 +1,584 @@
+{
+ "id": "daylight",
+ "kit": "play-store",
+ "name": "Daylight 3D",
+ "order": 30,
+ "theme": {
+  "ground": "#eceee6",
+  "ink": "#17332f",
+  "accent": "#f6a33c",
+  "alt": "#1f5b53",
+  "radius": 0.115,
+  "shadow": 0.34,
+  "font": "space-grotesk"
+ },
+ "artifacts": {
+  "phone": [
+   {
+    "id": "s1",
+    "layers": [
+     {
+      "id": "sun",
+      "type": "shape",
+      "shape": "ellipse",
+      "x": 0.045,
+      "y": 0.3966,
+      "w": 1.15,
+      "h": 0.6469,
+      "color": "accent"
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.1",
+      "x": 0.12,
+      "y": 0.3146,
+      "w": 0.8,
+      "pose": {
+       "yaw": -28,
+       "pitch": 6,
+       "spin": 0
+      },
+      "device": "android-round",
+      "body": "alt",
+      "frame": "phone"
+     },
+     {
+      "id": "headline",
+      "type": "text",
+      "text": "head.1",
+      "x": 0.07,
+      "y": 0.05,
+      "w": 0.86,
+      "h": 0.1443,
+      "size": 0.108,
+      "align": "left",
+      "lines": 3,
+      "weight": 700,
+      "valign": "bottom",
+      "color": "ink"
+     },
+     {
+      "id": "subline",
+      "type": "text",
+      "text": "sub.1",
+      "x": 0.07,
+      "y": 0.2076,
+      "w": 0.86,
+      "h": 0.0669,
+      "size": 0.043,
+      "align": "left",
+      "lines": 2,
+      "weight": 500,
+      "color": "ink"
+     }
+    ]
+   },
+   {
+    "id": "s2",
+    "ground": "alt",
+    "layers": [
+     {
+      "id": "sun",
+      "type": "shape",
+      "shape": "ellipse",
+      "x": -0.2,
+      "y": -0.0612,
+      "w": 1.0,
+      "h": 0.5625,
+      "color": "accent",
+      "opacity": 0.9
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.2",
+      "x": 0.12,
+      "y": 0.6954,
+      "w": 0.8,
+      "pose": {
+       "yaw": 26,
+       "pitch": 4,
+       "spin": 0
+      },
+      "device": "android-round",
+      "anchor": "bottom",
+      "body": "#f4efe6",
+      "frame": "phone"
+     },
+     {
+      "id": "headline",
+      "type": "text",
+      "text": "head.2",
+      "x": 0.07,
+      "y": 0.7254,
+      "w": 0.86,
+      "h": 0.1443,
+      "size": 0.108,
+      "align": "left",
+      "lines": 3,
+      "weight": 700,
+      "valign": "bottom",
+      "color": "ground"
+     },
+     {
+      "id": "subline",
+      "type": "text",
+      "text": "sub.2",
+      "x": 0.07,
+      "y": 0.8831,
+      "w": 0.86,
+      "h": 0.0669,
+      "size": 0.043,
+      "align": "left",
+      "lines": 2,
+      "weight": 500,
+      "color": "ground"
+     }
+    ]
+   },
+   {
+    "id": "s3",
+    "layers": [
+     {
+      "id": "floor",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0,
+      "y": 0.7,
+      "w": 1,
+      "h": 0.3,
+      "color": "accent"
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.3",
+      "x": 0.15,
+      "y": 0.3196,
+      "w": 0.7,
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      },
+      "device": "android-round",
+      "body": "ink",
+      "frame": "phone"
+     },
+     {
+      "id": "headline",
+      "type": "text",
+      "text": "head.3",
+      "x": 0.07,
+      "y": 0.05,
+      "w": 0.86,
+      "h": 0.1443,
+      "size": 0.108,
+      "align": "center",
+      "lines": 3,
+      "weight": 700,
+      "valign": "bottom",
+      "color": "ink"
+     },
+     {
+      "id": "subline",
+      "type": "text",
+      "text": "sub.3",
+      "x": 0.07,
+      "y": 0.2076,
+      "w": 0.86,
+      "h": 0.0669,
+      "size": 0.043,
+      "align": "center",
+      "lines": 2,
+      "weight": 500,
+      "color": "ink"
+     }
+    ]
+   },
+   {
+    "id": "s4",
+    "ground": "accent",
+    "layers": [
+     {
+      "id": "sun",
+      "type": "shape",
+      "shape": "ellipse",
+      "x": -0.15,
+      "y": 0.2944,
+      "w": 1.3,
+      "h": 0.7313,
+      "color": "ground",
+      "opacity": 0.35
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.4",
+      "x": 0.09,
+      "y": 0.36,
+      "w": 0.84,
+      "pose": {
+       "yaw": 0,
+       "pitch": 46,
+       "spin": -28
+      },
+      "device": "android-round",
+      "body": "ink",
+      "frame": "phone"
+     },
+     {
+      "id": "headline",
+      "type": "text",
+      "text": "head.4",
+      "x": 0.07,
+      "y": 0.05,
+      "w": 0.86,
+      "h": 0.1443,
+      "size": 0.108,
+      "align": "left",
+      "lines": 3,
+      "weight": 700,
+      "valign": "bottom",
+      "color": "ink"
+     },
+     {
+      "id": "subline",
+      "type": "text",
+      "text": "sub.4",
+      "x": 0.07,
+      "y": 0.2076,
+      "w": 0.86,
+      "h": 0.0669,
+      "size": 0.043,
+      "align": "left",
+      "lines": 2,
+      "weight": 500,
+      "color": "ink"
+     }
+    ]
+   },
+   {
+    "id": "s5",
+    "layers": [
+     {
+      "id": "sun",
+      "type": "shape",
+      "shape": "ellipse",
+      "x": -0.025,
+      "y": 0.4547,
+      "w": 1.05,
+      "h": 0.5906,
+      "color": "alt"
+     },
+     {
+      "id": "screen2",
+      "type": "screen",
+      "slot": "screen.1",
+      "x": 0.45,
+      "y": 0.3946,
+      "w": 0.56,
+      "pose": {
+       "yaw": -34,
+       "pitch": 4,
+       "spin": 0
+      },
+      "device": "android-round",
+      "body": "#f4efe6",
+      "frame": "phone"
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.5",
+      "x": 0.0,
+      "y": 0.3246,
+      "w": 0.6,
+      "pose": {
+       "yaw": 30,
+       "pitch": 4,
+       "spin": 0
+      },
+      "device": "android-round",
+      "body": "accent",
+      "frame": "phone"
+     },
+     {
+      "id": "headline",
+      "type": "text",
+      "text": "head.5",
+      "x": 0.07,
+      "y": 0.05,
+      "w": 0.86,
+      "h": 0.1443,
+      "size": 0.108,
+      "align": "left",
+      "lines": 3,
+      "weight": 700,
+      "valign": "bottom",
+      "color": "ink"
+     },
+     {
+      "id": "subline",
+      "type": "text",
+      "text": "sub.5",
+      "x": 0.07,
+      "y": 0.2076,
+      "w": 0.86,
+      "h": 0.0669,
+      "size": 0.043,
+      "align": "left",
+      "lines": 2,
+      "weight": 500,
+      "color": "ink"
+     }
+    ]
+   },
+   {
+    "id": "s6",
+    "span": 2,
+    "ground": "alt",
+    "layers": [
+     {
+      "id": "sun",
+      "type": "shape",
+      "shape": "ellipse",
+      "x": 0.15,
+      "y": 0.3419,
+      "w": 1.7,
+      "h": 0.9562,
+      "color": "accent"
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.6",
+      "x": 0.2,
+      "y": 0.3446,
+      "w": 0.72,
+      "pose": {
+       "yaw": -30,
+       "pitch": 8,
+       "spin": 0
+      },
+      "device": "android-round",
+      "body": "#f4efe6",
+      "frame": "phone"
+     },
+     {
+      "id": "screen2",
+      "type": "screen",
+      "slot": "screen.7",
+      "x": 1.1,
+      "y": 0.3446,
+      "w": 0.72,
+      "pose": {
+       "yaw": 30,
+       "pitch": 8,
+       "spin": 0
+      },
+      "device": "android-round",
+      "body": "#f4efe6",
+      "frame": "phone"
+     },
+     {
+      "id": "headline",
+      "type": "text",
+      "text": "head.6",
+      "x": 0.07,
+      "y": 0.05,
+      "w": 0.86,
+      "h": 0.1443,
+      "size": 0.108,
+      "align": "left",
+      "lines": 3,
+      "weight": 700,
+      "valign": "bottom",
+      "color": "ground"
+     },
+     {
+      "id": "subline",
+      "type": "text",
+      "text": "sub.6",
+      "x": 0.07,
+      "y": 0.2076,
+      "w": 0.86,
+      "h": 0.0669,
+      "size": 0.043,
+      "align": "left",
+      "lines": 2,
+      "weight": 500,
+      "color": "ground"
+     },
+     {
+      "id": "headline2",
+      "type": "text",
+      "text": "head.7",
+      "x": 1.07,
+      "y": 0.05,
+      "w": 0.86,
+      "h": 0.1443,
+      "size": 0.108,
+      "align": "left",
+      "lines": 3,
+      "weight": 700,
+      "valign": "bottom",
+      "color": "ground"
+     },
+     {
+      "id": "subline2",
+      "type": "text",
+      "text": "sub.7",
+      "x": 1.07,
+      "y": 0.2076,
+      "w": 0.86,
+      "h": 0.0669,
+      "size": 0.043,
+      "align": "left",
+      "lines": 2,
+      "weight": 500,
+      "color": "ground"
+     }
+    ]
+   },
+   {
+    "id": "s8",
+    "layers": [
+     {
+      "id": "sun",
+      "type": "shape",
+      "shape": "ellipse",
+      "x": -0.05,
+      "y": 0.0506,
+      "w": 1.1,
+      "h": 0.6188,
+      "color": "accent"
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.8",
+      "x": 0.2,
+      "y": 0.6654,
+      "w": 0.6,
+      "pose": {
+       "yaw": 0,
+       "pitch": -8,
+       "spin": 0
+      },
+      "device": "android-round",
+      "anchor": "bottom",
+      "body": "ink",
+      "frame": "phone"
+     },
+     {
+      "id": "headline",
+      "type": "text",
+      "text": "head.8",
+      "x": 0.07,
+      "y": 0.7254,
+      "w": 0.86,
+      "h": 0.1443,
+      "size": 0.108,
+      "align": "center",
+      "lines": 3,
+      "weight": 700,
+      "valign": "bottom",
+      "color": "ink"
+     },
+     {
+      "id": "subline",
+      "type": "text",
+      "text": "sub.8",
+      "x": 0.07,
+      "y": 0.8831,
+      "w": 0.86,
+      "h": 0.0669,
+      "size": 0.043,
+      "align": "center",
+      "lines": 2,
+      "weight": 500,
+      "color": "ink"
+     }
+    ]
+   }
+  ],
+  "feature": [
+   {
+    "id": "feature",
+    "layers": [
+     {
+      "id": "sun",
+      "type": "shape",
+      "shape": "ellipse",
+      "x": 0.54,
+      "y": 0.0699,
+      "w": 0.42,
+      "h": 0.8602,
+      "color": "accent"
+     },
+     {
+      "id": "logo",
+      "type": "logo",
+      "x": 0.62,
+      "y": 0.2342,
+      "w": 0.24,
+      "h": 0.4915,
+      "pose": {
+       "yaw": -28,
+       "pitch": 8,
+       "spin": 0
+      },
+      "shadow": true,
+      "radius": 0.22
+     },
+     {
+      "id": "name",
+      "type": "text",
+      "text": "name",
+      "x": 0.06,
+      "y": 0.2,
+      "w": 0.5,
+      "h": 0.3,
+      "size": 0.1,
+      "weight": 700,
+      "lines": 1,
+      "valign": "bottom",
+      "color": "ink"
+     },
+     {
+      "id": "tagline",
+      "type": "text",
+      "text": "tagline",
+      "x": 0.06,
+      "y": 0.54,
+      "w": 0.46,
+      "h": 0.26,
+      "size": 0.038,
+      "weight": 500,
+      "lines": 2,
+      "color": "ink"
+     }
+    ]
+   }
+  ],
+  "icon": [
+   {
+    "id": "icon",
+    "ground": "ground",
+    "layers": [
+     {
+      "id": "logo",
+      "type": "logo",
+      "x": 0.14,
+      "y": 0.14,
+      "w": 0.72,
+      "h": 0.72,
+      "radius": 0.22
+     }
+    ]
+   }
+  ]
+ }
+}

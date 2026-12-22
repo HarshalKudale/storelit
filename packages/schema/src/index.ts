@@ -1,4 +1,7 @@
 import { z } from 'zod'
+import { DEVICE_IDS } from './devices'
+
+export * from './devices'
 
 export const APP_NAME = 'assetkit'
 export const SCHEMA_VERSION = 2
@@ -22,6 +25,17 @@ export const Asset = z.strictObject({
 })
 export type Asset = z.infer<typeof Asset>
 
+/** How a solid device or logo is turned, in degrees. All zero faces the viewer. */
+export const Pose = z.strictObject({
+  /** Positive turns its face to the right. */
+  yaw: z.number().default(0),
+  /** Positive leans it back, as if lying on a table. */
+  pitch: z.number().default(0),
+  /** Turns it in its own plane before the other two. */
+  spin: z.number().default(0),
+})
+export type Pose = z.infer<typeof Pose>
+
 export const LayerEdit = z.strictObject({
   dx: z.number().default(0),
   dy: z.number().default(0),
@@ -36,6 +50,10 @@ export const LayerEdit = z.strictObject({
     .string()
     .regex(/^#[0-9a-fA-F]{6}$/)
     .optional(),
+  /** Replaces the angle of a solid layer, or makes a flat one solid. null makes it flat. */
+  pose: Pose.nullable().optional(),
+  /** Another device in place of the template's. */
+  device: z.enum(DEVICE_IDS).optional(),
 })
 export type LayerEdit = z.infer<typeof LayerEdit>
 export const NO_EDIT: LayerEdit = LayerEdit.parse({})

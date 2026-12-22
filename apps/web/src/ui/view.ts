@@ -1,7 +1,7 @@
 /** Arithmetic of the canvas: pan and zoom, where every slide lies, and what dragging a handle means. No DOM. */
 import type { PlannedArtifact, PlannedScene } from '@assetkit/core'
 import type { Artifact } from '@assetkit/kits'
-import type { LayerEdit } from '@assetkit/schema'
+import type { LayerEdit, Pose } from '@assetkit/schema'
 import type { Layer } from '@assetkit/templates'
 
 export interface Point {
@@ -117,10 +117,35 @@ export const handlesFor = (layer: Layer): Handle[] => [
     : []),
 ]
 
+/** Ready-made angles. Things that stand on a desk are seen from above, others can lie on their back. */
+export const anglesFor = (standing: boolean): Record<string, Pose> =>
+  standing
+    ? {
+        Front: { yaw: 0, pitch: 0, spin: 0 },
+        'Turned left': { yaw: -30, pitch: -10, spin: 0 },
+        'Turned right': { yaw: 30, pitch: -10, spin: 0 },
+        'From above': { yaw: -34, pitch: -30, spin: 0 },
+      }
+    : {
+        Front: { yaw: 0, pitch: 0, spin: 0 },
+        'Turned left': { yaw: -32, pitch: 6, spin: 0 },
+        'Turned right': { yaw: 32, pitch: 6, spin: 0 },
+        Lying: { yaw: 0, pitch: 50, spin: -30 },
+      }
+/** The angle after dragging a solid by so many pixels, as if the front were held by the finger. */
+export function tilted(from: Pose, by: Point, steps: boolean): Pose {
+  const settle = (v: number) => {
+    const near = steps ? Math.round(v / 15) * 15 : Math.abs(v) < 2 ? 0 : Math.round(v)
+    return Math.max(-75, Math.min(75, near))
+  }
+  return { ...from, yaw: settle(from.yaw + by.x * 0.4), pitch: settle(from.pitch - by.y * 0.4) }
+}
+
 /** The change after dragging a handle to `to`, with the opposite corner or side staying put. */
 export function resized(
   layer: Layer,
-  start: { edit: LayerEdit; box: Box; rotation: number },
+  /** `box` is the layer from the front, `seen` where a solid one appears. */
+  start: { edit: LayerEdit; box: Box; seen?: Box; rotation: number },
   handle: Handle,
   to: Point,
   frame: { w: number; h: number },
@@ -128,9 +153,12 @@ export function resized(
   const { edit, box, rotation } = start
   const [hx, hy] = handle
   const centre = middle(box)
-  const fixed = turn({ x: (-hx * box.w) / 2, y: (-hy * box.h) / 2 }, rotation)
+  const seen = start.seen ?? box
+  const off = middle(seen)
+  const corner = turn({ x: (-hx * seen.w) / 2, y: (-hy * seen.h) / 2 }, rotation)
+  const fixed = { x: off.x - centre.x + corner.x, y: off.y - centre.y + corner.y }
   const pull = turn({ x: to.x - centre.x - fixed.x, y: to.y - centre.y - fixed.y }, -rotation)
-  const full = { x: hx * box.w, y: hy * box.h }
+  const full = { x: hx * seen.w, y: hy * seen.h }
   const k = Math.max(0.05, (pull.x * full.x + pull.y * full.y) / (full.x ** 2 + full.y ** 2))
   // The middle moves away from the fixed point as the box grows.
   let mx = fixed.x * (1 - k)

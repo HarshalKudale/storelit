@@ -1,6 +1,6 @@
 import type { PlannedArtifact } from '@assetkit/core'
 import { fontFamily, type LayerBox } from '@assetkit/render'
-import type { LayerEdit } from '@assetkit/schema'
+import type { LayerEdit, Pose } from '@assetkit/schema'
 import type { Layer } from '@assetkit/templates'
 import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { fontReady } from '../worker/fonts'
@@ -17,6 +17,7 @@ import {
   middle,
   type Point,
   resized,
+  tilted,
   toCanvas,
   touches,
   turn,
@@ -67,6 +68,7 @@ type Drag =
       handle: Handle
       edit: LayerEdit
       box: Box
+      seen?: Box
       rotation: number
       merge: string
     }
@@ -80,6 +82,7 @@ type Drag =
       rotation: number
       merge: string
     }
+  | { kind: 'tilt'; item: Item; layer: string; from: Point; pose: Pose; merge: string }
   | { kind: 'pinch'; distance: number; at: Point; view: View }
 
 const typing = (t: EventTarget | null) =>
@@ -89,7 +92,14 @@ function boxOf(item: Item, d: Drawn, layerId: string) {
   const l = d.report.layers.find((x) => x.id === layerId)
   if (!l) return undefined
   const s = item.frame / d.width
-  return { x: item.x + l.x * s, y: item.y + l.y * s, w: l.w * s, h: l.h * s, rotation: l.rotation }
+  const box = { x: item.x + l.x * s, y: item.y + l.y * s, w: l.w * s, h: l.h * s, rotation: l.rotation }
+  if (!l.posed || !l.ink) return { ...box, seen: undefined }
+  const { ink } = l
+  const off = turn({ x: (ink.x + ink.w / 2) * s, y: (ink.y + ink.h / 2) * s }, l.rotation)
+  const c = middle(box)
+  const w = ink.w * s
+  const h = ink.h * s
+  return { ...box, seen: { x: c.x + off.x - w / 2, y: c.y + off.y - h / 2, w, h } }
 }
 const angle = (centre: Point, p: Point) => (Math.atan2(p.y - centre.y, p.x - centre.x) * 180) / Math.PI
 
@@ -273,15 +283,18 @@ export function Canvas(props: Props) {
       const edit = props.editOf(item.key, layer.id)
       const start = { item, layer: layer.id, edit, rotation: box.rotation, merge }
       const centre = middle(box)
+      const pose = layer.type === 'screen' || layer.type === 'logo' ? layer.pose : undefined
       drag.current =
-        grip === 'turn'
-          ? { kind: 'turn', ...start, centre, from: angle(centre, p) }
-          : { kind: 'size', ...start, box, handle: grip.split(',').map(Number) as unknown as Handle }
+        grip === 'tilt' && pose
+          ? { kind: 'tilt', item, layer: layer.id, from: at, pose, merge }
+          : grip === 'turn'
+            ? { kind: 'turn', ...start, centre, from: angle(centre, p) }
+            : { kind: 'size', ...start, box, seen: box.seen, handle: grip.split(',').map(Number) as unknown as Handle }
       return
     }
     const found = find(p)
     // The selected layer can be dragged by any part of its box, also where a shape covers it or beside the slide.
-    if (item && layer && box && within(box, box.rotation, p) && (!found || found.item === item)) {
+    if (item && layer && box && within(box.seen ?? box, box.rotation, p) && (!found || found.item === item)) {
       const above = item.scene.job.scene.layers.find((l) => l.id === found?.layer)
       if (!above || above.type === 'shape' || layer.type !== 'shape') {
         drag.current = {
@@ -335,6 +348,10 @@ export function Canvas(props: Props) {
       return
     }
     if (d.kind === 'pan') return setView({ ...d.view, x: d.view.x + at.x - d.from.x, y: d.view.y + at.y - d.from.y })
+    if (d.kind === 'tilt') {
+      const pose = tilted(d.pose, { x: at.x - d.from.x, y: at.y - d.from.y }, e.shiftKey)
+      return props.onEdit(d.item.key, d.layer, { pose }, d.merge)
+    }
     const p = toCanvas(view, at)
     const frame = { w: d.item.frame, h: d.item.h }
     if (d.kind === 'size') {
@@ -533,7 +550,13 @@ export function Canvas(props: Props) {
             />
           )}
           {box && layer && !space && !props.writing && (
-            <Grips box={box} rotation={box.rotation} handles={handlesFor(layer)} view={view} />
+            <Grips
+              box={box.seen ?? box}
+              solid={!!box.seen}
+              rotation={box.rotation}
+              handles={handlesFor(layer)}
+              view={view}
+            />
           )}
         </div>
         <div className="absolute right-3 bottom-3 flex items-center gap-1 rounded-md border border-edge bg-panel p-1 text-xs shadow-lg">
@@ -654,7 +677,19 @@ function Words({
 
 const CURSORS = ['ew-resize', 'nwse-resize', 'ns-resize', 'nesw-resize']
 /** Outline and handles, drawn above the slides at a constant size. */
-function Grips({ box, rotation, handles, view }: { box: Box; rotation: number; handles: Handle[]; view: View }) {
+function Grips({
+  box,
+  solid,
+  rotation,
+  handles,
+  view,
+}: {
+  box: Box
+  solid: boolean
+  rotation: number
+  handles: Handle[]
+  view: View
+}) {
   const { z } = view
   const c = middle(box)
   const w = box.w * z
@@ -688,6 +723,28 @@ function Grips({ box, rotation, handles, view }: { box: Box; rotation: number; h
             />
           )
         })}
+      {solid && (
+        <i
+          data-grip="tilt"
+          title="Drag to turn in 3D"
+          className="pointer-events-auto absolute top-1/2 left-1/2 grid size-8 -translate-x-1/2 -translate-y-1/2 cursor-move place-items-center rounded-full border border-pick bg-white text-[#1c6fc4] shadow"
+          style={{ rotate: `${-rotation}deg` }}
+        >
+          <svg
+            className="pointer-events-none"
+            aria-hidden="true"
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinejoin="round"
+          >
+            <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9" />
+          </svg>
+        </i>
+      )}
       <b className="absolute -top-5 left-1/2 h-5 w-px bg-pick" />
       <i data-grip="turn" className={`${grip} pointer-events-auto -top-5 left-1/2 cursor-grab rounded-full`} />
     </div>

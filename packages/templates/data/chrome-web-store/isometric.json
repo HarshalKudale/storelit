@@ -1,0 +1,555 @@
+{
+ "id": "isometric",
+ "kit": "chrome-web-store",
+ "name": "Isometric 3D",
+ "order": 32,
+ "theme": {
+  "ground": "#f3ece2",
+  "ink": "#27201c",
+  "accent": "#ff7a59",
+  "alt": "#22505a",
+  "radius": 0.016,
+  "shadow": 0.34,
+  "font": "bricolage-grotesque"
+ },
+ "artifacts": {
+  "screenshot": [
+   {
+    "id": "s1",
+    "layers": [
+     {
+      "id": "plate-side",
+      "type": "shape",
+      "shape": "path",
+      "d": "M0 42L58 0L100 58L42 100Z",
+      "x": 0.4,
+      "y": 0.2821,
+      "w": 0.62,
+      "h": 0.615,
+      "color": "alt"
+     },
+     {
+      "id": "plate",
+      "type": "shape",
+      "shape": "path",
+      "d": "M0 42L58 0L100 58L42 100Z",
+      "x": 0.4,
+      "y": 0.2325,
+      "w": 0.62,
+      "h": 0.615,
+      "color": "accent"
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.1",
+      "x": 0.42,
+      "y": 0.16,
+      "w": 0.58,
+      "pose": {
+       "yaw": 0,
+       "pitch": 50,
+       "spin": -24
+      },
+      "device": "ipad",
+      "frame": "window"
+     },
+     {
+      "id": "headline",
+      "type": "text",
+      "text": "head.1",
+      "x": 0.055,
+      "y": 0.24,
+      "w": 0.33,
+      "h": 0.2794,
+      "size": 0.049,
+      "align": "left",
+      "lines": 4,
+      "weight": 800,
+      "valign": "bottom",
+      "color": "ink"
+     },
+     {
+      "id": "subline",
+      "type": "text",
+      "text": "sub.1",
+      "x": 0.055,
+      "y": 0.5392,
+      "w": 0.33,
+      "h": 0.0996,
+      "size": 0.0225,
+      "align": "left",
+      "lines": 2,
+      "weight": 500,
+      "color": "ink"
+     }
+    ]
+   },
+   {
+    "id": "s2",
+    "ground": "accent",
+    "layers": [
+     {
+      "id": "plate-side",
+      "type": "shape",
+      "shape": "path",
+      "d": "M42 0L100 42L58 100L0 58Z",
+      "x": -0.02,
+      "y": 0.2821,
+      "w": 0.62,
+      "h": 0.615,
+      "color": "ink"
+     },
+     {
+      "id": "plate",
+      "type": "shape",
+      "shape": "path",
+      "d": "M42 0L100 42L58 100L0 58Z",
+      "x": -0.02,
+      "y": 0.2325,
+      "w": 0.62,
+      "h": 0.615,
+      "color": "ground"
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.2",
+      "x": -0.02,
+      "y": 0.2,
+      "w": 0.5,
+      "pose": {
+       "yaw": 0,
+       "pitch": 50,
+       "spin": 24
+      },
+      "device": "ipad",
+      "body": "#ddd8cd",
+      "frame": "window"
+     },
+     {
+      "id": "headline",
+      "type": "text",
+      "text": "head.2",
+      "x": 0.625,
+      "y": 0.24,
+      "w": 0.32,
+      "h": 0.2794,
+      "size": 0.049,
+      "align": "left",
+      "lines": 4,
+      "weight": 800,
+      "valign": "bottom",
+      "color": "ink"
+     },
+     {
+      "id": "subline",
+      "type": "text",
+      "text": "sub.2",
+      "x": 0.625,
+      "y": 0.5392,
+      "w": 0.32,
+      "h": 0.0996,
+      "size": 0.0225,
+      "align": "left",
+      "lines": 2,
+      "weight": 500,
+      "color": "ink"
+     }
+    ]
+   },
+   {
+    "id": "s3",
+    "ground": "alt",
+    "layers": [
+     {
+      "id": "plate-side",
+      "type": "shape",
+      "shape": "path",
+      "d": "M0 42L58 0L100 58L42 100Z",
+      "x": 0.4,
+      "y": 0.2821,
+      "w": 0.62,
+      "h": 0.615,
+      "color": "alt"
+     },
+     {
+      "id": "plate",
+      "type": "shape",
+      "shape": "path",
+      "d": "M0 42L58 0L100 58L42 100Z",
+      "x": 0.4,
+      "y": 0.2325,
+      "w": 0.62,
+      "h": 0.615,
+      "color": "accent"
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.3",
+      "x": 0.46,
+      "y": 0.1,
+      "w": 0.4,
+      "pose": {
+       "yaw": -38,
+       "pitch": -36,
+       "spin": 0
+      },
+      "device": "laptop",
+      "frame": "window"
+     },
+     {
+      "id": "headline",
+      "type": "text",
+      "text": "head.3",
+      "x": 0.055,
+      "y": 0.24,
+      "w": 0.33,
+      "h": 0.2794,
+      "size": 0.049,
+      "align": "left",
+      "lines": 4,
+      "weight": 800,
+      "valign": "bottom",
+      "color": "ground"
+     },
+     {
+      "id": "subline",
+      "type": "text",
+      "text": "sub.3",
+      "x": 0.055,
+      "y": 0.5392,
+      "w": 0.33,
+      "h": 0.0996,
+      "size": 0.0225,
+      "align": "left",
+      "lines": 2,
+      "weight": 500,
+      "color": "ground"
+     }
+    ]
+   },
+   {
+    "id": "s4",
+    "layers": [
+     {
+      "id": "p1-side",
+      "type": "shape",
+      "shape": "path",
+      "d": "M0 42L58 0L100 58L42 100Z",
+      "x": 0.4,
+      "y": 0.177,
+      "w": 0.44,
+      "h": 0.4365,
+      "color": "alt"
+     },
+     {
+      "id": "p1",
+      "type": "shape",
+      "shape": "path",
+      "d": "M0 42L58 0L100 58L42 100Z",
+      "x": 0.4,
+      "y": 0.1418,
+      "w": 0.44,
+      "h": 0.4365,
+      "color": "accent"
+     },
+     {
+      "id": "p2-side",
+      "type": "shape",
+      "shape": "path",
+      "d": "M0 42L58 0L100 58L42 100Z",
+      "x": 0.58,
+      "y": 0.557,
+      "w": 0.44,
+      "h": 0.4365,
+      "color": "alt"
+     },
+     {
+      "id": "p2",
+      "type": "shape",
+      "shape": "path",
+      "d": "M0 42L58 0L100 58L42 100Z",
+      "x": 0.58,
+      "y": 0.5218,
+      "w": 0.44,
+      "h": 0.4365,
+      "color": "accent"
+     },
+     {
+      "id": "screen2",
+      "type": "screen",
+      "slot": "screen.1",
+      "x": 0.41,
+      "y": 0.06,
+      "w": 0.42,
+      "pose": {
+       "yaw": 0,
+       "pitch": 50,
+       "spin": -24
+      },
+      "device": "window",
+      "frame": "window"
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.4",
+      "x": 0.57,
+      "y": 0.46,
+      "w": 0.4,
+      "pose": {
+       "yaw": 0,
+       "pitch": 50,
+       "spin": -24
+      },
+      "device": "window",
+      "frame": "window"
+     },
+     {
+      "id": "headline",
+      "type": "text",
+      "text": "head.4",
+      "x": 0.055,
+      "y": 0.24,
+      "w": 0.33,
+      "h": 0.2794,
+      "size": 0.049,
+      "align": "left",
+      "lines": 4,
+      "weight": 800,
+      "valign": "bottom",
+      "color": "ink"
+     },
+     {
+      "id": "subline",
+      "type": "text",
+      "text": "sub.4",
+      "x": 0.055,
+      "y": 0.5392,
+      "w": 0.33,
+      "h": 0.0996,
+      "size": 0.0225,
+      "align": "left",
+      "lines": 2,
+      "weight": 500,
+      "color": "ink"
+     }
+    ]
+   },
+   {
+    "id": "s5",
+    "layers": [
+     {
+      "id": "plate-side",
+      "type": "shape",
+      "shape": "path",
+      "d": "M42 0L100 42L58 100L0 58Z",
+      "x": -0.02,
+      "y": 0.2821,
+      "w": 0.62,
+      "h": 0.615,
+      "color": "alt"
+     },
+     {
+      "id": "plate",
+      "type": "shape",
+      "shape": "path",
+      "d": "M42 0L100 42L58 100L0 58Z",
+      "x": -0.02,
+      "y": 0.2325,
+      "w": 0.62,
+      "h": 0.615,
+      "color": "accent"
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.5",
+      "x": -0.02,
+      "y": 0.2,
+      "w": 0.5,
+      "pose": {
+       "yaw": 0,
+       "pitch": 50,
+       "spin": 24
+      },
+      "device": "window",
+      "frame": "window"
+     },
+     {
+      "id": "headline",
+      "type": "text",
+      "text": "head.5",
+      "x": 0.625,
+      "y": 0.24,
+      "w": 0.32,
+      "h": 0.2794,
+      "size": 0.049,
+      "align": "left",
+      "lines": 4,
+      "weight": 800,
+      "valign": "bottom",
+      "color": "ink"
+     },
+     {
+      "id": "subline",
+      "type": "text",
+      "text": "sub.5",
+      "x": 0.625,
+      "y": 0.5392,
+      "w": 0.32,
+      "h": 0.0996,
+      "size": 0.0225,
+      "align": "left",
+      "lines": 2,
+      "weight": 500,
+      "color": "ink"
+     }
+    ]
+   }
+  ],
+  "small-tile": [
+   {
+    "id": "tile",
+    "layers": [
+     {
+      "id": "plate-side",
+      "type": "shape",
+      "shape": "path",
+      "d": "M0 42L58 0L100 58L42 100Z",
+      "x": 0.02,
+      "y": 0.3357,
+      "w": 0.5,
+      "h": 0.4871,
+      "color": "alt"
+     },
+     {
+      "id": "plate",
+      "type": "shape",
+      "shape": "path",
+      "d": "M0 42L58 0L100 58L42 100Z",
+      "x": 0.02,
+      "y": 0.2964,
+      "w": 0.5,
+      "h": 0.4871,
+      "color": "accent"
+     },
+     {
+      "id": "logo",
+      "type": "logo",
+      "x": 0.15,
+      "y": 0.2914,
+      "w": 0.24,
+      "h": 0.3771,
+      "pose": {
+       "yaw": 0,
+       "pitch": 46,
+       "spin": -34
+      },
+      "shadow": true,
+      "radius": 0.22
+     },
+     {
+      "id": "name",
+      "type": "text",
+      "text": "name",
+      "x": 0.54,
+      "y": 0.2,
+      "w": 0.42,
+      "h": 0.6,
+      "size": 0.095,
+      "weight": 800,
+      "lines": 2,
+      "valign": "middle"
+     }
+    ]
+   }
+  ],
+  "marquee": [
+   {
+    "id": "marquee",
+    "layers": [
+     {
+      "id": "plate-side",
+      "type": "shape",
+      "shape": "path",
+      "d": "M0 42L58 0L100 58L42 100Z",
+      "x": 0.48,
+      "y": 0.225,
+      "w": 0.5,
+      "h": 0.775,
+      "color": "alt"
+     },
+     {
+      "id": "plate",
+      "type": "shape",
+      "shape": "path",
+      "d": "M0 42L58 0L100 58L42 100Z",
+      "x": 0.48,
+      "y": 0.1625,
+      "w": 0.5,
+      "h": 0.775,
+      "color": "accent"
+     },
+     {
+      "id": "name",
+      "type": "text",
+      "text": "name",
+      "x": 0.055,
+      "y": 0.2,
+      "w": 0.4,
+      "h": 0.26,
+      "size": 0.075,
+      "weight": 800,
+      "lines": 1,
+      "valign": "bottom"
+     },
+     {
+      "id": "tagline",
+      "type": "text",
+      "text": "tagline",
+      "x": 0.055,
+      "y": 0.5,
+      "w": 0.34,
+      "h": 0.24,
+      "size": 0.027,
+      "weight": 500,
+      "lines": 2
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.1",
+      "x": 0.5,
+      "y": 0.1,
+      "w": 0.46,
+      "pose": {
+       "yaw": 0,
+       "pitch": 50,
+       "spin": -24
+      },
+      "device": "ipad",
+      "frame": "window"
+     }
+    ]
+   }
+  ],
+  "icon": [
+   {
+    "id": "icon",
+    "layers": [
+     {
+      "id": "logo",
+      "type": "logo",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1
+     }
+    ]
+   }
+  ]
+ }
+}

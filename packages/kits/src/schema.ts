@@ -14,7 +14,7 @@ export const Artifact = z.strictObject({
   textPolicy: z.enum(['allowed', 'avoid']),
   forbid: z.array(z.enum(['device'])),
   /** Width/height range of screenshots that are placed here automatically. */
-  /** Artifacts in one group share the user's screenshot choices. Never rename once shipped. */
+  /** Older projects kept one screenshot choice per group. Only read, so never rename. */
   group: z.string().optional(),
   screenAspect: z.tuple([z.number(), z.number()]).optional(),
   file: z.string().regex(/^[a-z0-9{}._-]+\.png$/),

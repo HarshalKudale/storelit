@@ -1,0 +1,305 @@
+{
+ "id": "spotlight",
+ "kit": "firefox-addons",
+ "name": "Spotlight 3D",
+ "order": 31,
+ "theme": {
+  "ground": "#12161b",
+  "ink": "#f3efe6",
+  "accent": "#ffb02e",
+  "alt": "#33404c",
+  "radius": 0.016,
+  "shadow": 0.34,
+  "font": "bricolage-grotesque"
+ },
+ "artifacts": {
+  "screenshot": [
+   {
+    "id": "s1",
+    "layers": [
+     {
+      "id": "beam",
+      "type": "shape",
+      "shape": "path",
+      "d": "M38 0H62L100 100H0Z",
+      "x": -0.05,
+      "y": -0.02,
+      "w": 1.1,
+      "h": 0.88,
+      "color": "alt",
+      "to": "ground",
+      "angle": 90,
+      "opacity": 0.95
+     },
+     {
+      "id": "pool",
+      "type": "shape",
+      "shape": "ellipse",
+      "x": -0.006,
+      "y": 0.7368,
+      "w": 1.012,
+      "h": 0.2464,
+      "color": "alt"
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.1",
+      "x": 0.24,
+      "y": 0.09,
+      "w": 0.52,
+      "pose": {
+       "yaw": -24,
+       "pitch": -12,
+       "spin": 0
+      },
+      "device": "macbook-pro",
+      "frame": "window"
+     }
+    ]
+   },
+   {
+    "id": "s2",
+    "layers": [
+     {
+      "id": "beam",
+      "type": "shape",
+      "shape": "path",
+      "d": "M38 0H62L100 100H0Z",
+      "x": -0.05,
+      "y": -0.02,
+      "w": 1.1,
+      "h": 0.9,
+      "color": "alt",
+      "to": "ground",
+      "angle": 90,
+      "opacity": 0.95
+     },
+     {
+      "id": "pool",
+      "type": "shape",
+      "shape": "ellipse",
+      "x": -0.006,
+      "y": 0.7568,
+      "w": 1.012,
+      "h": 0.2464,
+      "color": "alt"
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.2",
+      "x": 0.22,
+      "y": 0.09,
+      "w": 0.56,
+      "pose": {
+       "yaw": 22,
+       "pitch": -6,
+       "spin": 0
+      },
+      "device": "monitor",
+      "frame": "window"
+     }
+    ]
+   },
+   {
+    "id": "s3",
+    "ground": "accent",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.3",
+      "x": 0.27,
+      "y": 0.06,
+      "w": 0.5,
+      "pose": {
+       "yaw": -32,
+       "pitch": -28,
+       "spin": 0
+      },
+      "device": "laptop-dark",
+      "frame": "window"
+     }
+    ]
+   },
+   {
+    "id": "s4",
+    "layers": [
+     {
+      "id": "beam",
+      "type": "shape",
+      "shape": "path",
+      "d": "M38 0H62L100 100H0Z",
+      "x": -0.1,
+      "y": -0.02,
+      "w": 1.2,
+      "h": 0.94,
+      "color": "alt",
+      "to": "ground",
+      "angle": 90,
+      "opacity": 0.95
+     },
+     {
+      "id": "pool",
+      "type": "shape",
+      "shape": "ellipse",
+      "x": -0.052,
+      "y": 0.7856,
+      "w": 1.104,
+      "h": 0.2688,
+      "color": "alt"
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.4",
+      "x": 0.16,
+      "y": 0.16,
+      "w": 0.68,
+      "pose": {
+       "yaw": 0,
+       "pitch": 14,
+       "spin": 0
+      },
+      "device": "window",
+      "frame": "window"
+     }
+    ]
+   },
+   {
+    "id": "s5",
+    "layers": [
+     {
+      "id": "beam",
+      "type": "shape",
+      "shape": "path",
+      "d": "M38 0H62L100 100H0Z",
+      "x": -0.2,
+      "y": -0.02,
+      "w": 1.4,
+      "h": 0.88,
+      "color": "alt",
+      "to": "ground",
+      "angle": 90,
+      "opacity": 0.95
+     },
+     {
+      "id": "pool",
+      "type": "shape",
+      "shape": "ellipse",
+      "x": -0.144,
+      "y": 0.7032,
+      "w": 1.288,
+      "h": 0.3136,
+      "color": "alt"
+     },
+     {
+      "id": "screen2",
+      "type": "screen",
+      "slot": "screen.1",
+      "x": 0.5,
+      "y": 0.22,
+      "w": 0.46,
+      "pose": {
+       "yaw": -32,
+       "pitch": 0,
+       "spin": 0
+      },
+      "device": "window",
+      "frame": "window"
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.5",
+      "x": 0.04,
+      "y": 0.22,
+      "w": 0.46,
+      "pose": {
+       "yaw": 32,
+       "pitch": 0,
+       "spin": 0
+      },
+      "device": "window",
+      "frame": "window"
+     }
+    ]
+   },
+   {
+    "id": "s6",
+    "layers": [
+     {
+      "id": "beam",
+      "type": "shape",
+      "shape": "path",
+      "d": "M38 0H62L100 100H0Z",
+      "x": -0.05,
+      "y": -0.02,
+      "w": 1.1,
+      "h": 0.92,
+      "color": "alt",
+      "to": "ground",
+      "angle": 90,
+      "opacity": 0.95
+     },
+     {
+      "id": "pool",
+      "type": "shape",
+      "shape": "ellipse",
+      "x": -0.006,
+      "y": 0.7768,
+      "w": 1.012,
+      "h": 0.2464,
+      "color": "alt"
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.6",
+      "x": 0.13,
+      "y": 0.12,
+      "w": 0.74,
+      "pose": {
+       "yaw": 0,
+       "pitch": 46,
+       "spin": 24
+      },
+      "device": "android-tablet",
+      "frame": "window"
+     }
+    ]
+   }
+  ],
+  "icon-32": [
+   {
+    "id": "icon",
+    "layers": [
+     {
+      "id": "logo",
+      "type": "logo",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1
+     }
+    ]
+   }
+  ],
+  "icon-64": [
+   {
+    "id": "icon",
+    "layers": [
+     {
+      "id": "logo",
+      "type": "logo",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1
+     }
+    ]
+   }
+  ]
+ }
+}

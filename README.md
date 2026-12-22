@@ -35,6 +35,11 @@ exports/<kit>/      the finished store images
 | Nudge, hide             | Arrow keys (Shift for ten pixels), Delete                                  |
 | Change what covers what | Drag rows in Layers, or Alt + up and down on a row                         |
 
+Screenshots in the 3D templates sit on solid devices. Pick another device or angle in the bar above the canvas, or drag
+the round cube handle to turn it freely (Shift moves in steps of 15°). Any phone or window in the other templates can be
+made solid the same way, and a logo can become a tile. The App Store kit has no devices, because Apple does not allow
+pictures of them there.
+
 Background shapes move only once selected, so dragging a background moves the canvas. "Save as new template" keeps the
 layout, colours and font for every product, in `~/Assetkit/_templates/<kit>/`. Words and screenshots stay with the
 product.
@@ -73,7 +78,7 @@ It also lists text that is hard to read, text that does not fit, and frames that
 Headlines can use nine fonts, chosen per template and changeable in the editor under Theme: Inter, Fraunces,
 Newsreader, Big Shoulders, Bricolage Grotesque, Space Grotesk, Unbounded, Nunito and JetBrains Mono. All are open
 source under the SIL Open Font License 1.1 and bundled, so nothing is downloaded while the app runs. The build puts
-their licence texts in `font-licences.txt`. Sublines and taglines are always Inter. Only Latin letters are covered.
+their licence texts in `licences.txt`. Sublines and taglines are always Inter. Only Latin letters are covered.
 
 To add one: install its `@fontsource-variable` package in `apps/web`, then add it to
 `packages/templates/src/fonts.ts` and `apps/web/src/worker/fonts.ts`.
@@ -117,7 +122,7 @@ Store and Firefox Add-ons (14 each). Thirteen styles run through all four kits. 
 Horizon, Arcade and Close Up are approved. Billboard, Blueprint, Gumdrop, Groove and Ticket, and the new fonts in
 Cutout, Ledger, Arcade and Field Notes, wait for approval by eye. The other kits (B2) come next.
 
-- Not built: 3D, stills from recordings, SVG logos.
+- Not built: stills from recordings, SVG logos.
 - The Apple and Firefox rules were confirmed through summaries of the official pages, not their exact text.
   Apple's marketing guidelines page was not read again, although the specs carry that date.
 - Not tested: Safari, Windows, macOS, and installing as an app. CI has not run.

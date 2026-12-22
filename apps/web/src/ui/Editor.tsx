@@ -1,4 +1,13 @@
-import { allowedOn, assetForSlot, emptyDocument, type PlannedScene, plan, slotKey, themeFor } from '@assetkit/core'
+import {
+  allowedOn,
+  assetForSlot,
+  emptyDocument,
+  type PlannedScene,
+  plan,
+  slotKey,
+  themeFor,
+  withScreen,
+} from '@assetkit/core'
 import { type Artifact, kitById } from '@assetkit/kits'
 import { type KitDocument, type LayerEdit, NO_EDIT } from '@assetkit/schema'
 import { FONT_IDS, FONTS, fontId, type Layer, templatesFor } from '@assetkit/templates'
@@ -178,19 +187,17 @@ export function Editor({ kitId }: { kitId: string }) {
     )
 
   const screen = layer?.type === 'screen' ? layer : layers.find((l) => l.type === 'screen')
+  const place =
+    current && screen?.type === 'screen'
+      ? slotKey(current.artifact, template.artifacts[current.artifact.id] ?? [], current.job.scene.id, screen.slot)
+      : undefined
   const inSlot =
-    current && screen?.type === 'screen' ? assetForSlot(kit, product, current.artifact, doc, screen.slot) : undefined
+    current && screen?.type === 'screen'
+      ? assetForSlot(kit, product, current.artifact, doc, screen.slot, place)
+      : undefined
   const assign = (assetId: string | null | undefined) => {
-    if (!current || screen?.type !== 'screen') return
-    const key = slotKey(current.artifact, screen.slot)
-    change((d) => {
-      const slots = { ...d.slots }
-      if (assetId === undefined) {
-        delete slots[key]
-        delete slots[screen.slot]
-      } else slots[key] = assetId
-      return { ...d, slots }
-    })
+    if (!current || screen?.type !== 'screen' || !place) return
+    change((d) => withScreen(kit, d, current.artifact, screen.slot, place, assetId))
   }
   const wordsOf = (key: string) =>
     key === 'name' ? product.name : key === 'tagline' ? product.tagline : (doc.texts[key] ?? '')
@@ -369,6 +376,13 @@ export function Editor({ kitId }: { kitId: string }) {
                 theme={theme}
                 asset={inSlot}
                 edited={!!doc.layers[template.id]?.[`${current.job.key}/${layer.id}`]}
+                canPose={
+                  layer.type === 'logo'
+                    ? current.artifact.role !== 'icon'
+                    : layer.type === 'screen' && layer.frame !== 'plain' && !current.artifact.forbid.includes('device')
+                }
+                apple={kit.screenshots !== 'android'}
+                onPose={(values) => editLayer(`${current.job.key}/${layer.id}`, values)}
                 onColour={(color) =>
                   editLayer(`${current.job.key}/${layer.id}`, { color }, `${current.job.key}/${layer.id}-color`)
                 }

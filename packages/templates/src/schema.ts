@@ -1,3 +1,4 @@
+import { DEVICE_IDS, Pose } from '@assetkit/schema'
 import { z } from 'zod'
 import { FONT_IDS } from './fonts'
 
@@ -76,12 +77,20 @@ export const Layer = z.discriminatedUnion('type', [
     outline: Color.optional(),
     /** Colour of a hard shadow, moved down and right. */
     block: Color.optional(),
+    /** Makes the phone or window a solid thing seen from this angle. Its box stays that of the front view. */
+    pose: Pose.optional(),
+    /** Which solid thing it is when it has a pose. The frame's own when absent. */
+    device: z.enum(DEVICE_IDS).optional(),
   }),
   z.strictObject({
     ...box,
     type: z.literal('logo'),
     radius: z.number().default(0),
     shadow: z.boolean().default(false),
+    /** Makes the logo a solid tile seen from this angle. */
+    pose: Pose.optional(),
+    /** Colour of the tile's sides. */
+    body: Color.optional(),
   }),
 ])
 export type Layer = z.infer<typeof Layer>

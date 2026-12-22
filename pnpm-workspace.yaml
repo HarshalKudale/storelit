@@ -6,3 +6,4 @@ allowBuilds:
   esbuild: true
 minimumReleaseAgeExclude:
   - zustand@5.1.1
+  - "@types/three@0.188.0"

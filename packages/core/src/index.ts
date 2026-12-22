@@ -63,8 +63,44 @@ export const emptyDocument = (templateId: string): KitDocument => ({
 export const themeFor = (template: Template, doc: KitDocument) =>
   ({ ...template.theme, ...doc.theme[template.id] }) as Theme
 
-/** Screens of different shapes (phone, tablet, desktop) keep separate choices. */
-export const slotKey = (artifact: Artifact, slot: string) => `${artifact.group ?? artifact.id}:${slot}`
+/**
+ * Where the user's choice for one device is kept. Every device has its own, so changing one never changes another;
+ * a picture split over two frames is one device. The first scene to show slot N keeps the plain key, so its choice
+ * follows the Nth headline to other templates. A later scene showing the same screenshot adds its own id.
+ */
+export function slotKey(artifact: Artifact, scenes: readonly Scene[], sceneId: string, slot: string) {
+  const home = scenes.find((s) => s.layers.some((l) => l.type === 'screen' && l.slot === slot))
+  const key = `${artifact.id}:${slot}`
+  return !home || home.id === sceneId ? key : `${key}@${sceneId}`
+}
+/** Keys an older project may hold for a device that has the plain key: one choice for several artifacts. */
+const sharedKeys = (artifact: Artifact, slot: string) => [`${artifact.group ?? artifact.id}:${slot}`, slot]
+const chosenKey = (slots: KitDocument['slots'], artifact: Artifact, slot: string, key: string) =>
+  [key, ...(key.includes('@') ? [] : sharedKeys(artifact, slot))].find((k) => k in slots)
+
+/** The document with another screenshot in one device. null leaves it empty, undefined fills it automatically. */
+export function withScreen(
+  kit: Kit,
+  doc: KitDocument,
+  artifact: Artifact,
+  slot: string,
+  key: string,
+  assetId: string | null | undefined,
+): KitDocument {
+  const slots = { ...doc.slots }
+  if (assetId !== undefined) return { ...doc, slots: { ...slots, [key]: assetId } }
+  const from = chosenKey(slots, artifact, slot, key)
+  if (from && from !== key)
+    // An older shared choice goes away here, so whatever else used it gets a copy first.
+    for (const other of kit.artifacts) {
+      const own = `${other.id}:${slot}`
+      const theirs = chosenKey(slots, other, slot, own)
+      if (other.id !== artifact.id && theirs) slots[own] = slots[theirs]!
+    }
+  delete slots[key]
+  if (!key.includes('@')) for (const k of sharedKeys(artifact, slot)) delete slots[k]
+  return { ...doc, slots }
+}
 
 export function allowedOn(kit: Kit, product: Pick<Product, 'types'>, asset: Asset) {
   if (asset.kind !== 'screenshot') return false
@@ -103,9 +139,10 @@ export function assetForSlot(
   artifact: Artifact,
   doc: KitDocument,
   slot: string,
+  key = `${artifact.id}:${slot}`,
 ): Asset | undefined {
-  const scoped = slotKey(artifact, slot)
-  const chosen = scoped in doc.slots ? doc.slots[scoped] : doc.slots[slot]
+  const from = chosenKey(doc.slots, artifact, slot, key)
+  const chosen = from === undefined ? undefined : doc.slots[from]
   if (chosen !== undefined) {
     const asset = product.assets.find((a) => a.id === chosen)
     // A chosen file is still held to the platform rule.
@@ -126,7 +163,8 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
     let ready = 0
     const max = artifact.count.max ?? Number.POSITIVE_INFINITY
     let number = 0
-    const scenes = (template.artifacts[artifact.id] ?? []).map((original): PlannedScene => {
+    const originals = template.artifacts[artifact.id] ?? []
+    const scenes = originals.map((original): PlannedScene => {
       const { scene, hidden } = editedScene(artifact, original, template.id, doc)
       const job: SceneJob = {
         key: `${artifact.id}/${scene.id}`,
@@ -150,7 +188,14 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
                 ? product.tagline
                 : (doc.texts[layer.text] ?? '')
         } else if (layer.type === 'screen') {
-          const asset = assetForSlot(kit, product, artifact, doc, layer.slot)
+          const asset = assetForSlot(
+            kit,
+            product,
+            artifact,
+            doc,
+            layer.slot,
+            slotKey(artifact, originals, scene.id, layer.slot),
+          )
           if (asset) job.screens[layer.id] = asset.hash
           else missing = 'needs a screenshot'
         } else if (layer.type === 'logo') {

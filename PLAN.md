@@ -15,6 +15,10 @@ This section replaces anything below that disagrees with it (sections 2, 5, 6 an
 - **Editor:** neutral, image-editor style. Section rail, child panel (templates, assets), canvas with the whole kit, right panel with theme, layers and properties.
 - **Direct editing (2026-12-22, asked for by Harshal):** the canvas pans and zooms, and the layers a template provides are moved, resized, turned, recoloured and reordered on the slide. No layers can be added. The right panel holds only whole-kit settings and layers. A changed layout can be saved as the user's own template in `~/Assetkit/_templates/<kit>/`; it holds layout and theme, never words or files. This replaces "The user changes content, not design" in section 1.
 - **Screenshots stay in one piece:** they may run off a slide's edge, but are never cropped, sliced or shown as separate halves on one slide.
+- **3D devices (2026-12-22, asked for by Harshal; M4 of section 10, done before B2):** devices are frames inside kit templates. A template sets the device and its angle (`device` and `pose` on a screenshot layer; the logo can be a solid tile), and the user can swap and turn them on the canvas. Flat and angled are poses of one model, so there are no prerendered frames. Without WebGL the flat drawing is used and the user is told.
+- **Device list (chosen by Harshal):** three Android phones, three iPhone styles, an Android tablet, an iPad style, two MacBook styles, two other laptops, an iMac style, a monitor, and a browser window. All are built in code from our own measurements by eye, with no logos and no downloaded files. **This goes against "no Apple device details" below and in CLAUDE.md; Harshal has yet to confirm changing that rule.** Free models were looked at and not used: the good ones copy Apple's or Google's designs whatever licence their files carry, the unbranded ones are crude, and each has one fixed screen shape.
+- **Store rules stay:** no device on the App Store (Apple's marketing guidelines, section 8) or on Play's feature graphic, where only the logo tile may be solid. The Play kit offers no Apple devices.
+- **What the product is (Harshal, 2026-12-22):** everything is already set up. The user brings assets, picks a preset and exports. Moving things, turning devices and changing templates are optional. So every default (2D templates, 3D devices in templates, 3D mockups, 3D cinematics) must be production quality as it comes.
 - **Goal:** 10 kits, at least 5 templates each. Infrastructure first, content after review.
 
 ### Milestones from here
@@ -22,6 +26,8 @@ This section replaces anything below that disagrees with it (sections 2, 5, 6 an
 - **B1 Base:** local server, schema v2 with migration, kit and template formats, renderer, editor, export to the project folder. Four kits and a few templates as proof. **Stop and show Harshal.**
 - **B2 Kits:** the other kits, each artifact checked against its official page.
 - **B3 Templates:** at least five per kit, each approved by eye.
+- **D1 3D mockups:** a third section in the left rail beside Templates and Assets. The user puts their screenshots on the screens of the devices, chooses models, angles and poses from presets, and exports still pictures. Reuses the devices of `packages/render/src/solid.ts` and the angle presets. **Stop and show Harshal.**
+- **D2 3D cinematics:** the same models and assets with preset camera moves, exported as video. Needs the video work of section 12 and its two packages. **Stop and show Harshal.**
 
 ## 1. What we are building
 

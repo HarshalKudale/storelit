@@ -3,7 +3,7 @@ import { kitById } from '@assetkit/kits'
 import { LayerEdit, NO_EDIT } from '@assetkit/schema'
 import { Layer } from '@assetkit/templates'
 import { describe, expect, it } from 'vitest'
-import { type Box, fit, type Handle, middle, resized, toCanvas, turn, zoomAt } from './view'
+import { type Box, fit, type Handle, middle, resized, tilted, toCanvas, turn, zoomAt } from './view'
 
 describe('view', () => {
   it('keeps the point under the pointer while zooming, also at the limits', () => {
@@ -76,3 +76,26 @@ describe.each(Object.entries(layers))('resizing a %s', (_, layer) => {
 })
 it('an untouched layer stays as the template has it', () =>
   expect(editedLayer(layers.text, NO_EDIT, artifact)).toEqual(layers.text))
+
+it('resizing a turned device holds the far corner of what is seen, which is not its box', () => {
+  const layer = layers['screen from its top']
+  const first = LayerEdit.parse({ scale: 1.1 })
+  const start = editedLayer(layer, first, artifact)
+  const box = boxOf(start)
+  // Seen wider than it is, and off its middle.
+  const seenOf = (b: Box): Box => ({ x: b.x - b.w * 0.2, y: b.y + b.h * 0.1, w: b.w * 1.3, h: b.h * 0.7 })
+  const fixed = corner({ ...seenOf(box) }, [-1, -1], 0)
+  const held = corner(seenOf(box), [1, 1], 0)
+  const to = { x: fixed.x + (held.x - fixed.x) * 1.5, y: fixed.y + (held.y - fixed.y) * 1.5 }
+  const change = resized(start, { edit: first, box, seen: seenOf(box), rotation: 0 }, [1, 1], to, frame)
+  const after = seenOf(boxOf(editedLayer(layer, { ...first, ...change }, artifact)))
+  expect(corner(after, [1, 1], 0).x).toBeCloseTo(to.x)
+  expect(corner(after, [-1, -1], 0).x).toBeCloseTo(fixed.x)
+  expect(corner(after, [-1, -1], 0).y).toBeCloseTo(fixed.y)
+})
+it('turning follows the finger, settles at the front and stops before the back', () => {
+  const from = { yaw: 10, pitch: 0, spin: 5 }
+  expect(tilted(from, { x: 50, y: -25 }, false)).toEqual({ yaw: 30, pitch: 10, spin: 5 })
+  expect(tilted(from, { x: -24, y: 0 }, false).yaw).toBe(0)
+  expect(tilted(from, { x: 900, y: 900 }, false)).toEqual({ yaw: 75, pitch: -75, spin: 5 })
+})

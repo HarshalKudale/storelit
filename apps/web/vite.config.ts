@@ -3,23 +3,28 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
 
-/** The fonts' licence asks that its text goes wherever the fonts go. */
-const fontLicences = (): Plugin => ({
-  name: 'font-licences',
+/** The licences of the fonts and of three.js ask that their text goes wherever they go. */
+const licences = (): Plugin => ({
+  name: 'licences',
   apply: 'build',
   generateBundle() {
     const fonts = new URL('./node_modules/@fontsource-variable/', import.meta.url)
-    const source = readdirSync(fonts)
-      .sort()
-      .map((name) => `${name}\n\n${readFileSync(new URL(`${name}/LICENSE`, fonts), 'utf8').trim()}\n`)
+    const three = new URL('../../packages/render/node_modules/three/LICENSE', import.meta.url)
+    const source = [
+      ...readdirSync(fonts)
+        .sort()
+        .map((name) => [name, new URL(`${name}/LICENSE`, fonts)] as const),
+      ['three.js', three] as const,
+    ]
+      .map(([name, file]) => `${name}\n\n${readFileSync(file, 'utf8').trim()}\n`)
       .join(`\n${'='.repeat(80)}\n\n`)
-    this.emitFile({ type: 'asset', fileName: 'font-licences.txt', source })
+    this.emitFile({ type: 'asset', fileName: 'licences.txt', source })
   },
 })
 
 export default defineConfig({
   base: '/',
-  plugins: [react(), tailwindcss(), fontLicences()],
+  plugins: [react(), tailwindcss(), licences()],
   worker: { format: 'es' },
   build: { assetsInlineLimit: 0 },
 })

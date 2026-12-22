@@ -2,10 +2,12 @@ import type { SceneJob } from '@assetkit/core'
 import { decodePng, encodePng, readPng, transparentPadding } from '@assetkit/export'
 import { type Artifact, type Issue, validateFile } from '@assetkit/kits'
 import { renderScene, type SceneImages, type SceneReport } from '@assetkit/render'
+import { solidDrawer } from '@assetkit/render/solid'
 import { fontId } from '@assetkit/templates/fonts'
 import { expose, transfer } from 'comlink'
 import { fontReady } from './fonts'
 
+const solid = solidDrawer()
 const images = new Map<string, Promise<ImageBitmap>>()
 
 async function imagesFor(job: SceneJob): Promise<SceneImages> {
@@ -49,6 +51,7 @@ const api = {
     const started = performance.now()
     const { canvas, report } = renderScene(job, await imagesFor(job), Math.min(1, frameWidth / job.frame.width), {
       placeholders: true,
+      solid,
     })
     const frames = cut(canvas, job.scene.span).map((c) => c.transferToImageBitmap())
     const size = { width: canvas.width / job.scene.span, height: canvas.height }
@@ -57,7 +60,7 @@ const api = {
   /** Full size, encoded as it will ship, with the bytes checked. */
   async exportScene(job: SceneJob, artifact: Artifact) {
     await fontReady(fontId(job.theme.font))
-    const { canvas, report } = renderScene(job, await imagesFor(job), 1)
+    const { canvas, report } = renderScene(job, await imagesFor(job), 1, { solid })
     return cut(canvas, job.scene.span).map((frame, i) => {
       const pixels = frame.getContext('2d')!.getImageData(0, 0, frame.width, frame.height).data
       // Never convertToBlob: it writes an alpha channel even for opaque images.

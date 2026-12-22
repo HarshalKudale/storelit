@@ -6,6 +6,13 @@ import type { Layer, Scene, Template, Theme } from '@assetkit/templates'
 /** One layer with a change applied. Offsets are fractions of the whole frame, also where an icon has a margin. */
 export function editedLayer(layer: Layer, edit: LayerEdit | undefined, artifact: Artifact): Layer {
   if (!edit) return layer
+  const moved = placedLayer(layer, edit, artifact)
+  const placed = edit.device && moved.type === 'screen' ? { ...moved, device: edit.device } : moved
+  if (edit.pose === undefined || (placed.type !== 'screen' && placed.type !== 'logo')) return placed
+  const { pose: _, ...flat } = placed
+  return edit.pose ? { ...flat, pose: edit.pose } : flat
+}
+function placedLayer(layer: Layer, edit: LayerEdit, artifact: Artifact): Layer {
   const inset = (artifact.iconPadding ?? 0) * 2
   const width = artifact.size.width - inset
   const height = artifact.size.height - inset

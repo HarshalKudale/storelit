@@ -33,7 +33,7 @@ const vite = await createServer({
   optimizeDeps: { entries: ['scripts/sheets/index.html'] },
 })
 await vite.listen()
-const browser = await chromium.launch()
+const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
 /** Drawing is mostly waiting on one thread per page, so a few pages share the work. */
 const PAGES = 4
 async function openPage() {

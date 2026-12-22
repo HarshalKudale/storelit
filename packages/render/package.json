@@ -3,10 +3,16 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./solid": "./src/solid.ts"
   },
   "dependencies": {
     "@assetkit/core": "workspace:*",
-    "@assetkit/templates": "workspace:*"
+    "@assetkit/templates": "workspace:*",
+    "three": "~0.188.0",
+    "@assetkit/schema": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/three": "~0.188.0"
   }
 }

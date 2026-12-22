@@ -1,5 +1,7 @@
-import type { Asset } from '@assetkit/schema'
+import { deviceOf } from '@assetkit/render'
+import { type Asset, DEVICES, type DeviceId, type LayerEdit, stands } from '@assetkit/schema'
 import type { Layer, Theme } from '@assetkit/templates'
+import { anglesFor } from './view'
 
 /** What a layer has besides its place, which is changed on the slide. */
 export function LayerOptions({
@@ -8,6 +10,9 @@ export function LayerOptions({
   theme,
   asset,
   edited,
+  canPose,
+  apple,
+  onPose,
   onColour,
   onWrite,
   onPick,
@@ -19,6 +24,11 @@ export function LayerOptions({
   theme: Theme
   asset: Asset | undefined
   edited: boolean
+  /** Whether the store lets this picture show it as a solid thing. */
+  canPose: boolean
+  /** Whether Apple's devices are offered. An Android listing shows Android ones. */
+  apple: boolean
+  onPose(change: Pick<LayerEdit, 'pose' | 'device'>): void
   onColour(hex: string): void
   onWrite(): void
   onPick(): void
@@ -27,6 +37,18 @@ export function LayerOptions({
   onReset(): void
 }) {
   const hex = (c: string) => (c.startsWith('#') ? c : theme[c as 'ground' | 'ink' | 'accent' | 'alt'])
+  const pose = layer.type === 'screen' || layer.type === 'logo' ? layer.pose : undefined
+  const device = deviceOf(layer)
+  const angles = anglesFor(!!device && stands(device))
+  const angle = pose && Object.keys(angles).find((k) => JSON.stringify(angles[k]) === JSON.stringify(pose))
+  const choose = (id: string) => {
+    if (id === 'flat') return onPose({ pose: null })
+    if (id === 'tile') return onPose({ pose: anglesFor(false)['Turned left'] })
+    const next = id as DeviceId
+    // Keeps an angle the user chose, unless the new device cannot be seen well from it.
+    const keep = pose && device && stands(device) === stands(next)
+    onPose({ device: next, pose: keep ? pose : anglesFor(stands(next))['Turned left'] })
+  }
   return (
     <>
       <b>{name}</b>
@@ -48,9 +70,9 @@ export function LayerOptions({
       )}
       {layer.type === 'screen' && (
         <>
-          <span className="max-w-48 truncate text-dim">{asset?.name ?? 'Empty'}</span>
+          <span className="max-w-28 truncate text-dim">{asset?.name ?? 'Empty'}</span>
           <button type="button" className="btn" onClick={onPick}>
-            Change screenshot…
+            Change…
           </button>
           <button type="button" className="btn" onClick={() => onAssign(null)}>
             Leave empty
@@ -60,7 +82,41 @@ export function LayerOptions({
           </button>
         </>
       )}
-      <button type="button" className="btn ml-auto" disabled={!edited} onClick={onReset}>
+      {canPose && (
+        <select
+          aria-label="Device"
+          className="field w-40 py-0.5 text-xs"
+          value={device ?? (pose ? 'tile' : 'flat')}
+          onChange={(e) => choose(e.target.value)}
+        >
+          <option value="flat">Flat</option>
+          {layer.type === 'logo' ? (
+            <option value="tile">3D tile</option>
+          ) : (
+            Object.entries(DEVICES)
+              .filter(([, { of }]) => apple || of !== 'apple')
+              .map(([id, { name }]) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))
+          )}
+        </select>
+      )}
+      {canPose && pose && (
+        <select
+          aria-label="Angle"
+          className="field w-28 py-0.5 text-xs"
+          value={angle ?? 'own'}
+          onChange={(e) => onPose({ pose: angles[e.target.value] })}
+        >
+          {Object.keys(angles).map((k) => (
+            <option key={k}>{k}</option>
+          ))}
+          {!angle && <option value="own">Own angle</option>}
+        </select>
+      )}
+      <button type="button" className="btn sticky right-0 ml-auto" disabled={!edited} onClick={onReset}>
         Reset layer
       </button>
     </>

@@ -8,6 +8,7 @@
     "./schema": "./src/schema.ts"
   },
   "dependencies": {
+    "@assetkit/schema": "workspace:*",
     "zod": "^4.6.7"
   },
   "devDependencies": {

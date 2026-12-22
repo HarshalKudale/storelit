@@ -1,8 +1,11 @@
 import type { SceneJob } from '@assetkit/core'
+import type { DeviceId } from '@assetkit/schema'
 import type { Layer, Theme } from '@assetkit/templates'
 import { FONTS, type FontId, fontId } from '@assetkit/templates/fonts'
 import { contrast, hexToRgb, luminance, type Rgb } from './color'
+import { SPECS } from './devices'
 import { contain, type Rect } from './geometry'
+import type { DrawSolid, Solid } from './solid'
 import { fitText } from './text'
 
 /** The name a bundled font is loaded under, so a copy installed on the computer is never used instead. */
@@ -13,7 +16,9 @@ export interface LayerBox extends Rect {
   id: string
   type: Layer['type']
   rotation: number
-  /** Where the words really are, measured from the middle of the box. */
+  /** Turned in space, so `ink` is where it is seen. */
+  posed?: boolean
+  /** Where the words or the solid really are, measured from the middle of the box. */
   ink?: Rect
   /** How the words are set, for typing over them. Lengths are pixels of the drawn picture. */
   words?: { font: FontId; weight: number; size: number; spacing: string; leading: number; color: string }
@@ -33,6 +38,7 @@ export interface SceneImages {
 type Ctx = OffscreenCanvasRenderingContext2D
 
 const INK = '#141416'
+export const NO_SOLIDS = '3D is not available in this browser, so this is drawn flat.'
 
 function colour(theme: Theme, name: string) {
   return name === 'ground'
@@ -111,15 +117,36 @@ function rounded(ctx: Ctx, r: Rect, radius: number) {
   ctx.roundRect(r.x, r.y, r.w, r.h, Math.max(0, Math.min(radius, r.w / 2, r.h / 2)))
 }
 
-/** Thickness of the phone's edge and of the window's bar, as fractions of the outer width. */
-const trim = (layer: Extract<Layer, { type: 'screen' }>, image?: ImageBitmap) => ({
-  bezel: layer.frame === 'phone' ? 0.032 : 0,
-  bar: layer.frame === 'window' && image && image.width >= image.height ? 0.045 : 0,
-})
+/** A see-through colour laid on another, as one solid colour. */
+function over(top: string, under: string) {
+  const a = top.length > 7 ? Number.parseInt(top.slice(7), 16) / 255 : 1
+  const below = hexToRgb(under)
+  const mixed = hexToRgb(top.slice(0, 7)).map((v, i) => Math.round(v * a + below[i]! * (1 - a)))
+  return `#${mixed.map((v) => v.toString(16).padStart(2, '0')).join('')}`
+}
+
+type ScreenLayer = Extract<Layer, { type: 'screen' }>
+/** The solid thing a screenshot is on, or undefined where it is drawn flat. */
+export const deviceOf = (layer: Layer): DeviceId | undefined =>
+  layer.type === 'screen' && layer.pose && layer.frame !== 'plain' ? (layer.device ?? layer.frame) : undefined
+
+/** Laptops and monitors keep a lying screen, with bars beside an upright capture. */
+const WIDE = 1.6
+const staysWide = (id: DeviceId | undefined, image?: ImageBitmap) =>
+  !!id && SPECS[id].form !== 'slab' && !!image && image.width < image.height * 1.2
+
+/** Thickness of the device's edge, the window's bar and the part below the screen, as fractions of the outer width. */
+const trim = (layer: ScreenLayer, image?: ImageBitmap) => {
+  const as = deviceOf(layer) ?? layer.frame
+  if (as === 'plain') return { bezel: 0, bar: 0, chin: 0 }
+  const { bezel, chin = 0, bar = 0 } = SPECS[as]
+  return { bezel, chin, bar: image && image.width >= image.height ? bar : 0 }
+}
 /** Outer width/height that leaves the capture its own shape inside the frame, so nothing is trimmed off it. */
-function aspectOf(layer: Extract<Layer, { type: 'screen' }>, image: ImageBitmap) {
-  const { bezel, bar } = trim(layer, image)
-  return 1 / (((1 - bezel * 2) * image.height) / image.width + bezel * 2 + bar)
+function aspectOf(layer: ScreenLayer, image: ImageBitmap) {
+  const { bezel, bar, chin } = trim(layer, image)
+  const screen = staysWide(deviceOf(layer), image) ? 1 / WIDE : image.height / image.width
+  return 1 / ((1 - bezel * 2) * screen + bezel * 2 + bar + chin)
 }
 
 function shadowed(ctx: Ctx, theme: Theme, width: number, paint: () => void) {
@@ -140,7 +167,7 @@ export function renderScene(
   job: SceneJob,
   images: SceneImages,
   scale: number,
-  options: { placeholders?: boolean } = {},
+  options: { placeholders?: boolean; solid?: DrawSolid } = {},
 ) {
   const { scene, theme } = job
   const W = Math.max(1, Math.round(job.frame.width * scale))
@@ -187,7 +214,25 @@ export function renderScene(
     if (layer.type === 'screen' && layer.h !== undefined && image)
       box = contain(aspectOf(layer, image), 1, box, 'center', 'center')
 
-    let text: Pick<LayerBox, 'ink' | 'words'> = {}
+    let text: Pick<LayerBox, 'ink' | 'words' | 'posed'> = {}
+    const solid = (thing: Solid, shadow: boolean) => {
+      const drawn = options.solid?.({ ...thing, draft: options.placeholders })
+      if (!drawn) {
+        if (!report.warnings.includes(NO_SOLIDS)) report.warnings.push(NO_SOLIDS)
+        return false
+      }
+      const { picture, source, at } = drawn
+      ctx.save()
+      if (shadow && theme.shadow > 0) {
+        ctx.shadowColor = `rgba(0,0,0,${theme.shadow})`
+        ctx.shadowBlur = Math.min(box.w, box.h) * 0.13
+        ctx.shadowOffsetY = Math.min(box.w, box.h) * 0.075
+      }
+      ctx.drawImage(picture, source.x, source.y, source.w, source.h, at.x, at.y, at.w, at.h)
+      ctx.restore()
+      text = { posed: true, ink: at }
+      return true
+    }
     ctx.save()
     ctx.translate(box.x + box.w / 2, box.y + box.h / 2)
     ctx.rotate((rotation * Math.PI) / 180)
@@ -202,13 +247,40 @@ export function renderScene(
       const edge = trim(layer, image)
       const bezel = edge.bezel * local.w
       const bar = edge.bar * local.w
+      const chin = edge.chin * local.w
       const body: Rect = {
         x: local.x + bezel,
         y: local.y + bezel + bar,
         w: local.w - bezel * 2,
-        h: local.h - bezel * 2 - bar,
+        h: local.h - bezel * 2 - bar - chin,
       }
-      if (layer.block) {
+      const device = deviceOf(layer)
+      const tint = layer.body
+        ? colour(theme, layer.body)
+        : SPECS[device ?? (layer.frame === 'phone' ? 'phone' : 'window')].body
+      const dots = !layer.body ? '#b9b7c2' : luminance(hexToRgb(tint)) > 0.3 ? '#00000040' : '#ffffff59'
+      const posed =
+        !!device &&
+        !!layer.pose &&
+        solid(
+          {
+            kind: device,
+            w: local.w,
+            h: local.h,
+            pose: layer.pose,
+            radius,
+            bezel,
+            bar,
+            chin,
+            body: tint,
+            dots: over(dots, tint),
+            image,
+          },
+          layer.shadow,
+        )
+      if (posed) {
+        // Drawn above.
+      } else if (layer.block) {
         const by = W * 0.022
         const grow = layer.outline ? line : 0
         ctx.fillStyle = colour(theme, layer.block)
@@ -224,62 +296,75 @@ export function renderScene(
           rounded(ctx, local, radius)
           ctx.fill()
         })
-      ctx.save()
-      rounded(ctx, local, radius)
-      ctx.clip()
-      ctx.fillStyle = layer.body ? colour(theme, layer.body) : layer.frame === 'phone' ? INK : '#e9e8ee'
-      if (bezel || bar) ctx.fillRect(local.x, local.y, local.w, local.h)
-      if (bar) {
-        ctx.fillStyle = layer.body
-          ? luminance(hexToRgb(colour(theme, layer.body))) > 0.3
-            ? '#00000040'
-            : '#ffffff59'
-          : '#b9b7c2'
-        for (let i = 0; i < 3; i++) {
-          ctx.beginPath()
-          ctx.arc(local.x + bar * (0.6 + i * 0.5), local.y + bar / 2, bar * 0.15, 0, Math.PI * 2)
-          ctx.fill()
+      if (!posed) {
+        ctx.save()
+        rounded(ctx, local, radius)
+        ctx.clip()
+        ctx.fillStyle = tint
+        if (bezel || bar) ctx.fillRect(local.x, local.y, local.w, local.h)
+        if (bar) {
+          ctx.fillStyle = dots
+          for (let i = 0; i < 3; i++) {
+            ctx.beginPath()
+            ctx.arc(local.x + bar * (0.6 + i * 0.5), local.y + bar / 2, bar * 0.15, 0, Math.PI * 2)
+            ctx.fill()
+          }
         }
-      }
-      rounded(ctx, body, radius - bezel)
-      ctx.clip()
-      if (image) {
-        ctx.drawImage(image, body.x, body.y, body.w, body.h)
-      } else {
-        ctx.fillStyle = '#c9cad0'
-        ctx.fillRect(body.x, body.y, body.w, body.h)
-        if (options.placeholders) {
-          ctx.fillStyle = '#4a4c55'
-          ctx.font = `600 ${W * 0.055}px ${BODY}`
-          ctx.textAlign = 'center'
-          ctx.fillText('Empty screenshot slot', 0, Math.min(0, body.y + body.h * 0.3))
+        rounded(ctx, body, radius - bezel)
+        ctx.clip()
+        if (image) {
+          ctx.drawImage(image, body.x, body.y, body.w, body.h)
+        } else {
+          ctx.fillStyle = '#c9cad0'
+          ctx.fillRect(body.x, body.y, body.w, body.h)
+          if (options.placeholders) {
+            ctx.fillStyle = '#4a4c55'
+            ctx.font = `600 ${W * 0.055}px ${BODY}`
+            ctx.textAlign = 'center'
+            ctx.fillText('Empty screenshot slot', 0, Math.min(0, body.y + body.h * 0.3))
+          }
         }
-      }
-      ctx.restore()
-      if (layer.outline) {
-        ctx.strokeStyle = colour(theme, layer.outline)
-        ctx.lineWidth = line
-        const half = line / 2
-        rounded(
-          ctx,
-          { x: local.x - half, y: local.y - half, w: local.w + line, h: local.h + line },
-          radius ? radius + half : 0,
-        )
-        ctx.stroke()
+        ctx.restore()
+        if (layer.outline) {
+          ctx.strokeStyle = colour(theme, layer.outline)
+          ctx.lineWidth = line
+          const half = line / 2
+          rounded(
+            ctx,
+            { x: local.x - half, y: local.y - half, w: local.w + line, h: local.h + line },
+            radius ? radius + half : 0,
+          )
+          ctx.stroke()
+        }
       }
     } else if (layer.type === 'logo') {
       const radius = layer.radius * Math.min(local.w, local.h)
       if (image) {
         const fitted = contain(image.width, image.height, local, 'center', 'center')
-        const cut = new OffscreenCanvas(Math.max(1, Math.round(fitted.w)), Math.max(1, Math.round(fitted.h)))
-        const c = cut.getContext('2d')!
-        c.imageSmoothingQuality = 'high'
-        c.roundRect(0, 0, cut.width, cut.height, radius)
-        c.clip()
-        c.drawImage(image, 0, 0, cut.width, cut.height)
-        const paint = () => ctx.drawImage(cut, fitted.x, fitted.y, fitted.w, fitted.h)
-        if (layer.shadow && theme.shadow > 0) shadowed(ctx, theme, local.w, paint)
-        else paint()
+        const tile: Solid | undefined = layer.pose && {
+          kind: 'tile',
+          w: fitted.w,
+          h: fitted.h,
+          pose: layer.pose,
+          radius,
+          bezel: 0,
+          bar: 0,
+          chin: 0,
+          body: layer.body ? colour(theme, layer.body) : '#ece9e2',
+          dots: INK,
+          image,
+        }
+        if (!tile || !solid(tile, layer.shadow)) {
+          const cut = new OffscreenCanvas(Math.max(1, Math.round(fitted.w)), Math.max(1, Math.round(fitted.h)))
+          const c = cut.getContext('2d')!
+          c.imageSmoothingQuality = 'high'
+          c.roundRect(0, 0, cut.width, cut.height, radius)
+          c.clip()
+          c.drawImage(image, 0, 0, cut.width, cut.height)
+          const paint = () => ctx.drawImage(cut, fitted.x, fitted.y, fitted.w, fitted.h)
+          if (layer.shadow && theme.shadow > 0) shadowed(ctx, theme, local.w, paint)
+          else paint()
+        }
       } else if (options.placeholders) {
         ctx.fillStyle = '#c9cad0'
         rounded(ctx, local, radius)
