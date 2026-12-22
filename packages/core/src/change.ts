@@ -13,6 +13,7 @@ import {
   NO_EDIT,
   type Product,
   shapeOf,
+  stands,
 } from '@assetkit/schema'
 import { type Layer, type Scene, type Template, TemplateSchema, Theme } from '@assetkit/templates'
 import { z } from 'zod'
@@ -175,18 +176,18 @@ function changeKit(
     doc = withScreen(kit, doc, artifact, layer.slot, place, id)
   }
   const given: Record<string, Record<string, unknown> | null> = { ...change.layers }
+  /** The layers as they are drawn now: with a phone's capture on it, a launch kit's window is a phone. */
+  const drawn = new Map<string, Layer>(
+    plan(product, kit, template, doc).artifacts.flatMap((a) =>
+      a.scenes.flatMap(({ job }) => job.scene.layers.map((l) => [`${job.key}/${l.id}`, l] as const)),
+    ),
+  )
   if (change.use) {
-    // The kinds as they will be drawn: a launch kit's window is a phone where a phone's capture is on it.
-    for (const { artifact, scenes } of plan(product, kit, template, doc).artifacts) {
-      if (artifact.forbid.includes('device')) continue
-      for (const { job } of scenes)
-        for (const l of job.scene.layers) {
-          if (l.type !== 'screen' || l.frame === 'plain') continue
-          const device = change.use[shapeOf(l.device ?? (l.frame === 'phone' ? 'phone' : 'window'))]
-          const key = `${job.key}/${l.id}`
-          // The angle it has now stays, also where the capture gave it another than the template's.
-          if (device && given[key] !== null) given[key] = { ...(l.pose ? { pose: l.pose } : {}), device, ...given[key] }
-        }
+    for (const [key, l] of drawn) {
+      const { artifact } = find(key)
+      if (l.type !== 'screen' || l.frame === 'plain' || artifact.forbid.includes('device')) continue
+      const device = change.use[shapeOf(l.device ?? (l.frame === 'phone' ? 'phone' : 'window'))]
+      if (device && given[key] !== null) given[key] = { device, ...given[key] }
     }
   }
   if (change.layers || change.use) {
@@ -216,6 +217,14 @@ function changeKit(
       }
       if (edit.device !== undefined && DEVICES[read.data.device as DeviceId].of === 'apple' && !appleIn(kit))
         stop(`${kit.name} pictures cannot use an Apple-style device. Mockups and cinematics can.`)
+      const now = drawn.get(key)
+      if (edit.device && read.data.pose === undefined && now?.type === 'screen') {
+        // Without an angle it would be drawn flat, which is no device at all. Lying down suits only laptops.
+        const next = read.data.device as DeviceId
+        const pose = now.pose ?? { yaw: 0, pitch: 0, spin: 0 }
+        const swaps = stands(now.device ?? 'window') !== stands(next)
+        read.data.pose = swaps ? { ...pose, pitch: 0 } : pose
+      }
       edits[key] = read.data
     }
     doc = { ...doc, layers: { ...doc.layers, [template.id]: edits } }
@@ -330,7 +339,8 @@ export function describePlan(product: Product, planned: Plan) {
                   `${job.key}/${l.id}`,
                   {
                     shows: nameOf(job.screens[l.id]),
-                    device: l.frame === 'plain' ? null : ((l.device ?? l.frame) as DeviceId),
+                    device:
+                      l.frame === 'plain' ? null : l.pose ? ((l.device ?? l.frame) as DeviceId) : `flat ${l.frame}`,
                   },
                 ],
               ]

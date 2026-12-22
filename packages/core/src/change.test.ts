@@ -75,6 +75,28 @@ test('a phone store never gets an Apple-style device, a mockup may', () => {
   )
 })
 
+test('a chosen device is drawn as one, also where the template draws the screen flat', () => {
+  const all = (p: Product, id: string) =>
+    planned(p, id).flatMap((a) => a.pictures.flatMap((x) => Object.entries(x.screens)))
+  for (const [id, template] of [
+    ['play-store', 'groove'],
+    ['product-hunt', 'orbit'],
+  ] as const) {
+    const start = applyChange(product, { kits: { [id]: { template } } })
+    const screens = all(start, id).filter(([, s]) => s.device && s.shows)
+    expect(screens.length).toBeGreaterThan(3)
+    const used = applyChange(start, { kits: { [id]: { use: { phone: 'phone' } } } })
+    const layers = Object.fromEntries(screens.map(([key]) => [key, { device: 'phone' }]))
+    const single = applyChange(start, { kits: { [id]: { layers } } })
+    for (const next of [used, single])
+      for (const [key] of screens) expect(Object.fromEntries(all(next, id))[key]!.device, key).toBe('phone')
+    // Flat on purpose stays possible, and is said.
+    const [key] = screens[0]!
+    const flat = applyChange(used, { kits: { [id]: { layers: { [key]: { pose: null } } } } })
+    expect(Object.fromEntries(all(flat, id))[key]!.device).toMatch(/^flat /)
+  }
+})
+
 test('films: formats, look and device', () => {
   const next = applyChange(product, {
     cinematics: {

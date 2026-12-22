@@ -123,7 +123,9 @@ function drawShape(ctx: Ctx, theme: Theme, layer: Extract<Layer, { type: 'shape'
     ctx.stroke(outline)
   } else {
     const m = ctx.getTransform()
-    if (layer.shape !== 'rect' || layer.radius || m.b || m.c) return ctx.fill(outline)
+    // Thin lines keep their exact weight.
+    const thin = Math.min(r.w, r.h) < 8
+    if (layer.shape !== 'rect' || layer.radius || thin || m.b || m.c) return ctx.fill(outline)
     // Whole pixels, or two boxes that meet would show the ground between them.
     const [x0, x1] = [r.x, r.x + r.w].map((v) => Math.round(v + m.e) - m.e) as [number, number]
     const [y0, y1] = [r.y, r.y + r.h].map((v) => Math.round(v + m.f) - m.f) as [number, number]
@@ -391,7 +393,11 @@ export function renderScene(
         }
         if (bezel || bar) {
           flat.c.fillStyle = tint
-          rounded(flat.c, local, radius)
+          // Without an edge of its own only the bar, or its colour would show as a line down the screen's sides.
+          const round = Math.max(0, Math.min(radius, local.w / 2, local.h / 2))
+          flat.c.beginPath()
+          if (bezel) flat.c.roundRect(local.x, local.y, local.w, local.h, round)
+          else flat.c.roundRect(local.x, local.y, local.w, bar + 1, [round, round, 0, 0])
           flat.c.fill()
         }
         if (layer.shadow && !layer.block) shadowed(ctx, theme, local.w, () => lay(ctx, flat))
