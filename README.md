@@ -19,14 +19,14 @@ Browser tests need `pnpm exec playwright install chromium` once. After a deliber
 Milestones M0 to M2 of `PLAN.md`: Chrome Web Store and Firefox Add-ons, one style (Dusk).
 Waiting for review before M3 (Google Play and Apple).
 
-| Folder | Holds |
-|---|---|
-| `packages/schema` | Records, validation, migrations |
+| Folder                 | Holds                                                       |
+| ---------------------- | ----------------------------------------------------------- |
+| `packages/schema`      | Records, validation, migrations                             |
 | `packages/store-specs` | Store rules with source and date checked, and the validator |
-| `packages/templates` | Styles and layouts as JSON |
-| `packages/render` | Canvas 2D renderer |
-| `packages/export` | PNG writer, kit builder, ZIP and backup |
-| `apps/web` | React app, storage, render worker |
+| `packages/templates`   | Styles and layouts as JSON                                  |
+| `packages/render`      | Canvas 2D renderer                                          |
+| `packages/export`      | PNG writer, kit builder, ZIP and backup                     |
+| `apps/web`             | React app, storage, render worker                           |
 
 ## Open points
 
