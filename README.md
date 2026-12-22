@@ -30,8 +30,9 @@ deletes a folder. A backup from the first version can be brought in with "Import
 
 Both are JSON files. No code changes are needed; rebuild and they appear.
 
-- **Kit** (`packages/kits/data/<kit>.json`): the product type it serves and each artifact the store takes:
-  size, count, alpha, byte limit, text and device rules, file name, `source` URL and `checkedOn` date.
+- **Kit** (`packages/kits/data/<kit>.json`): the product types it serves (ids of the files in
+  `packages/kits/data/types/`, or `any` for a launch site) and each artifact the store takes:
+  group, size, count, alpha, byte limit, text and device rules, file name, `source` URL and `checkedOn` date.
   `packages/kits/src/schema.ts` lists every field.
 - **Template** (`packages/templates/data/<kit>/<name>.json`): theme colours, and for every artifact of the kit a
   list of scenes made of `screen`, `text`, `logo` and `shape` layers. A scene with `span: 2` is one picture cut
