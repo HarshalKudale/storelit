@@ -5,6 +5,7 @@ import type { Layer, Scene, Template, Theme } from '@assetkit/templates'
 import { editedScene } from './edit'
 
 export * from './edit'
+export * from './film'
 
 export interface SceneJob {
   /** artifact id / scene id */

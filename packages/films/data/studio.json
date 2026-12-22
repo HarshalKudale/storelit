@@ -1,0 +1,31 @@
+{
+ "id": "studio",
+ "name": "Studio",
+ "order": 22,
+ "theme": { "ground": "#c2432e", "ink": "#4a1a16", "accent": "#ffb37a", "alt": "#7d3029" },
+ "stage": { "look": "dark", "sky": "ground", "floor": "ink", "light": [-3, 6, 4] },
+ "props": [
+  { "id": "plinth", "shape": "cylinder", "size": [6, 0.35, 6], "at": [0, 0, 0], "color": "alt" }
+ ],
+ "devices": [
+  { "id": "laptop", "device": "laptop", "slot": "desktop.1", "body": "#6b6462", "place": { "y": 0.35, "pitch": 20 } }
+ ],
+ "shots": [
+  { "id": "edge", "seconds": 2.2, "ease": "linear",
+    "from": { "on": "laptop", "yaw": -50, "pitch": 4, "fill": 1.8, "focus": [0, 0.15], "lens": 22,
+      "square": { "fill": 1.35, "focus": [-0.05, 0.1] }, "tall": { "pitch": 8, "fill": 1.2, "focus": [-0.05, 0] } },
+    "to": { "on": "laptop", "yaw": -42, "pitch": 5, "fill": 1.6, "focus": [0, 0.12], "lens": 22,
+      "square": { "fill": 1.2, "focus": [-0.03, 0.05] }, "tall": { "pitch": 10, "fill": 1.08, "focus": [0, 0] } },
+    "moves": { "laptop": { "from": { "yaw": 14 }, "to": { "yaw": 8 }, "ease": "linear" } } },
+  { "id": "close", "seconds": 2, "ease": "linear",
+    "from": { "on": "laptop", "yaw": -17, "pitch": 16, "fill": 3.2, "focus": [-0.3, 0.45], "lens": 18,
+      "tall": { "fill": 3.7, "focus": [-0.3, 0.2] } },
+    "to": { "on": "laptop", "yaw": -5, "pitch": 14, "fill": 2.7, "focus": [0.2, 0.42], "lens": 18,
+      "tall": { "fill": 3.3, "focus": [0.25, 0.16] } },
+    "slots": { "laptop": "desktop.2" } },
+  { "id": "turn", "seconds": 4.8, "ease": "inOut",
+    "from": { "on": "laptop", "yaw": -14, "pitch": 3, "fill": 0.8, "lens": 20, "tall": { "pitch": 8, "fill": 0.9 } },
+    "to": { "on": "laptop", "yaw": 4, "pitch": 7, "fill": 0.86, "lens": 20, "square": { "fill": 0.78, "focus": [0.04, 0] }, "tall": { "pitch": 12, "fill": 0.88, "focus": [0.04, 0] } },
+    "moves": { "laptop": { "from": { "yaw": -352 }, "to": { "yaw": 12 }, "ease": "inOut", "end": 0.86 } } }
+ ]
+}

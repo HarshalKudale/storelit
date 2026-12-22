@@ -14,6 +14,9 @@ Notes
   (`--use-angle=swiftshader --enable-unsafe-swiftshader`). CI needs the SwiftShader flags. It also shows
   that "no WebGL" is a real case, so the 2D fallback planned for M4 is needed.
 - Google Chrome itself is not installed here. Brave stands in for it.
+- 2026-12-22, films: in Brave with OpenGL (`--use-angle=gl-egl`, NVIDIA) copying a WebGL canvas with `drawImage` could happen
+  before the drawing was done, and whole parts were missing. Vulkan and software drawing were fine. The renderers now
+  read the pixels instead. Lit films (look `glow`) may differ by 1 of 255 in about 0.1 % of values once a card has drawn a few frames, most likely because its driver swaps in an optimised shader. Films were exported in Brave 159, Firefox 162 and Playwright Chromium; not yet in Safari.
 - Safari is unavailable on Linux.
 
 Run again: `cd spikes && npx vite build --base=/ && node run.mjs <out-dir> <browser> <firefox|chromium>`

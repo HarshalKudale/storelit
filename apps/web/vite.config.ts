@@ -10,6 +10,7 @@ const LIBRARIES = [
   './node_modules/react-dom',
   './node_modules/zustand',
   '../../packages/export/node_modules/fflate',
+  '../../packages/export/node_modules/mediabunny',
   '../../packages/render/node_modules/three',
   '../../packages/schema/node_modules/zod',
 ]

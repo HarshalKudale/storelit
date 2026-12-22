@@ -1,0 +1,124 @@
+import type { PlannedFilm } from '@assetkit/core'
+import { FORMATS, type FormatId, FPS, framesOf } from '@assetkit/films'
+import { useEffect, useRef, useState } from 'react'
+import { useStore } from '../store'
+import { filmWorker, supplyFilm } from '../worker/film'
+
+/** Plays a film as it will be exported. The clock runs here; the worker only draws the moments it is asked for. */
+export function Player({
+  planned,
+  format,
+  held,
+  run,
+  onMove,
+  frame,
+  setFrame,
+}: {
+  planned: PlannedFilm
+  format: FormatId
+  held: boolean
+  run: number
+  /** Hears whether it plays. */
+  onMove(moving: boolean): void
+  frame: number
+  setFrame(frame: number): void
+}) {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const { film } = planned.job
+  const frames = framesOf(film)
+  const [playing, setPlaying] = useState(false)
+  const moving = playing && !held
+  const at = Math.min(frame, frames - 1)
+  useEffect(() => onMove(moving), [moving, onMove])
+
+  // Choosing a film plays it from the start.
+  useEffect(() => {
+    setFrame(0)
+    setPlaying(run > 0 && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+  }, [run, setFrame])
+
+  const first = useRef(0)
+  first.current = at
+  useEffect(() => {
+    if (!moving) return
+    const from = performance.now() - (first.current / FPS) * 1000
+    let next = requestAnimationFrame(function tick(now) {
+      setFrame(Math.max(0, Math.floor(((now - from) / 1000) * FPS)) % frames)
+      next = requestAnimationFrame(tick)
+    })
+    return () => cancelAnimationFrame(next)
+  }, [moving, frames, setFrame])
+
+  // One picture at a time, always of the latest wish, so that a slow machine skips pictures and does not fall behind.
+  const { width, height } = FORMATS[format]
+  const scale = moving ? 0.5 : 1
+  const wish = useRef({ planned, at, width: 0, height: 0 })
+  wish.current = { planned, at, width: width * scale, height: height * scale }
+  const drawing = useRef(false)
+  const shown = useRef('')
+  useEffect(() => {
+    if (drawing.current || held) return
+    drawing.current = true
+    void (async () => {
+      for (;;) {
+        const w = wish.current
+        const signature = JSON.stringify([w.planned.job, w.at, w.width, w.height])
+        if (signature === shown.current) break
+        shown.current = signature
+        try {
+          await supplyFilm(useStore.getState().product!, w.planned)
+          const bitmap = await filmWorker().frame(w.planned.job, w.at / FPS, w.width, w.height)
+          const c = canvas.current
+          if (!c) {
+            bitmap.close()
+            break
+          }
+          c.width = bitmap.width
+          c.height = bitmap.height
+          c.getContext('bitmaprenderer')!.transferFromImageBitmap(bitmap)
+          c.dataset.frame = String(w.at)
+        } catch (e) {
+          setPlaying(false)
+          useStore.getState().fail(e)
+        }
+      }
+      drawing.current = false
+    })()
+  })
+
+  return (
+    <div className="flex min-h-0 min-w-0 grow flex-col bg-back">
+      <div className="flex min-h-0 grow items-center justify-center p-6">
+        <canvas
+          ref={canvas}
+          width={width}
+          height={height}
+          data-testid="film"
+          aria-label={`${film.name}, ${FORMATS[format].name}`}
+          className="h-full w-full object-contain"
+        />
+      </div>
+      <div className="flex h-11 shrink-0 items-center gap-3 border-t border-edge bg-panel px-3 text-xs">
+        <button type="button" className="btn w-16" disabled={held} onClick={() => setPlaying(!playing)}>
+          {playing ? 'Pause' : 'Play'}
+        </button>
+        <input
+          type="range"
+          aria-label="Time"
+          className="grow accent-[#b4b4b4]"
+          min={0}
+          max={frames - 1}
+          value={at}
+          disabled={held}
+          onChange={(e) => {
+            setPlaying(false)
+            setFrame(Number(e.target.value))
+          }}
+        />
+        <span className="w-24 text-right tabular-nums text-dim">
+          {(at / FPS).toFixed(1)} / {(frames / FPS).toFixed(1)} s
+        </span>
+      </div>
+    </div>
+  )
+}

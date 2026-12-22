@@ -4,7 +4,7 @@ import { DEVICE_IDS } from './devices'
 export * from './devices'
 
 export const APP_NAME = 'assetkit'
-export const SCHEMA_VERSION = 2
+export const SCHEMA_VERSION = 3
 
 export const Id = z.string().regex(/^[a-z0-9][a-z0-9._-]{0,63}$/i)
 export const AssetPlatform = z.enum(['android', 'ios'])
@@ -77,6 +77,25 @@ export type KitDocument = z.infer<typeof KitDocument>
 
 const Color = z.string().regex(/^#[0-9a-fA-F]{6}$/)
 
+/** Everything the user changed in the cinematics. A device's or slot's key is `name@film id`, so it stays with its film. */
+export const FilmDocument = z.strictObject({
+  filmId: z.string().default(''),
+  /** Picture formats that are not exported. */
+  skip: z.array(z.string()).default([]),
+  /** Film id to colours by name. */
+  theme: z.record(z.string(), z.record(z.string(), Color)).default({}),
+  /** Film id to the way its stage is lit. */
+  looks: z.record(z.string(), z.string()).default({}),
+  devices: z
+    .record(z.string(), z.strictObject({ device: z.enum(DEVICE_IDS).optional(), body: Color.optional() }))
+    .default({}),
+  /** Asset ids. null is left empty on purpose. Absent is filled automatically. */
+  slots: z.record(z.string(), z.string().nullable()).default({}),
+  /** Second a recording starts at in a slot. It holds for that recording only, not for one that takes its place. */
+  starts: z.record(z.string(), z.strictObject({ asset: z.string(), at: z.number().nonnegative() })).default({}),
+})
+export type FilmDocument = z.infer<typeof FilmDocument>
+
 export const Product = z.strictObject({
   id: Id,
   schemaVersion: z.literal(SCHEMA_VERSION),
@@ -89,6 +108,7 @@ export const Product = z.strictObject({
   brand: z.strictObject({ primary: Color, accent: Color, logoAssetId: z.string().optional() }),
   assets: z.array(Asset),
   documents: z.record(z.string(), KitDocument),
+  cinematics: FilmDocument,
 })
 export type Product = z.infer<typeof Product>
 

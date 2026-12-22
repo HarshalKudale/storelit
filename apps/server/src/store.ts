@@ -17,7 +17,9 @@ export class Fail extends Error {
 }
 
 const ASSET_NAME = /^[0-9a-f]{64}\.(png|jpg|webp|gif|mp4|webm|mov)$/
-const EXPORT_NAME = /^(?!\.)[a-z0-9._-]{1,80}\.(png|txt)$/
+const EXPORT_NAME = /^(?!\.)[a-z0-9._-]{1,80}\.(png|txt|mp4)$/
+/** What an export of a kit replaces. Kits write no videos, so one found there is the user's own. */
+const KIT_FILE = /^(?!\.)[a-z0-9._-]{1,80}\.(png|txt)$/
 const KIT_NAME = /^[a-z0-9-]{1,40}$/
 /** The user's own templates. The prefix keeps them apart from the ones that come with the app. */
 const TEMPLATE_ID = /^my-[a-z0-9-]{1,80}$/
@@ -146,6 +148,7 @@ export function createStore(home: string) {
             brand: { primary: '#3b4a5a', accent: '#c2714f' },
             assets: [],
             documents: {},
+            cinematics: {},
           })
       if (!existing) await write(folder, product)
       await register({ id: product.id, folder })
@@ -207,7 +210,7 @@ export function createStore(home: string) {
       if (!KIT_NAME.test(kit)) throw new Fail(400, 'Bad kit name.')
       const folder = await folderOf(id)
       const dir = dirname(await inside(folder, ['exports', kit], 'x.png'))
-      for (const name of await readdir(dir)) if (EXPORT_NAME.test(name)) await rm(join(dir, name), { force: true })
+      for (const name of await readdir(dir)) if (KIT_FILE.test(name)) await rm(join(dir, name), { force: true })
       return { folder: dir }
     },
     async writeExport(id: string, kit: string, name: string, data: Uint8Array) {

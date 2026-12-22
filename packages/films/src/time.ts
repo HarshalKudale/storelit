@@ -1,0 +1,125 @@
+/** What a film looks like at one moment. Only arithmetic: the same time always gives the same answer. */
+import type { Ease, Film, Offset, Place, Shot, View } from './schema'
+
+export const FPS = 30
+export const secondsOf = (film: Film) => film.shots.reduce((n, s) => n + s.seconds, 0)
+export const framesOf = (film: Film) => Math.round(secondsOf(film) * FPS)
+
+export function eased(ease: Ease, t: number) {
+  const x = Math.min(1, Math.max(0, t))
+  if (ease === 'in') return x * x * x
+  if (ease === 'out') return 1 - (1 - x) ** 3
+  if (ease === 'inOut') return x < 0.5 ? 4 * x * x * x : 1 - (2 - 2 * x) ** 3 / 2
+  return x
+}
+/** The shot at a time, and how far into it, from 0 to 1. The last frame belongs to the last shot. */
+export function shotAt(film: Film, time: number): { shot: Shot; index: number; part: number } {
+  let start = 0
+  for (const [index, shot] of film.shots.entries()) {
+    // Sums of tenths are not exact, so a cut counts from just before it.
+    if (time < start + shot.seconds - 1e-6 || index === film.shots.length - 1)
+      return { shot, index, part: Math.min(1, Math.max(0, (time - start) / shot.seconds)) }
+    start += shot.seconds
+  }
+  throw new Error('A film needs a shot.')
+}
+const REST: Offset = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, spin: 0 }
+/** How far each device is from its place. */
+export function offsetAt(shot: Shot, device: string, part: number): Offset {
+  const move = shot.moves[device]
+  if (!move) return REST
+  const { from = REST, to = REST, start, end } = move
+  const t = eased(move.ease, end > start ? (part - start) / (end - start) : part >= end ? 1 : 0)
+  const at = (k: keyof Offset) => from[k] + (to[k] - from[k]) * t
+  return { x: at('x'), y: at('y'), z: at('z'), yaw: at('yaw'), pitch: at('pitch'), spin: at('spin') }
+}
+export const plus = (a: Place, b: Offset): Place => ({
+  x: a.x + b.x,
+  y: a.y + b.y,
+  z: a.z + b.z,
+  yaw: a.yaw + b.yaw,
+  pitch: a.pitch + b.pitch,
+  spin: a.spin + b.spin,
+})
+
+export type Vec = readonly [number, number, number]
+export interface Camera {
+  target: Vec
+  yaw: number
+  pitch: number
+  roll: number
+  distance: number
+  /** Angle of view of the shorter side, in degrees. */
+  lens: number
+  shift: readonly [number, number]
+}
+const rad = Math.PI / 180
+const dot = (a: Vec, b: Vec) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+/** Directions of a camera: to the right, up, and from the subject to the eye. */
+export function axes(yaw: number, pitch: number): { right: Vec; up: Vec; back: Vec } {
+  const [sy, cy, sp, cp] = [Math.sin(yaw * rad), Math.cos(yaw * rad), Math.sin(pitch * rad), Math.cos(pitch * rad)]
+  return { right: [cy, 0, -sy], up: [-sy * sp, cp, -cy * sp], back: [sy * cp, sp, cy * cp] }
+}
+/** Half the visible width and height at distance 1. */
+export function reach(lens: number, aspect: number): readonly [number, number] {
+  const short = Math.tan((lens * rad) / 2)
+  return aspect >= 1 ? [short * aspect, short] : [short, short / aspect]
+}
+
+/** Stands the camera so that the subject, given by its outline, takes up `fill` of the picture. */
+export function cameraFor(view: View, points: readonly Vec[], aspect: number): Camera {
+  const { right, up, back } = axes(view.yaw, view.pitch)
+  const span = (axis: Vec) => {
+    let lo = Number.POSITIVE_INFINITY
+    let hi = Number.NEGATIVE_INFINITY
+    for (const p of points) {
+      const d = dot(p, axis)
+      lo = Math.min(lo, d)
+      hi = Math.max(hi, d)
+    }
+    return [(lo + hi) / 2, (hi - lo) / 2] as const
+  }
+  const [cx, hw] = span(right)
+  const [cy, hh] = span(up)
+  const [cz, hd] = span(back)
+  const [rx, ry] = reach(view.lens, aspect)
+  // The part nearest the eye looks largest, so it decides; close up it is the surface that is looked at.
+  const distance = Math.max(hw / rx, hh / ry) / view.fill + hd
+  const x = cx + view.focus[0] * hw
+  const y = cy + view.focus[1] * hh
+  const target: Vec = [
+    right[0] * x + up[0] * y + back[0] * cz,
+    right[1] * x + up[1] * y + back[1] * cz,
+    right[2] * x + up[2] * y + back[2] * cz,
+  ]
+  return { target, yaw: view.yaw, pitch: view.pitch, roll: view.roll, distance, lens: view.lens, shift: view.shift }
+}
+
+/** A camera between two. Distance changes by ratio, so a zoom feels even. */
+export function between(a: Camera, b: Camera, t: number): Camera {
+  const mix = (p: number, q: number) => p + (q - p) * t
+  return {
+    target: [mix(a.target[0], b.target[0]), mix(a.target[1], b.target[1]), mix(a.target[2], b.target[2])],
+    yaw: mix(a.yaw, b.yaw),
+    pitch: mix(a.pitch, b.pitch),
+    roll: mix(a.roll, b.roll),
+    distance: a.distance * (b.distance / a.distance) ** t,
+    lens: mix(a.lens, b.lens),
+    shift: [mix(a.shift[0], b.shift[0]), mix(a.shift[1], b.shift[1])],
+  }
+}
+/** A view as it is in a picture of this width / height. */
+export function viewFor(view: View, aspect: number): View {
+  const instead = aspect < 0.9 ? view.tall : aspect < 1.2 ? view.square : undefined
+  return instead ? { ...view, ...instead } : view
+}
+/** `outline` gives the points of a subject at its place. */
+export function cameraAt(shot: Shot, part: number, aspect: number, outline: (on: string) => readonly Vec[]): Camera {
+  const look = (v: View) => {
+    const view = viewFor(v, aspect)
+    return cameraFor(view, outline(view.on), aspect)
+  }
+  const from = look(shot.from)
+  if (!shot.to) return from
+  return between(from, look(shot.to), eased(shot.ease, part))
+}

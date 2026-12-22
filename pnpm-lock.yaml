@@ -197,6 +197,9 @@ importers:
       fflate:
         specifier: ~0.8.4
         version: 0.8.4
+      mediabunny:
+        specifier: ~1.66.8
+        version: 1.66.8
       typescript:
         specifier: ^7.1.2
         version: 7.1.2
@@ -227,6 +230,9 @@ importers:
       '@assetkit/export':
         specifier: workspace:*
         version: link:../../packages/export
+      '@assetkit/films':
+        specifier: workspace:*
+        version: link:../../packages/films
       '@assetkit/kits':
         specifier: workspace:*
         version: link:../../packages/kits
@@ -297,6 +303,9 @@ importers:
 
   packages/core:
     dependencies:
+      '@assetkit/films':
+        specifier: workspace:*
+        version: link:../films
       '@assetkit/kits':
         specifier: workspace:*
         version: link:../kits
@@ -312,6 +321,18 @@ importers:
       fflate:
         specifier: ~0.8.4
         version: 0.8.4
+      mediabunny:
+        specifier: ~1.66.8
+        version: 1.66.8
+
+  packages/films:
+    dependencies:
+      '@assetkit/schema':
+        specifier: workspace:*
+        version: link:../schema
+      zod:
+        specifier: ~4.6.7
+        version: 4.6.7
 
   packages/kits:
     dependencies:
@@ -324,6 +345,12 @@ importers:
       '@assetkit/core':
         specifier: workspace:*
         version: link:../core
+      '@assetkit/export':
+        specifier: workspace:*
+        version: link:../export
+      '@assetkit/films':
+        specifier: workspace:*
+        version: link:../films
       '@assetkit/schema':
         specifier: workspace:*
         version: link:../schema

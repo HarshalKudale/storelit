@@ -1,6 +1,7 @@
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
+import { BufferSource, Input, MP4 } from 'mediabunny'
 
 const phones = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `fixtures/phone-${n}.png`)
 const desktops = [1, 2, 3, 4, 5].map((n) => `fixtures/desktop-${n}.png`)
@@ -436,4 +437,79 @@ test('mockups fill themselves, take another device and are exported beside each 
   await page.reload()
   await section('mockups').click()
   await expect(page.getByRole('region', { name: 'Current template' })).toContainText('Duo')
+})
+
+test('cinematics play a recording and are exported as video', async ({ page }) => {
+  await create(page, 'Moving', ['Android app'])
+  await page
+    .getByLabel('Drop everything here')
+    .setInputFiles(['fixtures/logo.png', 'fixtures/recordings/phone.mp4', phones[0]!])
+  await expect(page.getByTestId('asset')).toHaveCount(3)
+  await openKit(page, 'Play Store')
+  const section = (name: string) =>
+    page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name, exact: true })
+  await section('cinematics').click()
+  // Films without a capture for every screen say so.
+  await expect(page.getByRole('button', { name: /^Desk/ })).toContainText('needs a desktop recording')
+
+  await page.getByRole('button', { name: /^Hero/ }).click()
+  const film = page.getByTestId('film')
+  await expect.poll(async () => Number(await film.getAttribute('data-frame'))).toBeGreaterThan(5)
+  await page.getByRole('button', { name: 'Pause' }).click()
+  await page.getByRole('slider', { name: 'Time' }).fill('30')
+  await expect(film).toHaveAttribute('data-frame', '30')
+
+  // The recording is used on its own; anything else can be chosen.
+  const screens = page.getByRole('region', { name: 'Screens' })
+  await expect(screens).toContainText('phone.mp4')
+  await page.getByLabel('Starts at').fill('2')
+  await page.getByRole('combobox', { name: 'Light' }).selectOption('glow')
+  await page.getByRole('combobox', { name: 'Device phone' }).selectOption('android-square')
+  await page.getByRole('button', { name: 'Change Phone 1' }).click()
+  await page.getByRole('button', { name: 'Use phone-1.png' }).click()
+  await expect(screens).toContainText('phone-1.png')
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(screens).toContainText('phone.mp4')
+  await expect(page.getByLabel('Starts at')).toHaveValue('2')
+
+  // A film is only a data file: this one was added for the tests, and is short.
+  await section('cinematics').click()
+  await page.getByRole('button', { name: /^Dummy film/ }).click()
+  for (const name of ['Wide', 'Tall']) await page.getByRole('checkbox', { name }).uncheck()
+  await page.getByRole('button', { name: 'Save this moment as PNG' }).click()
+  await expect(page.getByRole('dialog', { name: 'Export result' })).toContainText('1 file written', {
+    timeout: 30_000,
+  })
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
+  await page.getByRole('button', { name: 'Export film' }).click()
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  await expect(page.getByRole('button', { name: 'Export film' })).toBeEnabled({ timeout: 20_000 })
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Export film' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Export result' })
+  await expect(dialog).toBeVisible({ timeout: 100_000 })
+  const folder = (await dialog.locator('p').first().innerText()).trim()
+  await dialog.getByRole('button', { name: 'Close' }).click()
+  const [video, still, ...others] = (await readdir(folder)).sort()
+  expect([video, others]).toEqual(['zz-dummy-square.mp4', []])
+  expect(still).toMatch(/^zz-dummy-wide-\d+\.png$/)
+  const png = await readFile(join(folder, still!))
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([3840, 2160])
+  const input = new Input({
+    source: new BufferSource(await readFile(join(folder, 'zz-dummy-square.mp4'))),
+    formats: [MP4],
+  })
+  const track = (await input.getPrimaryVideoTrack())!
+  expect(await track.getCodec()).toBe('avc')
+  expect([await track.getDisplayWidth(), await track.getDisplayHeight()]).toEqual([1080, 1080])
+  expect((await track.computePacketStats()).packetCount).toBe(30)
+
+  await expect(page.getByRole('status')).toHaveText('Saved')
+  await page.reload()
+  await section('cinematics').click()
+  await expect(page.getByRole('button', { name: /^Dummy film/ })).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: /^Hero/ }).click()
+  await expect(page.getByRole('combobox', { name: 'Device phone' })).toHaveValue('android-square')
+  await expect(page.getByRole('combobox', { name: 'Light' })).toHaveValue('glow')
 })

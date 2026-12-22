@@ -65,6 +65,17 @@ changed on the canvas like anything else, and "Save as new template" keeps the r
 
 These pictures are not checked against any store's rules, and no store kit uses them.
 
+## Cinematics
+
+**Cinematics**, the fourth button, plays your screen recordings and screenshots on 3D devices with a moving camera. Pick
+a film and it plays; recordings go on the screens first, then screenshots. You can change the light, the colours, the
+devices, what is on each screen and where a recording starts. **Save this moment as PNG** keeps the picture on show as a
+still, twice the size. **Export film** writes MP4 files (H.264, 30 frames a second, no sound) in
+1920×1080, 1080×1080 and 1080×1920 to `exports/cinematics/`, beside the films you exported before.
+
+They are for YouTube, which Play and Chrome Web Store listings link to, and for websites and posts. They are not App
+Store previews: Apple wants only footage of the app itself there. A GIF does not move in a film.
+
 `ASSETKIT_HOME` changes where new projects go, and `ASSETKIT_PORT` changes the port. "Remove from list" never
 deletes a folder. A backup from the first version can be brought in with "Import old backup".
 
@@ -78,6 +89,9 @@ Both are JSON files. No code changes are needed; rebuild and they appear.
   `packages/kits/src/schema.ts` lists every field.
 - **Mockup preset** (`packages/templates/data/mockups/<name>.json`): a template with one scene per size, made of `screen`
   layers with a `device` and a `pose`, and `shape` layers. Slots are named after the kind of screen: `phone.1`, `desktop.2`.
+- **Film** (`packages/films/data/<name>.json`): colours, a stage and its light (`look`), plain props, devices with a place, and shots. A shot's
+  camera is told by what it looks at and how much of the picture that fills, never by distances, so a film holds for every
+  picture format, capture and device. `packages/films/src/schema.ts` lists every field.
 - **Template** (`packages/templates/data/<kit>/<name>.json`): theme colours and headline font, and for every artifact of the kit a
   list of scenes made of `screen`, `text`, `logo` and `shape` layers. A scene with `span: 2` is one picture cut
   into two frames. `packages/templates/src/schema.ts` lists every field.
@@ -95,7 +109,17 @@ node scripts/contact-sheets.ts --font=fraunces      # every headline in another 
 node scripts/contact-sheets.ts mockups/ --size=420  # the mockup presets, larger
 ```
 
-It also lists text that is hard to read, text that does not fit, and frames that break a store rule.
+Films are drawn as strips of frames, and with `--make` as the MP4 files the app would write:
+
+```sh
+node scripts/films.ts                               # every film in every format, in out/films/
+node scripts/films.ts hero --format=tall --every=0.1  # one film, closer in time
+node scripts/films.ts hero --make --steady          # also the files, and whether frames repeat exactly
+node scripts/films.ts hero --look=dark              # one film in another light
+ASSETKIT_BROWSER=/usr/bin/brave node scripts/films.ts   # with the graphics card, much quicker
+```
+
+The contact sheets also list text that is hard to read, text that does not fit, and frames that break a store rule.
 
 ## Fonts
 
@@ -118,7 +142,8 @@ To add one: install its `@fontsource-variable` package in `apps/web`, then add i
 | Penmark  | Chrome Web Store and Firefox Add-ons | 8 desktop            |
 
 Drop a folder's PNG files into a new product, or run `node scripts/add-samples.ts` to add all three to the app
-with their words filled in. `node scripts/make-samples.ts` draws them again.
+with their words filled in. `node scripts/make-samples.ts` draws them again. `fixtures/recordings/` holds a recording of
+each in use, made by `node scripts/make-recordings.ts`.
 
 ## Develop
 
@@ -133,23 +158,25 @@ node scripts/make-fixtures.ts    # redraw the sample files in fixtures/
 | `packages/schema`    | Product records, validation, migration               |
 | `packages/kits`      | Store rules as data, and the validator               |
 | `packages/templates` | Templates as data                                    |
+| `packages/films`     | Films as data, and their camera and timing           |
 | `packages/core`      | Which file goes where, and which frames are exported |
-| `packages/render`    | Canvas 2D renderer                                   |
-| `packages/export`    | RGB PNG writer                                       |
+| `packages/render`    | Canvas 2D renderer, 3D devices and the film stage    |
+| `packages/export`    | RGB PNG writer, reading recordings, writing MP4      |
 | `apps/server`        | Local server and project folders                     |
 | `apps/web`           | Interface and render worker                          |
 
 ## Status
 
-`PLAN.md` section 0. Milestone D1, the mockups section, is built and waits for approval. Of ten kits there are four: Play
+`PLAN.md` section 0. Milestone D1, the mockups section, is done and approved. D2, 3D cinematics, is built and waits for
+approval by eye. Of ten kits there are four: Play
 Store (18 templates), Chrome Web Store and Firefox Add-ons (17 each) and App Store (14). Thirteen styles run through all
 four, and three 3D styles through all but the App Store. Press, Cutout, Ledger, Signal, Toybox,
 Horizon, Arcade and Close Up are approved. Billboard, Blueprint, Gumdrop, Groove and Ticket, and the new fonts in
 Cutout, Ledger, Arcade and Field Notes, wait for approval by eye. Still to come: the
-other kits (B2) and 3D cinematics (D2).
+other kits (B2), then a command line and a skill for agents (A1).
 
-- Not built: stills from recordings, SVG logos.
+- Not built: stills from recordings, SVG logos, sound and titles in films, WebM where a browser cannot write MP4.
 - The Apple and Firefox rules were confirmed through summaries of the official pages, not their exact text.
   Apple's marketing guidelines page was not read again, although the specs carry that date.
 - Not tested: Safari, Windows, macOS, and installing as an app. CI has not run.
-- Name and licence are not decided.
+- The licence will be MIT. It goes in with the name, which is not decided.

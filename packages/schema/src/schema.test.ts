@@ -45,7 +45,7 @@ describe('parseProduct', () => {
   it('carries a version 1 project over', () => {
     const p = parseProduct(v1)
     expect(p).toMatchObject({
-      schemaVersion: 2,
+      schemaVersion: 3,
       name: 'Sample',
       tagline: 'A sample',
       types: ['chrome-extension', 'firefox-addon'],
@@ -56,7 +56,12 @@ describe('parseProduct', () => {
       expect(p.documents[kit]).toMatchObject({ slots: { 'screen.1': 'a' }, texts: { 'head.1': 'One', 'sub.1': 'Two' } })
   })
   it('reads its own output unchanged', () => expect(parseProduct(parseProduct(v1))).toEqual(parseProduct(v1)))
-  it('refuses a newer version', () => expect(() => parseProduct({ schemaVersion: 3 })).toThrow(/newer/))
+  it('gives a version 2 project empty cinematics', () => {
+    const { cinematics, ...v2 } = parseProduct(v1)
+    expect(cinematics).toEqual({ filmId: '', skip: [], theme: {}, looks: {}, devices: {}, slots: {}, starts: {} })
+    expect(parseProduct({ ...v2, schemaVersion: 2 })).toEqual({ ...v2, cinematics })
+  })
+  it('refuses a newer version', () => expect(() => parseProduct({ schemaVersion: 4 })).toThrow(/newer/))
   it('refuses an asset path that leaves the folder', () => {
     const p = parseProduct(v1)
     expect(() => parseProduct({ ...p, assets: [{ ...p.assets[0], file: '../../etc/passwd' }] })).toThrow()

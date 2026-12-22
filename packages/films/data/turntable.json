@@ -1,0 +1,134 @@
+{
+ "id": "turntable",
+ "name": "Turntable",
+ "order": 9,
+ "theme": {
+  "ground": "#3f5573",
+  "ink": "#1c222c",
+  "accent": "#ff9a5c",
+  "alt": "#59636e"
+ },
+ "stage": {
+  "look": "dark",
+  "sky": "ground",
+  "floor": "ink",
+  "light": [
+   -2,
+   6,
+   3
+  ]
+ },
+ "devices": [
+  {
+   "id": "phone",
+   "device": "android-round",
+   "slot": "phone.1",
+   "place": {}
+  }
+ ],
+ "shots": [
+  {
+   "id": "edge",
+   "seconds": 2.4,
+   "ease": "linear",
+   "from": {
+    "on": "phone",
+    "yaw": -34,
+    "pitch": 3,
+    "fill": 1.9,
+    "focus": [
+     0.1,
+     0.42
+    ],
+    "lens": 24,
+    "shift": [
+     0.06,
+     0
+    ],
+    "tall": {
+     "fill": 1.25,
+     "focus": [
+      0,
+      0.3
+     ]
+    },
+    "square": {
+     "fill": 1.6
+    }
+   },
+   "to": {
+    "on": "phone",
+    "yaw": -24,
+    "pitch": 4,
+    "fill": 1.7,
+    "focus": [
+     0.1,
+     0.3
+    ],
+    "lens": 24,
+    "shift": [
+     0.06,
+     0
+    ],
+    "tall": {
+     "fill": 1.15,
+     "focus": [
+      0,
+      0.2
+     ]
+    },
+    "square": {
+     "fill": 1.5
+    }
+   },
+   "moves": {
+    "phone": {
+     "from": {
+      "yaw": -14
+     },
+     "to": {
+      "yaw": 4
+     },
+     "ease": "linear"
+    }
+   }
+  },
+  {
+   "id": "turn",
+   "seconds": 4.6,
+   "ease": "inOut",
+   "from": {
+    "on": "phone",
+    "yaw": -12,
+    "pitch": 2,
+    "fill": 0.8,
+    "lens": 20,
+    "tall": {
+     "fill": 0.74
+    }
+   },
+   "to": {
+    "on": "phone",
+    "yaw": 14,
+    "pitch": 6,
+    "fill": 0.88,
+    "lens": 20,
+    "tall": {
+     "fill": 0.82
+    }
+   },
+   "moves": {
+    "phone": {
+     "from": {
+      "yaw": -372
+     },
+     "to": {
+      "yaw": -6
+     },
+     "ease": "inOut",
+     "end": 0.86
+    }
+   }
+  }
+ ]
+}

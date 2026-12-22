@@ -4,13 +4,17 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./solid": "./src/solid.ts"
+    "./solid": "./src/solid.ts",
+    "./stage": "./src/stage.ts",
+    "./film": "./src/film.ts"
   },
   "dependencies": {
     "@assetkit/core": "workspace:*",
     "@assetkit/templates": "workspace:*",
     "three": "~0.188.0",
-    "@assetkit/schema": "workspace:*"
+    "@assetkit/schema": "workspace:*",
+    "@assetkit/films": "workspace:*",
+    "@assetkit/export": "workspace:*"
   },
   "devDependencies": {
     "@types/three": "~0.188.0"

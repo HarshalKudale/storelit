@@ -1,0 +1,31 @@
+{
+ "id": "hero",
+ "name": "Hero",
+ "order": 10,
+ "theme": { "ground": "#7e2a2c", "ink": "#2b2a2c", "accent": "#ffb072", "alt": "#5c2628" },
+ "stage": { "look": "dark", "sky": "ground", "floor": "alt", "light": [-3, 6, 4] },
+ "props": [
+  { "id": "tier", "shape": "cylinder", "size": [2.6, 0.1, 2.6], "at": [0, 0, 0], "color": "alt" },
+  { "id": "plinth", "shape": "cylinder", "size": [1.3, 0.22, 1.3], "at": [0, 0.1, 0], "color": "ground" },
+  { "id": "column-a", "shape": "cylinder", "size": [0.5, 5, 0.5], "at": [-0.95, 0, -2], "color": "ground" },
+  { "id": "column-b", "shape": "cylinder", "size": [0.5, 5, 0.5], "at": [0.95, 0, -2], "color": "ground" },
+  { "id": "column-c", "shape": "cylinder", "size": [0.5, 5, 0.5], "at": [-2.4, 0, -2], "color": "ground" },
+  { "id": "column-d", "shape": "cylinder", "size": [0.5, 5, 0.5], "at": [2.4, 0, -2], "color": "ground" }
+ ],
+ "devices": [
+  { "id": "phone", "device": "android-round", "slot": "phone.1", "place": { "y": 0.32 }, "body": "ink" }
+ ],
+ "shots": [
+  { "id": "turn", "seconds": 3.2, "ease": "linear",
+    "from": { "on": "phone", "yaw": -24, "pitch": 2, "fill": 0.82, "focus": [0, 0.5], "lens": 24, "tall": { "fill": 0.72 } },
+    "to": { "on": "phone", "yaw": -4, "pitch": 4, "fill": 0.8, "lens": 24, "tall": { "fill": 0.66 } },
+    "moves": { "phone": { "from": { "y": 0.55, "yaw": -370, "spin": 10 }, "to": { "yaw": -10 }, "ease": "inOut", "end": 0.9 } } },
+  { "id": "close", "seconds": 1.8, "ease": "linear",
+    "from": { "on": "phone", "yaw": 18, "pitch": 8, "fill": 2.5, "focus": [0, 0.55], "lens": 24, "tall": { "fill": 1.5, "focus": [0, 0.35] } },
+    "to": { "on": "phone", "yaw": 32, "pitch": 5, "fill": 2.2, "focus": [0, 0], "lens": 24, "tall": { "fill": 1.35 } } },
+  { "id": "rest", "seconds": 2.4, "ease": "out",
+    "from": { "on": "phone", "yaw": -34, "pitch": 9, "fill": 0.98, "lens": 24, "tall": { "fill": 0.8 } },
+    "to": { "on": "phone", "yaw": -8, "pitch": 4, "fill": 0.8, "shift": [0, 0.03], "lens": 24, "tall": { "fill": 0.68 } },
+    "moves": { "phone": { "from": { "yaw": -50 }, "ease": "out", "end": 0.85 } } }
+ ]
+}

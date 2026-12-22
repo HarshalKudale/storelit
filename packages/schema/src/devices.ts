@@ -24,5 +24,8 @@ export const shapeOf = (id: DeviceId): Shape =>
   id === 'ipad' || id === 'android-tablet' ? 'tablet' : id === 'window' || stands(id) ? 'desktop' : 'phone'
 /** Usual width / height of a capture of each kind, for a device that has none yet. */
 export const USUAL: Record<Shape, number> = { phone: 0.48, tablet: 0.75, desktop: 1.55 }
+/** Devices that can take each other's place in a 3D scene: they stand the same way and are about as large. */
+export const familyOf = (id: DeviceId) =>
+  id === 'window' ? 'window' : id === 'monitor' || id === 'imac' ? 'monitor' : stands(id) ? 'laptop' : shapeOf(id)
 /** Things on a desk, which are looked at from above rather than laid on their back. */
 export const stands = (id: DeviceId) => 'stands' in DEVICES[id]

@@ -6,6 +6,7 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
+    "@assetkit/films": "workspace:*",
     "@assetkit/kits": "workspace:*",
     "@assetkit/schema": "workspace:*",
     "@assetkit/templates": "workspace:*"

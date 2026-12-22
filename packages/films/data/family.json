@@ -1,0 +1,34 @@
+{
+ "id": "family",
+ "name": "Family",
+ "order": 32,
+ "theme": { "ground": "#f2b84b", "ink": "#5a2a1c", "accent": "#e4603a", "alt": "#1f8f8a" },
+ "stage": { "look": "soft", "sky": "ground", "floor": "ground", "light": [-4, 6, 5] },
+ "props": [
+  { "id": "plinth", "shape": "box", "size": [4, 1.95, 3], "at": [0, 0, -0.2], "color": "accent" },
+  { "id": "step", "shape": "cylinder", "size": [1.4, 0.35, 1.4], "at": [1.35, 0, 2.3], "color": "alt" },
+  { "id": "ball", "shape": "sphere", "size": [1.5, 1.5, 1.5], "at": [3.4, 0, 0.6], "color": "alt" },
+  { "id": "column", "shape": "cylinder", "size": [1.3, 3.2, 1.3], "at": [-3.5, 0, -1], "color": "alt" },
+  { "id": "slab", "shape": "box", "size": [1.6, 4.2, 0.5], "at": [3.6, 0, -2.4], "yaw": -18, "color": "accent" }
+ ],
+ "devices": [
+  { "id": "laptop", "device": "laptop", "slot": "desktop.1", "place": { "y": 1.95, "z": -1.2, "pitch": 20 } },
+  { "id": "tablet", "device": "android-tablet", "slot": "tablet.2", "place": { "x": -1.2, "z": 2, "yaw": 8, "pitch": 6 } },
+  { "id": "phone", "device": "android-round", "slot": "phone.1", "place": { "x": 1.35, "y": 0.35, "z": 2.4, "yaw": -8, "pitch": 5 } }
+ ],
+ "shots": [
+  { "id": "phone", "seconds": 2, "ease": "out", "hide": ["tablet", "laptop"],
+    "from": { "on": "phone", "yaw": 42, "pitch": 6, "fill": 1.9, "focus": [0, 0.4], "tall": { "fill": 1.4, "focus": [0, 0.2] } },
+    "to": { "on": "phone", "yaw": 20, "pitch": 7, "fill": 1.02, "tall": { "fill": 0.95 } },
+    "moves": { "phone": { "from": { "yaw": -8 }, "ease": "out" } } },
+  { "id": "tablet", "seconds": 2, "ease": "out", "hide": ["laptop"],
+    "from": { "on": "tablet", "yaw": 26, "pitch": 12, "fill": 1.6, "focus": [0, 0.3], "tall": { "fill": 1.3 } },
+    "to": { "on": "tablet", "yaw": -4, "pitch": 8, "fill": 1.02, "tall": { "fill": 0.95 } } },
+  { "id": "laptop", "seconds": 2.2, "ease": "out",
+    "from": { "on": "laptop", "yaw": 38, "pitch": 14, "fill": 1.9, "focus": [0, 0.5], "tall": { "pitch": 28, "fill": 1.5, "focus": [0, 0.2] } },
+    "to": { "on": "laptop", "yaw": 16, "pitch": 11, "fill": 1.25, "focus": [0, 0.3], "tall": { "pitch": 24, "fill": 1.12, "focus": [0, 0] } } },
+  { "id": "all", "seconds": 3.2, "ease": "out",
+    "from": { "on": "all", "yaw": 26, "pitch": 18, "fill": 1.2 },
+    "to": { "on": "all", "yaw": 0, "pitch": 9, "fill": 0.92, "shift": [0, 0.025], "tall": { "yaw": 8, "pitch": 18, "fill": 1, "shift": [-0.02, 0] } } }
+ ]
+}

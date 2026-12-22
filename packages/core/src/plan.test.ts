@@ -1,5 +1,5 @@
 import { type Artifact, kitById, kits } from '@assetkit/kits'
-import { type Asset, NO_EDIT, type Product, parseProduct } from '@assetkit/schema'
+import { type Asset, FilmDocument, NO_EDIT, type Product, parseProduct } from '@assetkit/schema'
 import { templatesFor } from '@assetkit/templates'
 import { describe, expect, it } from 'vitest'
 import { allowedOn, assetForSlot, candidates, emptyDocument, plan, slotKey, themeFor, withScreen } from './index'
@@ -20,7 +20,7 @@ const logo: Asset = { ...shot(99, 512, 512), id: 'logo', kind: 'logo', orientati
 const product = (assets: Asset[], types = ['android']): Product =>
   parseProduct({
     id: 'p',
-    schemaVersion: 2,
+    schemaVersion: 3,
     revision: 0,
     name: 'N',
     tagline: 'T',
@@ -28,6 +28,7 @@ const product = (assets: Asset[], types = ['android']): Product =>
     brand: { primary: '#112233', accent: '#445566', logoAssetId: 'logo' },
     assets: [logo, ...assets],
     documents: {},
+    cinematics: FilmDocument.parse({}),
   })
 
 const play = kitById('play-store')!

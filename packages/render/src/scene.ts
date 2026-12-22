@@ -3,7 +3,7 @@ import { type DeviceId, shapeOf, USUAL } from '@assetkit/schema'
 import type { Layer, Theme } from '@assetkit/templates'
 import { FONTS, type FontId, fontId } from '@assetkit/templates/fonts'
 import { contrast, hexToRgb, luminance, type Rgb } from './color'
-import { SPECS } from './devices'
+import { SPECS, WIDE } from './devices'
 import { contain, type Rect } from './geometry'
 import type { DrawSolid, Solid } from './solid'
 import { fitText } from './text'
@@ -142,8 +142,6 @@ type Size = Pick<ImageBitmap, 'width' | 'height'>
 export const deviceOf = (layer: Layer): DeviceId | undefined =>
   layer.type === 'screen' && layer.pose && layer.frame !== 'plain' ? (layer.device ?? layer.frame) : undefined
 
-/** Laptops and monitors keep a lying screen, with bars beside an upright capture. */
-const WIDE = 1.6
 const staysWide = (id: DeviceId | undefined, image?: Size) =>
   !!id && SPECS[id].form !== 'slab' && !!image && image.width < image.height * 1.2
 

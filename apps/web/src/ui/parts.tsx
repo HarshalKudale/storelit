@@ -1,0 +1,145 @@
+/** Parts that the kit editor and the cinematics share. */
+import { type ReactNode, useEffect } from 'react'
+import { useStore } from '../store'
+import type { Exported } from './exportKit'
+
+export type Place = 'kit' | 'mockups' | 'cinematics'
+export type Tab = 'templates' | 'assets'
+
+export const Section = ({ title, children }: { title: string; children: ReactNode }) => (
+  <section aria-label={title}>
+    <h2 className="bar">{title}</h2>
+    <div className="space-y-2 p-2.5">{children}</div>
+  </section>
+)
+
+/** Undo by keyboard. It starts afresh on each screen, so it never changes what is out of sight. */
+export function useUndoKeys() {
+  const { undo, redo } = useStore.getState()
+  useEffect(() => useStore.setState({ past: [], future: [] }), [])
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (
+        !(e.ctrlKey || e.metaKey) ||
+        e.key.toLowerCase() !== 'z' ||
+        (e.target as HTMLElement).closest('textarea, input[type=text]')
+      )
+        return
+      e.preventDefault()
+      if (e.shiftKey) redo()
+      else undo()
+    }
+    addEventListener('keydown', onKey)
+    return () => removeEventListener('keydown', onKey)
+  }, [undo, redo])
+}
+
+export function TopBar({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
+  const product = useStore((s) => s.product)!
+  const status = useStore((s) => (s.pending ? 'Saving…' : s.unsaved ? 'Not saved' : 'Saved'))
+  const canUndo = useStore((s) => s.past.length > 0)
+  const canRedo = useStore((s) => s.future.length > 0)
+  const { undo, redo } = useStore.getState()
+  return (
+    <header className="flex h-10 shrink-0 items-center gap-3 border-b border-edge bg-panel px-3 text-xs">
+      <a href={`#/p/${product.id}/kits`}>← Kits</a>
+      <b>
+        {product.name} · {title}
+      </b>
+      <span role="status" className="text-dim">
+        {status}
+      </span>
+      <span className="text-dim" data-testid="redraw">
+        {note}
+      </span>
+      <div className="ml-auto flex items-center gap-1.5">
+        <button type="button" className="btn" disabled={!canUndo} onClick={undo}>
+          Undo
+        </button>
+        <button type="button" className="btn mr-3" disabled={!canRedo} onClick={redo}>
+          Redo
+        </button>
+        {children}
+      </div>
+    </header>
+  )
+}
+
+const ICONS = {
+  templates: 'M3 3h7v18H3zM14 3h7v18h-7z',
+  assets: 'M3 4h18v16H3zM3 17l5-5 4 4 3-3 6 6',
+  mockups: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9',
+  cinematics: 'M3 5h12v14H3zM15 10l6-3v10l-6-3',
+}
+const PLACES = { templates: 'kit', mockups: 'mockups', cinematics: 'cinematics' } as const
+
+/** Assets belong to whichever place is open. */
+export function Rail({
+  place,
+  tab,
+  busy,
+  go,
+}: {
+  place: Place
+  tab: Tab
+  /** While exporting, only assets can be opened: the result is shown where it was started. */
+  busy: boolean
+  go(place: Place, tab: Tab): void
+}) {
+  return (
+    <nav
+      aria-label="Sections"
+      className="flex w-16 shrink-0 flex-col items-center gap-1 border-r border-edge bg-panel pt-2"
+    >
+      {(['templates', 'assets', 'mockups', 'cinematics'] as const).map((key) => (
+        <button
+          key={key}
+          type="button"
+          disabled={busy && key !== 'assets'}
+          aria-pressed={key === 'assets' ? tab === 'assets' : tab !== 'assets' && place === PLACES[key]}
+          onClick={() => (key === 'assets' ? go(place, 'assets') : go(PLACES[key], 'templates'))}
+          className="flex h-12 w-15 cursor-pointer flex-col items-center justify-center gap-1 rounded text-[10px] text-dim capitalize aria-pressed:bg-[#4a4a4a] aria-pressed:text-white"
+        >
+          <svg
+            aria-hidden="true"
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.6"
+          >
+            <path d={ICONS[key]} />
+          </svg>
+          {key}
+        </button>
+      ))}
+    </nav>
+  )
+}
+
+export function ExportResult({ result, onClose }: { result: Exported; onClose(): void }) {
+  return (
+    <div className="fixed inset-0 flex items-center justify-center bg-black/60">
+      <div role="dialog" aria-label="Export result" className="card max-h-[80vh] w-[30rem] space-y-3 overflow-auto">
+        <h2 className="font-bold">
+          {result.files.length} {result.files.length === 1 ? 'file' : 'files'} written
+        </h2>
+        <p className="text-xs break-all text-dim">{result.folder}</p>
+        <ul className="space-y-1 text-xs">
+          {[...new Map(result.issues.map((i) => [`${i.level}${i.where}${i.message}`, i])).values()].map((i) => (
+            <li
+              key={`${i.level}${i.where}${i.message}`}
+              className={i.level === 'error' ? 'text-bad' : i.level === 'warning' ? 'text-warn' : 'text-dim'}
+            >
+              <b className="capitalize">{i.level}</b> · {i.where}: {i.message}
+            </li>
+          ))}
+        </ul>
+        <button type="button" className="btn btn-go" onClick={onClose}>
+          Close
+        </button>
+      </div>
+    </div>
+  )
+}

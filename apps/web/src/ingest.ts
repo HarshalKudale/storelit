@@ -72,7 +72,7 @@ export async function importFile(file: File, projectId: string, platform?: Asset
   return {
     id: crypto.randomUUID(),
     ...found,
-    ...(platform && found.kind === 'screenshot' ? { platform } : {}),
+    ...(platform && found.kind !== 'logo' ? { platform } : {}),
     ...(await api.addAsset(projectId, extension, file)),
     name: file.name,
     mime: file.type,

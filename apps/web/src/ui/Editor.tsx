@@ -13,16 +13,18 @@ import { type Artifact, kitById, MOCKUPS } from '@assetkit/kits'
 import { deviceOf } from '@assetkit/render'
 import { DEVICES, type KitDocument, type LayerEdit, NO_EDIT } from '@assetkit/schema'
 import { FONT_IDS, FONTS, fontId, type Layer, type Template, templatesFor } from '@assetkit/templates'
-import { type ReactNode, useEffect, useState } from 'react'
+import { useState } from 'react'
 import { ACCEPT } from '../ingest'
 import { editDocument, useStore } from '../store'
 import { ErrorBar } from './App'
 import { label } from './Assets'
 import { Canvas, type Selected } from './Canvas'
+import { Cinematics } from './Cinematics'
 import { type Exported, exportKit } from './exportKit'
 import { Picture } from './Frame'
 import { LayerOptions } from './LayerOptions'
 import { MyTemplates } from './MyTemplates'
+import { ExportResult, type Place, Rail, Section, type Tab, TopBar, useUndoKeys } from './parts'
 import { Thumb } from './Thumb'
 import { useImport } from './useImport'
 import { usePreviews, type Wanted } from './usePreviews'
@@ -71,45 +73,24 @@ function Slider({
     </label>
   )
 }
-const Section = ({ title, children }: { title: string; children: ReactNode }) => (
-  <section aria-label={title}>
-    <h2 className="bar">{title}</h2>
-    <div className="space-y-2 p-2.5">{children}</div>
-  </section>
-)
-
-type Tab = 'templates' | 'assets'
-/** A kit and, one click away, the product's mockups. Undo starts afresh in each, so it never changes what is out of sight. */
+/** A kit and, one click away, the product's mockups and films. */
 export function Editor({ kitId }: { kitId: string }) {
-  const [mockups, setMockups] = useState(false)
+  const [place, setPlace] = useState<Place>('kit')
   const [tab, setTab] = useState<Tab>('templates')
-  const id = mockups ? MOCKUPS.id : kitId
-  return <Workspace key={id} kitId={id} tab={tab} setTab={setTab} setMockups={setMockups} />
+  const go = (to: Place, open: Tab) => {
+    setPlace(to)
+    setTab(open)
+  }
+  if (place === 'cinematics') return <Cinematics tab={tab} go={go} />
+  const id = place === 'mockups' ? MOCKUPS.id : kitId
+  return <Workspace key={id} kitId={id} tab={tab} go={go} />
 }
 
-const ICONS = {
-  templates: 'M3 3h7v18H3zM14 3h7v18h-7z',
-  assets: 'M3 4h18v16H3zM3 17l5-5 4 4 3-3 6 6',
-  mockups: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9',
-}
-
-function Workspace({
-  kitId,
-  tab,
-  setTab,
-  setMockups,
-}: {
-  kitId: string
-  tab: Tab
-  setTab(t: Tab): void
-  setMockups(on: boolean): void
-}) {
+function Workspace({ kitId, tab, go }: { kitId: string; tab: Tab; go(place: Place, tab: Tab): void }) {
   const isMockups = kitId === MOCKUPS.id
   const product = useStore((s) => s.product)!
-  const status = useStore((s) => (s.pending ? 'Saving…' : s.unsaved ? 'Not saved' : 'Saved'))
-  const canUndo = useStore((s) => s.past.length > 0)
-  const canRedo = useStore((s) => s.future.length > 0)
-  const { undo, redo, fail } = useStore.getState()
+  const { fail } = useStore.getState()
+  const here: Place = isMockups ? 'mockups' : 'kit'
   const { busy, add } = useImport()
   const [sight, setSight] = useState<{ zoom: number; keys: string[] }>({ zoom: 1, keys: [] })
   /** The words being typed on the canvas. */
@@ -123,24 +104,7 @@ function Workspace({
   const [exporting, setExporting] = useState(false)
   const [result, setResult] = useState<Exported | null>(null)
 
-  // Undo here must not reach back to what was done on other screens, such as adding files.
-  useEffect(() => useStore.setState({ past: [], future: [] }), [])
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (
-        !(e.ctrlKey || e.metaKey) ||
-        e.key.toLowerCase() !== 'z' ||
-        (e.target as HTMLElement).closest('textarea, input[type=text]')
-      )
-        return
-      e.preventDefault()
-      if (e.shiftKey) redo()
-      else undo()
-    }
-    addEventListener('keydown', onKey)
-    return () => removeEventListener('keydown', onKey)
-  }, [undo, redo])
+  useUndoKeys()
 
   const kit = kitById(kitId)
   const mine = useStore((s) => s.mine) ?? []
@@ -286,7 +250,7 @@ function Workspace({
       key={t.id}
       type="button"
       aria-pressed={t.id === template.id}
-      onClick={() => change((d) => ({ ...d, templateId: t.id }))}
+      onClick={() => t.id !== template.id && change((d) => ({ ...d, templateId: t.id }))}
       className="block w-full cursor-pointer rounded bg-head p-2 text-left aria-pressed:bg-[#4a4a4a]"
     >
       <b className="mb-1.5 block text-xs">{t.name}</b>
@@ -309,64 +273,14 @@ function Workspace({
 
   return (
     <div className="flex h-screen flex-col bg-back">
-      <header className="flex h-10 shrink-0 items-center gap-3 border-b border-edge bg-panel px-3 text-xs">
-        <a href={`#/p/${product.id}/kits`}>← Kits</a>
-        <b>
-          {product.name} · {kit.name}
-        </b>
-        <span role="status" className="text-dim">
-          {status}
-        </span>
-        <span className="text-dim" data-testid="redraw">
-          {lastMs > 0 && `redraw ${lastMs} ms`}
-        </span>
-        <div className="ml-auto flex items-center gap-1.5">
-          <button type="button" className="btn" disabled={!canUndo} onClick={undo}>
-            Undo
-          </button>
-          <button type="button" className="btn mr-3" disabled={!canRedo} onClick={redo}>
-            Redo
-          </button>
-          <button type="button" className="btn btn-go ml-3" disabled={exporting} onClick={runExport}>
-            {exporting ? 'Rendering…' : isMockups ? 'Export mockup' : 'Export'}
-          </button>
-        </div>
-      </header>
+      <TopBar title={kit.name} note={lastMs > 0 ? `redraw ${lastMs} ms` : ''}>
+        <button type="button" className="btn btn-go ml-3" disabled={exporting} onClick={runExport}>
+          {exporting ? 'Rendering…' : isMockups ? 'Export mockup' : 'Export'}
+        </button>
+      </TopBar>
       <ErrorBar />
       <div className="flex min-h-0 grow">
-        <nav
-          aria-label="Sections"
-          className="flex w-14 shrink-0 flex-col items-center gap-1 border-r border-edge bg-panel pt-2"
-        >
-          {(['templates', 'assets', 'mockups'] as const).map((key) => (
-            <button
-              key={key}
-              type="button"
-              // The result of an export is shown where it was started.
-              disabled={exporting && key !== 'assets'}
-              aria-pressed={key === 'assets' ? tab === 'assets' : tab !== 'assets' && isMockups === (key === 'mockups')}
-              onClick={() => {
-                // Assets belong to whichever of the two is open.
-                if (key !== 'assets') setMockups(key === 'mockups')
-                setTab(key === 'assets' ? 'assets' : 'templates')
-              }}
-              className="flex h-12 w-13 cursor-pointer flex-col items-center justify-center gap-1 rounded text-[10px] text-dim capitalize aria-pressed:bg-[#4a4a4a] aria-pressed:text-white"
-            >
-              <svg
-                aria-hidden="true"
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.6"
-              >
-                <path d={ICONS[key]} />
-              </svg>
-              {key}
-            </button>
-          ))}
-        </nav>
+        <Rail place={here} tab={tab} busy={exporting} go={go} />
         <aside className="w-60 shrink-0 overflow-auto border-r border-edge bg-panel">
           {tab === 'templates' ? (
             <>
@@ -456,7 +370,7 @@ function Workspace({
                   editLayer(`${current.job.key}/${layer.id}`, { color }, `${current.job.key}/${layer.id}-color`)
                 }
                 onWrite={() => setWriting({ ...selected, key: current.job.key })}
-                onPick={() => setTab('assets')}
+                onPick={() => go(here, 'assets')}
                 onAssign={assign}
                 onReset={() => resetLayer(`${current.job.key}/${layer.id}`)}
               />
@@ -642,27 +556,7 @@ function Workspace({
           )}
         </aside>
       </div>
-      {result && (
-        <div className="fixed inset-0 flex items-center justify-center bg-black/60">
-          <div role="dialog" aria-label="Export result" className="card max-h-[80vh] w-[30rem] space-y-3 overflow-auto">
-            <h2 className="font-bold">{result.files.length} files written</h2>
-            <p className="text-xs break-all text-dim">{result.folder}</p>
-            <ul className="space-y-1 text-xs">
-              {[...new Map(result.issues.map((i) => [`${i.level}${i.where}${i.message}`, i])).values()].map((i) => (
-                <li
-                  key={`${i.level}${i.where}${i.message}`}
-                  className={i.level === 'error' ? 'text-bad' : i.level === 'warning' ? 'text-warn' : 'text-dim'}
-                >
-                  <b className="capitalize">{i.level}</b> · {i.where}: {i.message}
-                </li>
-              ))}
-            </ul>
-            <button type="button" className="btn btn-go" onClick={() => setResult(null)}>
-              Close
-            </button>
-          </div>
-        </div>
-      )}
+      {result && <ExportResult result={result} onClose={() => setResult(null)} />}
     </div>
   )
 }

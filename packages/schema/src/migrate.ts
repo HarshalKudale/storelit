@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { type Asset, Product } from './index'
+import { type Asset, Product, SCHEMA_VERSION } from './index'
 
 type Raw = Record<string, unknown>
 const text = (v: unknown) => (v as { en?: string } | undefined)?.en ?? ''
@@ -98,6 +98,7 @@ function fromV1(input: Raw): Raw {
 export function parseProduct(input: unknown): Product {
   const raw = z.record(z.string(), z.unknown()).parse(input) as Raw
   const version = (raw.schemaVersion ?? (raw.project as Raw | undefined)?.schemaVersion) as number
-  if (version > 2) throw new Error('This project was made by a newer version of the app.')
-  return Product.parse(version === 1 ? fromV1(raw) : raw)
+  if (version > SCHEMA_VERSION) throw new Error('This project was made by a newer version of the app.')
+  const v2 = version === 1 ? fromV1(raw) : raw
+  return Product.parse(version < 3 ? { ...v2, schemaVersion: 3, cinematics: {} } : v2)
 }

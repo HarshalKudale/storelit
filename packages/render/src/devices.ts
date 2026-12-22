@@ -1,4 +1,4 @@
-import type { DeviceId } from '@assetkit/schema'
+import { type DeviceId, shapeOf } from '@assetkit/schema'
 
 /**
  * Proportions of each device. All are drawn from scratch: no maker's files, names or logos.
@@ -178,4 +178,27 @@ export const SPECS: Record<DeviceId, DeviceSpec> = {
     metal: 0.1,
   },
   window: { form: 'slab', depth: 0.022, round: 0.24, bezel: 0, bar: 0.045, body: '#e9e8ee', metal: 0 },
+}
+
+/** Laptops and monitors keep a lying screen, with bars beside an upright capture. */
+export const WIDE = 1.6
+/** Real widths, in tens of centimetres. For phones and tablets it is the shorter side, whichever way they are held. */
+const REAL = { phone: 0.74, tablet: 1.7, laptop: 3.2, monitor: 5.4, window: 4 }
+
+/** A device from the front at its real size, shaped so that a capture of this width / height shows whole. */
+export function frontOf(id: DeviceId, aspect: number) {
+  const spec = SPECS[id]
+  const shape = shapeOf(id)
+  const chin = spec.chin ?? 0
+  const bar = aspect >= 1 ? (spec.bar ?? 0) : 0
+  const screen = spec.form !== 'slab' && aspect < 1.2 ? WIDE : aspect
+  // Height for a width of 1: edges are fractions of the width.
+  const tall = (1 - spec.bezel * 2) / screen + spec.bezel * 2 + bar + chin
+  const w =
+    shape !== 'desktop'
+      ? REAL[shape] * (tall < 1 ? 1 / tall : 1)
+      : REAL[spec.form === 'slab' ? 'window' : spec.form] * Math.min(1, 0.8 / tall)
+  const h = w * tall
+  const radius = Math.min(w, h) * (spec.radius ?? (shape === 'phone' ? 0.115 : 0.022))
+  return { w, h, bezel: spec.bezel * w, bar: bar * w, chin: chin * w, radius, body: spec.body }
 }

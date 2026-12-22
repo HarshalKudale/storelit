@@ -1,0 +1,205 @@
+/**
+ * A film as data: devices standing in one 3D scene, and shots that look at them. One unit is ten centimetres; the floor
+ * is at height 0, x runs to the right and z towards the viewer.
+ */
+import { DEVICE_IDS } from '@assetkit/schema'
+import { z } from 'zod'
+
+const Hex = z.string().regex(/^#[0-9a-fA-F]{6}$/)
+/** A theme colour name, or a fixed one. */
+const Color = z.string().regex(/^(ground|ink|accent|alt|#[0-9a-fA-F]{6})$/)
+const Id = z.string().regex(/^[a-z0-9-]+$/)
+const Slot = z.string().regex(/^(phone|tablet|desktop)\.[1-9]$/)
+
+export const FORMATS = {
+  wide: { name: 'Wide', width: 1920, height: 1080 },
+  square: { name: 'Square', width: 1080, height: 1080 },
+  tall: { name: 'Tall', width: 1080, height: 1920 },
+} as const
+export type FormatId = keyof typeof FORMATS
+export const FORMAT_IDS = Object.keys(FORMATS) as [FormatId, ...FormatId[]]
+
+/** How a stage is lit. `flat` shows every colour exactly; the others are a studio, from bright to lit by the screens. */
+export const LookId = z.enum(['soft', 'dark', 'glow', 'flat'])
+export type LookId = z.infer<typeof LookId>
+export const LOOK_NAMES: Record<LookId, string> = {
+  soft: 'Bright studio',
+  dark: 'Dark studio',
+  glow: 'Screen light',
+  flat: 'Flat colours',
+}
+
+export const Ease = z.enum(['linear', 'in', 'out', 'inOut'])
+export type Ease = z.infer<typeof Ease>
+
+/** Where a device is. Its lowest point stands at `y`, whatever way it is turned. */
+export const Place = z.strictObject({
+  x: z.number().default(0),
+  y: z.number().default(0),
+  z: z.number().default(0),
+  /** Degrees about the upright axis. Positive turns its face to the right. */
+  yaw: z.number().default(0),
+  /** Positive leans it back. 90 lies on its back. Laptops sit flat at 20. */
+  pitch: z.number().default(0),
+  /** Turns it in its own plane first. */
+  spin: z.number().default(0),
+})
+export type Place = z.infer<typeof Place>
+/** Added to a device's place. Leaning or spinning turns it about its middle, so on a floor it needs a `y` as well. */
+const Offset = z.strictObject({
+  x: z.number().default(0),
+  y: z.number().default(0),
+  z: z.number().default(0),
+  yaw: z.number().default(0),
+  pitch: z.number().default(0),
+  spin: z.number().default(0),
+})
+export type Offset = z.infer<typeof Offset>
+
+/** What a view does otherwise in one picture format. */
+const Instead = z
+  .strictObject({
+    on: z.string(),
+    yaw: z.number(),
+    pitch: z.number(),
+    roll: z.number(),
+    fill: z.number().min(0.1).max(8),
+    focus: z.tuple([z.number(), z.number()]),
+    shift: z.tuple([z.number(), z.number()]),
+  })
+  .partial()
+  .optional()
+
+/** A camera, told by what it shows. The distance follows, so it holds for any picture format, capture and device. */
+export const View = z.strictObject({
+  /** The device looked at, or `all` of them. */
+  on: z.string().default('all'),
+  /** Degrees round the subject. Positive looks from the right. */
+  yaw: z.number().default(0),
+  /** Positive looks down from above. */
+  pitch: z.number().default(0),
+  roll: z.number().default(0),
+  /** How much of the picture the whole subject takes up: 1 touches the edges, 2 shows about half of it. */
+  fill: z.number().min(0.1).max(8).default(0.8),
+  /** The point of the subject that is looked at: 0, 0 its middle, 1, 1 its upper right end. */
+  focus: z.tuple([z.number(), z.number()]).default([0, 0]),
+  /** Moves the subject within the picture, as a fraction of its width and height. Up and right are positive. */
+  shift: z.tuple([z.number(), z.number()]).default([0, 0]),
+  /** Angle of view of the shorter side, in degrees. Small is calm and flat, large is dramatic. */
+  lens: z.number().min(8).max(80).default(26),
+  /** Values for the square and the tall picture where the ones above leave them empty or crowded. */
+  square: Instead,
+  tall: Instead,
+})
+export type View = z.infer<typeof View>
+
+export const Shot = z.strictObject({
+  id: Id,
+  seconds: z.number().min(0.3).max(30),
+  from: View,
+  /** Stays on `from` when absent. */
+  to: View.optional(),
+  ease: Ease.default('inOut'),
+  /** Devices that move, by id. Without it a device stands at its place. */
+  moves: z
+    .record(
+      z.string(),
+      z.strictObject({
+        from: Offset.optional(),
+        to: Offset.optional(),
+        ease: Ease.default('inOut'),
+        /** The part of the shot it moves in. */
+        start: z.number().min(0).max(1).default(0),
+        end: z.number().min(0).max(1).default(1),
+      }),
+    )
+    .default({}),
+  /** Another slot for a device during this shot, by device id. */
+  slots: z.record(z.string(), Slot).default({}),
+  /** Devices that are not there. */
+  hide: z.array(z.string()).default([]),
+})
+export type Shot = z.infer<typeof Shot>
+
+export const FilmTheme = z.strictObject({ ground: Hex, ink: Hex, accent: Hex, alt: Hex })
+export type FilmTheme = z.infer<typeof FilmTheme>
+
+const Plain = z.strictObject({
+  id: Id,
+  name: z.string(),
+  order: z.number().default(0),
+  theme: FilmTheme,
+  stage: z.strictObject({
+    look: LookId.default('soft'),
+    /** Behind everything. A second colour makes it run from `sky` above to `low` below. */
+    sky: Color.default('ground'),
+    low: Color.optional(),
+    /** Colour of the floor. Without it the floor only takes shadows. null leaves out the floor. */
+    floor: Color.nullable().optional(),
+    /** A wall behind the middle, in its own colour. `z` is below 0. */
+    wall: z.strictObject({ z: z.number(), color: Color }).optional(),
+    /** Where the light comes from. */
+    light: z.tuple([z.number(), z.number(), z.number()]).default([-3, 6, 4]),
+    shadow: z.number().min(0).max(1).default(0.35),
+  }),
+  /** Plain things to stand on or behind. `size` is width, height and depth; their lowest point stands at `at`. */
+  props: z
+    .array(
+      z.strictObject({
+        id: Id,
+        shape: z.enum(['box', 'cylinder', 'sphere']),
+        size: z.tuple([z.number().positive(), z.number().positive(), z.number().positive()]),
+        at: z.tuple([z.number(), z.number(), z.number()]),
+        yaw: z.number().default(0),
+        color: Color,
+      }),
+    )
+    .default([]),
+  devices: z
+    .array(
+      z.strictObject({
+        id: Id,
+        device: z.enum(DEVICE_IDS),
+        /** Named after the kind of screen, as in mockups: `phone.1`, `desktop.2`. */
+        slot: Slot,
+        place: Place,
+        body: Color.optional(),
+        /** Size next to a real one. */
+        scale: z.number().positive().default(1),
+      }),
+    )
+    .min(1),
+  shots: z.array(Shot).min(1),
+})
+/** Names in a film must be names of something in it: a slip would otherwise be drawn as something else, without a word. */
+export const FilmSchema = Plain.superRefine((film, ctx) => {
+  const say = (path: (string | number)[], message: string) => ctx.addIssue({ code: 'custom', path, message })
+  const ids = film.devices.map((d) => d.id)
+  const twice = (list: string[], path: string) => {
+    for (const [i, id] of list.entries()) if (list.indexOf(id) !== i) say([path, i, 'id'], `"${id}" is there twice.`)
+  }
+  twice(ids, 'devices')
+  twice(
+    film.props.map((p) => p.id),
+    'props',
+  )
+  twice(
+    film.shots.map((s) => s.id),
+    'shots',
+  )
+  if (ids.includes('all')) say(['devices'], '"all" is the name for every device together.')
+  const known = (id: string, path: (string | number)[]) => {
+    if (!ids.includes(id)) say(path, `There is no device "${id}". There are: ${ids.join(', ')}.`)
+  }
+  if (film.stage.wall && film.stage.wall.z >= 0) say(['stage', 'wall', 'z'], 'A wall stands behind: z is below 0.')
+  for (const [i, s] of film.shots.entries()) {
+    for (const end of ['from', 'to'] as const)
+      for (const on of [s[end]?.on, s[end]?.square?.on, s[end]?.tall?.on])
+        if (on !== undefined && on !== 'all') known(on, ['shots', i, end, 'on'])
+    for (const key of ['moves', 'slots'] as const)
+      for (const id of Object.keys(s[key])) known(id, ['shots', i, key, id])
+    for (const id of s.hide) known(id, ['shots', i, 'hide'])
+  }
+})
+export type Film = z.infer<typeof FilmSchema>
+export type FilmDevice = Film['devices'][number]

@@ -1,0 +1,42 @@
+import type { PlannedFilm } from '@assetkit/core'
+import type { Product } from '@assetkit/schema'
+import { wrap } from 'comlink'
+import { api } from '../api'
+import type { FilmApi } from './film.worker'
+
+/** Apart from the kits' worker, so that writing a film never holds up anything else. Started when first needed. */
+let started: ReturnType<typeof wrap<FilmApi>> | undefined
+export const filmWorker = () =>
+  (started ??= wrap<FilmApi>(new Worker(new URL('./film.worker.ts', import.meta.url), { type: 'module' })))
+
+const sent = new Map<string, Promise<void>>()
+const leaving = new Map<string, Promise<void>>()
+/** Makes sure the worker holds everything that plays in a film. */
+export async function supplyFilm(product: Product, { media }: PlannedFilm) {
+  // Recordings take a lot of memory, so those of another product or taken out of this one go.
+  const kept = new Set(product.assets.map((a) => a.hash))
+  for (const [hash, there] of sent)
+    if (!kept.has(hash)) {
+      sent.delete(hash)
+      leaving.set(
+        hash,
+        there.then(() => filmWorker().drop(hash)).catch(() => {}),
+      )
+    }
+  await Promise.all(
+    Object.values(media).map((asset) => {
+      if (!asset) return undefined
+      const known = sent.get(asset.hash)
+      if (known) return known
+      const done = (leaving.get(asset.hash) ?? Promise.resolve())
+        .then(() => api.asset(product.id, asset))
+        .then((blob) => filmWorker().add(asset.hash, blob))
+        .catch((e) => {
+          sent.delete(asset.hash)
+          throw new Error(`${asset.name}: ${e instanceof Error ? e.message : e}`)
+        })
+      sent.set(asset.hash, done)
+      return done
+    }),
+  )
+}

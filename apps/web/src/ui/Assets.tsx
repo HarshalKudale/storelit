@@ -13,9 +13,14 @@ export const label = (a: Asset) =>
 function without(product: Product, id: string): Product {
   const brand = { ...product.brand }
   if (brand.logoAssetId === id) delete brand.logoAssetId
+  const { cinematics } = product
   return {
     ...product,
     brand,
+    cinematics: {
+      ...cinematics,
+      slots: Object.fromEntries(Object.entries(cinematics.slots).filter(([, v]) => v !== id)),
+    },
     assets: product.assets.filter((a) => a.id !== id),
     documents: Object.fromEntries(
       Object.entries(product.documents).map(([k, d]) => [

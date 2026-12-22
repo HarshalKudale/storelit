@@ -94,6 +94,14 @@ describe('projects on disk', () => {
     expect((await call('PUT', `projects/${product.id}/exports/play-store/x.png`, Buffer.from('x'))).status).toBe(403)
     await expect(readFile(join(home, 'play-store', 'x.png'))).rejects.toThrow()
   })
+  it('replaces what a kit exported and leaves videos alone', async () => {
+    const { product, folder } = await create('Films')
+    const at = `projects/${product.id}/exports/play-store`
+    for (const name of ['old.png', 'promo.mp4']) await call('PUT', `${at}/${name}`, Buffer.from('x'))
+    expect((await call('DELETE', at)).status).toBe(200)
+    expect(await readFile(join(folder, 'exports', 'play-store', 'promo.mp4'), 'utf8')).toBe('x')
+    await expect(readFile(join(folder, 'exports', 'play-store', 'old.png'))).rejects.toThrow()
+  })
   it('stores an asset by its hash and reads it back', async () => {
     const { product } = await create('Four')
     const { data } = await call('POST', `projects/${product.id}/assets?ext=png`, Buffer.from('abc'))

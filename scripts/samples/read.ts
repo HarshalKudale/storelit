@@ -43,7 +43,7 @@ export function readSample(id: string) {
   })
   const product: Product = {
     id: `sample-${id}`,
-    schemaVersion: 2,
+    schemaVersion: 3,
     revision: 0,
     name: listing.name,
     tagline: listing.tagline,
@@ -51,6 +51,7 @@ export function readSample(id: string) {
     brand: { ...listing.brand, logoAssetId: 'logo' },
     assets: files.map((f) => f.asset),
     documents: {},
+    cinematics: { filmId: '', skip: [], theme: {}, looks: {}, devices: {}, slots: {}, starts: {} },
   }
   const document = (templateId: string): KitDocument => ({
     templateId,

@@ -1,5 +1,5 @@
 import { MOCKUPS } from '@assetkit/kits'
-import { type Asset, type KitDocument, NO_EDIT, type Product } from '@assetkit/schema'
+import { type Asset, FilmDocument, type KitDocument, NO_EDIT, type Product } from '@assetkit/schema'
 import { type Template, templatesFor } from '@assetkit/templates'
 import { describe, expect, it } from 'vitest'
 import { emptyDocument, plan, shapeOfAsset, withPlacesOf } from './index'
@@ -18,7 +18,7 @@ const shot = (id: string, width: number, height: number, extra: Partial<Asset> =
 })
 const product = (types: string[], ...assets: Asset[]): Product => ({
   id: 'p',
-  schemaVersion: 2,
+  schemaVersion: 3,
   revision: 0,
   name: 'N',
   tagline: '',
@@ -26,6 +26,7 @@ const product = (types: string[], ...assets: Asset[]): Product => ({
   brand: { primary: '#112233', accent: '#445566' },
   assets,
   documents: {},
+  cinematics: FilmDocument.parse({}),
 })
 const screen = (id: string, slot: string, device: 'phone' | 'laptop') => ({
   id,

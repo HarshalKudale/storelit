@@ -1,0 +1,28 @@
+{
+ "id": "windows",
+ "name": "Windows",
+ "order": 21,
+ "theme": { "ground": "#2f9a7c", "ink": "#0b5c48", "accent": "#ffc46b", "alt": "#bfe3d3" },
+ "stage": { "look": "dark", "sky": "ground", "floor": "ink", "light": [-3, 6, 5] },
+ "devices": [
+  { "id": "front", "device": "window", "slot": "desktop.2", "body": "accent", "place": { "x": -0.75, "y": 0.45, "z": 1.8 } },
+  { "id": "middle", "device": "window", "slot": "desktop.1", "body": "ink", "place": { "x": 0.95, "y": 1.95, "z": 0 } },
+  { "id": "back", "device": "window", "slot": "desktop.3", "body": "alt", "place": { "x": -0.5, "y": 3.5, "z": -1.8 } }
+ ],
+ "shots": [
+  { "id": "glide", "seconds": 2.8, "ease": "linear",
+    "from": { "on": "all", "yaw": -56, "pitch": 3, "fill": 1.7, "focus": [0.1, -0.1], "lens": 30 },
+    "to": { "on": "all", "yaw": -32, "pitch": 4, "fill": 1.4, "focus": [0.05, -0.1], "lens": 30 } },
+  { "id": "close", "seconds": 2.2, "ease": "linear",
+    "from": { "on": "front", "yaw": -12, "pitch": 3, "fill": 2.0, "focus": [-0.1, 0.55], "lens": 30 },
+    "to": { "on": "front", "yaw": 10, "pitch": 4, "fill": 1.65, "focus": [0.4, 0.65], "lens": 30 } },
+  { "id": "rest", "seconds": 3.6, "ease": "out",
+    "from": { "on": "all", "yaw": -30, "pitch": 8, "fill": 1.25, "lens": 24 },
+    "to": { "on": "all", "yaw": 20, "pitch": 3, "fill": 0.88, "focus": [0, -0.2], "lens": 24,
+      "tall": { "yaw": -8, "pitch": 5, "fill": 0.96, "focus": [0, -0.3] } },
+    "moves": {
+      "front": { "from": { "yaw": -34, "z": 0.6 }, "ease": "out", "end": 0.8 },
+      "middle": { "from": { "yaw": -24 }, "ease": "out", "end": 0.86 },
+      "back": { "from": { "yaw": -14, "z": -0.6 }, "ease": "out", "end": 0.92 } } }
+ ]
+}

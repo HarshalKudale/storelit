@@ -1,0 +1,36 @@
+{
+ "id": "trio",
+ "name": "Trio",
+ "order": 12,
+ "theme": { "ground": "#544d46", "ink": "#2d2926", "accent": "#d08e2e", "alt": "#4a4540" },
+ "stage": { "look": "dark", "sky": "ground", "floor": "alt", "light": [-3, 6, 4] },
+ "props": [
+  { "id": "moon", "shape": "sphere", "size": [3.4, 3.4, 3.4], "at": [0.2, 0, -3.4], "color": "accent" }
+ ],
+ "devices": [
+  { "id": "first", "device": "android-round", "slot": "phone.1", "place": { "x": -0.8, "y": 1.1, "z": -0.25, "yaw": 6 }, "body": "ink" },
+  { "id": "second", "device": "android-round", "slot": "phone.2", "place": { "x": 0, "y": 0.68, "yaw": 0 }, "body": "alt" },
+  { "id": "third", "device": "android-round", "slot": "phone.3", "place": { "x": 0.8, "y": 0.26, "z": 0.25, "yaw": -6 }, "body": "ink" }
+ ],
+ "shots": [
+  { "id": "one", "seconds": 2.2, "ease": "linear", "hide": ["second", "third"],
+    "from": { "on": "first", "yaw": -20, "pitch": 4, "fill": 1.7, "focus": [0, 0.3], "roll": -10, "lens": 24, "tall": { "fill": 1.15, "roll": 0 } },
+    "to": { "on": "first", "yaw": -6, "pitch": 4, "fill": 1.5, "focus": [0, 0.3], "roll": -6, "lens": 24, "tall": { "fill": 1.0, "roll": 0 } },
+    "moves": { "first": { "from": { "yaw": -78 }, "ease": "out", "end": 0.9 } } },
+  { "id": "two", "seconds": 1.7, "ease": "linear", "hide": ["third"],
+    "from": { "on": "second", "yaw": -30, "pitch": 4, "fill": 2.1, "focus": [0, 0.45], "lens": 24, "tall": { "fill": 1.3 } },
+    "to": { "on": "second", "yaw": -16, "pitch": 4, "fill": 1.9, "focus": [0, 0.25], "lens": 24, "tall": { "fill": 1.15 } },
+    "moves": { "second": { "from": { "yaw": -60 }, "ease": "out", "end": 0.9 } } },
+  { "id": "three", "seconds": 1.7, "ease": "linear",
+    "from": { "on": "third", "yaw": 10, "pitch": 4, "fill": 1.35, "roll": -8, "lens": 24, "tall": { "fill": 1.0, "roll": 0 } },
+    "to": { "on": "third", "yaw": 24, "pitch": 4, "fill": 1.2, "roll": -12, "lens": 24, "tall": { "fill": 0.92, "roll": 0 } },
+    "moves": { "third": { "from": { "yaw": 80 }, "ease": "out", "end": 0.9 } } },
+  { "id": "group", "seconds": 3, "ease": "out",
+    "from": { "on": "all", "yaw": -24, "pitch": 4, "roll": -9, "fill": 1.18, "lens": 22, "square": { "roll": -8, "fill": 0.98 }, "tall": { "roll": 0, "fill": 1.0 } },
+    "to": { "on": "all", "yaw": 0, "pitch": 3, "roll": -9, "fill": 1.02, "lens": 22, "square": { "roll": -8, "fill": 0.9 }, "tall": { "roll": 0, "fill": 0.97, "shift": [0, 0.04] } },
+    "moves": {
+     "third": { "from": { "yaw": 180 }, "ease": "inOut", "start": 0, "end": 0.55 },
+     "second": { "from": { "yaw": 180 }, "ease": "inOut", "start": 0.12, "end": 0.7 },
+     "first": { "from": { "yaw": 180 }, "ease": "inOut", "start": 0.28, "end": 0.92 } } }
+ ]
+}

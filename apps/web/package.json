@@ -9,6 +9,7 @@
   "dependencies": {
     "@assetkit/core": "workspace:*",
     "@assetkit/export": "workspace:*",
+    "@assetkit/films": "workspace:*",
     "@assetkit/kits": "workspace:*",
     "@assetkit/render": "workspace:*",
     "@assetkit/schema": "workspace:*",

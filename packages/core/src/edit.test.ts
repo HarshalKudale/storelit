@@ -6,7 +6,7 @@ import { editedLayer, emptyDocument, isChanged, plan, savedTemplate, withoutChan
 
 const product = parseProduct({
   id: 'p',
-  schemaVersion: 2,
+  schemaVersion: 3,
   revision: 0,
   name: 'N',
   tagline: 'T',
@@ -14,6 +14,7 @@ const product = parseProduct({
   brand: { primary: '#112233', accent: '#445566' },
   assets: [],
   documents: {},
+  cinematics: {},
 })
 
 describe.each(kits.map((k) => [k.id, k] as const))('a template saved from %s', (_, kit) => {
