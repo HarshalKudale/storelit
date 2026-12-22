@@ -19,6 +19,8 @@ export interface Place {
   cy: number
   /** Where the words end, when they are on the left. */
   from: number
+  /** Where the words end, when they are above. */
+  below?: number
   /** Which picture of the set this is, from 0. */
   n: number
   /** Colours that stand out from this picture's ground: a loud one and a quiet one. */
@@ -62,6 +64,16 @@ const ring = (p: Place, d: number, color: string, stroke: number, opacity = 1): 
   stroke,
   opacity,
 })
+/** Three orbits round the device, each with room for a planet. They touch where the words begin and never cross them. */
+const orbits = (p: Place): { at: Place; d: number }[] =>
+  [0.62, 0.8, 1].map((d, i) => {
+    // Under words they rise from the lower edge.
+    if (p.below !== undefined) return { at: { ...p, cy: 1 }, d: (d * 2 * (1 - p.below)) / p.a }
+    if (p.cx === 0.5 || p.a > 4) return { at: p, d }
+    const edge = p.from + i * 0.012
+    const cx = p.cx > 0.5 ? Math.max(p.cx, edge + d / 2) : Math.min(p.cx, 1 - edge - d / 2)
+    return { at: { ...p, cx }, d }
+  })
 const f = (v: number) => Number(v.toFixed(2))
 /** A wavy line across a 100 by 100 grid, closed along the bottom when `fill`. */
 const wave = (y: number, swing: number, bends: number, shift: number, fill: boolean) => {
@@ -105,17 +117,15 @@ export const STYLES: Style[] = [
     weight: 700,
     shapes: (p) => [
       { shape: 'ellipse', ...circle(p.a, p.cx, p.cy, disc(p, 0.46)), color: p.quiet, opacity: 0.75 },
-      ring(p, 0.62, p.loud, 0.0022, 0.7),
-      ring(p, 0.8, p.loud, 0.0016, 0.45),
-      ring(p, 1.0, p.loud, 0.0012, 0.28),
-      ...[
-        [0.31, 200 + p.n * 47, 0.03],
-        [0.4, 330 + p.n * 61, 0.016],
-      ].map(([r, deg, d]): Shape => {
-        const t = (deg! * Math.PI) / 180
+      ...orbits(p).map(({ at, d }, i) => ring(at, d, p.loud, [0.0022, 0.0016, 0.0012][i]!, [0.7, 0.45, 0.28][i])),
+      ...[200 + p.n * 47, 330 + p.n * 61].map((deg, i): Shape => {
+        const { at, d } = orbits(p)[i]!
+        const t = (deg * Math.PI) / 180
+        const down = p.below === undefined ? Math.sin(t) : -Math.max(0.35, Math.abs(Math.sin(t)))
+        const across = p.below === undefined ? Math.cos(t) : Math.sign(Math.cos(t)) * Math.sqrt(1 - down * down)
         return {
           shape: 'ellipse',
-          ...circle(p.a, p.cx + Math.cos(t) * r!, p.cy + Math.sin(t) * r! * p.a, d!),
+          ...circle(p.a, at.cx + (across * d) / 2, at.cy + (down * d * p.a) / 2, [0.03, 0.016][i]!),
           color: p.loud,
         }
       }),

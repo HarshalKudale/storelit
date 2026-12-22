@@ -9,6 +9,7 @@
     "@assetkit/films": "workspace:*",
     "@assetkit/kits": "workspace:*",
     "@assetkit/schema": "workspace:*",
-    "@assetkit/templates": "workspace:*"
+    "@assetkit/templates": "workspace:*",
+    "zod": "^4.6.7"
   }
 }

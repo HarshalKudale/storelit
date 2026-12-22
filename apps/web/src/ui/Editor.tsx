@@ -6,13 +6,14 @@ import {
   type PlannedScene,
   placeKey,
   plan,
+  templatesOf,
   themeFor,
   withScreen,
 } from '@assetkit/core'
 import { type Artifact, kitById, MOCKUPS } from '@assetkit/kits'
 import { deviceOf } from '@assetkit/render'
 import { DEVICES, type KitDocument, type LayerEdit, NO_EDIT } from '@assetkit/schema'
-import { FONT_IDS, FONTS, fontId, type Layer, type Template, templatesFor } from '@assetkit/templates'
+import { FONT_IDS, FONTS, fontId, type Layer, templatesFor } from '@assetkit/templates'
 import { useState } from 'react'
 import { ACCEPT } from '../ingest'
 import { editDocument, useStore } from '../store'
@@ -109,20 +110,8 @@ function Workspace({ kitId, tab, go }: { kitId: string; tab: Tab; go(place: Plac
   const kit = kitById(kitId)
   const mine = useStore((s) => s.mine) ?? []
   const own = kit ? templatesFor(kit.id, mine) : []
-  const supplied = kit ? templatesFor(kit.id) : []
   const stored = product.documents[kitId]
-  /** Mockups this product has the captures for come first. Judged as they come, so that editing one never moves it. */
-  const gaps = (t: Template) =>
-    kit && isMockups
-      ? plan(product, kit, t, emptyDocument(t.id)).artifacts[0]!.scenes.filter((s) => s.frames[0]!.missing).length
-      : 0
-  const templates = [
-    ...supplied
-      .map((t) => ({ t, n: gaps(t) }))
-      .sort((a, b) => a.n - b.n)
-      .map(({ t }) => t),
-    ...own,
-  ]
+  const templates = kit ? templatesOf(product, kit, mine) : []
   const template = templates.find((t) => t.id === stored?.templateId) ?? templates[0]
   const doc = stored ?? (template ? emptyDocument(template.id) : undefined)
   const planned = kit && template && doc ? plan(product, kit, template, doc) : null
@@ -238,7 +227,7 @@ function Workspace({ kitId, tab, go }: { kitId: string; tab: Tab; go(place: Plac
     setExporting(true)
     setResult(null)
     try {
-      setResult(await exportKit(product, kitId, planned!))
+      setResult(await exportKit(product, kitId, planned!, useStore.getState().folder))
     } catch (e) {
       fail(e)
     }

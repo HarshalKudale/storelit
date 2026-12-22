@@ -54,5 +54,8 @@ export default defineConfig({
   base: '/',
   plugins: [react(), tailwindcss(), licences()],
   worker: { format: 'es' },
-  build: { assetsInlineLimit: 0 },
+  build: {
+    assetsInlineLimit: 0,
+    rollupOptions: { input: ['index.html', 'hidden.html'].map((f) => fileURLToPath(new URL(f, import.meta.url))) },
+  },
 })

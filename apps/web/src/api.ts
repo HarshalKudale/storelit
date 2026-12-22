@@ -13,7 +13,7 @@ export class ApiError extends Error {
   }
 }
 
-async function call(path: string, init: RequestInit = {}) {
+export async function call(path: string, init: RequestInit = {}) {
   const res = await fetch(`/api/${path}`, { ...init, headers: { 'x-assetkit-token': token } })
   if (!res.ok) {
     const { error } = (await res.json().catch(() => ({}))) as { error?: string }

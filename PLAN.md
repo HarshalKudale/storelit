@@ -53,7 +53,12 @@ This section replaces anything below that disagrees with it (sections 2, 5, 6 an
   - H.264 only for now; a browser that cannot write it says so. WebM as a fallback is not built.
   - Needs `mediabunny` only. No sound yet, so not the AAC package. No titles, props or path editor yet.
   - These are promo films, for YouTube (which Play and Chrome link to), websites and posts. They are not App Store previews: Apple wants footage from inside the app there, without 3D (section 12).
-- **A1 Agents:** a command line or MCP server over the same data and pipeline, for kits, mockups and films, and the skill. Planned after D2 and the kits.
+- **A1 Agents (started 2026-12-22, asked for by Harshal; built, waiting for Harshal's eye):** a command line over the same data and pipeline, for kits, mockups and films, and the skill (`skill/SKILL.md`). MCP later. **Done when** a fresh agent that has only the skill, the package and raw captures makes a kit, a mockup and a film without opening the editor. **Stop and show Harshal.**
+  - `assetkit` alone opens the editor; with a command it does the work and ends (`apps/server/src/cli.ts`). It owns the project files. A change is plain JSON checked in one place, `packages/core/src/change.ts`, which refuses unknown names and lists the right ones.
+  - Drawing happens in a page nobody sees (`apps/web/hidden.html`), with the editor's own export code, in an installed Chrome, Chromium, Brave or Edge started hidden (`apps/server/src/browser.ts`). It has a throwaway profile, can reach only our server on a free port, and ends with the command. This settles "Without opening a browser" above; no new dependency. If no such browser is installed the command says so. **Not built:** downloading one, which would be a request to another machine and needs Harshal's yes.
+  - Tried with Brave and no display on Linux: WebGL, traced light and H.264 all work. WebGPU answers no for about the first second after a start, so it is asked again. macOS and Windows are not tested.
+  - Traced light is never swapped for quick light in silence: the command stops and says to add `--quality quick`.
+  - Not yet: films written by an agent, the editor using the hidden browser for traced exports.
 
 ## 1. What we are building
 

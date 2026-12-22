@@ -333,7 +333,8 @@ export function renderScene(
           ctx.fillRect(body.x, body.y, body.w, body.h)
           if (options.placeholders) {
             ctx.fillStyle = '#4a4c55'
-            ctx.font = `600 ${W * 0.055}px ${BODY}`
+            // About 11 letters' worth of its size wide, so it always fits the box it is in.
+            ctx.font = `600 ${Math.min(W * 0.055, body.w * 0.078)}px ${BODY}`
             ctx.textAlign = 'center'
             ctx.fillText('Empty screenshot slot', 0, Math.min(0, body.y + body.h * 0.3))
           }

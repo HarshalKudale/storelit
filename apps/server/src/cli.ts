@@ -1,0 +1,632 @@
+/** The command line. Results go to stdout, progress and problems to stderr. It never asks a question. */
+import { randomUUID } from 'node:crypto'
+import { existsSync } from 'node:fs'
+import { mkdir, readdir, readFile, realpath, stat, writeFile } from 'node:fs/promises'
+import { basename, extname, join, resolve } from 'node:path'
+import { parseArgs } from 'node:util'
+import {
+  applyChange,
+  describeFilm,
+  describePlan,
+  emptyDocument,
+  filmOf,
+  known,
+  knownKit,
+  listFilms,
+  type PlannedFilm,
+  plan,
+  planFilm,
+  readTemplate,
+  shapeOfAsset,
+  templateOf,
+  templatesOf,
+  withAsset,
+} from '@assetkit/core'
+import { FORMAT_IDS, FPS, films, framesOf, LOOK_NAMES, secondsOf } from '@assetkit/films'
+import { type Issue, kits, kitsFor, MOCKUPS, productTypes } from '@assetkit/kits'
+import { type Asset, AssetPlatform, DEVICES, type Product } from '@assetkit/schema'
+import { FONTS, type Template } from '@assetkit/templates'
+import SKILL from '../../../skill/SKILL.md?raw'
+import { type Hidden, openHidden } from './browser'
+import { createStore, Fail } from './store'
+
+const HELP = `assetkit                            Open the editor.
+
+Projects
+  create <name> --type <id>...      Make a project. --tagline <words>, --folder <path>
+  add <project> <file|folder>...    Bring in captures, recordings and a logo. --platform android|ios, --as logo|screenshot|recording
+  show <project>                    What is in it and what it can make.
+  set <project> <change>            Change its data. <change> is JSON, a JSON file, or - for standard input.
+
+Making pictures and films
+  check <project> <kit>...          What a kit will write, what is missing, and the names used in changes.
+  preview <project> <kit>...        A picture of everything in it, to look at. --all shows every template or film.
+  export <project> <kit>...         Write the files.
+  <kit> is a kit's id, "mockups" or "cinematics".
+  --template <id>                   Another template for this run only.
+  For cinematics: --film <id>, --format wide|square|tall, --quality traced|quick, --resolution 1080p|4k, --fps 30|60,
+                  --still <second> for one picture
+
+What there is
+  list projects|types|kits|templates <kit>|films|devices|fonts
+  template show <kit> <id>          A template's data, to write your own from.
+  template save <file>              Add your own. Its id starts with "my-".
+  doctor                            Which browser draws, and what it can do.
+  skill                             The guide for agents. --to <folder> saves it there.
+
+--json gives results as JSON. Projects are named by name, id or folder.`
+
+const OPTIONS = {
+  json: { type: 'boolean' },
+  help: { type: 'boolean', short: 'h' },
+  type: { type: 'string', multiple: true },
+  tagline: { type: 'string' },
+  folder: { type: 'string' },
+  platform: { type: 'string' },
+  as: { type: 'string' },
+  all: { type: 'boolean' },
+  template: { type: 'string' },
+  film: { type: 'string' },
+  format: { type: 'string', multiple: true },
+  quality: { type: 'string' },
+  resolution: { type: 'string' },
+  fps: { type: 'string' },
+  still: { type: 'string' },
+  to: { type: 'string' },
+} as const
+
+const FILMS = 'cinematics'
+const TYPES: Record<string, string> = {
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif',
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
+  '.mov': 'video/quicktime',
+}
+const stop = (message: string): never => {
+  throw new Error(message)
+}
+const one = <T extends string>(what: string, value: string, all: readonly T[]): T => known(what, value, all, (v) => v)
+
+interface Exported {
+  folder: string
+  files: string[]
+  issues: (Issue & { where: string })[]
+}
+
+export async function run(argv: string[], home: string): Promise<number> {
+  const store = createStore(home)
+  const say = (line: string) => process.stderr.write(`${line}\n`)
+  let hidden: Hidden | undefined
+  const browser = async () => (hidden ??= await openHidden(store))
+  let json = argv.includes('--json')
+
+  try {
+    const { values: o, positionals } = parseArgs({ args: argv, options: OPTIONS, allowPositionals: true })
+    json = !!o.json
+    const [command, ...rest] = positionals
+    if (o.help || !command || command === 'help') {
+      console.log(HELP)
+      return 0
+    }
+    /** Prints a result: as JSON, or in words. */
+    const give = (value: unknown, words: string) => console.log(json ? JSON.stringify(value, null, 2) : words)
+
+    async function find(name: string | undefined) {
+      if (!name) return stop('Name a project. "assetkit list projects" shows them.')
+      const all = await store.list()
+      const folder = await realpath(resolve(name)).catch(() => resolve(name))
+      const hits = all.filter((p) => p.id === name || p.name === name || p.folder === folder)
+      const [hit] = hits
+      if (!hit) return stop(`There is no project "${name}". There are: ${all.map((p) => p.name).join(', ') || 'none'}.`)
+      if (hits.length > 1)
+        return stop(
+          `${hits.length} projects are called "${name}". Use a folder: ${hits.map((p) => p.folder).join(', ')}`,
+        )
+      if (hit.missing) return stop(`${hit.folder} has no project that can be read.`)
+      return hit
+    }
+    /** Changes a project on disk. The editor may have saved in between, so the change is then made again. */
+    async function change(id: string, make: (p: Product) => Product) {
+      for (let tries = 0; ; tries++) {
+        const { product } = await store.open(id)
+        const next = make(product)
+        try {
+          await store.save(id, next)
+          return next
+        } catch (e) {
+          if (!(e instanceof Fail) || e.status !== 409 || tries === 4) throw e
+        }
+      }
+    }
+    const mine = async (): Promise<Template[]> => (await store.listTemplates()).templates
+
+    const summary = (product: Product, folder: string) => ({
+      id: product.id,
+      name: product.name,
+      tagline: product.tagline,
+      types: product.types,
+      folder,
+      brand: { primary: product.brand.primary, accent: product.brand.accent },
+      logo: product.assets.find((a) => a.id === product.brand.logoAssetId)?.name ?? null,
+      files: product.assets.map((a) => ({
+        name: a.name,
+        id: a.id,
+        kind: a.kind,
+        ...(a.kind === 'logo' ? {} : { screen: shapeOfAsset(product, a) }),
+        ...(a.platform ? { platform: a.platform } : {}),
+        size: `${a.width}×${a.height}`,
+      })),
+      kits: kitsFor(product.types).map((k) => k.id),
+    })
+    const inWords = (s: ReturnType<typeof summary>) =>
+      [
+        `${s.name} · ${s.types.join(', ') || 'no type'}\n${s.folder}`,
+        `Logo: ${s.logo ?? 'none'} · colours ${s.brand.primary} ${s.brand.accent}`,
+        ...s.files.map(
+          (f) =>
+            `  ${f.name}  ${f.kind}${f.screen ? `, ${f.screen}` : ''}${f.platform ? `, ${f.platform}` : ''}  ${f.size}`,
+        ),
+        `Kits: ${[...s.kits, MOCKUPS.id, FILMS].join(', ')}`,
+      ].join('\n')
+
+    /** The project as this run uses it: options stand in for its own settings without being saved. */
+    async function forRun(name: string | undefined) {
+      const { id, folder } = await find(name)
+      let { product } = await store.open(id)
+      const own = await mine()
+      if (o.film || o.format || o.quality || o.resolution || o.fps)
+        product = applyChange(product, {
+          cinematics: {
+            film: o.film,
+            formats: o.format,
+            quality: o.quality,
+            resolution: o.resolution,
+            fps: o.fps === undefined ? undefined : Number(o.fps),
+          },
+        })
+      return { product, folder, own }
+    }
+    const kitRun = (product: Product, id: string, own: Template[]) => {
+      const kit = knownKit(id)
+      const template = o.template
+        ? known(`${kit.id} template`, o.template, templatesOf(product, kit, own), (t) => t.id)
+        : (templateOf(product, kit, own) ?? stop(`${kit.name} has no templates.`))
+      const doc = { ...(product.documents[kit.id] ?? emptyDocument(template.id)), templateId: template.id }
+      return { kit, template, doc, planned: plan(product, kit, template, doc) }
+    }
+    const filmRun = (product: Product): PlannedFilm => planFilm(product, filmOf(product), product.cinematics)
+    const asked = (list: string[]) => {
+      if (!list.length) stop(`Name a kit, "${MOCKUPS.id}" or "${FILMS}". "assetkit list kits" shows them.`)
+      for (const id of list) if (id !== FILMS) knownKit(id)
+      if (o.template && list.length > 1) stop('--template goes with one kit at a time.')
+      return list
+    }
+    const issueLine = (i: Issue & { where: string }) =>
+      `  ${i.level === 'error' ? 'PROBLEM' : 'Note'}: ${i.where}: ${i.message}`
+
+    switch (command) {
+      case 'create': {
+        const name = rest.join(' ').trim() || stop('Give the project a name.')
+        const types = (
+          o.type ?? stop(`Say what it is with --type. There are: ${productTypes.map((t) => t.id).join(', ')}.`)
+        ).flatMap((t) => t.split(','))
+        for (const t of types) known('product type', t, productTypes, (p) => p.id)
+        const same = (await store.list()).find((p) => p.name === name && !p.missing)
+        if (same && !o.folder) stop(`"${name}" is already here: ${same.folder}. Use it, or give another --folder.`)
+        const made = await store.create({
+          name,
+          tagline: o.tagline ?? '',
+          types,
+          folder: o.folder && resolve(o.folder),
+        })
+        const s = summary(made.product, made.folder)
+        give(s, `${made.existing ? 'Opened' : 'Made'} ${inWords(s)}`)
+        return 0
+      }
+      case 'add': {
+        const { id, folder } = await find(rest[0])
+        const platform = o.platform === undefined ? undefined : one('platform', o.platform, AssetPlatform.options)
+        const as = o.as === undefined ? undefined : one('kind', o.as, ['logo', 'screenshot', 'recording'] as const)
+        const paths: string[] = []
+        for (const given of rest.slice(1)) {
+          const path = resolve(given)
+          const info = await stat(path).catch(() => stop(`There is no file ${path}.`))
+          if (!info.isDirectory()) paths.push(path)
+          else
+            for (const n of await readdir(path))
+              if (TYPES[extname(n).toLowerCase()] && !n.startsWith('.')) paths.push(join(path, n))
+        }
+        if (!paths.length) stop('Name files or folders to add. PNG, JPEG, WebP, GIF, MP4, WebM and MOV are read.')
+        paths.sort((a, b) => basename(a).localeCompare(basename(b), 'en', { numeric: true }))
+        const before = (await store.open(id)).product.assets
+        const page = await browser()
+        const added: { name: string; kind: string; replaced: boolean }[] = []
+        const problems: string[] = []
+        for (const path of paths) {
+          const name = basename(path)
+          try {
+            const mime =
+              TYPES[extname(name).toLowerCase()] ??
+              stop('Not a supported file. Use PNG, JPEG, WebP, GIF, MP4, WebM or MOV.')
+            const data = await readFile(path)
+            type Seen = Pick<Asset, 'kind' | 'orientation' | 'width' | 'height'> & {
+              colours?: { primary: string; accent: string } | null
+            }
+            const { colours, ...seen } = await page.ask<Seen>({
+              do: 'inspect',
+              file: page.lend(data),
+              name,
+              mime,
+              logo: as === 'logo',
+            })
+            const kind = as ?? seen.kind
+            if ((kind === 'recording') !== (mime.startsWith('video/') || mime === 'image/gif'))
+              stop(`It cannot be a ${kind}.`)
+            const extension = extname(name).toLowerCase().slice(1).replace('jpeg', 'jpg')
+            const asset: Asset = {
+              id: randomUUID(),
+              ...seen,
+              kind,
+              ...(platform && kind !== 'logo' ? { platform } : {}),
+              ...(await store.addAsset(id, extension, data)),
+              name,
+              mime,
+            }
+            let replaced = false
+            await change(id, (p) => {
+              const next = withAsset(p, asset, before)
+              replaced = next.replaced
+              // The first logo is the product's, and so is one that was named as such.
+              const own = next.product.assets.find((a) => a.hash === asset.hash && a.kind === 'logo')
+              if (!own || (p.brand.logoAssetId && as !== 'logo')) return next.product
+              return { ...next.product, brand: { ...next.product.brand, ...colours, logoAssetId: own.id } }
+            })
+            added.push({ name, kind, replaced })
+            say(`${replaced ? 'Replaced' : 'Added'} ${name} (${kind}, ${seen.width}×${seen.height})`)
+          } catch (e) {
+            problems.push(`${name}: ${e instanceof Error ? e.message : e}`)
+          }
+        }
+        const { product } = await store.open(id)
+        if (
+          product.types.includes('android') &&
+          product.types.includes('ios') &&
+          !platform &&
+          added.some((a) => a.kind !== 'logo')
+        )
+          say('This product has an Android and an iOS app, so captures need --platform to be used in their stores.')
+        const s = summary(product, folder)
+        give({ added, problems, project: s }, inWords(s))
+        for (const p of problems) say(`PROBLEM: ${p}`)
+        return problems.length ? 1 : 0
+      }
+      case 'show': {
+        const { id, folder } = await find(rest[0])
+        const { product } = await store.open(id)
+        const s = summary(product, folder)
+        give(s, inWords(s))
+        return 0
+      }
+      case 'set': {
+        const { id, folder } = await find(rest[0])
+        const given = rest[1] ?? stop('Give the change as JSON, as a JSON file, or - for standard input.')
+        const text = given.trim().startsWith('{')
+          ? given
+          : given === '-'
+            ? await stdin()
+            : await readFile(resolve(given), 'utf8')
+        const input = parse(text, 'The change')
+        const own = await mine()
+        const product = await change(id, (p) => applyChange(p, input, own))
+        const s = summary(product, folder)
+        give({ saved: true, project: s }, 'Saved.')
+        return 0
+      }
+      case 'check': {
+        const { product, own } = await forRun(rest[0])
+        let bad = false
+        const out = asked(rest.slice(1)).map((id) => {
+          if (id === FILMS) {
+            const film = describeFilm(filmRun(product))
+            bad ||= !!film.problem
+            return { kit: id, ...film }
+          }
+          const { kit, template, doc, planned } = kitRun(product, id, own)
+          bad ||= planned.issues.some((i) => i.level === 'error')
+          return {
+            kit: kit.id,
+            template: template.id,
+            theme: { ...template.theme, ...doc.theme[template.id] },
+            issues: planned.issues,
+            pictures: describePlan(product, planned),
+          }
+        })
+        give(
+          out,
+          out
+            .map((k) => {
+              if (!k.pictures || !k.issues)
+                return [
+                  `${k.kit}: ${k.id} (${k.look})`,
+                  ...(k.problem ? [`  PROBLEM: ${k.problem}`] : []),
+                  ...Object.entries(k.screens).map(([s, n]) => `  ${s}: ${n ?? 'empty'}`),
+                  ...k.files.map((f) => `  ${f}`),
+                ].join('\n')
+              const lines = k.pictures.flatMap((a) => [
+                `  ${a.label} (${a.id}, ${a.size}${a.required ? '' : ', optional'})`,
+                ...a.pictures.flatMap((p) => [
+                  ...p.frames.map(
+                    (f) =>
+                      `    ${f.id} → ${f.file ?? 'not written'}${f.problem ? ` · ${f.problem}` : ''}${f.off ? ' · off' : ''}`,
+                  ),
+                  ...Object.entries(p.words).map(([key, words]) => `      ${key}: ${JSON.stringify(words)}`),
+                  ...Object.entries(p.screens).map(
+                    ([key, s]) => `      ${key}: ${s.shows ?? 'empty'}${s.device ? ` on ${s.device}` : ''}`,
+                  ),
+                ]),
+              ])
+              return [
+                `${k.kit}: template ${k.template}`,
+                ...lines,
+                ...k.issues.map((i) => issueLine({ ...i, where: i.artifactId })),
+              ].join('\n')
+            })
+            .join('\n\n'),
+        )
+        return bad ? 1 : 0
+      }
+      case 'preview': {
+        const { product, folder, own } = await forRun(rest[0])
+        const list = asked(rest.slice(1))
+        const files: string[] = []
+        for (const id of list) {
+          const rows = id === FILMS ? filmRows(product) : kitRows(product, id, own)
+          const name = `${id}${o.all ? '-all' : ''}.png`
+          say(`Drawing ${id}…`)
+          await (await browser()).ask({ do: 'sheet', product, name, rows })
+          files.push(join(folder, 'exports', 'previews', name))
+        }
+        give({ files }, files.join('\n'))
+        return 0
+      }
+      case 'export': {
+        const { product, folder, own } = await forRun(rest[0])
+        const list = asked(rest.slice(1))
+        if (o.still !== undefined && !(list.length === 1 && list[0] === FILMS))
+          stop('--still goes with cinematics only.')
+        const results: (Exported & { kit: string; light?: string })[] = []
+        const page = await browser()
+        if (page.able.software)
+          say('No graphics card can be used here, so the processor draws. That is slow for films.')
+        for (const id of list) {
+          if (id !== FILMS) {
+            say(`Exporting ${id}…`)
+            const { planned } = kitRun(product, id, own)
+            const made = await page.ask<Exported>({ do: 'kit', product, folder, kit: id, plan: planned })
+            results.push({ kit: id, ...made })
+            continue
+          }
+          const planned = filmRun(product)
+          const { film } = planned.job
+          if (planned.missing) stop(`${film.id} ${planned.missing}. Add one, or choose another film.`)
+          const traced = product.cinematics.quality === 'traced' && film.stage.look !== 'flat'
+          if (traced && !page.able.trace)
+            stop(
+              `Traced light needs WebGPU on a graphics card, which ${page.browser} does not give here. Add --quality quick to export with the quick light.`,
+            )
+          if (o.still !== undefined) {
+            const second = Number(o.still)
+            if (!(second >= 0 && second <= secondsOf(film)))
+              stop(`--still is a second between 0 and ${secondsOf(film)}.`)
+            const frame = Math.min(framesOf(film) - 1, Math.round(second * FPS))
+            for (const format of o.format ? FORMAT_IDS.filter((f) => o.format?.includes(f)) : (['wide'] as const))
+              results.push({
+                kit: id,
+                light: traced ? 'traced' : 'quick',
+                ...(await page.ask<Exported>({ do: 'film', product, folder, planned, still: { format, frame } })),
+              })
+            continue
+          }
+          if (!page.able.h264) stop(`${page.browser} cannot write H.264 video. Use Chrome, Brave or Edge.`)
+          say(`Making ${planned.files.map((f) => f.name).join(', ')} with ${traced ? 'traced' : 'quick'} light…`)
+          const began = Date.now()
+          let told = began
+          const made = await page.ask<Exported>({ do: 'film', product, folder, planned }, (part) => {
+            if (Date.now() - told < 10_000 || part <= 0) return
+            told = Date.now()
+            say(`${Math.round(part * 100)}%, about ${Math.ceil((((told - began) / part) * (1 - part)) / 1000)} s left`)
+          })
+          results.push({ kit: id, light: traced ? 'traced' : 'quick', ...made })
+        }
+        const full = results.map((r) => ({ ...r, files: r.files.map((f) => join(r.folder, f)) }))
+        const ok = full.every((r) => r.files.length > 0 && !r.issues.some((i) => i.level === 'error'))
+        give(
+          { ok, exports: full },
+          full
+            .map((r) =>
+              [
+                `${r.kit}: ${r.files.length} files${r.light ? `, ${r.light} light` : ''}`,
+                ...r.files.map((f) => `  ${f}`),
+                ...r.issues.map(issueLine),
+              ].join('\n'),
+            )
+            .join('\n'),
+        )
+        if (!ok) say('Not everything could be written. See the problems above.')
+        return ok ? 0 : 1
+      }
+      case 'list': {
+        const lists: Record<string, () => Promise<Record<string, unknown>[]> | Record<string, unknown>[]> = {
+          projects: () => store.list(),
+          types: () => productTypes.map(({ id, label }) => ({ id, name: label })),
+          kits: () => [
+            ...kits.map((k) => ({
+              id: k.id,
+              name: k.name,
+              for: k.productTypes.join(', '),
+              pictures: k.artifacts.map(
+                (a) => `${a.id} ${a.size.width}×${a.size.height}${a.required ? '' : ' (optional)'}`,
+              ),
+            })),
+            {
+              id: MOCKUPS.id,
+              name: MOCKUPS.name,
+              for: 'any',
+              pictures: MOCKUPS.artifacts.map((a) => `${a.id} ${a.size.width}×${a.size.height}`),
+            },
+            { id: FILMS, name: 'Cinematics', for: 'any', pictures: ['MP4 films and stills'] },
+          ],
+          templates: async () => {
+            const kit = knownKit(rest[1] ?? stop('Name a kit: "assetkit list templates <kit>".'))
+            const blank = { types: [], assets: [], documents: {}, brand: {} } as unknown as Product
+            return templatesOf(blank, kit, await mine()).map((t) => ({
+              id: t.id,
+              name: t.name,
+              font: t.theme.font,
+              colours: [t.theme.ground, t.theme.ink, t.theme.accent, t.theme.alt],
+            }))
+          },
+          films: () =>
+            films.map((f) => ({
+              id: f.id,
+              name: f.name,
+              seconds: Number(secondsOf(f).toFixed(1)),
+              look: f.stage.look,
+              devices: f.devices.map((d) => `${d.id}: ${d.device} shows ${d.slot}`),
+            })),
+          devices: () => Object.entries(DEVICES).map(([id, d]) => ({ id, name: d.name })),
+          fonts: () => Object.entries(FONTS).map(([id, f]) => ({ id, name: f.name })),
+          looks: () => Object.entries(LOOK_NAMES).map(([id, name]) => ({ id, name })),
+        }
+        const what = one('list', rest[0] ?? '', Object.keys(lists))
+        const found = await lists[what]!()
+        give(
+          found,
+          found
+            .map((r) =>
+              Object.values(r)
+                .map((v) => (Array.isArray(v) ? `\n    ${v.join('\n    ')}` : String(v)))
+                .join('  '),
+            )
+            .join('\n') || 'None.',
+        )
+        return 0
+      }
+      case 'template': {
+        if (rest[0] === 'show') {
+          const kit = knownKit(rest[1] ?? stop('Name a kit and a template.'))
+          const blank = { types: [], assets: [], documents: {}, brand: {} } as unknown as Product
+          console.log(
+            JSON.stringify(
+              known(`${kit.id} template`, rest[2] ?? '', templatesOf(blank, kit, await mine()), (t) => t.id),
+              null,
+              1,
+            ),
+          )
+          return 0
+        }
+        if (rest[0] !== 'save' || !rest[1]) return stop('Use "template show <kit> <id>" or "template save <file>".')
+        const template = readTemplate(parse(await readFile(resolve(rest[1]), 'utf8'), 'The template'))
+        await store.saveTemplate(template.kit, template.id, template)
+        give(
+          { saved: template.id, kit: template.kit },
+          `Saved ${template.id} for ${template.kit}. Choose it with "set" or --template.`,
+        )
+        return 0
+      }
+      case 'doctor': {
+        const { browser: path, able } = await browser()
+        const lines = [
+          `Browser: ${path}`,
+          `Drawing: ${able.software ? 'on the processor, slowly' : 'on the graphics card'}${able.webgl ? '' : ', without 3D: devices are drawn flat'}`,
+          `Traced light: ${able.trace ? 'yes' : 'no, films need --quality quick'}`,
+          `MP4 films: ${able.h264 ? 'yes' : 'no'}`,
+        ]
+        give({ browser: path, ...able }, lines.join('\n'))
+        return able.webgl && able.h264 ? 0 : 1
+      }
+      case 'skill': {
+        if (!o.to) {
+          console.log(SKILL)
+          return 0
+        }
+        const folder = join(resolve(o.to), 'assetkit')
+        const file = join(folder, 'SKILL.md')
+        const had = existsSync(file)
+        await mkdir(folder, { recursive: true })
+        await writeFile(file, SKILL)
+        give({ file, replaced: had }, `${had ? 'Replaced' : 'Saved'} ${file}`)
+        return 0
+      }
+      default:
+        return stop(`There is no command "${command}". "assetkit help" shows them.`)
+    }
+
+    function kitRows(product: Product, id: string, own: Template[]) {
+      if (!o.all) {
+        const { kit, template, planned } = kitRun(product, id, own)
+        return planned.artifacts
+          .filter((a) => a.scenes.length)
+          .map((a) => ({
+            label: `${kit.name} · ${template.id} · ${a.artifact.label}`,
+            height: a.artifact.role === 'icon' ? 128 : a.artifact.size.height > a.artifact.size.width ? 480 : 300,
+            scenes: a.scenes,
+          }))
+      }
+      const kit = knownKit(id)
+      return templatesOf(product, kit, own).map((t) => {
+        const doc = { ...(product.documents[kit.id] ?? emptyDocument(t.id)), templateId: t.id }
+        const { artifacts } = plan(product, kit, t, doc)
+        const shown =
+          artifacts.find((a) => a.artifact.role === 'screenshot' || a.artifact.role === 'mockup') ?? artifacts[0]!
+        return { label: t.id, height: 260, scenes: shown.scenes.slice(0, 5) }
+      })
+    }
+    function filmRows(product: Product) {
+      const [format = 'wide'] = FORMAT_IDS.filter((f) => !product.cinematics.skip.includes(f))
+      const row = (planned: PlannedFilm, parts: number[]) => {
+        let start = 0
+        const times = planned.job.film.shots.flatMap((s) => {
+          const at = parts.map((p) => start + s.seconds * p)
+          start += s.seconds
+          return at
+        })
+        const { film } = planned.job
+        return {
+          label: `${film.id}${planned.missing ? ` · ${planned.missing}` : ''}`,
+          height: 270,
+          film: { planned, format, times },
+        }
+      }
+      if (!o.all) return [row(filmRun(product), [0.1, 0.5, 0.9])]
+      return listFilms(product).map(({ film }) => {
+        const r = row(planFilm(product, film, product.cinematics), [0.5])
+        return { ...r, height: 200 }
+      })
+    }
+  } catch (e) {
+    const message = e instanceof Error ? e.message : String(e)
+    if (json) console.log(JSON.stringify({ ok: false, error: message }, null, 2))
+    else say(`PROBLEM: ${message}`)
+    return 1
+  } finally {
+    await hidden?.close()
+  }
+}
+
+const parse = (text: string, what: string): unknown => {
+  try {
+    return JSON.parse(text)
+  } catch (e) {
+    return stop(`${what} is not valid JSON: ${e instanceof Error ? e.message : e}`)
+  }
+}
+async function stdin() {
+  const parts: Buffer[] = []
+  for await (const part of process.stdin) parts.push(part as Buffer)
+  return Buffer.concat(parts).toString('utf8')
+}

@@ -14,6 +14,7 @@ import { type OIDNDenoiser, WebGPUPathTracer } from 'three-gpu-pathtracer/webgpu
 import { develop } from './develop'
 import { type Lamp, TRACED, type Traced } from './lamps'
 import { type Aspects, type Built, colourIn, createSets, type Posed, type ScreenPicture } from './sets'
+import { Stopped } from './stopped'
 
 export interface Tracer {
   /** `flat` films have no light to trace. */
@@ -21,7 +22,7 @@ export interface Tracer {
     film: Film,
     aspects: Aspects,
     time: number,
-    size: { width: number; height: number },
+    size: { width: number; height: number; stop?: () => boolean },
     screens: Record<string, ScreenPicture>,
   ): Promise<ImageData>
   lost(): boolean
@@ -306,7 +307,7 @@ export async function createTracer({ weights, samples = SAMPLES }: TracerOptions
 
   return {
     lost: () => gone && !closed,
-    async draw(film, aspects, time, { width, height }, screens) {
+    async draw(film, aspects, time, { width, height, stop }, screens) {
       const posed = sets.pose(film, aspects, time, width / height, screens)
       const { lens } = TRACED[film.stage.look as keyof typeof TRACED]
       aim(posed, width, height, lens)
@@ -326,6 +327,7 @@ export async function createTracer({ weights, samples = SAMPLES }: TracerOptions
       tap.color = undefined
       for (let n = 1; !tap.color; n++) {
         if (gone) throw new Error('The graphics card stopped drawing.')
+        if (stop?.()) throw new Stopped()
         tracer.renderSample()
         if (tracer.compiling) await new Promise((r) => setTimeout(r, 2))
         // Asking also waits for the card, so that work does not pile up.

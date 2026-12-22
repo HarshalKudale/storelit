@@ -3,7 +3,9 @@ import { defineConfig } from '@playwright/test'
 export default defineConfig({
   testDir: 'tests/e2e',
   timeout: 120_000,
-  workers: 1,
+  // Every test makes a project of its own.
+  fullyParallel: true,
+  workers: 4,
   use: {
     baseURL: 'http://127.0.0.1:4199',
     viewport: { width: 1440, height: 900 },

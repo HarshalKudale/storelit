@@ -1,9 +1,21 @@
 import { FORMATS, type FormatId } from '@assetkit/films'
-import { type FilmJob, filmDrawer, type Light, type Media, makeFilm, makeStill, openMedia } from '@assetkit/render/film'
+import {
+  type FilmJob,
+  type FrameSize,
+  filmDrawer,
+  type Light,
+  type Media,
+  makeFilm,
+  makeStill,
+  openMedia,
+  Stopped,
+} from '@assetkit/render/film'
 import weights from '@assetkit/render/weights/rt_hdr_alb_nrm.tza?url'
 import { expose, transfer } from 'comlink'
 
 const media = new Map<string, Media>()
+/** For the small pictures in the list. Apart, so that they never take the film on show off its stage. */
+const cards = filmDrawer((hash) => media.get(hash))
 const drawer = filmDrawer(
   (hash) => media.get(hash),
   async () => {
@@ -12,18 +24,43 @@ const drawer = filmDrawer(
     return { weights: await found.arrayBuffer() }
   },
 )
-/** One drawing at a time: all of them share a canvas. */
-let last: Promise<unknown> = Promise.resolve()
-function inTurn<T>(work: () => Promise<T>): Promise<T> {
-  const next = last.then(work)
-  last = next.catch(() => {})
-  return next
+/** One drawing at a time, since they share a graphics card. What is `later` waits until nothing else does. */
+const first: (() => Promise<void>)[] = []
+const second: (() => Promise<void>)[] = []
+let working = false
+function inTurn<T>(work: () => Promise<T>, later = false): Promise<T> {
+  return new Promise<T>((done, fail) => {
+    ;(later ? second : first).push(() => work().then(done, fail))
+    if (working) return
+    working = true
+    void (async () => {
+      for (let next = first.shift() ?? second.shift(); next; next = first.shift() ?? second.shift()) {
+        await next()
+        // Lets newer wishes in.
+        await new Promise((r) => setTimeout(r))
+      }
+      working = false
+    })()
+  })
+}
+/** Goes up when a traced preview is no longer wanted. */
+let wishes = 0
+async function preview(from: typeof drawer, job: FilmJob, time: number, size: FrameSize) {
+  const { width, height } = size
+  const drawn = await from.draw(job, time, { fine: 1, ...size })
+  const bitmap = await createImageBitmap(drawn, { resizeWidth: width, resizeHeight: height, resizeQuality: 'high' })
+  return transfer(bitmap, [bitmap])
 }
 
 const api = {
   /** Whether this browser and graphics card can follow light. */
   async canTrace() {
-    const adapter = await navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' }).catch(() => null)
+    let adapter: GPUAdapter | null = null
+    // A browser that has just started says no until its graphics are up.
+    for (let tries = 0; navigator.gpu && !adapter && tries < 8; tries++) {
+      if (tries) await new Promise((done) => setTimeout(done, 400))
+      adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' }).catch(() => null)
+    }
     // A software one would take minutes a frame.
     return !!adapter && !adapter.info.isFallbackAdapter
   },
@@ -38,16 +75,25 @@ const api = {
       if (old) 'image' in old ? old.image.close() : old.recording.close()
     }),
   /** For the screen: a quarter of the work of an exported frame, with slightly plainer edges. */
-  frame: (job: FilmJob, time: number, width: number, height: number, light: Light = 'quick') =>
-    inTurn(async () => {
-      const drawn = await drawer.draw(job, time, { width, height, fine: 1, light })
-      const bitmap = await createImageBitmap(drawn, {
-        resizeWidth: width,
-        resizeHeight: height,
-        resizeQuality: 'high',
-      })
-      return transfer(bitmap, [bitmap])
-    }),
+  frame: (job: FilmJob, time: number, width: number, height: number) =>
+    inTurn(() => preview(drawer, job, time, { width, height })),
+  /** The same for the list of films, once nothing else is asked for. */
+  card: (job: FilmJob, time: number, width: number, height: number) =>
+    inTurn(() => preview(cards, job, time, { width, height }), true),
+  /** With traced light, or null when `stop` came first. */
+  traced: (job: FilmJob, time: number, width: number, height: number) => {
+    const mine = ++wishes
+    const stop = () => wishes !== mine
+    return inTurn(() =>
+      preview(drawer, job, time, { width, height, light: 'traced', stop }).catch((e) => {
+        if (e instanceof Stopped) return null
+        throw e
+      }),
+    )
+  },
+  stop() {
+    wishes++
+  },
   still: (job: FilmJob, format: FormatId, time: number, light: Light) =>
     inTurn(async () => {
       const bytes = await makeStill(drawer, job, format, time, light)

@@ -2,7 +2,6 @@ import type { Plan } from '@assetkit/core'
 import { type Issue, MOCKUPS } from '@assetkit/kits'
 import type { Product } from '@assetkit/schema'
 import { api } from '../api'
-import { useStore } from '../store'
 import { renderer, supply } from '../worker/client'
 
 export interface Exported {
@@ -12,7 +11,7 @@ export interface Exported {
 }
 
 /** Renders and checks everything first, then replaces the kit's export folder. Mockups join the ones exported before. */
-export async function exportKit(product: Product, kitId: string, plan: Plan): Promise<Exported> {
+export async function exportKit(product: Product, kitId: string, plan: Plan, projectFolder: string): Promise<Exported> {
   const issues: Exported['issues'] = plan.issues.map((i) => ({
     ...i,
     where: plan.artifacts.find((a) => a.artifact.id === i.artifactId)!.artifact.label,
@@ -52,9 +51,7 @@ export async function exportKit(product: Product, kitId: string, plan: Plan): Pr
   }
   for (const note of plan.notes) output.push({ name: note.file, data: new Blob([note.text]) })
   const folder =
-    kitId === MOCKUPS.id
-      ? `${useStore.getState().folder}/exports/${kitId}`
-      : (await api.clearExports(product.id, kitId)).folder
+    kitId === MOCKUPS.id ? `${projectFolder}/exports/${kitId}` : (await api.clearExports(product.id, kitId)).folder
   for (const f of output) await api.writeExport(product.id, kitId, f.name, f.data)
   return { folder, files: output.map((f) => f.name), issues }
 }

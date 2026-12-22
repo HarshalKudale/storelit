@@ -30,7 +30,10 @@ export interface FrameSize {
   /** Pixels drawn for each one asked for, along one side. Traced light has smooth edges without. */
   fine?: number
   light?: Light
+  /** Asked while light is traced. True ends the drawing with `Stopped`. */
+  stop?: () => boolean
 }
+export { Stopped } from './stopped'
 
 /** `tracing` fetches what traced light needs. Without it every film is drawn the quick way. */
 export function filmDrawer(media: (key: string) => Media | undefined, tracing?: () => Promise<TracerOptions>) {

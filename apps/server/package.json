@@ -3,6 +3,9 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@assetkit/core": "workspace:*",
+    "@assetkit/films": "workspace:*",
+    "@assetkit/kits": "workspace:*",
     "@assetkit/schema": "workspace:*",
     "@assetkit/templates": "workspace:*",
     "fflate": "~0.8.4"
