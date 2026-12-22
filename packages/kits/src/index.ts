@@ -1,5 +1,5 @@
 import type { z } from 'zod'
-import { type Kit, KitSchema } from './schema'
+import { type Kit, KitSchema, ProductTypeSchema } from './schema'
 
 export * from './schema'
 export * from './validate'
@@ -13,9 +13,11 @@ export const kits: Kit[] = Object.keys(files)
   .map((path) => parseKit(files[path]))
 export const kitById = (id: string) => kits.find((k) => k.id === id)
 
-export type ProductType = z.infer<typeof KitSchema>['productType']
-export const productTypes = (list: readonly Kit[] = kits): ProductType[] => [
-  ...new Map(list.map((k) => [k.productType.id, k.productType])).values(),
-]
+const typeFiles = import.meta.glob('../data/types/*.json', { eager: true, import: 'default' })
+export type ProductType = z.infer<typeof ProductTypeSchema>
+export const productTypes: ProductType[] = Object.values(typeFiles)
+  .map((data) => ProductTypeSchema.parse(data))
+  .sort((a, b) => a.order - b.order)
+
 export const kitsFor = (types: readonly string[], list: readonly Kit[] = kits) =>
-  list.filter((k) => types.includes(k.productType.id))
+  list.filter((k) => k.productTypes.includes('any') || k.productTypes.some((t) => types.includes(t)))

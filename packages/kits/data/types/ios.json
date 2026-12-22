@@ -1,0 +1,6 @@
+{
+ "id": "ios",
+ "label": "iOS app",
+ "order": 1,
+ "platform": "ios"
+}

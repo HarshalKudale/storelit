@@ -1,5 +1,5 @@
 import { candidates } from '@assetkit/core'
-import { kitsFor } from '@assetkit/kits'
+import { kitsFor, productTypes } from '@assetkit/kits'
 import type { Asset, AssetPlatform, Product } from '@assetkit/schema'
 import { useState } from 'react'
 import { ACCEPT } from '../ingest'
@@ -76,12 +76,13 @@ export function Assets() {
   const { update, fail } = useStore.getState()
   const { busy, add } = useImport()
   const both = product.types.includes('android') && product.types.includes('ios')
+  const elsewhere = productTypes.some((t) => !t.platform && product.types.includes(t.id))
   const note = 'Type and orientation are read from each file. There is nothing to fill in.'
 
   return (
     <div className="space-y-6">
       {both ? (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className={`grid gap-4 ${elsewhere ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
           <DropZone
             title="Drop Android files here"
             note="Screenshots from Android. A logo can go in either box."
@@ -96,6 +97,14 @@ export function Assets() {
             busy={busy}
             add={add}
           />
+          {elsewhere && (
+            <DropZone
+              title="Drop other files here"
+              note="Desktop, browser and website screenshots."
+              busy={busy}
+              add={add}
+            />
+          )}
         </div>
       ) : (
         <DropZone title="Drop everything here" note={note} busy={busy} add={add} />

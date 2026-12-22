@@ -26,6 +26,14 @@ export async function exportKit(product: Product, kitId: string, plan: Plan): Pr
       results.forEach((r, i) => {
         const file = frames[i]!.file!
         issues.push(...r.issues.map((issue) => ({ ...issue, where: file })))
+        const { unfinished } = frames[i]!
+        if (unfinished)
+          issues.push({
+            level: 'warning',
+            rule: 'empty-text',
+            message: `There is ${unfinished}, so that space is empty. Add words or hide the layer.`,
+            where: file,
+          })
         // A spread with one bad half is left out whole.
         if (!broken) output.push({ name: file, data: new Blob([r.png], { type: 'image/png' }) })
       })

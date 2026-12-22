@@ -92,6 +92,20 @@ test('a product with Android and iOS keeps their screenshots apart', async ({ pa
   await expect(page.getByRole('region', { name: 'iPhone, medium' }).getByText('0 to export')).toBeVisible()
 })
 
+test('a product in several stores keeps each kit to its own screenshots', async ({ page }) => {
+  await create(page, 'Three', ['Android app', 'iOS app', 'Chrome extension'])
+  await page.getByLabel('Drop Android files here').setInputFiles(['fixtures/logo.png', phones[0]!])
+  await page.getByLabel('Drop iOS files here').setInputFiles([phones[1]!])
+  await page.getByLabel('Drop other files here').setInputFiles([desktops[0]!])
+  await expect(page.getByTestId('asset')).toHaveCount(4)
+  await openKit(page, 'Chrome Web Store')
+  await page.getByRole('button', { name: 'assets', exact: true }).click()
+  await expect(page.getByRole('button', { name: /^Use .*\.png$/ })).toHaveCount(1)
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled()
+  await expect(page.getByRole('region', { name: 'Screenshots' }).getByText('1 to export')).toBeVisible()
+  await expect(page.getByText('· no headline').first()).toBeVisible()
+})
+
 for (const [type, kit, files] of [
   ['Chrome extension', 'Chrome Web Store', 8],
   ['Firefox add-on', 'Firefox Add-ons', 7],

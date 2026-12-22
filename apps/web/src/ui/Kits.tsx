@@ -1,6 +1,7 @@
 import { kitsFor } from '@assetkit/kits'
 import { templatesFor } from '@assetkit/templates'
 import { useStore } from '../store'
+import { TypePicker } from './TypePicker'
 
 export function Kits() {
   const product = useStore((s) => s.product)!
@@ -10,6 +11,15 @@ export function Kits() {
         <h1 className="text-3xl font-bold">{product.name}'s kits</h1>
         <p className="mt-2 text-sm text-dim">Only the stores you ship to.</p>
       </div>
+      <details className="card">
+        <summary className="cursor-pointer text-sm font-semibold">Change the kind of product</summary>
+        <div className="mt-3 max-w-sm">
+          <TypePicker
+            types={product.types}
+            onChange={(types) => useStore.getState().update((p) => ({ ...p, types }))}
+          />
+        </div>
+      </details>
       <div className="grid gap-4 md:grid-cols-3">
         {kitsFor(product.types).map((kit) => {
           const count = templatesFor(kit.id).length

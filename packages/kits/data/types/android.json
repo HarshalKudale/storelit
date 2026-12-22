@@ -1,0 +1,6 @@
+{
+ "id": "android",
+ "label": "Android app",
+ "order": 0,
+ "platform": "android"
+}

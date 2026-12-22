@@ -1,82 +1,82 @@
 {
-  "id": "firefox-addons",
-  "name": "Firefox Add-ons",
-  "productType": {
-    "id": "firefox-addon",
-    "label": "Firefox add-on"
+ "id": "firefox-addons",
+ "name": "Firefox Add-ons",
+ "artifacts": [
+  {
+   "id": "screenshot",
+   "label": "Screenshots",
+   "role": "screenshot",
+   "size": {
+    "width": 1280,
+    "height": 800
+   },
+   "count": {
+    "min": 0,
+    "max": null
+   },
+   "required": false,
+   "alpha": false,
+   "file": "screenshot-{n}.png",
+   "textPolicy": "avoid",
+   "forbid": [],
+   "advice": [
+    "Mozilla advises against text on the image; headlines go in listing.txt"
+   ],
+   "reminders": [],
+   "source": "https://extensionworkshop.com/documentation/develop/create-an-appealing-listing/",
+   "checkedOn": "2026-12-22",
+   "screenAspect": [
+    1.2,
+    2.4
+   ],
+   "group": "desktop"
   },
-  "artifacts": [
-    {
-      "id": "screenshot",
-      "label": "Screenshots",
-      "role": "screenshot",
-      "size": {
-        "width": 1280,
-        "height": 800
-      },
-      "count": {
-        "min": 0,
-        "max": null
-      },
-      "required": false,
-      "alpha": false,
-      "file": "screenshot-{n}.png",
-      "textPolicy": "avoid",
-      "forbid": [],
-      "advice": [
-        "Mozilla advises against text on the image; headlines go in listing.txt"
-      ],
-      "reminders": [],
-      "source": "https://extensionworkshop.com/documentation/develop/create-an-appealing-listing/",
-      "checkedOn": "2026-12-22",
-      "screenAspect": [
-        1.2,
-        2.4
-      ]
-    },
-    {
-      "id": "icon-32",
-      "label": "Icon 32",
-      "role": "icon",
-      "size": {
-        "width": 32,
-        "height": 32
-      },
-      "count": {
-        "min": 1,
-        "max": 1
-      },
-      "required": true,
-      "alpha": true,
-      "file": "icon-32.png",
-      "textPolicy": "allowed",
-      "forbid": [],
-      "advice": [],
-      "reminders": [],
-      "source": "https://extensionworkshop.com/documentation/develop/create-an-appealing-listing/",
-      "checkedOn": "2026-12-22"
-    },
-    {
-      "id": "icon-64",
-      "label": "Icon 64",
-      "role": "icon",
-      "size": {
-        "width": 64,
-        "height": 64
-      },
-      "count": {
-        "min": 1,
-        "max": 1
-      },
-      "required": true,
-      "alpha": true,
-      "file": "icon-64.png",
-      "textPolicy": "allowed",
-      "forbid": [],
-      "advice": [],
-      "reminders": [],
-      "source": "https://extensionworkshop.com/documentation/develop/create-an-appealing-listing/",
-      "checkedOn": "2026-12-22"
-    }
-  ]
+  {
+   "id": "icon-32",
+   "label": "Icon 32",
+   "role": "icon",
+   "size": {
+    "width": 32,
+    "height": 32
+   },
+   "count": {
+    "min": 1,
+    "max": 1
+   },
+   "required": true,
+   "alpha": true,
+   "file": "icon-32.png",
+   "textPolicy": "allowed",
+   "forbid": [],
+   "advice": [],
+   "reminders": [],
+   "source": "https://extensionworkshop.com/documentation/develop/create-an-appealing-listing/",
+   "checkedOn": "2026-12-22"
+  },
+  {
+   "id": "icon-64",
+   "label": "Icon 64",
+   "role": "icon",
+   "size": {
+    "width": 64,
+    "height": 64
+   },
+   "count": {
+    "min": 1,
+    "max": 1
+   },
+   "required": true,
+   "alpha": true,
+   "file": "icon-64.png",
+   "textPolicy": "allowed",
+   "forbid": [],
+   "advice": [],
+   "reminders": [],
+   "source": "https://extensionworkshop.com/documentation/develop/create-an-appealing-listing/",
+   "checkedOn": "2026-12-22"
+  }
+ ],
+ "productTypes": [
+  "firefox-addon"
+ ]
 }

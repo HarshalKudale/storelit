@@ -18,14 +18,26 @@ function useRoute() {
 
 export function ErrorBar() {
   const error = useStore((s) => s.error)
-  if (!error) return null
+  const notice = useStore((s) => s.notice)
   return (
-    <p role="alert" className="flex gap-3 border-b border-bad bg-panel px-4 py-2 text-sm text-bad">
-      <span className="grow">{error}</span>
-      <button type="button" className="btn" onClick={() => useStore.setState({ error: '' })}>
-        Dismiss
-      </button>
-    </p>
+    <>
+      {error && (
+        <p role="alert" className="flex gap-3 border-b border-bad bg-panel px-4 py-2 text-sm text-bad">
+          <span className="grow">{error}</span>
+          <button type="button" className="btn" onClick={() => useStore.setState({ error: '' })}>
+            Dismiss
+          </button>
+        </p>
+      )}
+      {notice && (
+        <p className="flex gap-3 border-b border-warn bg-panel px-4 py-2 text-sm text-warn">
+          <span className="grow">{notice}</span>
+          <button type="button" className="btn" onClick={() => useStore.setState({ notice: '' })}>
+            Dismiss
+          </button>
+        </p>
+      )}
+    </>
   )
 }
 

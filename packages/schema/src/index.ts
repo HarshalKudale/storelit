@@ -34,7 +34,8 @@ export type LayerEdit = z.infer<typeof LayerEdit>
 /** Everything the user changed in one kit. Keys are stable ids, never positions in a list. */
 export const KitDocument = z.strictObject({
   templateId: z.string(),
-  theme: z.record(z.string(), z.union([z.string(), z.number()])).default({}),
+  /** Theme changes, per template. */
+  theme: z.record(z.string(), z.record(z.string(), z.union([z.string(), z.number()]))).default({}),
   /** Frame ids switched off. */
   disabled: z.array(z.string()).default([]),
   /** Slot id to asset id. null means left empty on purpose. Absent means filled automatically. */

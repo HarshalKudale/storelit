@@ -36,7 +36,7 @@ export interface Opened {
 export const api = {
   list: () => json<ProjectEntry[]>('projects'),
   create: (input: { name: string; tagline: string; types: string[]; folder?: string }) =>
-    json<Opened>('projects', { method: 'POST', body: JSON.stringify(input) }),
+    json<Opened & { existing: boolean }>('projects', { method: 'POST', body: JSON.stringify(input) }),
   open: (id: string) => json<Opened>(`projects/${id}`),
   save: (product: Product) =>
     json<{ revision: number }>(`projects/${product.id}`, { method: 'PUT', body: JSON.stringify(product) }),

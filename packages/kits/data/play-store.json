@@ -1,98 +1,98 @@
 {
-  "id": "play-store",
-  "name": "Play Store",
-  "productType": {
-    "id": "android",
-    "label": "Android app"
+ "id": "play-store",
+ "name": "Play Store",
+ "artifacts": [
+  {
+   "id": "phone",
+   "label": "Phone screenshots",
+   "role": "screenshot",
+   "size": {
+    "width": 1080,
+    "height": 1920
+   },
+   "count": {
+    "min": 2,
+    "max": 8
+   },
+   "required": true,
+   "alpha": false,
+   "file": "phone-{n}.png",
+   "textPolicy": "allowed",
+   "forbid": [],
+   "advice": [],
+   "reminders": [
+    "Screenshots must show real app screens."
+   ],
+   "source": "https://support.google.com/googleplay/android-developer/answer/9866151",
+   "checkedOn": "2026-12-22",
+   "maxBytes": 8388608,
+   "maxTextFraction": 0.2,
+   "screenAspect": [
+    0.4,
+    0.7
+   ],
+   "group": "phone"
   },
-  "artifacts": [
-    {
-      "id": "phone",
-      "label": "Phone screenshots",
-      "role": "screenshot",
-      "size": {
-        "width": 1080,
-        "height": 1920
-      },
-      "count": {
-        "min": 2,
-        "max": 8
-      },
-      "required": true,
-      "alpha": false,
-      "file": "phone-{n}.png",
-      "textPolicy": "allowed",
-      "forbid": [],
-      "advice": [],
-      "reminders": [
-        "Screenshots must show real app screens."
-      ],
-      "source": "https://support.google.com/googleplay/android-developer/answer/9866151",
-      "checkedOn": "2026-12-22",
-      "maxBytes": 8388608,
-      "maxTextFraction": 0.2,
-      "screenAspect": [
-        0.4,
-        0.7
-      ]
-    },
-    {
-      "id": "feature",
-      "label": "Feature graphic",
-      "role": "graphic",
-      "size": {
-        "width": 1024,
-        "height": 500
-      },
-      "count": {
-        "min": 1,
-        "max": 1
-      },
-      "required": true,
-      "alpha": false,
-      "file": "feature-graphic.png",
-      "textPolicy": "allowed",
-      "forbid": [
-        "device"
-      ],
-      "advice": [
-        "Keep key visuals near the centre"
-      ],
-      "reminders": [
-        "No Play badges."
-      ],
-      "source": "https://support.google.com/googleplay/android-developer/answer/9866151",
-      "checkedOn": "2026-12-22",
-      "screenAspect": [
-        0.4,
-        0.7
-      ]
-    },
-    {
-      "id": "icon",
-      "label": "App icon",
-      "role": "icon",
-      "size": {
-        "width": 512,
-        "height": 512
-      },
-      "count": {
-        "min": 1,
-        "max": 1
-      },
-      "required": true,
-      "alpha": true,
-      "file": "icon-512.png",
-      "textPolicy": "avoid",
-      "forbid": [],
-      "advice": [],
-      "reminders": [
-        "No ranking, price or category text in the icon."
-      ],
-      "source": "https://support.google.com/googleplay/android-developer/answer/9866151",
-      "checkedOn": "2026-12-22",
-      "maxBytes": 1048576
-    }
-  ],
-  "screenshots": "android"
+  {
+   "id": "feature",
+   "label": "Feature graphic",
+   "role": "graphic",
+   "size": {
+    "width": 1024,
+    "height": 500
+   },
+   "count": {
+    "min": 1,
+    "max": 1
+   },
+   "required": true,
+   "alpha": false,
+   "file": "feature-graphic.png",
+   "textPolicy": "allowed",
+   "forbid": [
+    "device"
+   ],
+   "advice": [
+    "Keep key visuals near the centre"
+   ],
+   "reminders": [
+    "No Play badges."
+   ],
+   "source": "https://support.google.com/googleplay/android-developer/answer/9866151",
+   "checkedOn": "2026-12-22",
+   "screenAspect": [
+    0.4,
+    0.7
+   ]
+  },
+  {
+   "id": "icon",
+   "label": "App icon",
+   "role": "icon",
+   "size": {
+    "width": 512,
+    "height": 512
+   },
+   "count": {
+    "min": 1,
+    "max": 1
+   },
+   "required": true,
+   "alpha": true,
+   "file": "icon-512.png",
+   "textPolicy": "avoid",
+   "forbid": [],
+   "advice": [],
+   "reminders": [
+    "No ranking, price or category text in the icon."
+   ],
+   "source": "https://support.google.com/googleplay/android-developer/answer/9866151",
+   "checkedOn": "2026-12-22",
+   "maxBytes": 1048576
+  }
+ ],
+ "screenshots": "android",
+ "productTypes": [
+  "android"
+ ]
 }

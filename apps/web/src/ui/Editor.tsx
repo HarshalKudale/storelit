@@ -1,4 +1,4 @@
-import { assetForSlot, emptyDocument, type PlannedScene, plan, slotKey, themeFor } from '@assetkit/core'
+import { allowedOn, assetForSlot, emptyDocument, type PlannedScene, plan, slotKey, themeFor } from '@assetkit/core'
 import { type Artifact, kitById } from '@assetkit/kits'
 import type { KitDocument, LayerEdit } from '@assetkit/schema'
 import { type Layer, templatesFor } from '@assetkit/templates'
@@ -74,6 +74,9 @@ export function Editor({ kitId }: { kitId: string }) {
   const [exporting, setExporting] = useState(false)
   const [result, setResult] = useState<Exported | null>(null)
 
+  // Undo here must not reach back to what was done on other screens, such as adding files.
+  useEffect(() => useStore.setState({ past: [], future: [] }), [])
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (
@@ -140,7 +143,10 @@ export function Editor({ kitId }: { kitId: string }) {
       return { ...d, layers: { ...d.layers, [template.id]: { ...mine, [id]: { ...NO_EDIT, ...mine[id], ...values } } } }
     }, merge)
   const setTheme = (key: string, value: string | number) =>
-    change((d) => ({ ...d, theme: { ...d.theme, [key]: value } }), `theme-${key}`)
+    change(
+      (d) => ({ ...d, theme: { ...d.theme, [template.id]: { ...d.theme[template.id], [key]: value } } }),
+      `theme-${key}`,
+    )
 
   const screen = layer?.type === 'screen' ? layer : layers.find((l) => l.type === 'screen')
   const inSlot =
@@ -157,9 +163,7 @@ export function Editor({ kitId }: { kitId: string }) {
       return { ...d, slots }
     })
   }
-  const usable = product.assets.filter(
-    (a) => a.kind === 'screenshot' && (!kit.screenshots || !a.platform || a.platform === kit.screenshots),
-  )
+  const usable = product.assets.filter((a) => allowedOn(kit, product, a))
 
   async function runExport() {
     setExporting(true)
@@ -255,7 +259,7 @@ export function Editor({ kitId }: { kitId: string }) {
                   key={t.id}
                   type="button"
                   aria-pressed={t.id === template.id}
-                  onClick={() => change((d) => ({ ...d, templateId: t.id, theme: {} }))}
+                  onClick={() => change((d) => ({ ...d, templateId: t.id }))}
                   className="block w-full cursor-pointer rounded bg-head p-2 text-left aria-pressed:bg-[#4a4a4a]"
                 >
                   <b className="mb-1.5 block text-xs">{t.name}</b>
@@ -339,6 +343,7 @@ export function Editor({ kitId }: { kitId: string }) {
                       const status = !frame.enabled
                         ? 'off'
                         : (frame.missing ?? (frame.file ? '' : 'over the store limit'))
+                      const note = status || frame.unfinished
                       return (
                         <figure key={frame.id} data-testid="frame">
                           <button
@@ -367,7 +372,7 @@ export function Editor({ kitId }: { kitId: string }) {
                           <figcaption className="mt-1 text-[10px] text-dim" style={{ width }}>
                             {artifact.role === 'screenshot' && frame.number}
                             {job.scene.span > 1 && ' · split'}
-                            {status && ` · ${status}`}
+                            {note && ` · ${note}`}
                           </figcaption>
                         </figure>
                       )
@@ -424,13 +429,24 @@ export function Editor({ kitId }: { kitId: string }) {
                 onClick={() =>
                   change((d) => ({
                     ...d,
-                    theme: { ...d.theme, accent: product.brand.accent, alt: product.brand.primary },
+                    theme: {
+                      ...d.theme,
+                      [template.id]: {
+                        ...d.theme[template.id],
+                        accent: product.brand.accent,
+                        alt: product.brand.primary,
+                      },
+                    },
                   }))
                 }
               >
                 Use logo colours
               </button>
-              <button type="button" className="btn" onClick={() => change((d) => ({ ...d, theme: {} }))}>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => change((d) => ({ ...d, theme: { ...d.theme, [template.id]: {} } }))}
+              >
                 Reset
               </button>
             </div>

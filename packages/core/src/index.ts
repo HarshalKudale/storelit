@@ -27,6 +27,8 @@ export interface Frame {
   enabled: boolean
   /** Why this frame cannot be exported yet. */
   missing?: string
+  /** Exports, but with an empty space where words belong. */
+  unfinished?: string
   /** Set when the frame will be exported. */
   file?: string
 }
@@ -53,24 +55,40 @@ export const emptyDocument = (templateId: string): KitDocument => ({
   layers: {},
 })
 
-export const themeFor = (template: Template, doc: KitDocument) => ({ ...template.theme, ...doc.theme }) as Theme
+export const themeFor = (template: Template, doc: KitDocument) =>
+  ({ ...template.theme, ...doc.theme[template.id] }) as Theme
 
-/** Screens of different shapes (phone, iPad, desktop) keep separate choices. */
-export const slotKey = (artifact: Artifact, slot: string) => `${artifact.screenAspect?.join('-') ?? 'any'}:${slot}`
+/** Screens of different shapes (phone, tablet, desktop) keep separate choices. */
+export const slotKey = (artifact: Artifact, slot: string) => `${artifact.group ?? artifact.id}:${slot}`
 
 export function allowedOn(kit: Kit, product: Pick<Product, 'types'>, asset: Asset) {
   if (asset.kind !== 'screenshot') return false
+  // A launch site takes screenshots of anything.
+  if (kit.productTypes.includes('any')) return true
   if (!kit.screenshots) return !asset.platform
   if (asset.platform) return asset.platform === kit.screenshots
   // Untagged screenshots are only unambiguous when the product ships one mobile platform.
   return !(product.types.includes('android') && product.types.includes('ios'))
 }
 
+const orientationOf = ({ width, height }: { width: number; height: number }) =>
+  width > height * 1.05 ? 'landscape' : height > width * 1.05 ? 'portrait' : 'square'
+
+/**
+ * What fills slots on its own, in the order added, so a new file never moves earlier ones.
+ * Screenshots facing the artifact's way come first. Others follow, unless the product also has a
+ * phone app, whose captures would otherwise fill desktop frames.
+ */
 export function candidates(kit: Kit, product: Product, artifact: Artifact) {
   const [lo, hi] = artifact.screenAspect ?? [0, Number.POSITIVE_INFINITY]
-  return product.assets
-    .filter((a) => allowedOn(kit, product, a) && a.width / a.height >= lo && a.width / a.height <= hi)
-    .sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }))
+  const fits = product.assets.filter(
+    (a) => allowedOn(kit, product, a) && a.width / a.height >= lo && a.width / a.height <= hi,
+  )
+  const wanted = orientationOf(artifact.size)
+  if (artifact.screenAspect === undefined && wanted === 'square') return fits
+  const same = fits.filter((a) => a.orientation === wanted)
+  const mobile = product.types.includes('android') || product.types.includes('ios')
+  return mobile && !kit.screenshots ? same : [...same, ...fits.filter((a) => a.orientation !== wanted)]
 }
 
 /** The asset in a slot: the user's choice, else the Nth screenshot that suits slot N. Never a repeat. */
@@ -141,7 +159,22 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
       const frames = Array.from({ length: scene.span }, (_, index): Frame => {
         number++
         const id = `${job.key}#${index}`
-        return { id, index, number, missing, enabled: !doc.disabled.includes(id) }
+        const blank = scene.layers.some(
+          (l) =>
+            l.type === 'text' &&
+            !l.text.startsWith('sub.') &&
+            !job.edits[l.id]?.hidden &&
+            !job.texts[l.text]?.trim() &&
+            Math.min(scene.span - 1, Math.max(0, Math.floor(l.x + l.w / 2))) === index,
+        )
+        return {
+          id,
+          index,
+          number,
+          missing,
+          unfinished: blank ? 'no headline' : undefined,
+          enabled: !doc.disabled.includes(id),
+        }
       })
       // A spread is one picture: its frames ship together or not at all.
       if (!missing && frames.every((f) => f.enabled)) {

@@ -14,6 +14,8 @@ export const Artifact = z.strictObject({
   textPolicy: z.enum(['allowed', 'avoid']),
   forbid: z.array(z.enum(['device'])),
   /** Width/height range of screenshots that are placed here automatically. */
+  /** Artifacts in one group share the user's screenshot choices. Never rename once shipped. */
+  group: z.string().optional(),
   screenAspect: z.tuple([z.number(), z.number()]).optional(),
   file: z.string().regex(/^[a-z0-9{}._-]+\.png$/),
   advice: z.array(z.string()),
@@ -26,9 +28,17 @@ export type Artifact = z.infer<typeof Artifact>
 export const KitSchema = z.strictObject({
   id: z.string().regex(/^[a-z0-9-]+$/),
   name: z.string(),
-  productType: z.strictObject({ id: z.string(), label: z.string() }),
+  /** Ids from data/types, or ['any'] for a launch site that every product can use. */
+  productTypes: z.array(z.string()).min(1),
   /** Set when the store may only show screenshots from one mobile platform. */
   screenshots: z.enum(['android', 'ios']).optional(),
   artifacts: z.array(Artifact).min(1),
 })
 export type Kit = z.infer<typeof KitSchema>
+
+export const ProductTypeSchema = z.strictObject({
+  id: z.string(),
+  label: z.string(),
+  order: z.number().default(100),
+  platform: z.enum(['android', 'ios']).optional(),
+})

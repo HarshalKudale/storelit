@@ -68,6 +68,15 @@ describe('projects on disk', () => {
     expect((await call('PUT', `projects/${product.id}`, { ...product, name: 'Stale' })).status).toBe(409)
     expect(JSON.parse(await readFile(join(folder, 'project.json'), 'utf8')).name).toBe('Two')
   })
+  it('gives a second project of the same name its own folder, and says when it opens an old one', async () => {
+    const first = await create('Same')
+    const second = await create('Same')
+    expect(second.product.id).not.toBe(first.product.id)
+    expect(second.folder).toBe(`${first.folder} 2`)
+    const reopened = (await call('POST', 'projects', { name: 'Other', tagline: '', types: [], folder: first.folder }))
+      .data
+    expect(reopened).toMatchObject({ existing: true, product: { id: first.product.id, name: 'Same' } })
+  })
   it('refuses a folder that already has other files', async () => {
     await writeFile(join(home, 'other.txt'), 'x')
     expect((await call('POST', 'projects', { name: 'x', tagline: '', types: [], folder: home })).status).toBe(400)

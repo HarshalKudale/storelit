@@ -4,11 +4,16 @@ import { execSync, spawn } from 'node:child_process'
 import { copyFileSync, mkdirSync, rmSync } from 'node:fs'
 import { resolve } from 'node:path'
 
-const added = ['packages/kits/data/zz-dummy.json', 'packages/templates/data/dummy-board']
+const added = [
+  'packages/kits/data/zz-dummy.json',
+  'packages/templates/data/dummy-board',
+  'packages/kits/data/types/zz-dummy.json',
+]
 const out = resolve('test-results-app')
 rmSync(out, { recursive: true, force: true })
 mkdirSync(added[1], { recursive: true })
 copyFileSync('tests/e2e/dummy/kit.json', added[0])
+copyFileSync('tests/e2e/dummy/type.json', added[2])
 copyFileSync('tests/e2e/dummy/template.json', `${added[1]}/dummy.json`)
 try {
   execSync(`pnpm --filter @assetkit/web exec vite build --outDir ${out}/web --emptyOutDir`, { stdio: 'inherit' })

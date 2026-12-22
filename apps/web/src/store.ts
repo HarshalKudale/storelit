@@ -7,6 +7,8 @@ interface State {
   product: Product | null
   folder: string
   error: string
+  /** Something to tell the user that is not a failure. Survives opening a project. */
+  notice: string
   pending: boolean
   /** The last save failed: what is on screen is not on disk. */
   unsaved: boolean
@@ -68,6 +70,7 @@ export const useStore = create<State>((set, get) => ({
   product: null,
   folder: '',
   error: '',
+  notice: '',
   pending: false,
   unsaved: false,
   past: [],

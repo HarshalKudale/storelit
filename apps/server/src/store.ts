@@ -91,9 +91,19 @@ export function createStore(home: string) {
   const write = async (folder: string, product: Product) =>
     writeAtomic(await inside(folder, [], 'project.json'), JSON.stringify(product, null, 2))
 
-  /** A new or empty folder, or one that already holds a project. */
+  const contents = (folder: string) =>
+    readdir(folder).catch((e: NodeJS.ErrnoException) => {
+      if (e.code === 'ENOENT') return [] as string[]
+      throw e
+    })
+
+  /** The default folder is always a fresh one. A typed folder may hold a project, which is then opened. */
   async function claim(requested: string | undefined, name: string) {
-    let folder = requested?.trim() || join(home, slug(name))
+    let folder = requested?.trim()
+    if (!folder) {
+      folder = join(home, slug(name))
+      for (let n = 2; (await contents(folder)).length; n++) folder = join(home, `${slug(name)} ${n}`)
+    }
     if (folder === '~' || folder.startsWith(`~${sep}`)) folder = join(homedir(), folder.slice(1))
     if (!isAbsolute(folder)) throw new Fail(400, 'Give the folder as a full path, or start it with ~/.')
     folder = resolve(folder)
@@ -135,7 +145,7 @@ export function createStore(home: string) {
           })
       if (!existing) await write(folder, product)
       await register({ id: product.id, folder })
-      return { product, folder }
+      return { product, folder, existing }
     },
     async open(id: string) {
       const folder = await folderOf(id)

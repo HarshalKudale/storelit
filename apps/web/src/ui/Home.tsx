@@ -1,7 +1,7 @@
-import { productTypes } from '@assetkit/kits'
 import { useEffect, useState } from 'react'
 import { api, type ProjectEntry } from '../api'
 import { useStore } from '../store'
+import { TypePicker } from './TypePicker'
 
 export function Home() {
   const fail = useStore((s) => s.fail)
@@ -79,7 +79,11 @@ export function NewProduct() {
         e.preventDefault()
         api
           .create({ name: name.trim(), tagline: tagline.trim(), types, folder: folder.trim() || undefined })
-          .then(({ product }) => {
+          .then(({ product, existing }) => {
+            if (existing)
+              useStore.setState({
+                notice: `That folder already holds “${product.name}”, so it was opened. Nothing you typed was applied.`,
+              })
             location.hash = `#/p/${product.id}/assets`
           })
           .catch(fail)
@@ -110,19 +114,7 @@ export function NewProduct() {
           </label>
           <p className="text-xs text-dim">Originals, settings and exports are ordinary files in this folder.</p>
         </div>
-        <fieldset className="space-y-2">
-          <legend className="mb-1 text-sm font-semibold">Kind of product</legend>
-          {productTypes().map((t) => (
-            <label key={t.id} className="card flex cursor-pointer items-center gap-3 has-checked:border-pick">
-              <input
-                type="checkbox"
-                checked={types.includes(t.id)}
-                onChange={(e) => setTypes(e.target.checked ? [...types, t.id] : types.filter((x) => x !== t.id))}
-              />
-              <span className="font-semibold">{t.label}</span>
-            </label>
-          ))}
-        </fieldset>
+        <TypePicker types={types} onChange={setTypes} />
       </div>
       <button type="submit" className="btn btn-go px-6 py-2 text-sm" disabled={!name.trim() || !types.length}>
         Create and add assets

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { type Artifact, type FileFacts, kits, kitsFor, validateCount, validateFile } from './index'
+import { type Artifact, type FileFacts, kits, kitsFor, productTypes, validateCount, validateFile } from './index'
 
 const good = (spec: Artifact): FileFacts => ({
   isPng: true,
@@ -43,4 +43,14 @@ describe.each(kits.flatMap((k) => k.artifacts.map((a) => [`${k.id}/${a.id}`, a] 
   })
 })
 
-it('shows only the kits of the product types', () => expect(kitsFor(['ios']).map((k) => k.id)).toEqual(['app-store']))
+it('shows the kits of the product types, including shared and “any” kits', () => {
+  expect(kitsFor(['ios']).map((k) => k.id)).toEqual(['app-store'])
+  const shared = { ...kits[0]!, id: 'shared', productTypes: ['ios', 'chrome-extension'] }
+  const any = { ...kits[0]!, id: 'any', productTypes: ['any'] }
+  for (const type of ['ios', 'chrome-extension'])
+    expect(kitsFor([type], [shared, any]).map((k) => k.id)).toEqual(['shared', 'any'])
+  expect(kitsFor(['android'], [shared, any]).map((k) => k.id)).toEqual(['any'])
+})
+it('only names product types that exist', () => {
+  for (const k of kits) for (const t of k.productTypes) expect([...productTypes.map((p) => p.id), 'any']).toContain(t)
+})
