@@ -154,7 +154,9 @@ function stage(set: Built, film: Film): Staged {
   // a pale backdrop does not burn out and a dark one does not vanish.
   const { halo } = traced
   const wall = new THREE.Color(colourIn(film, film.stage.wall?.color ?? film.stage.sky))
-  const pale = Math.max(0.02, wall.r * 0.2126 + wall.g * 0.7152 + wall.b * 0.0722)
+  // By its strongest part as well: a bright blue looks dark to the usual sum, and would be lit until it is lavender.
+  const sum = wall.r * 0.2126 + wall.g * 0.7152 + wall.b * 0.0722
+  const pale = Math.max(0.02, sum, Math.max(wall.r, wall.g, wall.b) * 0.6)
   const side = film.stage.light[0] < 0 ? -1 : 1
   const target = new THREE.Vector3(mid.x - side * unit * 0.5, mid.y + unit * 0.3, set.behind)
   const from = target.clone().add(new THREE.Vector3(-side * unit * 0.4, unit * 2.6, Math.max(1.2, -set.behind * 0.45)))
