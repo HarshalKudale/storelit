@@ -17,6 +17,8 @@ export interface Place {
   /** Where the device or logo is, as fractions of the picture. */
   cx: number
   cy: number
+  /** Where the words end, when they are on the left. */
+  from: number
   /** Which picture of the set this is, from 0. */
   n: number
   /** Colours that stand out from this picture's ground: a loud one and a quiet one. */
@@ -73,12 +75,15 @@ const wave = (y: number, swing: number, bends: number, shift: number, fill: bool
   return fill ? `${d}V100H0Z` : d
 }
 /** Width of a sheet of paper: enough to be seen round what lies on it. */
-const sheet = ({ a, cx, cy }: Place) => {
+const sheet = ({ a, cx, cy, from }: Place) => {
   if (a > 4) return 0.32
+  if (from > 0.4) return Math.min(0.5, 2 * (cx - from) - 0.05)
   if (cx === 0.5 && cy === 0.5) return a < 1.2 ? 0.78 : 0.76
   if (a < 1.2 && cy < 0.4) return a < 0.9 ? 0.58 : 0.5
   return a < 1 ? 0.86 : 0.56
 }
+/** A disc behind a device that stays clear of the words. */
+const disc = ({ cx, from }: Place, d: number) => (from > 0.4 ? Math.min(d, 2 * (cx - from)) : d)
 const full = { x: 0, y: 0, w: 1, h: 1 }
 const flat = (device: DeviceId, yaw = 0, pitch = 0, spin = 0): Stand => ({ device, pose: { yaw, pitch, spin } })
 
@@ -99,7 +104,7 @@ export const STYLES: Style[] = [
     stands: [flat('window', -26, 6), flat('window', 26, 6), null, flat('laptop', -30, -18), null],
     weight: 700,
     shapes: (p) => [
-      { shape: 'ellipse', ...circle(p.a, p.cx, p.cy, 0.46), color: p.quiet, opacity: 0.75 },
+      { shape: 'ellipse', ...circle(p.a, p.cx, p.cy, disc(p, 0.46)), color: p.quiet, opacity: 0.75 },
       ring(p, 0.62, p.loud, 0.0022, 0.7),
       ring(p, 0.8, p.loud, 0.0016, 0.45),
       ring(p, 1.0, p.loud, 0.0012, 0.28),
@@ -295,17 +300,18 @@ export const STYLES: Style[] = [
       })
       const g = Math.min(gap * p.a, 0.05)
       if (p.a > 4) return [tile(0.76, g, 0.12, 1 - g * 2, p.quiet), tile(0.895, g, 0.09, 1 - g * 2, p.loud)]
+      const top = p.a < 0.9 && p.cy > 0.5 ? 0.42 : 0.34
       if (mid)
         return [
-          tile(gap, 0.34, 0.2, 0.66 - g, p.quiet),
-          tile(0.2 + gap * 2, 0.34, 0.6 - gap * 2, 0.66 - g, p.loud),
-          tile(0.8 + gap, 0.34, 0.2 - gap * 2, 0.66 - g, p.quiet),
+          tile(gap, top, 0.2, 1 - top - g, p.quiet),
+          tile(0.2 + gap * 2, top, 0.6 - gap * 2, 1 - top - g, p.loud),
+          tile(0.8 + gap, top, 0.2 - gap * 2, 1 - top - g, p.quiet),
         ]
       return [
-        tile(0.4, g, 0.42, 0.7, p.quiet),
+        tile(p.from, g, 0.82 - p.from, 0.7, p.quiet),
         tile(0.82 + gap, g, 0.18 - gap * 2, 0.34, p.loud),
         tile(0.82 + gap, g * 2 + 0.34, 0.18 - gap * 2, 0.66 - g * 3, p.quiet),
-        tile(0.4, g * 2 + 0.7, 0.42, 0.3 - g * 3, p.loud),
+        tile(p.from, g * 2 + 0.7, 0.82 - p.from, 0.3 - g * 3, p.loud),
       ]
     },
   },
@@ -374,7 +380,7 @@ export const STYLES: Style[] = [
       const d = Array.from({ length: beams }, (_, i) => `M50 50L${spoke(i * 2)}L${spoke(i * 2 + 1)}Z`).join('')
       return [
         { shape: 'path', d, ...circle(p.a, p.cx, p.cy, 2.4), color: p.quiet, opacity: 0.28 },
-        { shape: 'ellipse', ...circle(p.a, p.cx, p.cy, 0.44), color: p.loud },
+        { shape: 'ellipse', ...circle(p.a, p.cx, p.cy, disc(p, 0.44)), color: p.loud },
       ]
     },
   },

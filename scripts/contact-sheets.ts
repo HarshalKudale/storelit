@@ -1,5 +1,5 @@
 // Draws each template with the sample products into out/sheets/, to judge by eye, and lists what the checks found.
-// Run: node scripts/contact-sheets.ts [kit/template ...] [--awkward] [--shape=short|tall] [--brand=<sample>] [--swap] [--font=<id>] [--size=220] [--only=phone,feature] [--bytes] [--sample=loam] [--port=4197]
+// Run: node scripts/contact-sheets.ts [kit/template ...] [--awkward] [--shape=short|tall] [--brand=<sample>] [--swap] [--font=<id>] [--size=220] [--only=phone,feature] [--bytes] [--long] [--sample=loam] [--port=4197]
 // Mockups (`mockups/<preset>`) are drawn with Loam's phones, Halfpace's tablets and Penmark's desktops, or one --sample.
 import { mkdirSync } from 'node:fs'
 import { chromium, type Page } from '@playwright/test'
@@ -70,7 +70,7 @@ const flat = (c: string, w: number, h: number) => `flat:${c}:${w}:${h}`
 const kindOf = (name: string) => name.split('-')[0] as 'phone' | 'tablet' | 'desktop'
 
 const logo = samples.find((s) => s.product.id === `sample-${brand}`)?.product.brand
-const folder = `out/sheets${awkward ? '-awkward' : ''}${shape ? `-${shape}` : ''}${brand ? `-brand-${brand}` : ''}${swap ? '-swap' : ''}${font ? `-font-${font}` : ''}${option('sample') ? `-sample-${option('sample')}` : ''}`
+const folder = `out/sheets${awkward ? '-awkward' : ''}${args.includes('--long') ? '-long' : ''}${shape ? `-${shape}` : ''}${brand ? `-brand-${brand}` : ''}${swap ? '-swap' : ''}${font ? `-font-${font}` : ''}${option('sample') ? `-sample-${option('sample')}` : ''}`
 mkdirSync(folder, { recursive: true })
 let count = 0
 async function sheet(page: Page, { kit, id }: { kit: string; id: string }) {
@@ -114,7 +114,15 @@ async function sheet(page: Page, { kit, id }: { kit: string; id: string }) {
   const input: SheetInput = {
     kit,
     template: id,
-    product: awkward ? { ...product, name: 'Go', tagline: 'A rather long line about what this product does' } : product,
+    product: args.includes('--long')
+      ? {
+          ...product,
+          name: 'Pocket Garden Journal',
+          tagline: 'Everything your plants need this week, sorted by room and by day',
+        }
+      : awkward
+        ? { ...product, name: 'Go', tagline: 'A rather long line about what this product does' }
+        : product,
     texts,
     urls,
     colours: {

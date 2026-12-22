@@ -29,8 +29,8 @@ export function useImport() {
       try {
         const asset = await importFile(file, product.id, platform)
         const now = useStore.getState().product
-        if (now?.id === product.id && withAsset(now, asset).replaced) replaced++
-        update((p) => (p.id === product.id ? withAsset(p, asset).product : p), 'import')
+        if (now?.id === product.id && withAsset(now, asset, product.assets).replaced) replaced++
+        update((p) => (p.id === product.id ? withAsset(p, asset, product.assets).product : p), 'import')
         if (asset.kind === 'logo' && !useStore.getState().product?.brand.logoAssetId) await setLogo(asset.id)
       } catch (e) {
         problems.push(`${file.name}: ${e instanceof Error ? e.message : e}`)

@@ -196,6 +196,22 @@ describe('a launch site', () => {
   })
   it('keeps the template’s device for wide captures', () =>
     expect(first(product([shot(1, 1280, 800)], ['web']))).toMatchObject({ frame: 'window' }))
+  it('leaves an angle or a device the user chose', () => {
+    const orbit = templatesFor(kit.id).find((t) => t.id === 'orbit')!
+    const fourth = (edit: object) => {
+      const doc = { ...emptyDocument('orbit'), layers: { orbit: { 'gallery/s4/screen': { ...NO_EDIT, ...edit } } } }
+      const scene = plan(product([1, 2, 3, 4].map((n) => shot(n))), kit, orbit, doc).artifacts[0]!.scenes[3]!
+      return scene.job.scene.layers.find((l) => l.type === 'screen')!
+    }
+    expect(fourth({})).toMatchObject({ device: 'android-round', pose: { yaw: -30, pitch: 0 } })
+    expect(fourth({ pose: { yaw: 5, pitch: 33, spin: 0 } })).toMatchObject({
+      device: 'android-round',
+      pose: { pitch: 33 },
+    })
+    expect(fourth({ pose: null })).toMatchObject({ frame: 'phone' })
+    expect((fourth({ pose: null }) as { pose?: object }).pose).toBeUndefined()
+    expect(fourth({ device: 'monitor' })).toMatchObject({ device: 'monitor' })
+  })
   it('uses wide captures first and then the others', () =>
     expect(
       candidates(kit, product([shot(1), shot(2, 1280, 800)], ['android', 'web']), kit.artifacts[0]!).map((a) => a.id),
@@ -224,5 +240,7 @@ describe('a file with a known name', () => {
   })
   it('is added when two files have that name', () =>
     expect(withAsset(product([shot(1), { ...shot(2), name: 'shot-1.png' }]), newer()).replaced).toBe(false))
+  it('never replaces a file dropped together with it', () =>
+    expect(withAsset(p, newer(), []).product.assets).toHaveLength(4))
   it('is left out when it is the same file', () => expect(withAsset(p, shot(1)).product).toBe(p))
 })

@@ -4,6 +4,7 @@ import {
   type Asset,
   type DeviceId,
   type KitDocument,
+  type LayerEdit,
   type Product,
   type Shape,
   shapeOf,
@@ -217,16 +218,18 @@ export function assetForLayer(
 
 /**
  * A launch site's templates are drawn for wide screens. A phone's or tablet's capture gets a phone or tablet there,
- * in the same place and at the same angle, unless the user chose the device.
+ * in the same place and at the same angle. A device or an angle the user chose is left as it is.
  */
-function suited(product: Product, layer: ScreenLayer, asset: Asset, chosen?: DeviceId): ScreenLayer {
+function suited(product: Product, layer: ScreenLayer, asset: Asset, edit?: LayerEdit): ScreenLayer {
   const shape = shapeOfAsset(product, asset)
-  if (chosen || layer.frame === 'plain' || shape === 'desktop' || shapeOf(deviceIn(layer)) !== 'desktop') return layer
-  const device = shape === 'phone' ? 'android-round' : 'android-tablet'
+  if (edit?.device || layer.frame === 'plain' || shape === 'desktop' || shapeOf(deviceIn(layer)) !== 'desktop')
+    return layer
+  const as: ScreenLayer = { ...layer, frame: 'phone', device: shape === 'phone' ? 'android-round' : 'android-tablet' }
+  // null is a choice too: made flat.
+  if (edit?.pose !== undefined) return as
   // Laptops are seen from above, which would lay a phone on its back.
-  const pose =
-    layer.pose && stands(deviceIn(layer)) ? { ...layer.pose, pitch: 0 } : (layer.pose ?? { yaw: 0, pitch: 0, spin: 0 })
-  return { ...layer, frame: 'phone', device, pose }
+  const pitch = stands(deviceIn(layer)) ? 0 : (layer.pose?.pitch ?? 0)
+  return { ...as, pose: { yaw: layer.pose?.yaw ?? 0, spin: layer.pose?.spin ?? 0, pitch } }
 }
 
 export function plan(product: Product, kit: Kit, template: Template, doc: KitDocument): Plan {
@@ -270,8 +273,8 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
           if (asset) {
             job.screens[layer.id] = asset.hash
             if (kit.productTypes.includes('any') && artifact.role !== 'mockup') {
-              const chosen = doc.layers[template.id]?.[`${job.key}/${layer.id}`]?.device
-              const as = suited(product, layer, asset, chosen)
+              const edit = doc.layers[template.id]?.[`${job.key}/${layer.id}`]
+              const as = suited(product, layer, asset, edit)
               if (as !== layer)
                 job.scene = { ...job.scene, layers: job.scene.layers.map((l) => (l === layer ? as : l)) }
             }
@@ -338,12 +341,18 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
  * place of the old one, so every kit, mockup and film that showed it shows the new one. Anything less certain is added
  * beside the others.
  */
-export function withAsset(product: Product, asset: Asset): { product: Product; replaced: boolean } {
+export function withAsset(
+  product: Product,
+  asset: Asset,
+  /** What may be replaced. Files dropped together never replace each other. */
+  known: readonly Asset[] = product.assets,
+): { product: Product; replaced: boolean } {
   if (product.assets.some((a) => a.hash === asset.hash && a.platform === asset.platform))
     return { product, replaced: false }
   const shape = (a: Asset) => a.width / a.height
   const old = product.assets.filter(
     (a) =>
+      known.some((k) => k.id === a.id) &&
       a.name === asset.name &&
       a.kind === asset.kind &&
       a.platform === asset.platform &&

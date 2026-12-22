@@ -382,14 +382,14 @@
       "type": "text",
       "text": "name",
       "size": 0.11,
-      "lines": 1,
+      "lines": 2,
       "align": "center",
       "color": "ground",
       "weight": 800,
       "x": 0.06,
       "y": 0.49,
       "w": 0.88,
-      "h": 0.14,
+      "h": 0.17,
       "valign": "middle"
      }
     ]
@@ -460,14 +460,14 @@
       "type": "text",
       "text": "name",
       "size": 0.13,
-      "lines": 1,
+      "lines": 2,
       "align": "center",
       "color": "ink",
       "weight": 800,
       "x": 0.06,
       "y": 0.48,
       "w": 0.88,
-      "h": 0.14,
+      "h": 0.17,
       "valign": "middle"
      }
     ]

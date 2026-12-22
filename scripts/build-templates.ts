@@ -37,7 +37,7 @@ function build(style: Style, kit: StoreKit) {
     id: string,
     artifact: Artifact,
     n: number,
-    at: { cx: number; cy: number },
+    at: { cx: number; cy: number; from?: number },
     make: (c: Paint) => Loose[],
   ): Scene {
     const ground = style.grounds[n % style.grounds.length]!
@@ -51,7 +51,7 @@ function build(style: Style, kit: StoreKit) {
       l.w > 0.12 ||
       !texts.some((t) => l.x < t.x + t.w && l.x + l.w > t.x && l.y < t.y + (t.h as number) && l.y + l.h > t.y)
     const shapes = style
-      .shapes({ a, ...at, n, loud, quiet })
+      .shapes({ a, from: 0.4, ...at, n, loud, quiet })
       .map((l) => (style.low && a <= 1.05 && at.cy < 0.4 ? { ...l, y: 0.68 + l.y * 0.32, h: l.h * 0.32 } : l))
       .filter(clear)
       .map((l: Shape) => ({ type: 'shape', ...l }) as Loose)
@@ -236,7 +236,7 @@ function build(style: Style, kit: StoreKit) {
         type: 'text',
         text: 'name',
         size,
-        lines: 1,
+        lines: 2,
         align,
         color: c.words,
         ...type,
@@ -303,7 +303,7 @@ function build(style: Style, kit: StoreKit) {
         ...badge(a, 0.5, a < 0.9 ? 0.3 : 0.28, a < 0.9 ? 0.36 : 0.3),
         name(
           c,
-          { x: 0.06, y: a < 0.9 ? 0.48 : 0.49, w: 0.88, h: 0.14, valign: 'middle' },
+          { x: 0.06, y: a < 0.9 ? 0.48 : 0.49, w: 0.88, h: 0.17, valign: 'middle' },
           a < 0.9 ? 0.13 : 0.11,
           'center',
         ),
@@ -315,16 +315,16 @@ function build(style: Style, kit: StoreKit) {
             ...badge(a, 0.5, 0.34, 0.23),
             name(c, { x: 0.06, y: 0.62, w: 0.88, h: 0.24, valign: 'middle' }, 0.105, 'center'),
           ])
-        : scene(id, artifact, 0, { cx: 0.76, cy: 0.5 }, (c) => [
+        : scene(id, artifact, 0, { cx: 0.79, cy: 0.5, from: 0.61 }, (c) => [
             ...badge(a, 0.79, 0.5, 0.27),
-            name(c, { x: 0.07, y: 0.24, w: 0.52, h: 0.2, valign: 'bottom' }, 0.092),
+            name(c, { x: 0.07, y: 0.13, w: 0.52, h: 0.32, valign: 'bottom' }, 0.092),
             line(c, { x: 0.07, y: 0.49, w: 0.5, h: 0.32 }, 0.044, 'left', 3),
           ])
     const k = Math.min(1, 1.9 / a)
-    return scene(id, artifact, a > 2.2 ? 1 : id === 'website' ? 3 : 0, { cx: 0.72, cy: 0.5 }, (c) => [
+    return scene(id, artifact, a > 2.2 ? 1 : id === 'website' ? 3 : 0, { cx: 0.72, cy: 0.5, from: 0.47 }, (c) => [
       screen(artifact, 1, { x: 0.48, y: 0.12, w: 0.48, h: 0.76 }, stand),
-      ...badge(a, 0.055 + 0.044 * k, 0.24, 0.088 * k),
-      name(c, { x: 0.055, y: 0.37, w: 0.4, h: 0.17, valign: 'bottom' }, 0.066 * k),
+      ...badge(a, 0.055 + 0.044 * k, 0.21, 0.088 * k),
+      name(c, { x: 0.055, y: 0.34, w: 0.4, h: 0.21, valign: 'bottom' }, 0.066 * k),
       line(c, { x: 0.055, y: 0.575, w: 0.37, h: 0.28 }, 0.03 * k, 'left', 3),
     ])
   }
