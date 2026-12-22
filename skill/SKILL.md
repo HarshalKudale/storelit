@@ -77,7 +77,7 @@ or from standard input with `-`. Wrong names are refused, with the right ones li
 - `words`, `theme` and `layers` belong to the template chosen in the same change, or else the current one. Words keep
   their place when the template changes. A template without subheadings has no `sub` words.
 - `use` puts one device on every screen of its kind (`phone`, `tablet`, `desktop`) in that kit or film. `layers` and
-  `devices` do it one by one. `assetkit list devices` shows them. Templates start with Android phones: for an iOS app
+  `devices` do it one by one. A layer with `"pose": null` is drawn flat, without a device; `check` then says `flat`. `assetkit list devices` shows them. Templates start with Android phones: for an iOS app
   use `phone`, which has no maker, or an Apple-style one if the user agrees (below).
 - `theme` has the colours `ground`, `ink`, `accent` and `alt`, and in kits also `font`, `textScale` (1 is usual), `radius`
   (corners of screens, 0 to 0.2) and `shadow` (0 to 1). What each colour paints differs by template: look at a preview.

@@ -89,7 +89,8 @@ test('screens have smooth round corners', async () => {
   // It is one picture of a set, so the store's count is not met; the picture itself is what matters here.
   const { out } = await assetkit(['export', 'Smooth', 'app-store', '--template', 'clean', '--json'])
   const [first] = JSON.parse(out).exports[0].files
-  expect(smoothRows(readFileSync(first))).toBeGreaterThan(8)
+  // 9 when smoothed, 2 when cut with a clip.
+  expect(smoothRows(readFileSync(first))).toBeGreaterThan(5)
 })
 
 test('the command line says what is wrong and never lowers quality in silence', async () => {
