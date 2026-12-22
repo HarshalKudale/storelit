@@ -1,0 +1,11 @@
+{
+  "name": "@assetkit/render",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@assetkit/templates": "workspace:*"
+  }
+}

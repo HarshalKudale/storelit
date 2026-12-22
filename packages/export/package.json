@@ -1,0 +1,14 @@
+{
+  "name": "@assetkit/export",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@assetkit/schema": "workspace:*",
+    "@assetkit/store-specs": "workspace:*",
+    "@assetkit/templates": "workspace:*",
+    "fflate": "~0.8.4"
+  }
+}

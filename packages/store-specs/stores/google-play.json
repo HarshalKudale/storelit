@@ -1,0 +1,110 @@
+{
+  "id": "google-play",
+  "name": "Google Play",
+  "folder": "google-play",
+  "platforms": [
+    {
+      "id": "android",
+      "label": "Android",
+      "surfaces": [
+        "phone"
+      ],
+      "ownScreenshotsOnly": true
+    }
+  ],
+  "outputs": [
+    {
+      "id": "google-play/icon",
+      "platform": "android",
+      "role": "icon",
+      "label": "Icon",
+      "source": "https://support.google.com/googleplay/android-developer/answer/9866151",
+      "checkedOn": "2026-12-22",
+      "required": true,
+      "count": {
+        "min": 1,
+        "max": 1
+      },
+      "size": {
+        "width": 512,
+        "height": 512
+      },
+      "format": {
+        "type": "png",
+        "alpha": true
+      },
+      "file": "icon-512.png",
+      "textPolicy": "avoid",
+      "forbid": [],
+      "advice": [],
+      "reminders": [
+        "No ranking, price or category text in the icon."
+      ],
+      "maxBytes": 1048576
+    },
+    {
+      "id": "google-play/feature-graphic",
+      "platform": "android",
+      "role": "single",
+      "label": "Feature graphic",
+      "source": "https://support.google.com/googleplay/android-developer/answer/9866151",
+      "checkedOn": "2026-12-22",
+      "required": true,
+      "count": {
+        "min": 1,
+        "max": 1
+      },
+      "size": {
+        "width": 1024,
+        "height": 500
+      },
+      "format": {
+        "type": "png",
+        "alpha": false
+      },
+      "file": "feature-graphic.png",
+      "textPolicy": "allowed",
+      "forbid": [
+        "device"
+      ],
+      "advice": [
+        "Keep key visuals near the centre",
+        "Do not repeat the icon as heavy branding"
+      ],
+      "reminders": [
+        "No Play badges."
+      ]
+    },
+    {
+      "id": "google-play/phone-screenshot",
+      "platform": "android",
+      "role": "shot",
+      "label": "Phone screenshots",
+      "source": "https://support.google.com/googleplay/android-developer/answer/9866151",
+      "checkedOn": "2026-12-22",
+      "required": true,
+      "count": {
+        "min": 2,
+        "max": 8
+      },
+      "size": {
+        "width": 1080,
+        "height": 1920
+      },
+      "format": {
+        "type": "png",
+        "alpha": false
+      },
+      "file": "phone-{n}.png",
+      "textPolicy": "allowed",
+      "forbid": [],
+      "advice": [],
+      "reminders": [
+        "Screenshots must show real app screens."
+      ],
+      "surface": "phone",
+      "maxBytes": 8388608,
+      "maxTextFraction": 0.2
+    }
+  ]
+}

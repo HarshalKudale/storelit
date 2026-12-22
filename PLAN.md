@@ -11,15 +11,15 @@ It is not a design editor. Layouts are fixed and good-looking. The user changes 
 
 ### MVP scope
 
-| In | Out for now (section 12) |
-|---|---|
-| Google Play: icon, feature graphic, phone screenshots | Tablets, foldables, Wear, TV, Auto, XR |
-| Chrome Web Store: icon, screenshots, small tile, marquee | Edge, Opera |
-| Firefox Add-ons: icons, screenshots | |
-| Apple App Store: iPhone and iPad screenshots | iPhone Duo, Mac, Watch, TV, Vision, app previews |
-| 2D layouts, and 3D still images | 3D video and MP4 export |
-| Storing recordings and grabbing a still from them | Placing recordings inside devices |
-| Browser app | Desktop app, CLI |
+| In                                                       | Out for now (section 12)                         |
+| -------------------------------------------------------- | ------------------------------------------------ |
+| Google Play: icon, feature graphic, phone screenshots    | Tablets, foldables, Wear, TV, Auto, XR           |
+| Chrome Web Store: icon, screenshots, small tile, marquee | Edge, Opera                                      |
+| Firefox Add-ons: icons, screenshots                      |                                                  |
+| Apple App Store: iPhone and iPad screenshots             | iPhone Duo, Mac, Watch, TV, Vision, app previews |
+| 2D layouts, and 3D still images                          | 3D video and MP4 export                          |
+| Storing recordings and grabbing a still from them        | Placing recordings inside devices                |
+| Browser app                                              | Desktop app, CLI                                 |
 
 Video waits because no MVP store accepts a 3D video as a direct upload: Play and Chrome take YouTube links, Firefox lists no video, and Apple wants footage from inside the app. The renderer is still built so that video can be added without a rewrite (section 7).
 
@@ -44,42 +44,42 @@ Replacing a screenshot in the library updates every image that uses it.
 
 ## 3. Main decisions
 
-| Question | Decision | Why |
-|---|---|---|
-| 3D engine | **Three.js**, plain `WebGLRenderer` | MIT, runs in the browser, enough for product shots. Blender would mean a large install or a server. |
-| React wrapper for 3D | **No React Three Fiber** | Scenes are fixed presets, and export must render exact frames outside the UI. Plain Three.js is simpler for that and avoids tying us to R3F's React version range. |
-| What draws the final images | **Our own small renderer on Canvas 2D** | Layouts need about six node types. The same code draws preview and export, and it runs in a worker. |
-| Konva or Fabric | **Not in the MVP** | They are for interactive editing. If free positioning is added later, use Konva as an overlay for handles; the renderer stays the same. |
-| HTML/CSS to image | **No** | Results vary by browser, and reliable export needs a headless browser. |
-| How 2D and 3D combine | 3D renders to a transparent image that becomes one layer in the 2D layout | One pipeline, one export path. |
-| Where data lives | **IndexedDB** for records, **OPFS** for files | Section 5. |
-| App form | **Static web app, browser first** | No install. System webviews differ in video encoding support, so choose a desktop shell only after testing it. |
-| Server | **None** | Promise: nothing leaves the machine. |
+| Question                    | Decision                                                                  | Why                                                                                                                                                                |
+| --------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 3D engine                   | **Three.js**, plain `WebGLRenderer`                                       | MIT, runs in the browser, enough for product shots. Blender would mean a large install or a server.                                                                |
+| React wrapper for 3D        | **No React Three Fiber**                                                  | Scenes are fixed presets, and export must render exact frames outside the UI. Plain Three.js is simpler for that and avoids tying us to R3F's React version range. |
+| What draws the final images | **Our own small renderer on Canvas 2D**                                   | Layouts need about six node types. The same code draws preview and export, and it runs in a worker.                                                                |
+| Konva or Fabric             | **Not in the MVP**                                                        | They are for interactive editing. If free positioning is added later, use Konva as an overlay for handles; the renderer stays the same.                            |
+| HTML/CSS to image           | **No**                                                                    | Results vary by browser, and reliable export needs a headless browser.                                                                                             |
+| How 2D and 3D combine       | 3D renders to a transparent image that becomes one layer in the 2D layout | One pipeline, one export path.                                                                                                                                     |
+| Where data lives            | **IndexedDB** for records, **OPFS** for files                             | Section 5.                                                                                                                                                         |
+| App form                    | **Static web app, browser first**                                         | No install. System webviews differ in video encoding support, so choose a desktop shell only after testing it.                                                     |
+| Server                      | **None**                                                                  | Promise: nothing leaves the machine.                                                                                                                               |
 
 ## 4. Libraries
 
 Versions and licences were read from npm on 22 December 2026. Use these or newer compatible ones, and commit the lockfile.
 
-| Package | Version | Licence | Used for |
-|---|---|---|---|
-| typescript | 7.1.2 | Apache-2.0 | Language, strict mode |
-| react, react-dom | 19.3.1 (react checked) | MIT | UI only |
-| vite | 8.4.5 | MIT | Build and dev server |
-| tailwindcss | 4.3.5 | MIT | UI styling |
-| zustand | 5.1.1 | MIT | UI state |
-| zod | 4.6.7 | MIT | Schemas for projects, templates and store specs |
-| dexie | 4.4.7 | Apache-2.0 | IndexedDB |
-| three | 0.188.0 | MIT | 3D stills |
-| comlink | 4.4.2 | Apache-2.0 | Calling the render worker |
-| fflate | 0.8.4 | MIT | ZIP, and compression inside our PNG writer |
-| @fontsource-variable/inter | 5.3.2 | OFL-1.1 | Default font, bundled |
-| vitest | 5.1.2 | MIT | Unit tests |
-| @playwright/test | 1.66.1 | Apache-2.0 | Browser and image tests |
-| @biomejs/biome | 2.6.11 | MIT or Apache-2.0 | Lint and format |
-| pnpm | 12.30.1 | MIT | Workspaces |
-| @types/react, @types/react-dom, @types/three | latest | MIT | Type definitions (added 2026-12-22, approved) |
-| @tailwindcss/vite | 4.3.5 | MIT | Tailwind build plugin (added 2026-12-22, approved) |
-| @vitejs/plugin-react | 6.x | MIT | React fast refresh (added 2026-12-22, approved) |
+| Package                                      | Version                | Licence           | Used for                                           |
+| -------------------------------------------- | ---------------------- | ----------------- | -------------------------------------------------- |
+| typescript                                   | 7.1.2                  | Apache-2.0        | Language, strict mode                              |
+| react, react-dom                             | 19.3.1 (react checked) | MIT               | UI only                                            |
+| vite                                         | 8.4.5                  | MIT               | Build and dev server                               |
+| tailwindcss                                  | 4.3.5                  | MIT               | UI styling                                         |
+| zustand                                      | 5.1.1                  | MIT               | UI state                                           |
+| zod                                          | 4.6.7                  | MIT               | Schemas for projects, templates and store specs    |
+| dexie                                        | 4.4.7                  | Apache-2.0        | IndexedDB                                          |
+| three                                        | 0.188.0                | MIT               | 3D stills                                          |
+| comlink                                      | 4.4.2                  | Apache-2.0        | Calling the render worker                          |
+| fflate                                       | 0.8.4                  | MIT               | ZIP, and compression inside our PNG writer         |
+| @fontsource-variable/inter                   | 5.3.2                  | OFL-1.1           | Default font, bundled                              |
+| vitest                                       | 5.1.2                  | MIT               | Unit tests                                         |
+| @playwright/test                             | 1.66.1                 | Apache-2.0        | Browser and image tests                            |
+| @biomejs/biome                               | 2.6.11                 | MIT or Apache-2.0 | Lint and format                                    |
+| pnpm                                         | 12.30.1                | MIT               | Workspaces                                         |
+| @types/react, @types/react-dom, @types/three | latest                 | MIT               | Type definitions (added 2026-12-22, approved)      |
+| @tailwindcss/vite                            | 4.3.5                  | MIT               | Tailwind build plugin (added 2026-12-22, approved) |
+| @vitejs/plugin-react                         | 6.x                    | MIT               | React fast refresh (added 2026-12-22, approved)    |
 
 Video phase only: `mediabunny` 1.66.8 and `@mediabunny/aac-encoder` 1.66.8 (both MPL-2.0).
 
@@ -101,36 +101,50 @@ Not needed: a router (four screens, use the URL hash), a component library, a dr
 ```ts
 type Platform = 'android' | 'iphone' | 'ipad' | 'chrome' | 'firefox'
 type Surface = 'phone' | 'tablet' | 'desktop'
-type Localized = Record<string, string>   // { en: '…' }; MVP UI edits 'en' only
+type Localized = Record<string, string> // { en: '…' }; MVP UI edits 'en' only
 
 interface Project {
-  id: string; schemaVersion: number
-  name: string; tagline: Localized
+  id: string
+  schemaVersion: number
+  name: string
+  tagline: Localized
   platforms: Platform[]
   brand: { primary: string; accent: string; logoAssetId?: string }
   styleId: string
 }
 
 interface Asset {
-  id: string; projectId: string
+  id: string
+  projectId: string
   kind: 'logo' | 'screenshot' | 'recording'
-  surface?: Surface; platform?: Platform   // guessed, user can correct
-  fileHash: string                         // replacing a file changes only this
-  name: string; mime: string; width: number; height: number; durationMs?: number
+  surface?: Surface
+  platform?: Platform // guessed, user can correct
+  fileHash: string // replacing a file changes only this
+  name: string
+  mime: string
+  width: number
+  height: number
+  durationMs?: number
 }
 
 interface Shot {
-  id: string; projectId: string; surface: Surface; order: number
-  headline: Localized; subline?: Localized
+  id: string
+  projectId: string
+  surface: Surface
+  order: number
+  headline: Localized
+  subline?: Localized
   // One screenshot per platform: an Android screen must not appear in an App Store image
   assets: { platform?: Platform; assetId: string; focus: { x: number; y: number } }[]
 }
 
 interface KitItem {
-  id: string; projectId: string
-  outputId: string        // 'google-play/feature-graphic'
+  id: string
+  projectId: string
+  outputId: string // 'google-play/feature-graphic'
   shotId?: string
-  layoutId: string; enabled: boolean
+  layoutId: string
+  enabled: boolean
   overrides: { headline?: Localized; subline?: Localized; assetId?: string; focus?: { x: number; y: number } }
 }
 ```
@@ -171,14 +185,14 @@ A **style** is a family of layouts, one or more per output, that look like they 
 
 A layout is JSON, validated by zod, with these node types:
 
-| Node | Purpose |
-|---|---|
-| `background` | Solid, gradient or pattern, from brand colours |
-| `shape` | Rounded rectangle, circle, line |
-| `text` | Bound to headline, subline, name or tagline |
-| `image` | Bound to screenshot or logo; cover or contain, radius, shadow |
-| `scene3d` | Named 3D scene, bound to a screenshot, with a camera preset |
-| `group` | Position and clipping |
+| Node         | Purpose                                                       |
+| ------------ | ------------------------------------------------------------- |
+| `background` | Solid, gradient or pattern, from brand colours                |
+| `shape`      | Rounded rectangle, circle, line                               |
+| `text`       | Bound to headline, subline, name or tagline                   |
+| `image`      | Bound to screenshot or logo; cover or contain, radius, shadow |
+| `scene3d`    | Named 3D scene, bound to a screenshot, with a camera preset   |
+| `group`      | Position and clipping                                         |
 
 - Positions are fractions of the canvas. Each layout declares the aspect ratios it supports. Do not stretch one layout across very different shapes; make another.
 - Text declares a maximum and minimum size and a line limit. It shrinks to fit. If it still does not fit at the minimum, that is an export error, never silent clipping.
@@ -224,44 +238,48 @@ Read from the official pages on 20–22 December 2026. Each goes into `store-spe
 The validator has three levels: **error** (blocks export of that file), **warning** (can export), **reminder** (a person must check it).
 
 ### Google Play
+
 Source: https://support.google.com/googleplay/android-developer/answer/9866151
 
-| Output | We export | Count | Rules |
-|---|---|---|---|
-| Icon | 512×512 PNG with alpha, at most 1024 KB | 1, required | No ranking, price or category text |
-| Feature graphic | 1024×500 PNG, no alpha | 1, required | **No device imagery**, no Play badges |
-| Phone screenshots | 1080×1920 PNG, no alpha, at most 8 MB | 2–8 | Real app screens. Tagline at most 20% of the image: measure the text box and warn above it |
+| Output            | We export                               | Count       | Rules                                                                                      |
+| ----------------- | --------------------------------------- | ----------- | ------------------------------------------------------------------------------------------ |
+| Icon              | 512×512 PNG with alpha, at most 1024 KB | 1, required | No ranking, price or category text                                                         |
+| Feature graphic   | 1024×500 PNG, no alpha                  | 1, required | **No device imagery**, no Play badges                                                      |
+| Phone screenshots | 1080×1920 PNG, no alpha, at most 8 MB   | 2–8         | Real app screens. Tagline at most 20% of the image: measure the text box and warn above it |
 
 The store accepts other phone sizes: 320–3840 px per side, 9:16 or 16:9. The feature graphic must use a layout without `scene3d`, enforced by the spec's `forbid` list.
 
 ### Chrome Web Store
+
 Sources: https://developer.chrome.com/docs/webstore/images and https://developer.chrome.com/docs/webstore/cws-dashboard-listing
 
-| Output | We export | Count | Rules |
-|---|---|---|---|
-| Icon | 128×128 PNG | 1, required | Artwork 96×96 with 16 px transparent padding |
-| Screenshots | 1280×800 | 1–5 | Square corners, full bleed |
-| Small promo tile | 440×280 | 1, optional | Extensions without one rank below those with one, so generate it by default |
-| Marquee | 1400×560 | 1, optional | Needed to be featured in the marquee, so generate it by default |
+| Output           | We export   | Count       | Rules                                                                       |
+| ---------------- | ----------- | ----------- | --------------------------------------------------------------------------- |
+| Icon             | 128×128 PNG | 1, required | Artwork 96×96 with 16 px transparent padding                                |
+| Screenshots      | 1280×800    | 1–5         | Square corners, full bleed                                                  |
+| Small promo tile | 440×280     | 1, optional | Extensions without one rank below those with one, so generate it by default |
+| Marquee          | 1400×560    | 1, optional | Needed to be featured in the marquee, so generate it by default             |
 
 ### Firefox Add-ons
+
 Source: https://extensionworkshop.com/documentation/develop/create-an-appealing-listing/
 
-| Output | We export | Count | Rules |
-|---|---|---|---|
-| Icons | 32×32 and 64×64 PNG | 1 each | |
-| Screenshots | 1280×800 | No practical limit | **Mozilla advises against text on the image** |
+| Output      | We export           | Count              | Rules                                         |
+| ----------- | ------------------- | ------------------ | --------------------------------------------- |
+| Icons       | 32×32 and 64×64 PNG | 1 each             |                                               |
+| Screenshots | 1280×800            | No practical limit | **Mozilla advises against text on the image** |
 
 So Firefox gets its own text-free layouts. Reusing the Chrome screenshots would be wrong. Headlines go into a text file in the ZIP for the listing description.
 
 ### Apple App Store
+
 Sources: https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/ and https://developer.apple.com/app-store/marketing/guidelines/
 
-| Output | We export | Count | Rules |
-|---|---|---|---|
-| iPhone, large Dynamic Island | 1320×2868 PNG, no alpha | 1–10 | Avoids needing the large Face ID size |
-| iPhone, medium Dynamic Island | 1206×2622 PNG, no alpha | 1–10 | Listed as required |
-| iPad 13-inch | 2064×2752 PNG, no alpha | 1–10 | Required if the app supports iPad |
+| Output                        | We export               | Count | Rules                                 |
+| ----------------------------- | ----------------------- | ----- | ------------------------------------- |
+| iPhone, large Dynamic Island  | 1320×2868 PNG, no alpha | 1–10  | Avoids needing the large Face ID size |
+| iPhone, medium Dynamic Island | 1206×2622 PNG, no alpha | 1–10  | Listed as required                    |
+| iPad 13-inch                  | 2064×2752 PNG, no alpha | 1–10  | Required if the app supports iPad     |
 
 Apple's marketing guidelines forbid rendering or simulating Apple products in 3D, and tilting, cropping, animating or adding shadows to its product images. Therefore:
 
@@ -286,14 +304,16 @@ Free tools with the right sizes already exist. Quality is the reason to choose t
 Finish and check each one before starting the next. Commit at each checkpoint.
 
 ### M0. Prove the risky parts (throwaway code)
+
 - In a worker: render a Three.js scene to `OffscreenCanvas`, use it in a Canvas 2D image, export an RGB PNG.
 - Render 60 frames at 1920×1080 and encode them to H.264 MP4 with mediabunny.
 - Write and read a 200 MB file through OPFS.
 - Try all three in Chrome, Firefox and Safari where available. Record results in `docs/browser-support.md`.
 
-**Done when** the PNG has colour type 2, the MP4 plays, and the results are written down. *Known so far, on a cloud machine without a GPU: the PNG writer worked, H.264 was reported as supported at 1080p and 4K, and a Three.js frame rendered in a worker. The browser then crashed during the MP4 step, so video export is **unproven**. If MP4 fails here too, the MVP can continue, because it does not need video.*
+**Done when** the PNG has colour type 2, the MP4 plays, and the results are written down. _Known so far, on a cloud machine without a GPU: the PNG writer worked, H.264 was reported as supported at 1080p and 4K, and a Three.js frame rendered in a worker. The browser then crashed during the MP4 step, so video export is **unproven**. If MP4 fails here too, the MVP can continue, because it does not need video._
 
 ### M1. Foundations
+
 - Workspace, strict TypeScript, lint, tests, CI.
 - Schemas, all four store specs, validator.
 - `BlobStore`, Dexie tables, project backup and restore.
@@ -301,6 +321,7 @@ Finish and check each one before starting the next. Commit at each checkpoint.
 **Done when** a project with files survives a page reload, and a backup restores into a clean browser profile unchanged.
 
 ### M2. One store, end to end
+
 - Canvas 2D renderer with every node type except `scene3d`.
 - One style, for Chrome and Firefox only.
 - Plain but usable UI: create, add assets, order shots, see the kit, export the ZIP.
@@ -308,17 +329,20 @@ Finish and check each one before starting the next. Commit at each checkpoint.
 **Done when** the GTA 6 spoiler extension's screenshots become a complete Chrome and Firefox kit, and every file passes the validator after being read back from the ZIP. **Stop and show Harshal.**
 
 ### M3. Google Play and Apple
+
 - Phone and tablet layouts for the first style, icon outputs, per-platform assets.
 
 **Done when** choosing Android and iPhone gives both kits from one shot list, and tests confirm no output breaks its spec's `forbid` list.
 
 ### M4. 3D stills
+
 - Phone and browser-window scenes, camera presets, 2D fallback.
 - Used only in Play phone screenshots, Chrome screenshots, the Chrome tile and the marquee.
 
 **Done when** screenshot text stays readable when tilted, and a full kit exports without the tab running out of memory. **Stop and show Harshal.**
 
 ### M5. Finish and release
+
 - Styles two and three, single-image adjustments, stills from recordings, empty and error states, keyboard use.
 - README with real output, contributor guides for "fix a store rule" and "add a style", licence notices, hosted static build.
 
@@ -338,8 +362,8 @@ Finish and check each one before starting the next. Commit at each checkpoint.
 In order, only if the MVP passes its three tests:
 
 1. **Video.** `render` called per frame, encoded by mediabunny. Check `canEncodeVideo` first; H.264 goes in MP4, WebM is the fallback. Two separate products:
-   - *Promo video* with 3D and camera moves, for YouTube (then linked from Play and Chrome), websites and social media.
-   - *App Store preview*: trims and converts a real recording, with **no 3D**. Apple's rules: 15–30 s, up to 30 fps, at most 500 MB, 886×1920 for current large iPhones, up to 3 per device size. Check the iPad size on Apple's page.
+   - _Promo video_ with 3D and camera moves, for YouTube (then linked from Play and Chrome), websites and social media.
+   - _App Store preview_: trims and converts a real recording, with **no 3D**. Apple's rules: 15–30 s, up to 30 fps, at most 500 MB, 886×1920 for current large iPhones, up to 3 per device size. Check the iPad size on Apple's page.
 2. **More outputs:** Play tablets, iPhone Duo, Microsoft Store and Xbox, Product Hunt, website and social images.
 3. **Languages:** translated headlines, one folder per language. The data model already supports it. Needs fonts beyond Inter.
 4. **CLI:** regenerate the kit in CI when screenshots change. Needs a Canvas and WebGL solution outside the browser.
@@ -348,15 +372,15 @@ In order, only if the MVP passes its three tests:
 
 ## 13. Risks
 
-| Risk | Response |
-|---|---|
-| Presets look generic | Stop points at M2 and M4. Fewer, better styles. |
-| Store rules change | Rules are data with a source and date. The app shows when each was last checked. |
+| Risk                                                | Response                                                                                                         |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Presets look generic                                | Stop points at M2 and M4. Fewer, better styles.                                                                  |
+| Store rules change                                  | Rules are data with a source and date. The app shows when each was last checked.                                 |
 | Similar free tools (MockMyApp, mockreel and others) | Do not compete on number of sizes. Compete on one drop, only the relevant kit, checked files and better presets. |
-| Browser clears storage | Persistence request, backup file, reminder. |
-| Firefox or Safari lack a feature | Chromium is the main target. Detect features, show a clear message, use 2D fallback. |
-| Large recordings fill storage | Show size and remaining space before import. |
-| Scope creep into an editor | If a request needs free positioning, it goes to section 12. |
+| Browser clears storage                              | Persistence request, backup file, reminder.                                                                      |
+| Firefox or Safari lack a feature                    | Chromium is the main target. Detect features, show a clear message, use 2D fallback.                             |
+| Large recordings fill storage                       | Show size and remaining space before import.                                                                     |
+| Scope creep into an editor                          | If a request needs free positioning, it goes to section 12.                                                      |
 
 ## 14. Decisions for Harshal
 

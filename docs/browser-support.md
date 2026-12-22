@@ -2,11 +2,11 @@
 
 Linux x86_64, run headless against a production build of `spikes/`.
 
-| Check | Brave 159 (installed) | Firefox 162.0.1 (installed) | Playwright Chromium 161 | Safari |
-|---|---|---|---|---|
-| Three.js on OffscreenCanvas in a worker → 2D canvas → RGB PNG (colour type 2) | pass with GL flags | pass | not rerun with GL flags | not tested |
-| 60 frames 1920×1080 → H.264 MP4 (mediabunny) | pass, 60 frames decode | pass, 60 frames | pass | not tested |
-| 200 MB write + read through OPFS | pass | pass | pass | not tested |
+| Check                                                                         | Brave 159 (installed)  | Firefox 162.0.1 (installed) | Playwright Chromium 161 | Safari     |
+| ----------------------------------------------------------------------------- | ---------------------- | --------------------------- | ----------------------- | ---------- |
+| Three.js on OffscreenCanvas in a worker → 2D canvas → RGB PNG (colour type 2) | pass with GL flags     | pass                        | not rerun with GL flags | not tested |
+| 60 frames 1920×1080 → H.264 MP4 (mediabunny)                                  | pass, 60 frames decode | pass, 60 frames             | pass                    | not tested |
+| 200 MB write + read through OPFS                                              | pass                   | pass                        | pass                    | not tested |
 
 Notes
 

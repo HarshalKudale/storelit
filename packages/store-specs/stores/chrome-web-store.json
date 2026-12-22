@@ -1,0 +1,129 @@
+{
+  "id": "chrome-web-store",
+  "name": "Chrome Web Store",
+  "folder": "chrome-web-store",
+  "platforms": [
+    {
+      "id": "chrome",
+      "label": "Chrome",
+      "surfaces": [
+        "desktop"
+      ],
+      "ownScreenshotsOnly": false
+    }
+  ],
+  "outputs": [
+    {
+      "id": "chrome/icon",
+      "platform": "chrome",
+      "role": "icon",
+      "label": "Store icon",
+      "source": "https://developer.chrome.com/docs/webstore/images",
+      "checkedOn": "2026-12-22",
+      "required": true,
+      "count": {
+        "min": 1,
+        "max": 1
+      },
+      "size": {
+        "width": 128,
+        "height": 128
+      },
+      "format": {
+        "type": "png",
+        "alpha": true
+      },
+      "file": "icon-128.png",
+      "textPolicy": "allowed",
+      "forbid": [],
+      "advice": [],
+      "reminders": [],
+      "iconPadding": 16
+    },
+    {
+      "id": "chrome/screenshot",
+      "platform": "chrome",
+      "role": "shot",
+      "label": "Screenshots",
+      "source": "https://developer.chrome.com/docs/webstore/images",
+      "checkedOn": "2026-12-22",
+      "required": true,
+      "count": {
+        "min": 1,
+        "max": 5
+      },
+      "size": {
+        "width": 1280,
+        "height": 800
+      },
+      "format": {
+        "type": "png",
+        "alpha": false
+      },
+      "file": "screenshot-{n}.png",
+      "textPolicy": "allowed",
+      "forbid": [],
+      "advice": [
+        "Images are downscaled to 640x400, so keep text large"
+      ],
+      "reminders": [],
+      "surface": "desktop"
+    },
+    {
+      "id": "chrome/small-tile",
+      "platform": "chrome",
+      "role": "single",
+      "label": "Small promo tile",
+      "source": "https://developer.chrome.com/docs/webstore/images",
+      "checkedOn": "2026-12-22",
+      "required": false,
+      "count": {
+        "min": 0,
+        "max": 1
+      },
+      "size": {
+        "width": 440,
+        "height": 280
+      },
+      "format": {
+        "type": "png",
+        "alpha": false
+      },
+      "file": "promo-small-440x280.png",
+      "textPolicy": "allowed",
+      "forbid": [],
+      "advice": [
+        "Chrome advises avoiding text on promo images beyond the brand"
+      ],
+      "reminders": []
+    },
+    {
+      "id": "chrome/marquee",
+      "platform": "chrome",
+      "role": "single",
+      "label": "Marquee",
+      "source": "https://developer.chrome.com/docs/webstore/images",
+      "checkedOn": "2026-12-22",
+      "required": false,
+      "count": {
+        "min": 0,
+        "max": 1
+      },
+      "size": {
+        "width": 1400,
+        "height": 560
+      },
+      "format": {
+        "type": "png",
+        "alpha": false
+      },
+      "file": "promo-marquee-1400x560.png",
+      "textPolicy": "allowed",
+      "forbid": [],
+      "advice": [
+        "Needed to be featured in the marquee"
+      ],
+      "reminders": []
+    }
+  ]
+}
