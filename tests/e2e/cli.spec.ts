@@ -3,6 +3,7 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } fro
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { chromium, expect, test } from '@playwright/test'
+import { decodePng } from '../../packages/export/src/png'
 
 const app = resolve('test-results-app')
 const work = mkdtempSync(join(tmpdir(), 'ak-test-'))
@@ -28,6 +29,25 @@ const json = async (...args: string[]) => {
   const { code, out, err } = await assetkit([...args, '--json'])
   expect(code, out + err).toBe(0)
   return JSON.parse(out)
+}
+/** Rows of a dark screen's upper left corner, on a light ground, that begin with a pixel in between. */
+function smoothRows(png: Uint8Array) {
+  const { data, width, height } = decodePng(png)
+  const green = (x: number, y: number) => data[(y * width + x) * 4 + 1]!
+  const start = (y: number) => {
+    let x = 0
+    while (x < width && green(x, y) >= 140) x++
+    return x
+  }
+  const side = start(height >> 1)
+  let rows = 0
+  // Up along the side until the corner ends; what is above it are words.
+  for (let y = height >> 1; y > 0; y--) {
+    const x = start(y)
+    if (x > side + width * 0.1) break
+    if (x > side && green(x, y) > 50) rows++
+  }
+  return rows
 }
 const profiles = () => readdirSync(work).filter((n) => n.startsWith('assetkit-'))
 
@@ -61,6 +81,15 @@ test('the command line makes a project, changes it and exports, with no window',
   expect(still.exports[0].light).toBe('quick')
   expect(existsSync(still.exports[0].files[0])).toBe(true)
   expect(profiles()).toEqual([])
+})
+
+test('screens have smooth round corners', async () => {
+  await json('create', 'Smooth', '--type', 'ios')
+  await json('add', 'Smooth', 'fixtures/samples/halfpace/phone-1-today.png')
+  // It is one picture of a set, so the store's count is not met; the picture itself is what matters here.
+  const { out } = await assetkit(['export', 'Smooth', 'app-store', '--template', 'clean', '--json'])
+  const [first] = JSON.parse(out).exports[0].files
+  expect(smoothRows(readFileSync(first))).toBeGreaterThan(8)
 })
 
 test('the command line says what is wrong and never lowers quality in silence', async () => {

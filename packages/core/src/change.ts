@@ -12,20 +12,35 @@ import {
   LayerEdit,
   NO_EDIT,
   type Product,
+  shapeOf,
 } from '@assetkit/schema'
 import { type Layer, type Scene, type Template, TemplateSchema, Theme } from '@assetkit/templates'
 import { z } from 'zod'
 import { filmOf, inFilm, isVideo, type PlannedFilm, planFilm, slotsOf } from './film'
-import { emptyDocument, type Plan, placeKey, templateOf, templatesOf, withScreen } from './index'
+import { emptyDocument, type Plan, placeKey, plan, templateOf, templatesOf, withScreen } from './index'
 
 const Color = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Give a colour as #rrggbb.')
 /** A file name, null for left empty on purpose, or "auto". */
 const Choice = z.string().nullable()
 
-const KitChange = z.strictObject({
+/** An object with only these keys. A wrong one is answered with the right ones. */
+const only = <T extends z.ZodRawShape>(shape: T) =>
+  z.strictObject(shape, {
+    error: (e) =>
+      e.code === 'unrecognized_keys'
+        ? `There is no ${e.keys.map((k) => `"${k}"`).join(' or ')} here. There are: ${Object.keys(shape).join(', ')}.`
+        : undefined,
+  })
+const Device = z.enum(DEVICE_IDS)
+/** Kind of screen to the device that shows it, everywhere in a kit or film. */
+const Devices = only({ phone: Device.optional(), tablet: Device.optional(), desktop: Device.optional() })
+
+const KitChange = only({
   template: z.string().optional(),
   /** Colours, font and so on, for the chosen template. */
   theme: z.record(z.string(), z.union([z.string(), z.number()])).optional(),
+  /** One device for every screen of its kind. `layers` can still set others. */
+  use: Devices.optional(),
   words: z.record(z.string(), z.string()).optional(),
   /** `artifact/scene/layer` to a file name. */
   screens: z.record(z.string(), Choice).optional(),
@@ -34,27 +49,31 @@ const KitChange = z.strictObject({
   /** Frame ids that are not exported. Replaces the list. */
   off: z.array(z.string()).optional(),
 })
-const FilmChange = z.strictObject({
+const FilmChange = only({
   film: z.string().optional(),
   look: LookId.optional(),
-  theme: z.record(z.enum(['ground', 'ink', 'accent', 'alt']), Color).optional(),
+  theme: only({
+    ground: Color.optional(),
+    ink: Color.optional(),
+    accent: Color.optional(),
+    alt: Color.optional(),
+  }).optional(),
   formats: z.array(z.enum(FORMAT_IDS)).min(1).optional(),
   quality: z.enum(['traced', 'quick']).optional(),
   resolution: z.enum(['1080p', '4k']).optional(),
   fps: z.union([z.literal(30), z.literal(60)]).optional(),
+  use: Devices.optional(),
   /** Slot to a file name. */
   screens: z.record(z.string(), Choice).optional(),
   /** Slot to the second its recording starts at. */
   starts: z.record(z.string(), z.number().nonnegative()).optional(),
-  devices: z
-    .record(z.string(), z.strictObject({ device: z.enum(DEVICE_IDS).optional(), body: Color.optional() }))
-    .optional(),
+  devices: z.record(z.string(), only({ device: Device.optional(), body: Color.optional() })).optional(),
 })
-export const Change = z.strictObject({
+export const Change = only({
   name: z.string().trim().min(1).optional(),
   tagline: z.string().optional(),
   types: z.array(z.string()).optional(),
-  brand: z.strictObject({ primary: Color, accent: Color }).partial().optional(),
+  brand: only({ primary: Color.optional(), accent: Color.optional() }).optional(),
   /** File name of the logo. */
   logo: z.string().optional(),
   /** File names taken out of the project. The files stay in its folder. */
@@ -67,7 +86,8 @@ export type Change = z.infer<typeof Change>
 const stop = (message: string): never => {
   throw new Error(message)
 }
-const said = (e: z.ZodError) => e.issues.map((i) => `${i.path.join('.') || 'It'}: ${i.message}`).join('\n')
+const said = (e: z.ZodError) =>
+  e.issues.map((i) => (i.path.length ? `${i.path.join('.')}: ${i.message}` : i.message)).join('\n')
 /** The thing called `id`, or an error that says what there is. */
 export function known<T>(what: string, id: string, all: readonly T[], idOf: (t: T) => string): T {
   return (
@@ -76,7 +96,8 @@ export function known<T>(what: string, id: string, all: readonly T[], idOf: (t: 
   )
 }
 export const knownKit = (id: string): Kit =>
-  kitById(id) ?? stop(`There is no kit "${id}". There are: ${[...kits.map((k) => k.id), MOCKUPS.id].join(', ')}.`)
+  kitById(id) ??
+  stop(`There is no kit "${id}". There are: ${[...kits.map((k) => k.id), MOCKUPS.id, 'cinematics'].join(', ')}.`)
 
 export function assetNamed(product: Product, name: string): Asset {
   const byId = product.assets.find((a) => a.id === name)
@@ -153,14 +174,38 @@ function changeKit(
     const id = name === null ? null : name === 'auto' ? undefined : assetNamed(product, name).id
     doc = withScreen(kit, doc, artifact, layer.slot, place, id)
   }
-  if (change.layers) {
+  const given: Record<string, Record<string, unknown> | null> = { ...change.layers }
+  if (change.use) {
+    // The kinds as they will be drawn: a launch kit's window is a phone where a phone's capture is on it.
+    for (const { artifact, scenes } of plan(product, kit, template, doc).artifacts) {
+      if (artifact.forbid.includes('device')) continue
+      for (const { job } of scenes)
+        for (const l of job.scene.layers) {
+          if (l.type !== 'screen' || l.frame === 'plain') continue
+          const device = change.use[shapeOf(l.device ?? (l.frame === 'phone' ? 'phone' : 'window'))]
+          const key = `${job.key}/${l.id}`
+          // The angle it has now stays, also where the capture gave it another than the template's.
+          if (device && given[key] !== null) given[key] = { ...(l.pose ? { pose: l.pose } : {}), device, ...given[key] }
+        }
+    }
+  }
+  if (change.layers || change.use) {
     const edits = { ...doc.layers[template.id] }
-    for (const [key, edit] of Object.entries(change.layers)) {
+    for (const [key, edit] of Object.entries(given)) {
       const { artifact, layer } = find(key)
       if (edit === null) {
         delete edits[key]
         continue
       }
+      for (const name of Object.keys(edit)) known('layer value', name, Object.keys(LayerEdit.shape), (k) => k)
+      if (edit.color !== undefined && layer.type !== 'text' && layer.type !== 'shape')
+        stop(`"${key}" has no colour of its own to change. Texts and shapes do.`)
+      if (
+        (edit.stretchX !== undefined || edit.stretchY !== undefined) &&
+        layer.type !== 'text' &&
+        layer.type !== 'shape'
+      )
+        stop(`"${key}" keeps its shape. Use "scale".`)
       // Checked together with the earlier changes: on its own, every value left out would become its default.
       const read = LayerEdit.safeParse({ ...NO_EDIT, ...edits[key], ...edit })
       if (!read.success) return stop(`${key}: ${said(read.error)}`)
@@ -207,7 +252,12 @@ function changeFilm(product: Product, change: z.infer<typeof FilmChange>): FilmD
     if (!asset || !isVideo(asset)) return stop(`"${slot}" shows no recording, so it has no start.`)
     doc.starts = { ...doc.starts, [inFilm(film, slot)]: { asset: asset.id, at } }
   }
-  for (const [id, edit] of Object.entries(change.devices ?? {})) {
+  const devices = { ...change.devices }
+  for (const d of film.devices) {
+    const device = change.use?.[shapeOf(d.device)]
+    if (device) devices[d.id] = { device, ...devices[d.id] }
+  }
+  for (const [id, edit] of Object.entries(devices)) {
     const own = known(`device in ${film.id}`, id, film.devices, (d) => d.id)
     if (edit.device && familyOf(edit.device) !== familyOf(own.device)) {
       const fits = DEVICE_IDS.filter((d) => familyOf(d) === familyOf(own.device))
@@ -257,9 +307,9 @@ export function applyChange(product: Product, input: unknown, mine: readonly Tem
 }
 
 /** What a planned kit will write, with the names a change uses for every word and screen. */
-export function describePlan(product: Product, plan: Plan) {
+export function describePlan(product: Product, planned: Plan) {
   const nameOf = (hash: string | undefined) => product.assets.find((a) => a.hash === hash)?.name ?? null
-  return plan.artifacts.map(({ artifact, scenes }) => ({
+  return planned.artifacts.map(({ artifact, scenes }) => ({
     id: artifact.id,
     label: artifact.label,
     size: `${artifact.size.width}×${artifact.size.height}`,

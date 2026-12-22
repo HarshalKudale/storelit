@@ -22,7 +22,7 @@ import {
   templatesOf,
   withAsset,
 } from '@assetkit/core'
-import { FORMAT_IDS, FPS, films, framesOf, LOOK_NAMES, secondsOf } from '@assetkit/films'
+import { FORMAT_IDS, FORMATS, FPS, films, framesOf, LOOK_NAMES, secondsOf } from '@assetkit/films'
 import { type Issue, kits, kitsFor, MOCKUPS, productTypes } from '@assetkit/kits'
 import { type Asset, AssetPlatform, DEVICES, type Product } from '@assetkit/schema'
 import { FONTS, type Template } from '@assetkit/templates'
@@ -41,6 +41,7 @@ Projects
 Making pictures and films
   check <project> <kit>...          What a kit will write, what is missing, and the names used in changes.
   preview <project> <kit>...        A picture of everything in it, to look at. --all shows every template or film.
+                                    --picture <id> shows one kind of picture, larger (ids are in "check").
   export <project> <kit>...         Write the files.
   <kit> is a kit's id, "mockups" or "cinematics".
   --template <id>                   Another template for this run only.
@@ -72,6 +73,7 @@ const OPTIONS = {
   resolution: { type: 'string' },
   fps: { type: 'string' },
   still: { type: 'string' },
+  picture: { type: 'string' },
   to: { type: 'string' },
 } as const
 
@@ -205,8 +207,21 @@ export async function run(argv: string[], home: string): Promise<number> {
       if (o.template && list.length > 1) stop('--template goes with one kit at a time.')
       return list
     }
-    const issueLine = (i: Issue & { where: string }) =>
-      `  ${i.level === 'error' ? 'PROBLEM' : 'Note'}: ${i.where}: ${i.message}`
+    /** The same remark about several files is said once. */
+    const issueLines = (issues: (Issue & { where: string })[]) => {
+      const said = new Map<string, { level: string; where: string[] }>()
+      for (const { level, message, where } of issues) {
+        const old = said.get(message) ?? { level, where: [] }
+        if (!old.where.includes(where)) old.where.push(where)
+        said.set(message, old)
+      }
+      const name = { error: 'PROBLEM', warning: 'Note' } as Record<string, string>
+      return [...said].map(([message, { level, where }]) =>
+        level === 'error' || level === 'warning'
+          ? `  ${name[level]}: ${where.join(', ')}: ${message}`
+          : `  Store rule, for you to check: ${message}`,
+      )
+    }
 
     switch (command) {
       case 'create': {
@@ -337,12 +352,14 @@ export async function run(argv: string[], home: string): Promise<number> {
           }
           const { kit, template, doc, planned } = kitRun(product, id, own)
           bad ||= planned.issues.some((i) => i.level === 'error')
+          const pictures = describePlan(product, planned)
           return {
             kit: kit.id,
             template: template.id,
+            repeated: repeats(pictures),
             theme: { ...template.theme, ...doc.theme[template.id] },
             issues: planned.issues,
-            pictures: describePlan(product, planned),
+            pictures,
           }
         })
         give(
@@ -372,7 +389,8 @@ export async function run(argv: string[], home: string): Promise<number> {
               return [
                 `${k.kit}: template ${k.template}`,
                 ...lines,
-                ...k.issues.map((i) => issueLine({ ...i, where: i.artifactId })),
+                ...(k.repeated ?? []).map((r) => `  Note: ${r}`),
+                ...issueLines(k.issues.map((i) => ({ ...i, where: i.artifactId }))),
               ].join('\n')
             })
             .join('\n\n'),
@@ -451,7 +469,7 @@ export async function run(argv: string[], home: string): Promise<number> {
               [
                 `${r.kit}: ${r.files.length} files${r.light ? `, ${r.light} light` : ''}`,
                 ...r.files.map((f) => `  ${f}`),
-                ...r.issues.map(issueLine),
+                ...issueLines(r.issues),
               ].join('\n'),
             )
             .join('\n'),
@@ -487,7 +505,7 @@ export async function run(argv: string[], home: string): Promise<number> {
               id: t.id,
               name: t.name,
               font: t.theme.font,
-              colours: [t.theme.ground, t.theme.ink, t.theme.accent, t.theme.alt],
+              colours: `ground ${t.theme.ground}, ink ${t.theme.ink}, accent ${t.theme.accent}, alt ${t.theme.alt}`,
             }))
           },
           films: () =>
@@ -569,13 +587,29 @@ export async function run(argv: string[], home: string): Promise<number> {
     function kitRows(product: Product, id: string, own: Template[]) {
       if (!o.all) {
         const { kit, template, planned } = kitRun(product, id, own)
+        if (o.picture)
+          known(
+            'picture',
+            o.picture,
+            planned.artifacts.filter((a) => a.scenes.length),
+            (a) => a.artifact.id,
+          )
         return planned.artifacts
-          .filter((a) => a.scenes.length)
-          .map((a) => ({
-            label: `${kit.name} · ${template.id} · ${a.artifact.label}`,
-            height: a.artifact.role === 'icon' ? 128 : a.artifact.size.height > a.artifact.size.width ? 480 : 300,
-            scenes: a.scenes,
-          }))
+          .filter((a) => a.scenes.length && (!o.picture || a.artifact.id === o.picture))
+          .flatMap((a) => {
+            const { width, height } = a.artifact.size
+            const usual = a.artifact.role === 'icon' ? 128 : height > width ? 480 : 300
+            const tall = o.picture ? Math.min(height, usual * 2) : usual
+            // Pictures that will not be written for want of captures are left out, unless there are no others.
+            const filled = a.scenes.filter((s) => s.frames.some((f) => !f.missing))
+            return inRows(filled.length ? filled : a.scenes, (s) => (s.job.scene.span * tall * width) / height).map(
+              (scenes, i) => ({
+                label: `${kit.name} · ${template.id} · ${a.artifact.label} (${a.artifact.id})${i ? ', more' : ''}`,
+                height: tall,
+                scenes,
+              }),
+            )
+          })
       }
       const kit = knownKit(id)
       return templatesOf(product, kit, own).map((t) => {
@@ -583,12 +617,12 @@ export async function run(argv: string[], home: string): Promise<number> {
         const { artifacts } = plan(product, kit, t, doc)
         const shown =
           artifacts.find((a) => a.artifact.role === 'screenshot' || a.artifact.role === 'mockup') ?? artifacts[0]!
-        return { label: t.id, height: 260, scenes: shown.scenes.slice(0, 5) }
+        return { label: t.id, height: 340, scenes: shown.scenes.slice(0, 5) }
       })
     }
     function filmRows(product: Product) {
       const [format = 'wide'] = FORMAT_IDS.filter((f) => !product.cinematics.skip.includes(f))
-      const row = (planned: PlannedFilm, parts: number[]) => {
+      const rows = (planned: PlannedFilm, parts: number[], height: number) => {
         let start = 0
         const times = planned.job.film.shots.flatMap((s) => {
           const at = parts.map((p) => start + s.seconds * p)
@@ -596,17 +630,14 @@ export async function run(argv: string[], home: string): Promise<number> {
           return at
         })
         const { film } = planned.job
-        return {
-          label: `${film.id}${planned.missing ? ` · ${planned.missing}` : ''}`,
-          height: 270,
-          film: { planned, format, times },
-        }
+        return inRows(times, () => (height * FORMATS[format].width) / FORMATS[format].height).map((some, i) => ({
+          label: `${film.id}${planned.missing ? ` · ${planned.missing}` : ''}${i ? ', more' : ''}`,
+          height,
+          film: { planned, format, times: some },
+        }))
       }
-      if (!o.all) return [row(filmRun(product), [0.1, 0.5, 0.9])]
-      return listFilms(product).map(({ film }) => {
-        const r = row(planFilm(product, film, product.cinematics), [0.5])
-        return { ...r, height: 200 }
-      })
+      if (!o.all) return rows(filmRun(product), [0.1, 0.5, 0.9], 360)
+      return listFilms(product).flatMap(({ film }) => rows(planFilm(product, film, product.cinematics), [0.5], 200))
     }
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e)
@@ -616,6 +647,33 @@ export async function run(argv: string[], home: string): Promise<number> {
   } finally {
     await hidden?.close()
   }
+}
+
+/** Captures that are on more than one picture of a set. */
+const repeats = (sets: ReturnType<typeof describePlan>) =>
+  sets.flatMap((a) => {
+    const seen = new Map<string, string[]>()
+    for (const p of a.pictures)
+      for (const [key, { shows }] of Object.entries(p.screens))
+        if (shows) seen.set(shows, [...(seen.get(shows) ?? []), key])
+    return [...seen]
+      .filter(([, on]) => on.length > 1)
+      .map(([name, on]) => `${name} is shown ${on.length} times: ${on.join(', ')}`)
+  })
+
+/** Splits pictures into rows that can be looked at in one piece. */
+function inRows<T>(all: readonly T[], widthOf: (t: T) => number): T[][] {
+  const rows: T[][] = []
+  let left = 0
+  for (const one of all) {
+    left -= widthOf(one) + 16
+    if (left < 0 || !rows.length) {
+      rows.push([])
+      left = 2100 - widthOf(one)
+    }
+    rows.at(-1)!.push(one)
+  }
+  return rows
 }
 
 const parse = (text: string, what: string): unknown => {

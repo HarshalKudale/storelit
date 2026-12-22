@@ -94,6 +94,7 @@ function drawShape(ctx: Ctx, theme: Theme, layer: Extract<Layer, { type: 'shape'
   ctx.fillStyle = paint
   ctx.strokeStyle = paint
   if (layer.pattern) {
+    // Its lines and dots end at the box; only round boxes would show stairs, and none has a pattern.
     ctx.clip(outline)
     const gap = layer.gap * W
     ctx.beginPath()
@@ -120,12 +121,63 @@ function drawShape(ctx: Ctx, theme: Theme, layer: Extract<Layer, { type: 'shape'
     ctx.lineWidth = layer.stroke * W
     ctx.lineJoin = 'round'
     ctx.stroke(outline)
-  } else ctx.fill(outline)
+  } else {
+    const m = ctx.getTransform()
+    if (layer.shape !== 'rect' || layer.radius || m.b || m.c) return ctx.fill(outline)
+    // Whole pixels, or two boxes that meet would show the ground between them.
+    const [x0, x1] = [r.x, r.x + r.w].map((v) => Math.round(v + m.e) - m.e) as [number, number]
+    const [y0, y1] = [r.y, r.y + r.h].map((v) => Math.round(v + m.f) - m.f) as [number, number]
+    ctx.fillRect(x0, y0, x1 - x0, y1 - y0)
+  }
 }
 
 function rounded(ctx: Ctx, r: Rect, radius: number) {
   ctx.beginPath()
   ctx.roundRect(r.x, r.y, r.w, r.h, Math.max(0, Math.min(radius, r.w / 2, r.h / 2)))
+}
+
+/**
+ * Something painted and cut to an outline, on a canvas of its own, to be laid at `x`, `y` in pixels. Not `clip()`:
+ * Chrome does not smooth clipped edges on a canvas that is read back, which leaves stairs on every round corner.
+ */
+function masked(ctx: Ctx, around: Rect, paint: (c: Ctx) => void, outline: (c: Ctx) => void) {
+  const m = ctx.getTransform()
+  const corners = [0, 1, 2, 3].map((i) =>
+    m.transformPoint({ x: around.x + (i & 1) * around.w, y: around.y + (i >> 1) * around.h }),
+  )
+  // Beyond the picture only what may still cast a shadow into it.
+  const spare = around.w * 0.15
+  const span = (all: number[], end: number) => {
+    const from = Math.floor(Math.max(-spare, Math.min(...all) - 1))
+    return [from, Math.max(1, Math.ceil(Math.min(end + spare, Math.max(...all) + 1)) - from)] as const
+  }
+  const [x, w] = span(
+    corners.map((c) => c.x),
+    ctx.canvas.width,
+  )
+  const [y, h] = span(
+    corners.map((c) => c.y),
+    ctx.canvas.height,
+  )
+  const canvas = new OffscreenCanvas(w, h)
+  const c = canvas.getContext('2d', { willReadFrequently: true })!
+  c.imageSmoothingQuality = 'high'
+  c.setTransform(new DOMMatrix().translate(-x, -y).multiply(m))
+  c.save()
+  paint(c)
+  c.restore()
+  c.globalCompositeOperation = 'destination-in'
+  c.fillStyle = '#000'
+  outline(c)
+  c.globalCompositeOperation = 'destination-over'
+  return { canvas, c, x, y }
+}
+/** Lays a cut-out on the picture, pixel on pixel. */
+function lay(ctx: Ctx, { canvas, x, y }: { canvas: OffscreenCanvas; x: number; y: number }) {
+  ctx.save()
+  ctx.resetTransform()
+  ctx.drawImage(canvas, x, y)
+  ctx.restore()
 }
 
 /** A see-through colour laid on another, as one solid colour. */
@@ -304,42 +356,46 @@ export function renderScene(
           radius + grow,
         )
         ctx.fill()
-      } else if (layer.shadow)
-        shadowed(ctx, theme, local.w, () => {
-          ctx.fillStyle = INK
-          rounded(ctx, local, radius)
-          ctx.fill()
-        })
+      }
       if (!posed) {
-        ctx.save()
-        rounded(ctx, local, radius)
-        ctx.clip()
-        ctx.fillStyle = tint
-        if (bezel || bar) ctx.fillRect(local.x, local.y, local.w, local.h)
-        if (bar) {
-          ctx.fillStyle = dots
-          for (let i = 0; i < 3; i++) {
-            ctx.beginPath()
-            ctx.arc(local.x + bar * (0.6 + i * 0.5), local.y + bar / 2, bar * 0.15, 0, Math.PI * 2)
-            ctx.fill()
-          }
-        }
-        rounded(ctx, body, radius - bezel)
-        ctx.clip()
-        if (image) {
-          ctx.drawImage(image, body.x, body.y, body.w, body.h)
-        } else {
-          ctx.fillStyle = '#c9cad0'
-          ctx.fillRect(body.x, body.y, body.w, body.h)
-          if (options.placeholders) {
+        const flat = masked(
+          ctx,
+          local,
+          (ctx) => {
+            if (image) return ctx.drawImage(image, body.x, body.y, body.w, body.h)
+            ctx.fillStyle = '#c9cad0'
+            ctx.fillRect(body.x, body.y, body.w, body.h)
+            if (!options.placeholders) return
             ctx.fillStyle = '#4a4c55'
             // About 11 letters' worth of its size wide, so it always fits the box it is in.
             ctx.font = `600 ${Math.min(W * 0.055, body.w * 0.078)}px ${BODY}`
             ctx.textAlign = 'center'
             ctx.fillText('Empty screenshot slot', 0, Math.min(0, body.y + body.h * 0.3))
+          },
+          (c) => {
+            // Under a bar the screen's upper corners are square, as the bar has the round ones.
+            c.beginPath()
+            const round = Math.max(0, Math.min(radius - bezel, body.w / 2, body.h / 2))
+            c.roundRect(body.x, body.y, body.w, body.h, bar ? [0, 0, round, round] : round)
+            c.fill()
+          },
+        )
+        // Behind the screen from here on.
+        if (bar) {
+          flat.c.fillStyle = dots
+          for (let i = 0; i < 3; i++) {
+            flat.c.beginPath()
+            flat.c.arc(local.x + bar * (0.6 + i * 0.5), local.y + bar / 2, bar * 0.15, 0, Math.PI * 2)
+            flat.c.fill()
           }
         }
-        ctx.restore()
+        if (bezel || bar) {
+          flat.c.fillStyle = tint
+          rounded(flat.c, local, radius)
+          flat.c.fill()
+        }
+        if (layer.shadow && !layer.block) shadowed(ctx, theme, local.w, () => lay(ctx, flat))
+        else lay(ctx, flat)
         if (layer.outline) {
           ctx.strokeStyle = colour(theme, layer.outline)
           ctx.lineWidth = line
@@ -370,13 +426,16 @@ export function renderScene(
           image,
         }
         if (!tile || !solid(tile, layer.shadow)) {
-          const cut = new OffscreenCanvas(Math.max(1, Math.round(fitted.w)), Math.max(1, Math.round(fitted.h)))
-          const c = cut.getContext('2d')!
-          c.imageSmoothingQuality = 'high'
-          c.roundRect(0, 0, cut.width, cut.height, radius)
-          c.clip()
-          c.drawImage(image, 0, 0, cut.width, cut.height)
-          const paint = () => ctx.drawImage(cut, fitted.x, fitted.y, fitted.w, fitted.h)
+          const cut = masked(
+            ctx,
+            fitted,
+            (c) => c.drawImage(image, fitted.x, fitted.y, fitted.w, fitted.h),
+            (c) => {
+              rounded(c, fitted, radius)
+              c.fill()
+            },
+          )
+          const paint = () => lay(ctx, cut)
           if (layer.shadow && theme.shadow > 0) shadowed(ctx, theme, local.w, paint)
           else paint()
         }

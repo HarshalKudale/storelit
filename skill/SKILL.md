@@ -33,9 +33,10 @@ not made, and the message says what to do. No command asks a question. `assetkit
 6. **Write the words.** `assetkit check Loam product-hunt` lists the name of every text and screen in the template.
    Then change them (next section).
 7. **Look before you export**: `assetkit preview Loam product-hunt`, and open the picture. Check that each headline is
-   true of the screen beside it, that no slide is empty, and that no capture is repeated or shows private data.
+   true of the screen beside it (`--picture gallery` shows one kind of picture larger), that no slide is empty, and that no capture is repeated or shows private data.
 8. **Export**: `assetkit export Loam product-hunt mockups`. Files are in `<project folder>/exports/<kit>/`.
-   Read the notes it prints: they are the store's own rules.
+   Lines that start with `PROBLEM` must be fixed. `Note` is worth a look. `Store rule` is not a fault that was found, but a
+   rule for you to check.
 
 ## Changing a project
 
@@ -53,6 +54,7 @@ or from standard input with `-`. Wrong names are refused, with the right ones li
     "product-hunt": {
       "template": "orbit",
       "theme": { "ground": "#10142c", "font": "space-grotesk" },
+      "use": { "phone": "android-square" },
       "words": { "head.1": "Know your soil", "sub.1": "One photo a week is enough" },
       "screens": { "gallery/s2/screen": "plants.png" },
       "layers": { "gallery/s1/screen": { "device": "android-square", "pose": { "yaw": -20, "pitch": 0, "spin": 0 } } },
@@ -62,6 +64,8 @@ or from standard input with `-`. Wrong names are refused, with the right ones li
   "cinematics": {
     "film": "turntable",
     "look": "dark",
+    "theme": { "ground": "#26324a" },
+    "use": { "phone": "android-square" },
     "formats": ["wide", "tall"],
     "screens": { "phone.1": "scan.mp4" },
     "starts": { "phone.1": 2.5 },
@@ -72,8 +76,14 @@ or from standard input with `-`. Wrong names are refused, with the right ones li
 
 - `words`, `theme` and `layers` belong to the template chosen in the same change, or else the current one. Words keep
   their place when the template changes. A template without subheadings has no `sub` words.
+- `use` puts one device on every screen of its kind (`phone`, `tablet`, `desktop`) in that kit or film. `layers` and
+  `devices` do it one by one. `assetkit list devices` shows them. Templates start with Android phones: for an iOS app
+  use `phone`, which has no maker, or an Apple-style one if the user agrees (below).
+- `theme` has the colours `ground`, `ink`, `accent` and `alt`, and in kits also `font`, `textScale` (1 is usual), `radius`
+  (corners of screens, 0 to 0.2) and `shadow` (0 to 1). What each colour paints differs by template: look at a preview.
 - `screens` takes a file name, `"auto"` to fill it automatically, or `null` to leave it empty.
-- A layer can also have `dx`, `dy` (fractions of the picture), `scale`, `rotation`, `color` and `hidden`. `null` in place
+- A layer can also have `dx`, `dy` (fractions of the picture), `scale`, `rotation`, `hidden`, and for texts
+  and shapes `color`. `null` in place
   of a layer undoes all of its changes.
 - `off` replaces the whole list of pictures that are left out.
 - To replace a capture with a newer version, `add` a file with the same name and shape. Every picture and film that
@@ -86,6 +96,7 @@ or from standard input with `-`. Wrong names are refused, with the right ones li
 - Phones: whole screen, upright, all from the same device. Web and desktop: the page itself without the browser's bars,
   at 1600×1000 or larger. assetkit draws the frame. Never put a capture in a device frame yourself.
 - Five to eight different screens fill most kits. Number the files in the order they should appear: `1-home.png`.
+- Everything must show this product. Open every capture, and a moment of every recording, before you use it.
 - Recordings for films: MP4, WebM or MOV, at least as long as the film (`assetkit list films` gives the seconds), one
   clear action at a calm pace. A film without a recording shows a screenshot, which also works.
 - Logo: square PNG, 512 pixels or larger, with `logo` or `icon` in its file name.
@@ -111,6 +122,7 @@ assetkit export Loam cinematics --film turntable --still 2.5                    
   it in the background**, one format at a time, and do not set a short time limit. It prints the time left.
 - If traced light cannot be used, the command stops and says so. Use `--quality quick`, and tell the user.
 - Looks: `soft` bright studio, `dark` dark studio, `glow` lit by the screens, `flat` plain colours.
+- A still is named after its picture number, 30 for each second.
 - Films have no sound and no titles. They suit websites, posts and YouTube. They cannot be App Store previews: Apple
   wants plain footage of the app there.
 - You can change a film's colours, look, devices and screens. You cannot add a film or a camera move yet.

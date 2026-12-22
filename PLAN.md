@@ -59,6 +59,7 @@ This section replaces anything below that disagrees with it (sections 2, 5, 6 an
   - Drawing happens in a page nobody sees (`apps/web/hidden.html`), with the editor's own export code, in an installed Chrome, Chromium, Brave or Edge started hidden (`apps/server/src/browser.ts`). It has a throwaway profile, can reach only our server on a free port, and ends with the command. This settles "Without opening a browser" above; no new dependency. If no such browser is installed the command says so. **Not built:** downloading one, which would be a request to another machine and needs Harshal's yes.
   - Tried with Brave and no display on Linux: WebGL, traced light and H.264 all work. WebGPU answers no for about the first second after a start, so it is asked again. macOS and Windows are not tested.
   - Traced light is never swapped for quick light in silence: the command stops and says to add `--quality quick`.
+  - Tried on 2026-12-22 with an agent that had only the skill, the package and raw captures: it made App Store pictures, a Product Hunt gallery, a mockup, a film and a traced still without the editor. What it found was fixed: stairs on the round corners of flat screens (Chrome does not smooth `clip()` on a canvas that is read back, so screens are cut with a mask), a seam between two boxes, specks in films (every picture is now stored whole), and unclear messages.
   - Not yet: films written by an agent, the editor using the hidden browser for traced exports.
 
 ## 1. What we are building
