@@ -156,5 +156,8 @@ export function layoutsFor(style: Style, need: LayoutNeed): Layout[] {
     )
   })
   const suited = need.portraitShot ? fit.filter((l) => l.prefers !== 'landscape') : fit
-  return suited.length ? suited : fit
+  const shaped = suited.length ? suited : fit
+  // Where text is wanted, a text-free layout would silently drop the headline.
+  const withText = need.textAllowed ? shaped.filter((l) => layoutTraits(l).hasText) : []
+  return withText.length ? withText : shaped
 }

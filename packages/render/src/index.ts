@@ -1,5 +1,5 @@
 import { type Color, type Layout, layoutTraits, type Node } from '@assetkit/templates'
-import { contrast, hexToRgb, mix, type Rgb, rgbToHex } from './color'
+import { contrast, hexToRgb, lightness, mix, type Rgb, rgbToHex, withLightness } from './color'
 import { contain, coverSource, type Rect, toRect } from './geometry'
 import { fitText } from './text'
 
@@ -52,13 +52,14 @@ function colorRgb(c: Color, brand: Content['brand']): Rgb {
   if (c === 'accentShade') return shade(hexToRgb(brand.accent))
   if (c === 'white') return [255, 255, 255]
   if (c === 'ink') return [14, 12, 22]
-  if (c === 'deep') return mix(hexToRgb(brand.primary), [8, 6, 16], 0.82)
+  if (c === 'deep') return mix(shade(hexToRgb(brand.primary)), [8, 6, 16], 0.78)
   return hexToRgb(c)
 }
 /** The brand colour, darkened only as far as needed for white text to stay readable over it. */
 function shade(c: Rgb): Rgb {
   let out = c
-  while (contrast(out, [255, 255, 255]) < 5.5) out = mix(out, [0, 0, 0], 0.08)
+  // Lowering HSL lightness keeps pale colours rich; mixing with black turns them to mud.
+  for (let l = lightness(c); contrast(out, [255, 255, 255]) < 5.5; l -= 0.02) out = withLightness(c, l)
   return out
 }
 const css = (c: Color, brand: Content['brand']) => rgbToHex(colorRgb(c, brand))
@@ -93,14 +94,24 @@ function drawImageNode(s: State, node: Extract<Node, { type: 'image' }>, parent:
     ctx.shadowBlur = s.canvas.w * 0.035
     ctx.shadowOffsetY = s.canvas.w * 0.012
     // Draw the shadow from the image's own shape, so transparent logos do not get a box behind them.
-    if (node.bind === 'logo') ctx.drawImage(image, outer.x, outer.y, outer.w, outer.h)
-    else {
+    if (node.bind === 'logo') {
+      // Round the corners first, so an opaque logo casts a rounded shadow.
+      const rounded = new OffscreenCanvas(Math.max(1, Math.round(outer.w)), Math.max(1, Math.round(outer.h)))
+      const r = rounded.getContext('2d')!
+      r.imageSmoothingQuality = 'high'
+      r.roundRect(0, 0, rounded.width, rounded.height, radius)
+      r.clip()
+      r.drawImage(image, 0, 0, rounded.width, rounded.height)
+      ctx.drawImage(rounded, outer.x, outer.y, outer.w, outer.h)
+    } else {
       ctx.fillStyle = '#111'
       roundRect(ctx, outer, radius)
       ctx.fill()
     }
     ctx.restore()
   }
+  // A shadowed logo is already on the canvas.
+  if (node.bind === 'logo' && node.shadow) return
   ctx.save()
   roundRect(ctx, outer, radius)
   ctx.clip()

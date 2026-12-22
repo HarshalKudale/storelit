@@ -72,6 +72,14 @@ describe('buildKit', () => {
     expect(paths.filter((p) => p.startsWith('firefox-addons/screenshot'))).toHaveLength(7)
     expect(kit.issues.map((i) => i.rule)).toContain('count-max')
   })
+  it('shows the headline on every Chrome screenshot', () => {
+    const chrome = kit.images.filter((i) => i.spec.id === 'chrome/screenshot')
+    expect(chrome.map((i) => i.layout.id)).toEqual(['shot-left', 'shot-right', 'shot-top', 'shot-left', 'shot-right'])
+  })
+  it('uses a text-free layout for a shot without a headline', () => {
+    const bare = buildKit({ ...data, shots: [{ ...data.shots[0]!, headline: { en: '' } }] })
+    expect(bare.images.find((i) => i.spec.id === 'chrome/screenshot')!.layout.id).toMatch(/^plain-/)
+  })
   it('only includes chosen stores', () =>
     expect(paths.every((p) => /^(chrome-web-store|firefox-addons)\//.test(p))).toBe(true))
   it('gives Firefox text-free layouts and a text file', () => {

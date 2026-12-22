@@ -16,3 +16,16 @@ export function contrast(a: Rgb, b: Rgb) {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number]
   return (hi + 0.05) / (lo + 0.05)
 }
+
+export const lightness = (c: Rgb) => (Math.max(...c) + Math.min(...c)) / 510
+
+/** The same HSL hue and saturation at another lightness. */
+export function withLightness(c: Rgb, l: number): Rgb {
+  const from = lightness(c)
+  const chroma = Math.max(...c) - Math.min(...c)
+  const saturation = chroma / 255 / (1 - Math.abs(2 * from - 1) || 1)
+  const to = Math.max(0, l)
+  const next = saturation * (1 - Math.abs(2 * to - 1)) * 255
+  const min = to * 255 - next / 2
+  return c.map((v) => min + (chroma ? ((v - Math.min(...c)) / chroma) * next : 0)) as Rgb
+}

@@ -60,7 +60,8 @@ export function buildKit({ project, assets, shots, kitItems }: ProjectData): Kit
         role: spec.role,
         width: spec.size.width,
         height: spec.size.height,
-        textAllowed: spec.textPolicy === 'allowed',
+        // A shot without a headline gets a text-free layout, not an empty text column.
+        textAllowed: spec.textPolicy === 'allowed' && (!shot || !!t(item?.overrides.headline ?? shot.headline).trim()),
         forbid: spec.forbid,
         portraitShot: asset ? asset.height > asset.width : false,
       })
