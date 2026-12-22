@@ -17,6 +17,7 @@ export function usePreviews(wanted: Wanted[]) {
   const latest = useRef(wanted)
   const done = useRef(new Map<string, string>())
   const running = useRef(false)
+  const kept = useRef(new Map<string, Drawn>())
   latest.current = wanted
 
   useEffect(() => {
@@ -34,7 +35,11 @@ export function usePreviews(wanted: Wanted[]) {
         try {
           await supply(useStore.getState().product!, [next.job])
           const result = await renderer.preview(next.job, next.width)
+          const old = kept.current.get(next.key)
+          kept.current.set(next.key, result)
           setDrawn((d) => ({ ...d, [next.key]: result }))
+          // Dragging makes many large pictures. Free each one once the next is on screen.
+          if (old) setTimeout(() => old.frames.forEach((f) => void f.close()), 1000)
         } catch (e) {
           useStore.getState().fail(e)
         }

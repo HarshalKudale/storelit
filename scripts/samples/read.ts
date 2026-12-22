@@ -1,0 +1,65 @@
+// Turns a folder in fixtures/samples/ into a product, as if its files had been dropped into the app in order.
+import { createHash } from 'node:crypto'
+import { readdirSync, readFileSync } from 'node:fs'
+import type { Asset, KitDocument, Product } from '../../packages/schema/src/index.ts'
+
+const ROOT = 'fixtures/samples'
+
+interface Listing {
+  name: string
+  tagline: string
+  types: string[]
+  brand: { primary: string; accent: string }
+  files: string[]
+  texts: { headline: string; subline: string }[]
+}
+
+export const sampleIds = () => readdirSync(ROOT).sort()
+
+export function readSample(id: string) {
+  const listing = JSON.parse(readFileSync(`${ROOT}/${id}/sample.json`, 'utf8')) as Listing
+  const files = listing.files.map((name) => {
+    const path = `${ROOT}/${id}/${name}`
+    const data = readFileSync(path)
+    const [width, height] = [data.readUInt32BE(16), data.readUInt32BE(20)]
+    const hash = createHash('sha256').update(data).digest('hex')
+    const asset: Asset = {
+      id: name.replace('.png', ''),
+      kind: name === 'logo.png' ? 'logo' : 'screenshot',
+      orientation: width > height ? 'landscape' : height > width ? 'portrait' : 'square',
+      hash,
+      file: `${hash}.png`,
+      name,
+      mime: 'image/png',
+      width,
+      height,
+    }
+    return { asset, path, data }
+  })
+  const texts: Record<string, string> = {}
+  listing.texts.forEach(({ headline, subline }, i) => {
+    texts[`head.${i + 1}`] = headline
+    texts[`sub.${i + 1}`] = subline
+  })
+  const product: Product = {
+    id: `sample-${id}`,
+    schemaVersion: 2,
+    revision: 0,
+    name: listing.name,
+    tagline: listing.tagline,
+    types: listing.types,
+    brand: { ...listing.brand, logoAssetId: 'logo' },
+    assets: files.map((f) => f.asset),
+    documents: {},
+  }
+  const document = (templateId: string): KitDocument => ({
+    templateId,
+    theme: {},
+    disabled: [],
+    slots: {},
+    texts,
+    layers: {},
+    order: {},
+  })
+  return { product, files, document }
+}

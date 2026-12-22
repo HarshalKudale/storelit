@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { FONT_IDS } from './fonts'
 
 /** A theme colour name, or a fixed hex colour. */
 const Color = z.string().regex(/^(ground|ink|accent|alt|#[0-9a-fA-F]{6})$/)
@@ -17,8 +18,23 @@ export const Layer = z.discriminatedUnion('type', [
   z.strictObject({
     ...box,
     type: z.literal('shape'),
-    shape: z.enum(['rect', 'ellipse']),
+    /** `path` draws `d`. */
+    shape: z.enum(['rect', 'ellipse', 'path']),
+    /** SVG path data on a 100 by 100 grid, stretched over the box. */
+    d: z
+      .string()
+      .regex(/^[MLHVCSQTAZmlhvcsqtaz0-9 .,-]+$/)
+      .optional(),
     color: Color,
+    /** Second colour of a gradient. */
+    to: Color.optional(),
+    /** Direction of the gradient in degrees: 0 runs left to right, 90 top to bottom. */
+    angle: z.number().default(90),
+    /** Draws only an outline, this wide as a fraction of frame width. */
+    stroke: z.number().positive().optional(),
+    /** Fills the shape with a repeated mark, `gap` apart as a fraction of frame width. */
+    pattern: z.enum(['dots', 'grid']).optional(),
+    gap: z.number().min(0.005).default(0.04),
     radius: z.number().default(0),
     opacity: z.number().default(1),
   }),
@@ -35,17 +51,31 @@ export const Layer = z.discriminatedUnion('type', [
     valign: z.enum(['top', 'middle', 'bottom']).default('top'),
     color: Color.default('ink'),
     upper: z.boolean().default(false),
+    /** Line height as a multiple of the size. Follows the weight when absent. */
+    leading: z.number().optional(),
     /** Colour of a panel behind the text. */
     panel: Color.optional(),
   }),
   z.strictObject({
     ...box,
+    // There is no crop on purpose: a capture is always one piece. It may run off the frame's edge.
+    // With `h` it is made to fit inside the box; without, `w` sets its size.
     type: z.literal('screen'),
     /** Slot key, shared by the templates of a kit like text keys. */
     slot: z.string(),
     /** `phone` draws a generic device, `window` a browser bar, `plain` only rounds the corners. */
     frame: z.enum(['phone', 'window', 'plain']),
     shadow: z.boolean().default(true),
+    /** `bottom` makes `y` the lower edge, so taller and shorter captures both end there. Without `h` only. */
+    anchor: z.enum(['top', 'bottom']).default('top'),
+    /** Multiplies the theme's corner radius. */
+    round: z.number().default(1),
+    /** Colour of the phone's edge or the window's bar. */
+    body: Color.optional(),
+    /** Colour of a line around the screen. */
+    outline: Color.optional(),
+    /** Colour of a hard shadow, moved down and right. */
+    block: Color.optional(),
   }),
   z.strictObject({
     ...box,
@@ -71,6 +101,8 @@ export const Theme = z.strictObject({
   ink: z.string().regex(/^#[0-9a-fA-F]{6}$/),
   accent: z.string().regex(/^#[0-9a-fA-F]{6}$/),
   alt: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+  /** Font of headlines and the product name. Sublines and the tagline are always Inter. */
+  font: z.enum(FONT_IDS).default('inter'),
   textScale: z.number().default(1),
   radius: z.number().default(0.1),
   shadow: z.number().default(0.35),

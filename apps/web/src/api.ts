@@ -1,5 +1,6 @@
 /** Talks to the local server. Nothing else in the UI reaches disk. */
 import type { Asset, Product } from '@assetkit/schema'
+import type { Template } from '@assetkit/templates'
 
 const token = document.querySelector<HTMLMetaElement>('meta[name=assetkit-token]')?.content ?? ''
 
@@ -49,5 +50,8 @@ export const api = {
     json<{ folder: string }>(`projects/${id}/exports/${kit}`, { method: 'DELETE' }),
   writeExport: (id: string, kit: string, name: string, data: Blob) =>
     json(`projects/${id}/exports/${kit}/${name}`, { method: 'PUT', body: data }),
+  templates: () => json<{ templates: Template[]; problems: string[] }>('templates'),
+  saveTemplate: (t: Template) => json(`templates/${t.kit}/${t.id}`, { method: 'PUT', body: JSON.stringify(t) }),
+  deleteTemplate: (t: Template) => json(`templates/${t.kit}/${t.id}`, { method: 'DELETE' }),
   importBackup: (file: Blob) => json<{ id: string }>('import', { method: 'POST', body: file }),
 }

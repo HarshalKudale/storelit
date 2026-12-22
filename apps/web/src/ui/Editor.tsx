@@ -1,23 +1,24 @@
 import { allowedOn, assetForSlot, emptyDocument, type PlannedScene, plan, slotKey, themeFor } from '@assetkit/core'
 import { type Artifact, kitById } from '@assetkit/kits'
-import type { KitDocument, LayerEdit } from '@assetkit/schema'
-import { type Layer, templatesFor } from '@assetkit/templates'
+import { type KitDocument, type LayerEdit, NO_EDIT } from '@assetkit/schema'
+import { FONT_IDS, FONTS, fontId, type Layer, templatesFor } from '@assetkit/templates'
 import { type ReactNode, useEffect, useState } from 'react'
 import { ACCEPT } from '../ingest'
 import { editDocument, useStore } from '../store'
 import { ErrorBar } from './App'
 import { label } from './Assets'
+import { Canvas, type Selected } from './Canvas'
 import { type Exported, exportKit } from './exportKit'
-import { hit, Outline, Picture } from './Frame'
+import { Picture } from './Frame'
+import { LayerOptions } from './LayerOptions'
+import { MyTemplates } from './MyTemplates'
 import { Thumb } from './Thumb'
 import { useImport } from './useImport'
 import { usePreviews, type Wanted } from './usePreviews'
+import { shown } from './view'
 
-/** Width of one frame on the canvas at 100%. */
-const shown = (a: Artifact) => (a.role === 'icon' ? 96 : a.size.width / a.size.height > 1 ? 380 : 180)
 const layerName = (l: Layer) =>
   l.type === 'text' ? 'Text' : l.type === 'screen' ? 'Screenshot' : l.type === 'logo' ? 'Logo' : 'Shape'
-const NO_EDIT: LayerEdit = { dx: 0, dy: 0, scale: 1, rotation: 0, hidden: false }
 
 function Slider({
   name,
@@ -65,8 +66,11 @@ export function Editor({ kitId }: { kitId: string }) {
   const { undo, redo, fail } = useStore.getState()
   const { busy, add } = useImport()
   const [tab, setTab] = useState<'templates' | 'assets'>('templates')
-  const [zoom, setZoom] = useState(1)
-  const [selected, setSelected] = useState<{ key: string; layer: string; index: number }>({
+  const [sight, setSight] = useState<{ zoom: number; keys: string[] }>({ zoom: 1, keys: [] })
+  /** The words being typed on the canvas. */
+  const [writing, setWriting] = useState<Selected | null>(null)
+  const [dragged, setDragged] = useState('')
+  const [selected, setSelected] = useState<Selected>({
     key: '',
     layer: '',
     index: 0,
@@ -94,7 +98,10 @@ export function Editor({ kitId }: { kitId: string }) {
   }, [undo, redo])
 
   const kit = kitById(kitId)
-  const templates = kit ? templatesFor(kit.id) : []
+  const mine = useStore((s) => s.mine) ?? []
+  const own = kit ? templatesFor(kit.id, mine) : []
+  const supplied = kit ? templatesFor(kit.id) : []
+  const templates = [...supplied, ...own]
   const stored = product.documents[kitId]
   const template = templates.find((t) => t.id === stored?.templateId) ?? templates[0]
   const doc = stored ?? (template ? emptyDocument(template.id) : undefined)
@@ -104,7 +111,16 @@ export function Editor({ kitId }: { kitId: string }) {
 
   const wanted: Wanted[] = [
     ...(planned?.artifacts.flatMap((a) =>
-      a.scenes.map((s) => ({ key: s.job.key, job: s.job, width: Math.round(shown(a.artifact) * zoom * ratio) })),
+      a.scenes.map((s) => {
+        // Sharp for what is in sight, in steps, so that zooming does not redraw at every notch.
+        const zoom = sight.keys.includes(s.job.key) ? 2 ** (Math.ceil(Math.log2(sight.zoom * ratio) * 2) / 2) : 1
+        return {
+          key: s.job.key,
+          // While words are typed, the field on the canvas stands in for them.
+          job: writing?.key === s.job.key ? { ...s.job, hidden: [...s.job.hidden, writing.layer] } : s.job,
+          width: Math.min(a.artifact.size.width, Math.round(shown(a.artifact) * zoom)),
+        }
+      }),
     ) ?? []),
     ...thumbs.flatMap(({ t, p }) =>
       (p.artifacts.find((a) => a.artifact.role === 'screenshot')?.scenes ?? []).map((s) => ({
@@ -131,9 +147,7 @@ export function Editor({ kitId }: { kitId: string }) {
   const current: (PlannedScene & { artifact: Artifact }) | undefined =
     all.find((s) => s.job.key === selected.key) ?? all[0]
   const layers = current?.job.scene.layers ?? []
-  const layer = layers.find((l) => l.id === selected.layer) ?? layers.find((l) => l.type === 'screen') ?? layers[0]
-  const layerId = current && layer ? `${current.job.key}/${layer.id}` : ''
-  const edit = doc.layers[template.id]?.[layerId] ?? NO_EDIT
+  const layer = layers.find((l) => l.id === selected.layer)
 
   const change = (patch: (d: KitDocument) => KitDocument, merge?: string) =>
     editDocument(kit.id, template.id, (d) => patch({ ...d, templateId: template.id }), merge)
@@ -142,6 +156,21 @@ export function Editor({ kitId }: { kitId: string }) {
       const mine = d.layers[template.id] ?? {}
       return { ...d, layers: { ...d.layers, [template.id]: { ...mine, [id]: { ...NO_EDIT, ...mine[id], ...values } } } }
     }, merge)
+  const resetLayer = (id: string) =>
+    change((d) => {
+      const { [id]: _, ...rest } = d.layers[template.id] ?? {}
+      return { ...d, layers: { ...d.layers, [template.id]: rest } }
+    })
+  /** Moves a layer in front of or behind another. Lists run from back to front. */
+  const reorder = (id: string, to: number) => {
+    if (!current) return
+    const ids = layers.map((l) => l.id).filter((x) => x !== id)
+    ids.splice(Math.max(0, Math.min(ids.length, to)), 0, id)
+    change((d) => ({
+      ...d,
+      order: { ...d.order, [template.id]: { ...d.order[template.id], [current.job.key]: ids } },
+    }))
+  }
   const setTheme = (key: string, value: string | number) =>
     change(
       (d) => ({ ...d, theme: { ...d.theme, [template.id]: { ...d.theme[template.id], [key]: value } } }),
@@ -163,6 +192,14 @@ export function Editor({ kitId }: { kitId: string }) {
       return { ...d, slots }
     })
   }
+  const wordsOf = (key: string) =>
+    key === 'name' ? product.name : key === 'tagline' ? product.tagline : (doc.texts[key] ?? '')
+  const write = (key: string, value: string) => {
+    if (key !== 'name' && key !== 'tagline')
+      change((d) => ({ ...d, texts: { ...d.texts, [key]: value } }), `text-${key}`)
+    else if (value.trim() || key === 'tagline')
+      useStore.getState().update((p) => ({ ...p, [key]: value }), `product-${key}`)
+  }
   const usable = product.assets.filter((a) => allowedOn(kit, product, a))
 
   async function runExport() {
@@ -175,6 +212,28 @@ export function Editor({ kitId }: { kitId: string }) {
     }
     setExporting(false)
   }
+
+  const card = ({ t, p }: (typeof thumbs)[number]) => (
+    <button
+      key={t.id}
+      type="button"
+      aria-pressed={t.id === template.id}
+      onClick={() => change((d) => ({ ...d, templateId: t.id }))}
+      className="block w-full cursor-pointer rounded bg-head p-2 text-left aria-pressed:bg-[#4a4a4a]"
+    >
+      <b className="mb-1.5 block text-xs">{t.name}</b>
+      <span className="flex flex-wrap gap-0.5">
+        {(p.artifacts.find((a) => a.artifact.role === 'screenshot')?.scenes ?? []).flatMap((s) =>
+          s.frames.map((frame) => {
+            const bitmap = drawn[`thumb/${t.id}/${s.job.key}`]?.frames[frame.index]
+            return bitmap ? (
+              <Picture key={frame.id} bitmap={bitmap} width={s.job.frame.width > s.job.frame.height ? 100 : 49} />
+            ) : null
+          }),
+        )}
+      </span>
+    </button>
+  )
 
   return (
     <div className="flex h-screen flex-col bg-back">
@@ -195,23 +254,6 @@ export function Editor({ kitId }: { kitId: string }) {
           </button>
           <button type="button" className="btn mr-3" disabled={!canRedo} onClick={redo}>
             Redo
-          </button>
-          <button
-            type="button"
-            className="btn"
-            aria-label="Zoom out"
-            onClick={() => setZoom((z) => Math.max(0.4, z - 0.2))}
-          >
-            −
-          </button>
-          <span className="w-10 text-center">{Math.round(zoom * 100)}%</span>
-          <button
-            type="button"
-            className="btn"
-            aria-label="Zoom in"
-            onClick={() => setZoom((z) => Math.min(2.4, z + 0.2))}
-          >
-            +
           </button>
           <button type="button" className="btn btn-go ml-3" disabled={exporting} onClick={runExport}>
             {exporting ? 'Rendering…' : 'Export'}
@@ -253,33 +295,21 @@ export function Editor({ kitId }: { kitId: string }) {
         </nav>
         <aside className="w-60 shrink-0 overflow-auto border-r border-edge bg-panel">
           {tab === 'templates' ? (
-            <Section title={`Templates · ${kit.name}`}>
-              {thumbs.map(({ t, p }) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  aria-pressed={t.id === template.id}
-                  onClick={() => change((d) => ({ ...d, templateId: t.id }))}
-                  className="block w-full cursor-pointer rounded bg-head p-2 text-left aria-pressed:bg-[#4a4a4a]"
-                >
-                  <b className="mb-1.5 block text-xs">{t.name}</b>
-                  <span className="flex flex-wrap gap-0.5">
-                    {(p.artifacts.find((a) => a.artifact.role === 'screenshot')?.scenes ?? []).flatMap((s) =>
-                      s.frames.map((frame) => {
-                        const bitmap = drawn[`thumb/${t.id}/${s.job.key}`]?.frames[frame.index]
-                        return bitmap ? (
-                          <Picture
-                            key={frame.id}
-                            bitmap={bitmap}
-                            width={s.job.frame.width > s.job.frame.height ? 100 : 49}
-                          />
-                        ) : null
-                      }),
-                    )}
-                  </span>
-                </button>
-              ))}
-            </Section>
+            <>
+              <MyTemplates
+                kit={kit}
+                template={template}
+                doc={doc}
+                own={own.some((t) => t.id === template.id)}
+                change={change}
+              />
+              {own.length > 0 && (
+                <Section title="My templates">{thumbs.filter(({ t }) => own.includes(t)).map(card)}</Section>
+              )}
+              <Section title={`Templates · ${kit.name}`}>
+                {thumbs.filter(({ t }) => !own.includes(t)).map(card)}
+              </Section>
+            </>
           ) : (
             <Section title="Assets">
               <p className="text-[11px] text-dim">Click a screenshot to place it in the selected frame.</p>
@@ -320,71 +350,39 @@ export function Editor({ kitId }: { kitId: string }) {
             </Section>
           )}
         </aside>
-        <main className="min-w-0 grow overflow-auto" aria-label="Canvas">
-          <div className="w-max min-w-full space-y-8 p-7">
-            {planned.artifacts.map(({ artifact, scenes }) => (
-              <section key={artifact.id} aria-label={artifact.label}>
-                <h3 className="mb-2 text-[11px] text-dim">
-                  {artifact.label} · {artifact.size.width}×{artifact.size.height} ·{' '}
-                  {scenes.flatMap((s) => s.frames).filter((f) => f.file).length} to export
-                </h3>
-                <div
-                  className="flex flex-wrap items-start gap-3.5"
-                  style={{
-                    maxWidth: (shown(artifact) * zoom + 14) * (artifact.size.width > artifact.size.height ? 2 : 4),
-                  }}
-                >
-                  {scenes.flatMap(({ job, frames }) =>
-                    frames.map((frame) => {
-                      const d = drawn[job.key]
-                      const bitmap = d?.frames[frame.index]
-                      const width = shown(artifact) * zoom
-                      const active = current?.job.key === job.key && selected.index === frame.index
-                      const status = !frame.enabled
-                        ? 'off'
-                        : (frame.missing ?? (frame.file ? '' : 'over the store limit'))
-                      const note = status || frame.unfinished
-                      return (
-                        <figure key={frame.id} data-testid="frame">
-                          <button
-                            type="button"
-                            aria-label={`${artifact.label} ${frame.number}`}
-                            aria-pressed={active}
-                            onClick={(e) => {
-                              const r = e.currentTarget.getBoundingClientRect()
-                              // A keyboard click has no position: select the frame's screenshot.
-                              const found =
-                                d && e.detail
-                                  ? hit(
-                                      d.report.layers,
-                                      ((e.clientX - r.left) / r.width + frame.index) * d.width,
-                                      ((e.clientY - r.top) / r.height) * d.height,
-                                    )
-                                  : undefined
-                              setSelected({ key: job.key, layer: found?.id ?? '', index: frame.index })
-                            }}
-                            className={`relative block cursor-pointer overflow-hidden outline-offset-2 ${current?.job.key === job.key ? 'outline-2 outline-pick' : 'outline-1 outline-edge'} ${status ? 'opacity-60' : ''} bg-[repeating-conic-gradient(#555_0_25%,#444_0_50%)] bg-size-[12px_12px]`}
-                            style={{ width, height: (width * artifact.size.height) / artifact.size.width }}
-                          >
-                            {bitmap && <Picture bitmap={bitmap} width={width} />}
-                            {active && d && layer && <Outline drawn={d} layerId={layer.id} index={frame.index} />}
-                          </button>
-                          <figcaption className="mt-1 text-[10px] text-dim" style={{ width }}>
-                            {artifact.role === 'screenshot' && frame.number}
-                            {job.scene.span > 1 && ' · split'}
-                            {note && ` · ${note}`}
-                          </figcaption>
-                        </figure>
-                      )
-                    }),
-                  )}
-                </div>
-              </section>
-            ))}
-          </div>
-        </main>
+        <Canvas
+          artifacts={planned.artifacts}
+          drawn={drawn}
+          selected={selected}
+          onSelect={setSelected}
+          editOf={(key, id) => doc.layers[template.id]?.[`${key}/${id}`] ?? NO_EDIT}
+          onEdit={(key, id, values, merge) => editLayer(`${key}/${id}`, values, merge)}
+          writing={writing}
+          onWrite={setWriting}
+          wordsOf={wordsOf}
+          onWords={write}
+          options={
+            current && layer ? (
+              <LayerOptions
+                layer={layer}
+                name={layerName(layer)}
+                theme={theme}
+                asset={inSlot}
+                edited={!!doc.layers[template.id]?.[`${current.job.key}/${layer.id}`]}
+                onColour={(color) =>
+                  editLayer(`${current.job.key}/${layer.id}`, { color }, `${current.job.key}/${layer.id}-color`)
+                }
+                onWrite={() => setWriting({ ...selected, key: current.job.key })}
+                onPick={() => setTab('assets')}
+                onAssign={assign}
+                onReset={() => resetLayer(`${current.job.key}/${layer.id}`)}
+              />
+            ) : null
+          }
+          onSettle={(zoom, keys) => setSight({ zoom, keys })}
+        />
         <aside className="w-68 shrink-0 overflow-auto border-l border-edge bg-panel">
-          <Section title="Theme · whole kit">
+          <Section title="Whole kit">
             <div className="flex justify-between text-[11px] text-[#c4c4c4]">
               {(['ground', 'ink', 'accent', 'alt'] as const).map((key) => (
                 <label key={key} className="flex items-center gap-1 capitalize">
@@ -398,6 +396,20 @@ export function Editor({ kitId }: { kitId: string }) {
                 </label>
               ))}
             </div>
+            <label className="grid grid-cols-[4.5rem_1fr] items-center gap-2 text-[11px] text-[#c4c4c4]">
+              Headline
+              <select
+                className="rounded border border-line bg-edge px-1.5 py-1 text-xs"
+                value={fontId(theme.font)}
+                onChange={(e) => setTheme('font', e.target.value)}
+              >
+                {FONT_IDS.map((id) => (
+                  <option key={id} value={id}>
+                    {FONTS[id].name}
+                  </option>
+                ))}
+              </select>
+            </label>
             <Slider
               name="Text size"
               value={theme.textScale}
@@ -470,6 +482,7 @@ export function Editor({ kitId }: { kitId: string }) {
                   />
                   Include in export
                 </label>
+                <p className="text-[11px] text-dim">Front first. Drag a row to change what covers what.</p>
                 <ul>
                   {[...layers].reverse().map((l) => {
                     const id = `${current.job.key}/${l.id}`
@@ -477,7 +490,23 @@ export function Editor({ kitId }: { kitId: string }) {
                     return (
                       <li
                         key={l.id}
-                        className={`flex border-b border-edge ${layer?.id === l.id ? 'bg-[#4f4f4f]' : ''}`}
+                        draggable
+                        onDragStart={(e) => {
+                          e.dataTransfer.effectAllowed = 'move'
+                          e.dataTransfer.setData('text/plain', l.id)
+                          setDragged(l.id)
+                        }}
+                        onDragOver={(e) => dragged && e.preventDefault()}
+                        onDrop={(e) => {
+                          e.preventDefault()
+                          if (dragged && dragged !== l.id)
+                            reorder(
+                              dragged,
+                              layers.findIndex((x) => x.id === l.id),
+                            )
+                        }}
+                        onDragEnd={() => setDragged('')}
+                        className={`flex cursor-grab border-b border-edge ${layer?.id === l.id ? 'bg-[#4f4f4f]' : ''} ${dragged === l.id ? 'opacity-40' : ''}`}
                       >
                         <button
                           type="button"
@@ -489,6 +518,17 @@ export function Editor({ kitId }: { kitId: string }) {
                         </button>
                         <button
                           type="button"
+                          title={l.type === 'text' ? 'Double-click to edit the words' : undefined}
+                          onDoubleClick={() =>
+                            l.type === 'text' &&
+                            setWriting({ key: current.job.key, layer: l.id, index: selected.index })
+                          }
+                          onKeyDown={(e) => {
+                            const by = e.altKey ? { ArrowUp: 1, ArrowDown: -1 }[e.key] : undefined
+                            if (!by) return
+                            e.preventDefault()
+                            reorder(l.id, layers.indexOf(l) + by)
+                          }}
                           aria-pressed={layer?.id === l.id}
                           className="grow cursor-pointer px-2 py-1.5 text-left text-xs"
                           onClick={() => setSelected({ key: current.job.key, layer: l.id, index: selected.index })}
@@ -500,95 +540,6 @@ export function Editor({ kitId }: { kitId: string }) {
                   })}
                 </ul>
               </Section>
-              {layer && (
-                <Section title={`Properties · ${layerName(layer)}`}>
-                  {layer.type === 'text' &&
-                    (layer.text === 'name' || layer.text === 'tagline' ? (
-                      <label className="block text-[11px]">
-                        Product {layer.text}
-                        <textarea
-                          rows={2}
-                          className="field mt-1 text-xs"
-                          value={layer.text === 'name' ? product.name : product.tagline}
-                          onChange={(e) =>
-                            e.target.value.trim() &&
-                            useStore
-                              .getState()
-                              .update((p) => ({ ...p, [layer.text]: e.target.value }), `product-${layer.text}`)
-                          }
-                        />
-                      </label>
-                    ) : (
-                      <label className="block text-[11px]">
-                        Words
-                        <textarea
-                          rows={3}
-                          aria-label="Words"
-                          className="field mt-1 text-xs"
-                          value={doc.texts[layer.text] ?? ''}
-                          onChange={(e) =>
-                            change(
-                              (d) => ({ ...d, texts: { ...d.texts, [layer.text]: e.target.value } }),
-                              `text-${layer.text}`,
-                            )
-                          }
-                        />
-                      </label>
-                    ))}
-                  {layer.type === 'screen' && (
-                    <div className="space-y-1 text-[11px]">
-                      <p className="truncate">{inSlot ? inSlot.name : 'Empty'}</p>
-                      <div className="flex gap-1">
-                        <button type="button" className="btn" onClick={() => setTab('assets')}>
-                          Change…
-                        </button>
-                        <button type="button" className="btn" onClick={() => assign(null)}>
-                          Leave empty
-                        </button>
-                        <button type="button" className="btn" onClick={() => assign(undefined)}>
-                          Automatic
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                  <Slider
-                    name="X %"
-                    value={edit.dx * 100}
-                    min={-60}
-                    max={60}
-                    onChange={(v) => editLayer(layerId, { dx: v / 100 }, `${layerId}-dx`)}
-                  />
-                  <Slider
-                    name="Y %"
-                    value={edit.dy * 100}
-                    min={-60}
-                    max={60}
-                    onChange={(v) => editLayer(layerId, { dy: v / 100 }, `${layerId}-dy`)}
-                  />
-                  <Slider
-                    name="Scale %"
-                    value={edit.scale * 100}
-                    min={40}
-                    max={200}
-                    onChange={(v) => editLayer(layerId, { scale: v / 100 }, `${layerId}-scale`)}
-                  />
-                  <Slider
-                    name="Rotate"
-                    value={edit.rotation}
-                    min={-45}
-                    max={45}
-                    onChange={(v) => editLayer(layerId, { rotation: v }, `${layerId}-rot`)}
-                  />
-                  {current.job.scene.span > 1 && (
-                    <p className="text-[11px] text-dim">
-                      This picture spans {current.job.scene.span} frames; they change together.
-                    </p>
-                  )}
-                  <button type="button" className="btn" onClick={() => editLayer(layerId, NO_EDIT)}>
-                    Reset to template
-                  </button>
-                </Section>
-              )}
               {drawn[current.job.key]?.report.errors.concat(drawn[current.job.key]!.report.warnings).map((m) => (
                 <p key={m} className="px-2.5 py-1 text-[11px] text-warn">
                   {m}

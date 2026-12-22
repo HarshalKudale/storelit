@@ -13,6 +13,8 @@ This section replaces anything below that disagrees with it (sections 2, 5, 6 an
 - **Kit:** data file for one store or launch platform listing every artifact it asks for, with exact specs, source and date checked.
 - **Template:** data file belonging to one kit. A theme plus a distinct layout for every screenshot slot and artifact. A scene may span several frames (split view).
 - **Editor:** neutral, image-editor style. Section rail, child panel (templates, assets), canvas with the whole kit, right panel with theme, layers and properties.
+- **Direct editing (2026-12-22, asked for by Harshal):** the canvas pans and zooms, and the layers a template provides are moved, resized, turned, recoloured and reordered on the slide. No layers can be added. The right panel holds only whole-kit settings and layers. A changed layout can be saved as the user's own template in `~/Assetkit/_templates/<kit>/`; it holds layout and theme, never words or files. This replaces "The user changes content, not design" in section 1.
+- **Screenshots stay in one piece:** they may run off a slide's edge, but are never cropped, sliced or shown as separate halves on one slide.
 - **Goal:** 10 kits, at least 5 templates each. Infrastructure first, content after review.
 
 ### Milestones from here
@@ -78,26 +80,27 @@ Replacing a screenshot in the library updates every image that uses it.
 
 Versions and licences were read from npm on 22 December 2026. Use these or newer compatible ones, and commit the lockfile.
 
-| Package                                      | Version                | Licence           | Used for                                           |
-| -------------------------------------------- | ---------------------- | ----------------- | -------------------------------------------------- |
-| typescript                                   | 7.1.2                  | Apache-2.0        | Language, strict mode                              |
-| react, react-dom                             | 19.3.1 (react checked) | MIT               | UI only                                            |
-| vite                                         | 8.4.5                  | MIT               | Build and dev server                               |
-| tailwindcss                                  | 4.3.5                  | MIT               | UI styling                                         |
-| zustand                                      | 5.1.1                  | MIT               | UI state                                           |
-| zod                                          | 4.6.7                  | MIT               | Schemas for projects, templates and store specs    |
-| dexie                                        | 4.4.7                  | Apache-2.0        | IndexedDB                                          |
-| three                                        | 0.188.0                | MIT               | 3D stills                                          |
-| comlink                                      | 4.4.2                  | Apache-2.0        | Calling the render worker                          |
-| fflate                                       | 0.8.4                  | MIT               | ZIP, and compression inside our PNG writer         |
-| @fontsource-variable/inter                   | 5.3.2                  | OFL-1.1           | Default font, bundled                              |
-| vitest                                       | 5.1.2                  | MIT               | Unit tests                                         |
-| @playwright/test                             | 1.66.1                 | Apache-2.0        | Browser and image tests                            |
-| @biomejs/biome                               | 2.6.11                 | MIT or Apache-2.0 | Lint and format                                    |
-| pnpm                                         | 12.30.1                | MIT               | Workspaces                                         |
-| @types/react, @types/react-dom, @types/three | latest                 | MIT               | Type definitions (added 2026-12-22, approved)      |
-| @tailwindcss/vite                            | 4.3.5                  | MIT               | Tailwind build plugin (added 2026-12-22, approved) |
-| @vitejs/plugin-react                         | 6.x                    | MIT               | React fast refresh (added 2026-12-22, approved)    |
+| Package                                                                                                                         | Version                | Licence           | Used for                                             |
+| ------------------------------------------------------------------------------------------------------------------------------- | ---------------------- | ----------------- | ---------------------------------------------------- |
+| typescript                                                                                                                      | 7.1.2                  | Apache-2.0        | Language, strict mode                                |
+| react, react-dom                                                                                                                | 19.3.1 (react checked) | MIT               | UI only                                              |
+| vite                                                                                                                            | 8.4.5                  | MIT               | Build and dev server                                 |
+| tailwindcss                                                                                                                     | 4.3.5                  | MIT               | UI styling                                           |
+| zustand                                                                                                                         | 5.1.1                  | MIT               | UI state                                             |
+| zod                                                                                                                             | 4.6.7                  | MIT               | Schemas for projects, templates and store specs      |
+| dexie                                                                                                                           | 4.4.7                  | Apache-2.0        | IndexedDB                                            |
+| three                                                                                                                           | 0.188.0                | MIT               | 3D stills                                            |
+| comlink                                                                                                                         | 4.4.2                  | Apache-2.0        | Calling the render worker                            |
+| fflate                                                                                                                          | 0.8.4                  | MIT               | ZIP, and compression inside our PNG writer           |
+| @fontsource-variable/inter                                                                                                      | 5.3.2                  | OFL-1.1           | Default font, bundled                                |
+| @fontsource-variable/fraunces, newsreader, big-shoulders, bricolage-grotesque, space-grotesk, unbounded, nunito, jetbrains-mono | 5.3.x                  | OFL-1.1           | Headline fonts, bundled (added 2026-12-22, approved) |
+| vitest                                                                                                                          | 5.1.2                  | MIT               | Unit tests                                           |
+| @playwright/test                                                                                                                | 1.66.1                 | Apache-2.0        | Browser and image tests                              |
+| @biomejs/biome                                                                                                                  | 2.6.11                 | MIT or Apache-2.0 | Lint and format                                      |
+| pnpm                                                                                                                            | 12.30.1                | MIT               | Workspaces                                           |
+| @types/react, @types/react-dom, @types/three                                                                                    | latest                 | MIT               | Type definitions (added 2026-12-22, approved)        |
+| @tailwindcss/vite                                                                                                               | 4.3.5                  | MIT               | Tailwind build plugin (added 2026-12-22, approved)   |
+| @vitejs/plugin-react                                                                                                            | 6.x                    | MIT               | React fast refresh (added 2026-12-22, approved)      |
 
 Video phase only: `mediabunny` 1.66.8 and `@mediabunny/aac-encoder` 1.66.8 (both MPL-2.0).
 

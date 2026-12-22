@@ -4,6 +4,7 @@
   "type": "module",
   "dependencies": {
     "@assetkit/schema": "workspace:*",
+    "@assetkit/templates": "workspace:*",
     "fflate": "~0.8.4"
   }
 }

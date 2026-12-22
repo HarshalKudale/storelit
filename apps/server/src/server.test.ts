@@ -102,3 +102,32 @@ describe('projects on disk', () => {
     expect((await call('POST', `projects/${product.id}/assets?ext=sh`, Buffer.from('abc'))).status).toBe(400)
   })
 })
+
+describe('saved templates', () => {
+  const theme = { ground: '#ffffff', ink: '#000000', accent: '#ff0000', alt: '#00ff00' }
+  const mine = (id: string, kit = 'play-store') => ({ id, kit, name: 'Mine', theme, artifacts: {} })
+  it('saves, lists, replaces and deletes', async () => {
+    expect((await call('PUT', 'templates/play-store/my-a', mine('my-a'))).status).toBe(200)
+    await call('PUT', 'templates/play-store/my-a', { ...mine('my-a'), name: 'Renamed' })
+    expect((await call('GET', 'templates')).data).toMatchObject({
+      templates: [{ id: 'my-a', name: 'Renamed' }],
+      problems: [],
+    })
+    await call('DELETE', 'templates/play-store/my-a')
+    expect((await call('GET', 'templates')).data.templates).toEqual([])
+  })
+  it('refuses a name that is not its own, leaves the folder, or holds something else', async () => {
+    expect((await call('PUT', 'templates/play-store/press', mine('press'))).status).toBe(400)
+    expect((await call('PUT', 'templates/play-store/my-b', mine('my-c'))).status).toBe(400)
+    expect((await call('PUT', 'templates/..%2F../my-b', mine('my-b', '../..'))).status).toBe(400)
+    expect((await call('DELETE', 'templates/play-store/..%2Fmy-b')).status).toBe(400)
+    expect((await call('PUT', 'templates/play-store/my-b', { ...mine('my-b'), theme: 'x' })).status).toBe(400)
+  })
+  it('names a damaged file instead of failing', async () => {
+    await call('PUT', 'templates/play-store/my-d', mine('my-d'))
+    await writeFile(join(home, 'root', '_templates', 'play-store', 'my-e.json'), '{')
+    const { data } = await call('GET', 'templates')
+    expect(data.templates).toHaveLength(1)
+    expect(data.problems).toEqual(['_templates/play-store/my-e.json'])
+  })
+})

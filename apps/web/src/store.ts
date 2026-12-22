@@ -1,5 +1,6 @@
 import { emptyDocument } from '@assetkit/core'
 import type { KitDocument, Product } from '@assetkit/schema'
+import type { Template } from '@assetkit/templates'
 import { create } from 'zustand'
 import { api } from './api'
 
@@ -14,6 +15,11 @@ interface State {
   unsaved: boolean
   past: Product[]
   future: Product[]
+  /** Templates the user saved. null until they are read. */
+  mine: Template[] | null
+  loadTemplates(): Promise<void>
+  saveTemplate(t: Template): Promise<void>
+  deleteTemplate(t: Template): Promise<void>
   open(id: string): Promise<void>
   /** `merge` joins rapid changes of one control into a single undo step. */
   update(change: (p: Product) => Product, merge?: string): void
@@ -75,6 +81,25 @@ export const useStore = create<State>((set, get) => ({
   unsaved: false,
   past: [],
   future: [],
+  mine: null,
+  async loadTemplates() {
+    try {
+      const { templates, problems } = await api.templates()
+      set({ mine: templates })
+      if (problems.length) set({ notice: `These saved templates could not be read: ${problems.join(', ')}` })
+    } catch (e) {
+      set({ mine: [] })
+      get().fail(e)
+    }
+  },
+  async saveTemplate(t) {
+    await api.saveTemplate(t)
+    set((s) => ({ mine: [...(s.mine ?? []).filter((m) => m.id !== t.id), t] }))
+  },
+  async deleteTemplate(t) {
+    await api.deleteTemplate(t)
+    set((s) => ({ mine: (s.mine ?? []).filter((m) => m.id !== t.id) }))
+  },
   async open(id) {
     await flush()
     set({ product: null, error: '', past: [], future: [], unsaved: false })

@@ -23,6 +23,22 @@ assets/             your original files
 exports/<kit>/      the finished store images
 ```
 
+## Edit on the canvas
+
+| To                      | Do                                                                         |
+| ----------------------- | -------------------------------------------------------------------------- |
+| Zoom                    | Ctrl + scroll, pinch, `+` `-`, `0` for 100%, `1` everything, `2` one slide |
+| Move around             | Scroll, Space + drag, middle-button drag, or drag an empty place           |
+| Move a layer            | Drag it. Shift keeps it straight, Alt stops it settling on the middle      |
+| Resize, stretch, turn   | Drag a corner, a side (words and shapes) or the round handle               |
+| Change words            | Double-click them. Enter finishes, Shift + Enter starts a new line         |
+| Nudge, hide             | Arrow keys (Shift for ten pixels), Delete                                  |
+| Change what covers what | Drag rows in Layers, or Alt + up and down on a row                         |
+
+Background shapes move only once selected, so dragging a background moves the canvas. "Save as new template" keeps the
+layout, colours and font for every product, in `~/Assetkit/_templates/<kit>/`. Words and screenshots stay with the
+product.
+
 `ASSETKIT_HOME` changes where new projects go, and `ASSETKIT_PORT` changes the port. "Remove from list" never
 deletes a folder. A backup from the first version can be brought in with "Import old backup".
 
@@ -34,11 +50,46 @@ Both are JSON files. No code changes are needed; rebuild and they appear.
   `packages/kits/data/types/`, or `any` for a launch site) and each artifact the store takes:
   group, size, count, alpha, byte limit, text and device rules, file name, `source` URL and `checkedOn` date.
   `packages/kits/src/schema.ts` lists every field.
-- **Template** (`packages/templates/data/<kit>/<name>.json`): theme colours, and for every artifact of the kit a
+- **Template** (`packages/templates/data/<kit>/<name>.json`): theme colours and headline font, and for every artifact of the kit a
   list of scenes made of `screen`, `text`, `logo` and `shape` layers. A scene with `span: 2` is one picture cut
   into two frames. `packages/templates/src/schema.ts` lists every field.
 
-`pnpm test` checks every kit and template file.
+`pnpm test` checks every kit and template file. To judge a template by eye:
+
+```sh
+node scripts/contact-sheets.ts                      # every template with the sample products, in out/sheets/
+node scripts/contact-sheets.ts play-store/press     # only some
+node scripts/contact-sheets.ts --awkward            # long and tiny headlines, plain white and black screens
+node scripts/contact-sheets.ts --shape=tall         # the tallest screenshots a store takes; also --shape=short
+node scripts/contact-sheets.ts --brand=penmark      # with a sample's logo colours
+node scripts/contact-sheets.ts --swap               # phone screens of another product
+node scripts/contact-sheets.ts --font=fraunces      # every headline in another font
+```
+
+It also lists text that is hard to read, text that does not fit, and frames that break a store rule.
+
+## Fonts
+
+Headlines can use nine fonts, chosen per template and changeable in the editor under Theme: Inter, Fraunces,
+Newsreader, Big Shoulders, Bricolage Grotesque, Space Grotesk, Unbounded, Nunito and JetBrains Mono. All are open
+source under the SIL Open Font License 1.1 and bundled, so nothing is downloaded while the app runs. The build puts
+their licence texts in `font-licences.txt`. Sublines and taglines are always Inter. Only Latin letters are covered.
+
+To add one: install its `@fontsource-variable` package in `apps/web`, then add it to
+`packages/templates/src/fonts.ts` and `apps/web/src/worker/fonts.ts`.
+
+## Sample products
+
+`fixtures/samples/` holds three invented products, drawn by us, with a logo, screenshots and words:
+
+| Product  | For                                  | Screens              |
+| -------- | ------------------------------------ | -------------------- |
+| Loam     | Play Store                           | 8 phone              |
+| Halfpace | App Store                            | 8 phone and 8 tablet |
+| Penmark  | Chrome Web Store and Firefox Add-ons | 8 desktop            |
+
+Drop a folder's PNG files into a new product, or run `node scripts/add-samples.ts` to add all three to the app
+with their words filled in. `node scripts/make-samples.ts` draws them again.
 
 ## Develop
 
@@ -61,11 +112,12 @@ node scripts/make-fixtures.ts    # redraw the sample files in fixtures/
 
 ## Status
 
-`PLAN.md` section 0, milestone B1: base app and infrastructure. Four kits (Play Store, App Store, Chrome Web
-Store, Firefox Add-ons) and a few templates to prove it. More kits and templates come next.
+`PLAN.md` section 0, milestone B3 for the four kits there are: Play Store (15 templates), App Store, Chrome Web
+Store and Firefox Add-ons (14 each). Thirteen styles run through all four kits. Press, Cutout, Ledger, Signal, Toybox,
+Horizon, Arcade and Close Up are approved. Billboard, Blueprint, Gumdrop, Groove and Ticket, and the new fonts in
+Cutout, Ledger, Arcade and Field Notes, wait for approval by eye. The other kits (B2) come next.
 
-- Not built: dragging on the canvas (position is set with sliders), 3D, stills from recordings, SVG logos,
-  a serif font for Field Notes.
+- Not built: 3D, stills from recordings, SVG logos.
 - The Apple and Firefox rules were confirmed through summaries of the official pages, not their exact text.
   Apple's marketing guidelines page was not read again, although the specs carry that date.
 - Not tested: Safari, Windows, macOS, and installing as an app. CI has not run.

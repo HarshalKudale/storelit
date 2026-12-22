@@ -1,22 +1,10 @@
 import type { SceneJob } from '@assetkit/core'
 import { decodePng, encodePng, readPng, transparentPadding } from '@assetkit/export'
 import { type Artifact, type Issue, validateFile } from '@assetkit/kits'
-import { FONT_FAMILY, renderScene, type SceneImages, type SceneReport } from '@assetkit/render'
-import latinExt from '@fontsource-variable/inter/files/inter-latin-ext-wght-normal.woff2?url'
-import latin from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url'
+import { renderScene, type SceneImages, type SceneReport } from '@assetkit/render'
+import { fontId } from '@assetkit/templates/fonts'
 import { expose, transfer } from 'comlink'
-
-// Fonts must be loaded in this thread before the first draw, or text falls back silently.
-const fonts = Promise.all(
-  [latin, latinExt].map(async (url, i) => {
-    const face = new FontFace(FONT_FAMILY, `url(${url})`, {
-      weight: '100 900',
-      ...(i === 1 ? { unicodeRange: 'U+0100-02BA, U+1E00-1EFF, U+2020, U+20A0-20C0, U+2C60-2C7F, U+A720-A7FF' } : {}),
-    })
-    await face.load()
-    ;(self as unknown as { fonts: FontFaceSet }).fonts.add(face)
-  }),
-)
+import { fontReady } from './fonts'
 
 const images = new Map<string, Promise<ImageBitmap>>()
 
@@ -57,7 +45,7 @@ const api = {
   },
   /** Screen only: no PNG encoding, at the size shown. */
   async preview(job: SceneJob, frameWidth: number): Promise<Drawn> {
-    await fonts
+    await fontReady(fontId(job.theme.font))
     const started = performance.now()
     const { canvas, report } = renderScene(job, await imagesFor(job), Math.min(1, frameWidth / job.frame.width), {
       placeholders: true,
@@ -68,7 +56,7 @@ const api = {
   },
   /** Full size, encoded as it will ship, with the bytes checked. */
   async exportScene(job: SceneJob, artifact: Artifact) {
-    await fonts
+    await fontReady(fontId(job.theme.font))
     const { canvas, report } = renderScene(job, await imagesFor(job), 1)
     return cut(canvas, job.scene.span).map((frame, i) => {
       const pixels = frame.getContext('2d')!.getImageData(0, 0, frame.width, frame.height).data

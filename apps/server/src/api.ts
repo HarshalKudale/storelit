@@ -37,6 +37,11 @@ export function createApi(store: Store, token: string) {
     if (id === 'ping') return { app: 'assetkit' }
     if (!sameToken(req.headers['x-assetkit-token'], token)) throw new Fail(403, 'This page is out of date. Reload it.')
     if (id === 'import' && method === 'POST') return store.importBackup(await body(req))
+    if (id === 'templates') {
+      if (!section && method === 'GET') return store.listTemplates()
+      if (section && a && method === 'PUT') return store.saveTemplate(section, a, await json(req))
+      if (section && a && method === 'DELETE') return store.deleteTemplate(section, a)
+    }
     if (id !== 'projects') throw new Fail(404, 'Not found.')
     const project = section
     if (!project) {

@@ -88,29 +88,28 @@
       "id": "device",
       "type": "screen",
       "slot": "screen.3",
-      "x": 0.0,
-      "y": 0.0,
-      "w": 1.0,
+      "x": 0.07,
+      "y": 0.33,
+      "w": 0.86,
       "rotation": 0,
-      "frame": "plain",
-      "shadow": false
+      "frame": "phone",
+      "shadow": true
      },
      {
       "id": "headline",
       "type": "text",
       "text": "head.3",
-      "x": 0.0988,
-      "y": 0.625,
-      "w": 0.8025,
+      "x": 0.0617,
+      "y": 0.05,
+      "w": 0.8765,
       "size": 0.1296,
-      "align": "left",
+      "align": "center",
       "lines": 3,
       "weight": 800,
       "upper": true,
       "valign": "top",
       "color": "ink",
-      "h": 0.25,
-      "panel": "ground"
+      "h": 0.25
      }
     ]
    },
@@ -152,23 +151,23 @@
     "span": 1,
     "layers": [
      {
-      "id": "device",
+      "id": "device2",
       "type": "screen",
-      "slot": "screen.5",
-      "x": 0.1852,
-      "y": -0.5208,
-      "w": 0.6173,
+      "slot": "screen.6",
+      "x": 0.5,
+      "y": 0.47,
+      "w": 0.56,
       "rotation": 0,
       "frame": "phone",
       "shadow": true
      },
      {
-      "id": "device2",
+      "id": "device",
       "type": "screen",
-      "slot": "screen.6",
-      "x": 0.1852,
-      "y": 0.7847,
-      "w": 0.6173,
+      "slot": "screen.5",
+      "x": 0.03,
+      "y": 0.36,
+      "w": 0.56,
       "rotation": 0,
       "frame": "phone",
       "shadow": true
@@ -178,16 +177,16 @@
       "type": "text",
       "text": "head.5",
       "x": 0.0617,
-      "y": 0.375,
+      "y": 0.05,
       "w": 0.8765,
-      "size": 0.1728,
-      "align": "center",
+      "size": 0.15,
+      "align": "left",
       "lines": 3,
       "weight": 800,
       "upper": true,
       "valign": "top",
       "color": "ink",
-      "h": 0.3317
+      "h": 0.3
      }
     ]
    },

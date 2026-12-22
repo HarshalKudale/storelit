@@ -4,11 +4,12 @@
  "name": "Field Notes",
  "order": 0,
  "theme": {
+    "font": "newsreader",
   "ground": "#ece6da",
   "ink": "#1d1c19",
   "accent": "#a9543a",
   "alt": "#8d4f3c",
-  "textScale": 1,
+  "textScale": 0.9,
   "radius": 0.11,
   "shadow": 0.3
  },

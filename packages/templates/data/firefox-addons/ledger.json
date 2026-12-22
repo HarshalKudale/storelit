@@ -1,0 +1,234 @@
+{
+ "id": "ledger",
+ "kit": "firefox-addons",
+ "name": "Ledger",
+ "order": 12,
+ "theme": {
+  "ground": "#f6f6f1",
+  "ink": "#17191c",
+  "accent": "#1f3a5f",
+  "alt": "#e4e6e0",
+  "radius": 0.014,
+  "shadow": 0.16,
+  "font": "newsreader"
+ },
+ "artifacts": {
+  "screenshot": [
+   {
+    "id": "s1",
+    "layers": [
+     {
+      "id": "l1",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0,
+      "y": 0.08,
+      "w": 1,
+      "h": 0.0042,
+      "color": "ink"
+     },
+     {
+      "id": "l2",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0,
+      "y": 0.92,
+      "w": 1,
+      "h": 0.0042,
+      "color": "ink"
+     },
+     {
+      "id": "v1",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0.07,
+      "y": 0,
+      "w": 0.0022,
+      "h": 1,
+      "color": "ink"
+     },
+     {
+      "id": "v2",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0.93,
+      "y": 0,
+      "w": 0.0022,
+      "h": 1,
+      "color": "ink"
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.1",
+      "x": 0.125,
+      "y": 0.13,
+      "w": 0.75,
+      "frame": "window"
+     }
+    ]
+   },
+   {
+    "id": "s2",
+    "ground": "accent",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.2",
+      "x": 0.11,
+      "y": 0.12,
+      "w": 0.78,
+      "frame": "window"
+     }
+    ]
+   },
+   {
+    "id": "s3",
+    "layers": [
+     {
+      "id": "field",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0,
+      "y": 0.5,
+      "w": 1,
+      "h": 0.5,
+      "color": "alt"
+     },
+     {
+      "id": "l1",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0,
+      "y": 0.5,
+      "w": 1,
+      "h": 0.0042,
+      "color": "ink"
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.3",
+      "x": 0.13,
+      "y": 0.12,
+      "w": 0.74,
+      "frame": "window"
+     }
+    ]
+   },
+   {
+    "id": "s4",
+    "ground": "alt",
+    "layers": [
+     {
+      "id": "screen2",
+      "type": "screen",
+      "slot": "screen.1",
+      "x": -0.2,
+      "y": 0.3,
+      "w": 0.4,
+      "frame": "window"
+     },
+     {
+      "id": "screen3",
+      "type": "screen",
+      "slot": "screen.2",
+      "x": 0.8,
+      "y": 0.3,
+      "w": 0.4,
+      "frame": "window"
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.4",
+      "x": 0.24,
+      "y": 0.2,
+      "w": 0.52,
+      "frame": "window"
+     }
+    ]
+   },
+   {
+    "id": "s5",
+    "layers": [
+     {
+      "id": "v1",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0.08,
+      "y": 0,
+      "w": 0.0022,
+      "h": 1,
+      "color": "ink"
+     },
+     {
+      "id": "l1",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0,
+      "y": 0.08,
+      "w": 1,
+      "h": 0.0042,
+      "color": "ink"
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.5",
+      "x": 0.16,
+      "y": 0.13,
+      "w": 0.95,
+      "frame": "window"
+     }
+    ]
+   },
+   {
+    "id": "s6",
+    "ground": "ink",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.6",
+      "x": 0.18,
+      "y": 0.17,
+      "w": 1.05,
+      "frame": "window"
+     }
+    ]
+   }
+  ],
+  "icon-32": [
+   {
+    "id": "icon",
+    "layers": [
+     {
+      "id": "logo",
+      "type": "logo",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1
+     }
+    ]
+   }
+  ],
+  "icon-64": [
+   {
+    "id": "icon",
+    "layers": [
+     {
+      "id": "logo",
+      "type": "logo",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1
+     }
+    ]
+   }
+  ]
+ }
+}

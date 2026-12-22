@@ -43,14 +43,15 @@ export function ErrorBar() {
 
 export function App() {
   const [first, id, screen = 'assets', kit] = useRoute()
-  const { product, pending, unsaved, open } = useStore()
+  const { product, pending, unsaved, open, mine, loadTemplates } = useStore()
+  useEffect(() => void loadTemplates(), [loadTemplates])
   const projectId = first === 'p' ? id : undefined
   useEffect(() => {
     if (projectId) void open(projectId)
   }, [projectId, open])
 
   const ready = product && product.id === projectId ? product : null
-  if (ready && screen === 'kit' && kit) return <Editor kitId={kit} />
+  if (ready && mine && screen === 'kit' && kit) return <Editor kitId={kit} />
 
   return (
     <div className="flex min-h-screen flex-col">

@@ -1,0 +1,64 @@
+{
+  "name": "Halfpace",
+  "tagline": "Train for your first half marathon",
+  "types": [
+    "ios"
+  ],
+  "brand": {
+    "primary": "#ff6a2b",
+    "accent": "#b9d36c"
+  },
+  "files": [
+    "logo.png",
+    "phone-1-today.png",
+    "phone-2-route.png",
+    "phone-3-splits.png",
+    "phone-4-plan.png",
+    "phone-5-live.png",
+    "phone-6-shoes.png",
+    "phone-7-race.png",
+    "phone-8-year.png",
+    "tablet-1-today.png",
+    "tablet-2-route.png",
+    "tablet-3-splits.png",
+    "tablet-4-plan.png",
+    "tablet-5-live.png",
+    "tablet-6-shoes.png",
+    "tablet-7-race.png",
+    "tablet-8-year.png"
+  ],
+  "texts": [
+    {
+      "headline": "Wake up to a plan",
+      "subline": "The right run for today, never too much."
+    },
+    {
+      "headline": "Routes worth running",
+      "subline": "Quiet streets near you, at any distance."
+    },
+    {
+      "headline": "Learn from each split",
+      "subline": "See where you sped up and why."
+    },
+    {
+      "headline": "Nine weeks, one goal",
+      "subline": "A plan that bends when life gets busy."
+    },
+    {
+      "headline": "Big numbers, no fuss",
+      "subline": "Readable at a glance, even in the rain."
+    },
+    {
+      "headline": "Look after your shoes",
+      "subline": "Know the distance on every pair."
+    },
+    {
+      "headline": "See your finish time",
+      "subline": "Updated after each run you do."
+    },
+    {
+      "headline": "Look how far you went",
+      "subline": "Your whole year on one page."
+    }
+  ]
+}

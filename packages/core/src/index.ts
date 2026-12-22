@@ -1,7 +1,10 @@
 /** Pure rules that turn a product, a kit and a template into the pictures to draw. */
 import { type Artifact, type Issue, type Kit, validateCount } from '@assetkit/kits'
-import type { Asset, KitDocument, LayerEdit, Product } from '@assetkit/schema'
+import type { Asset, KitDocument, Product } from '@assetkit/schema'
 import type { Scene, Template, Theme } from '@assetkit/templates'
+import { editedScene } from './edit'
+
+export * from './edit'
 
 export interface SceneJob {
   /** artifact id / scene id */
@@ -14,7 +17,8 @@ export interface SceneJob {
   /** Screen layer id to asset hash. */
   screens: Record<string, string>
   logo?: string
-  edits: Record<string, LayerEdit>
+  /** Layers the user hid. */
+  hidden: string[]
   /** Transparent margin around the artwork (icons). */
   inset: number
   /** Icons with no ground of their own keep the logo's transparency. */
@@ -53,6 +57,7 @@ export const emptyDocument = (templateId: string): KitDocument => ({
   slots: {},
   texts: {},
   layers: {},
+  order: {},
 })
 
 export const themeFor = (template: Template, doc: KitDocument) =>
@@ -113,7 +118,6 @@ export function assetForSlot(
 export function plan(product: Product, kit: Kit, template: Template, doc: KitDocument): Plan {
   const theme = themeFor(template, doc)
   const logo = product.assets.find((a) => a.id === product.brand.logoAssetId)
-  const edits = doc.layers[template.id] ?? {}
   const issues: Plan['issues'] = []
   const notes: Plan['notes'] = []
 
@@ -122,7 +126,8 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
     let ready = 0
     const max = artifact.count.max ?? Number.POSITIVE_INFINITY
     let number = 0
-    const scenes = (template.artifacts[artifact.id] ?? []).map((scene): PlannedScene => {
+    const scenes = (template.artifacts[artifact.id] ?? []).map((original): PlannedScene => {
+      const { scene, hidden } = editedScene(artifact, original, template.id, doc)
       const job: SceneJob = {
         key: `${artifact.id}/${scene.id}`,
         scene,
@@ -130,16 +135,13 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
         frame: artifact.size,
         texts: {},
         screens: {},
-        edits: {},
+        hidden,
         inset: artifact.iconPadding ?? 0,
         transparent: artifact.role === 'icon' && !scene.ground,
       }
       let missing: string | undefined
       for (const layer of scene.layers) {
-        const id = `${artifact.id}/${scene.id}/${layer.id}`
-        const edit = edits[id]
-        if (edit) job.edits[layer.id] = edit
-        if (edit?.hidden) continue
+        if (hidden.includes(layer.id)) continue
         if (layer.type === 'text') {
           job.texts[layer.text] =
             layer.text === 'name'
@@ -163,7 +165,7 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
           (l) =>
             l.type === 'text' &&
             !l.text.startsWith('sub.') &&
-            !job.edits[l.id]?.hidden &&
+            !hidden.includes(l.id) &&
             !job.texts[l.text]?.trim() &&
             Math.min(scene.span - 1, Math.max(0, Math.floor(l.x + l.w / 2))) === index,
         )

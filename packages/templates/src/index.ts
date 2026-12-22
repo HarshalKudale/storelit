@@ -1,5 +1,6 @@
 import { type Template, TemplateSchema } from './schema'
 
+export * from './fonts'
 export * from './schema'
 
 // Adding a template means adding a file in data/<kit>/. Nothing else.

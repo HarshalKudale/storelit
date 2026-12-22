@@ -26,10 +26,19 @@ export const LayerEdit = z.strictObject({
   dx: z.number().default(0),
   dy: z.number().default(0),
   scale: z.number().default(1),
+  /** Width and height on their own, for words and shapes. */
+  stretchX: z.number().default(1),
+  stretchY: z.number().default(1),
   rotation: z.number().default(0),
   hidden: z.boolean().default(false),
+  /** Replaces the colour of words or a shape. */
+  color: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/)
+    .optional(),
 })
 export type LayerEdit = z.infer<typeof LayerEdit>
+export const NO_EDIT: LayerEdit = LayerEdit.parse({})
 
 /** Everything the user changed in one kit. Keys are stable ids, never positions in a list. */
 export const KitDocument = z.strictObject({
@@ -43,6 +52,8 @@ export const KitDocument = z.strictObject({
   texts: z.record(z.string(), z.string()).default({}),
   /** Template id, then artifact/scene/layer. Position edits belong to the template they were made on. */
   layers: z.record(z.string(), z.record(z.string(), LayerEdit)).default({}),
+  /** Template id, then artifact/scene: layer ids from back to front, when the user moved one. */
+  order: z.record(z.string(), z.record(z.string(), z.array(z.string()))).default({}),
 })
 export type KitDocument = z.infer<typeof KitDocument>
 

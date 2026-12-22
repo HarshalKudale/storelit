@@ -5,6 +5,7 @@ import { TypePicker } from './TypePicker'
 
 export function Kits() {
   const product = useStore((s) => s.product)!
+  const mine = useStore((s) => s.mine) ?? []
   return (
     <div className="space-y-5">
       <div>
@@ -22,7 +23,7 @@ export function Kits() {
       </details>
       <div className="grid gap-4 md:grid-cols-3">
         {kitsFor(product.types).map((kit) => {
-          const count = templatesFor(kit.id).length
+          const count = templatesFor(kit.id).length + templatesFor(kit.id, mine).length
           return (
             <section key={kit.id} className="card flex flex-col gap-3 p-5">
               <h2 className="text-lg font-bold">{kit.name}</h2>

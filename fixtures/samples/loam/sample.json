@@ -1,0 +1,56 @@
+{
+  "name": "Loam",
+  "tagline": "House plants, kept alive",
+  "types": [
+    "android"
+  ],
+  "brand": {
+    "primary": "#2f6b4a",
+    "accent": "#d9764a"
+  },
+  "files": [
+    "logo.png",
+    "phone-1-today.png",
+    "phone-2-plants.png",
+    "phone-3-detail.png",
+    "phone-4-calendar.png",
+    "phone-5-light.png",
+    "phone-6-journal.png",
+    "phone-7-guide.png",
+    "phone-8-rooms.png"
+  ],
+  "texts": [
+    {
+      "headline": "Know who needs water today",
+      "subline": "One short list each morning, sorted by room."
+    },
+    {
+      "headline": "Every plant in one place",
+      "subline": "Add a photo and a room. Loam fills in the rest."
+    },
+    {
+      "headline": "Care made for each plant",
+      "subline": "Water, light and soil, in plain words."
+    },
+    {
+      "headline": "See the whole month",
+      "subline": "Plan around holidays and busy weeks."
+    },
+    {
+      "headline": "Find the right light",
+      "subline": "Measure any spot with your camera."
+    },
+    {
+      "headline": "Watch them grow",
+      "subline": "Heights, new leaves and photos over time."
+    },
+    {
+      "headline": "Fix yellow leaves",
+      "subline": "Find the cause and what to do next."
+    },
+    {
+      "headline": "Happy in every room",
+      "subline": "Group plants by where they live."
+    }
+  ]
+}

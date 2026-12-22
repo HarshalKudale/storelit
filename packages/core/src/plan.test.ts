@@ -1,5 +1,5 @@
 import { kitById } from '@assetkit/kits'
-import { type Asset, type Product, parseProduct } from '@assetkit/schema'
+import { type Asset, NO_EDIT, type Product, parseProduct } from '@assetkit/schema'
 import { templatesFor } from '@assetkit/templates'
 import { describe, expect, it } from 'vitest'
 import { allowedOn, assetForSlot, candidates, emptyDocument, plan, slotKey, themeFor } from './index'
@@ -71,13 +71,15 @@ describe('plan', () => {
     const doc = {
       ...emptyDocument(field.id),
       texts: { 'head.1': 'Hello' },
-      layers: { [field.id]: { 'phone/s1/headline': { dx: 0.1, dy: 0, scale: 1, rotation: 0, hidden: false } } },
+      layers: { [field.id]: { 'phone/s1/headline': { ...NO_EDIT, dx: 0.1 } } },
     }
     const other = templatesFor('play-store')[1]!
     const job = (t: typeof field) => plan(five, play, t, doc).artifacts[0]!.scenes[0]!.job
     expect(job(other).texts['head.1']).toBe('Hello')
-    expect(job(field).edits.headline?.dx).toBe(0.1)
-    expect(job(other).edits).toEqual({})
+    const x = (t: typeof field) => t.artifacts.phone![0]!.layers.find((l) => l.id === 'headline')!.x
+    const drawn = (t: typeof field) => job(t).scene.layers.find((l) => l.id === 'headline')!.x
+    expect(drawn(field)).toBeCloseTo(x(field) + 0.1)
+    expect(drawn(other)).toBe(x(other))
   })
   it('never shows another platform’s screenshots, even when chosen', () => {
     const both = product([shot(1, 1080, 2400, { platform: 'android' }), shot(2)], ['android', 'ios'])

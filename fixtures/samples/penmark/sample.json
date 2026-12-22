@@ -1,0 +1,57 @@
+{
+  "name": "Penmark",
+  "tagline": "Highlight the web, keep what matters",
+  "types": [
+    "chrome-extension",
+    "firefox-addon"
+  ],
+  "brand": {
+    "primary": "#1f2a44",
+    "accent": "#ffd95a"
+  },
+  "files": [
+    "logo.png",
+    "desktop-1-article.png",
+    "desktop-2-library.png",
+    "desktop-3-search.png",
+    "desktop-4-notes.png",
+    "desktop-5-export.png",
+    "desktop-6-reading.png",
+    "desktop-7-night.png",
+    "desktop-8-settings.png"
+  ],
+  "texts": [
+    {
+      "headline": "Mark any page",
+      "subline": "Pick a colour, add a note, keep reading."
+    },
+    {
+      "headline": "One home for highlights",
+      "subline": "Every page you marked, easy to find again."
+    },
+    {
+      "headline": "Find that one quote",
+      "subline": "Search all your notes in a moment."
+    },
+    {
+      "headline": "Turn quotes into drafts",
+      "subline": "Write beside the page you are reading."
+    },
+    {
+      "headline": "Take it with you",
+      "subline": "Save as Markdown, text or a spreadsheet."
+    },
+    {
+      "headline": "See your reading habit",
+      "subline": "Pages, highlights and time."
+    },
+    {
+      "headline": "Easy on tired eyes",
+      "subline": "A dark page with the same colours."
+    },
+    {
+      "headline": "Private by default",
+      "subline": "Notes stay on your computer."
+    }
+  ]
+}

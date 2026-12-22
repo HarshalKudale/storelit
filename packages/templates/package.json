@@ -3,7 +3,9 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./fonts": "./src/fonts.ts",
+    "./schema": "./src/schema.ts"
   },
   "dependencies": {
     "zod": "^4.6.7"

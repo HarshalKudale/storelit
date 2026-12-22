@@ -1,6 +1,5 @@
 import type { LayerBox } from '@assetkit/render'
 import { useEffect, useRef } from 'react'
-import type { Drawn } from '../worker/render.worker'
 
 export function Picture({ bitmap, width }: { bitmap: ImageBitmap; width: number }) {
   const ref = useRef<HTMLCanvasElement>(null)
@@ -20,27 +19,10 @@ export function hit(layers: LayerBox[], x: number, y: number) {
     const a = (-l.rotation * Math.PI) / 180
     const dx = x - (l.x + l.w / 2)
     const dy = y - (l.y + l.h / 2)
-    if (
-      Math.abs(dx * Math.cos(a) - dy * Math.sin(a)) <= l.w / 2 &&
-      Math.abs(dx * Math.sin(a) + dy * Math.cos(a)) <= l.h / 2
-    )
-      return l
+    const px = dx * Math.cos(a) - dy * Math.sin(a)
+    const py = dx * Math.sin(a) + dy * Math.cos(a)
+    // The box of words is roomier than the words, so only the words count.
+    const b = l.ink ?? { x: -l.w / 2, y: -l.h / 2, w: l.w, h: l.h }
+    if (px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h) return l
   }
-}
-
-export function Outline({ drawn, layerId, index }: { drawn: Drawn; layerId: string; index: number }) {
-  const l = drawn.report.layers.find((x) => x.id === layerId)
-  if (!l) return null
-  return (
-    <div
-      className="pointer-events-none absolute border border-dashed border-pick"
-      style={{
-        left: `${((l.x - index * drawn.width) / drawn.width) * 100}%`,
-        top: `${(l.y / drawn.height) * 100}%`,
-        width: `${(l.w / drawn.width) * 100}%`,
-        height: `${(l.h / drawn.height) * 100}%`,
-        transform: `rotate(${l.rotation}deg)`,
-      }}
-    />
-  )
 }

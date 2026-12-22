@@ -48,12 +48,15 @@ test('product to Play Store files, kept after a reload', async ({ page }) => {
   await expect(page.getByTestId('frame')).toHaveCount(10)
 
   await page.getByRole('button', { name: 'Phone screenshots 1' }).click()
-  await page.getByRole('button', { name: /^Text headline/ }).click()
+  await page.getByRole('button', { name: /^Text headline/ }).dblclick()
   await page.getByRole('textbox', { name: 'Words' }).fill('Maps that work offline')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('textbox', { name: 'Words' })).toHaveCount(0)
   await expect(page.getByRole('status')).toHaveText('Saved')
   await page.reload()
   await page.getByRole('button', { name: 'Phone screenshots 1' }).click()
   await page.getByRole('button', { name: /^Text headline/ }).click()
+  await page.getByRole('button', { name: 'Edit words' }).click()
   await expect(page.getByRole('textbox', { name: 'Words' })).toHaveValue('Maps that work offline')
 
   const folder = await exportKit(page)
@@ -123,7 +126,121 @@ test('a kit and template added as data files only can be used', async ({ page })
   await create(page, 'Dummy', ['Dummy product'])
   await openKit(page, 'Dummy Board')
   await page.getByRole('button', { name: 'Card 1' }).click()
+  await page.getByRole('button', { name: /^Text/ }).first().dblclick()
   await page.getByRole('textbox', { name: 'Words' }).fill('Added with data only')
   const folder = await exportKit(page)
   expect(await headers(folder)).toEqual({ 'card.png': [600, 400, 2] })
+})
+
+test('the canvas zooms, pans and edits, and the layout can be kept as a template', async ({ page }) => {
+  await create(page, 'Canvas', ['Android app'])
+  await page.getByLabel('Drop everything here').setInputFiles(['fixtures/logo.png', ...phones])
+  await expect(page.getByTestId('asset')).toHaveCount(9)
+  await openKit(page, 'Play Store')
+  const slide = page.getByRole('button', { name: 'Phone screenshots 1' })
+  const grips = page.getByTestId('grips')
+  const box = async (l: typeof slide) => (await l.boundingBox())!
+  await expect(page.getByTestId('redraw')).toHaveText(/redraw/)
+
+  // Zoom keeps the point under the pointer; the wheel alone moves the canvas.
+  const before = await box(slide)
+  const at = { x: before.x + before.width / 2, y: before.y + before.height / 2 }
+  await page.mouse.move(at.x, at.y)
+  await page.keyboard.down('Control')
+  await page.mouse.wheel(0, -50)
+  await page.keyboard.up('Control')
+  await expect.poll(async () => (await box(slide)).width).toBeGreaterThan(before.width * 1.2)
+  const zoomed = await box(slide)
+  expect(zoomed.x + zoomed.width / 2).toBeCloseTo(at.x, 0)
+  await page.mouse.wheel(0, 40)
+  await expect.poll(async () => (await box(slide)).y).toBeCloseTo(zoomed.y - 40, 0)
+  await page.keyboard.press('1')
+  const fitted = await box(page.getByTestId('canvas'))
+  const last = await box(page.getByTestId('frame').last())
+  expect(last.y + last.height).toBeLessThan(fitted.y + fitted.height)
+
+  // Move, resize and turn the screenshot of the first slide.
+  await slide.click()
+  await page.getByRole('button', { name: 'Fit slide' }).click()
+  await page.getByRole('button', { name: /^Screenshot/ }).click()
+  await expect(grips).toBeVisible()
+  const start = await box(grips)
+  await page.mouse.move(start.x + start.width / 2, start.y + 120)
+  await page.mouse.down()
+  await page.mouse.move(start.x + start.width / 2 + 60, start.y + 150, { steps: 5 })
+  await page.mouse.up()
+  await expect.poll(async () => (await box(grips)).x).toBeCloseTo(start.x + 60, 0)
+  const placed = await box(grips)
+  const corner = await box(page.locator('[data-grip="-1,-1"]'))
+  await page.mouse.move(corner.x + 5, corner.y + 5)
+  await page.mouse.down()
+  await page.mouse.move(corner.x + 45, corner.y + 90, { steps: 5 })
+  await page.mouse.up()
+  await expect.poll(async () => (await box(grips)).width).toBeLessThan(placed.width - 20)
+  const small = await box(grips)
+  expect(small.x + small.width).toBeCloseTo(placed.x + placed.width, 0)
+
+  // Send it behind everything, then keep the result.
+  const row = page.getByRole('listitem').filter({ hasText: 'Screenshot' })
+  await row.dragTo(page.getByRole('listitem').last())
+  await expect(page.getByRole('listitem').last()).toContainText('Screenshot')
+  await expect(page.getByRole('region', { name: 'Current template' })).toContainText('changed')
+  await page.getByRole('button', { name: 'Save as new template…' }).click()
+  await page.getByRole('textbox', { name: 'Template name' }).fill('My layout')
+  await page.getByRole('button', { name: 'Save template' }).click()
+  await expect(page.getByRole('region', { name: 'My templates' })).toContainText('My layout')
+  await expect(page.getByRole('region', { name: 'Current template' })).toContainText('My layout · yours')
+  await expect.poll(async () => (await box(grips)).x).toBeCloseTo(small.x, 0)
+  await expect(page.getByRole('status')).toHaveText('Saved')
+  await page.reload()
+  await expect(page.getByRole('region', { name: 'Current template' })).toContainText('My layout · yours')
+  expect(Object.keys(await headers(await exportKit(page)))).toHaveLength(10)
+
+  // It is offered to other products too, and can be deleted.
+  await page.getByRole('button', { name: 'Delete', exact: true }).click()
+  await page.getByRole('button', { name: 'Delete for good?' }).click()
+  await expect(page.getByRole('region', { name: 'My templates' })).toHaveCount(0)
+})
+
+test('a covered layer picked in Layers is the one that moves, and extreme changes can be saved', async ({ page }) => {
+  await create(page, 'Covered', ['Android app'])
+  await page.getByLabel('Drop everything here').setInputFiles(['fixtures/logo.png', ...phones])
+  await expect(page.getByTestId('asset')).toHaveCount(9)
+  await openKit(page, 'Play Store')
+  await page.getByRole('button', { name: /^Groove/ }).click()
+  await page.getByRole('button', { name: 'Fit all' }).click()
+  await page.getByRole('button', { name: 'Feature graphic 1' }).click()
+  await page.getByRole('button', { name: 'Fit slide' }).click()
+  const grips = page.getByTestId('grips')
+  const pick = async (name: string) => {
+    await page.getByRole('button', { name, exact: true }).click()
+    await expect(grips).toBeVisible()
+    return (await grips.boundingBox())!
+  }
+  const drag = async (from: { x: number; y: number }, x: number, y: number) => {
+    await page.mouse.move(from.x, from.y)
+    await page.mouse.down()
+    await page.mouse.move(from.x + x, from.y + y, { steps: 6 })
+    await page.mouse.up()
+  }
+  const top = await pick('Shape arc3')
+  const under = await pick('Shape arc0')
+  const slide = (await page.getByRole('button', { name: 'Feature graphic 1' }).boundingBox())!
+  const from = { x: top.x + top.width * 0.5, y: Math.min(top.y + top.height * 0.5, slide.y + slide.height - 20) }
+  await drag(from, 70, -30)
+  await expect.poll(async () => (await grips.boundingBox())!.x).toBeCloseTo(under.x + 70, 0)
+  expect((await pick('Shape arc3')).x).toBeCloseTo(top.x, 0)
+
+  // Turned far, made huge and dragged away.
+  const turner = (await page.locator('[data-grip="turn"]').boundingBox())!
+  await drag({ x: turner.x + 5, y: turner.y + 5 }, 60, 500)
+  const corner = (await page.locator('[data-grip="1,1"]').boundingBox())!
+  await drag({ x: corner.x + 5, y: corner.y + 5 }, -300, -300)
+  await expect(page.getByRole('status')).toHaveText('Saved')
+  await page.getByRole('button', { name: 'Save as new template…' }).click()
+  await page.getByRole('button', { name: 'Save template' }).click()
+  await expect(page.getByRole('region', { name: 'My templates' })).toContainText('Groove copy')
+  await expect(page.getByRole('status')).toHaveText('Saved')
+  await page.getByRole('button', { name: 'Delete', exact: true }).click()
+  await page.getByRole('button', { name: 'Delete for good?' }).click()
 })
