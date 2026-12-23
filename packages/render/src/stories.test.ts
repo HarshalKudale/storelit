@@ -144,12 +144,18 @@ describe.each(stories.map((s) => [s.id, s] as const))('film %s', (_, film) => {
       }
   })
   it('has a scene for each capture, none twice and none empty', () => {
-    for (const captures of [1, 2, 3, 4, 5]) {
-      const { film: made } = planned(film, { captures })
+    const every = [1, 2, 3, 4, 5]
+    const given = [...every.map((captures) => ({ captures })), ...every.map((n) => ({ without: [n] })), { without: [2, 4] }]
+    for (const g of given) {
+      const { film: made } = planned(film, g)
       const shown = made.shots.flatMap((s) =>
         made.devices.filter((d) => !s.hide.includes(d.id)).map((d) => s.slots[d.id] ?? d.slot),
       )
-      expect(new Set(shown).size).toBe(captures)
+      const there = every
+        .filter((n) => n <= ('captures' in g ? g.captures : 5) && !('without' in g && g.without.includes(n)))
+        .map((n) => slotsOf(film)[n - 1])
+      // The last one may stay on while the device leaves.
+      expect(shown.filter((slot, i) => slot !== shown[i - 1])).toEqual(there)
     }
   })
   it('stays long enough to be read, and never drags', () => {

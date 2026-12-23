@@ -90,8 +90,10 @@ const shownIn = (film: Film, shot: Shot) => film.devices.filter((d) => !shot.hid
  */
 function packed(film: Film, has: (slot: string) => boolean): Shot[] {
   const about = (s: Shot) => {
-    const shown = shownIn(film, s)
-    return shown.length === 1 ? { shape: shapeOf(shown[0]!.device), slot: slotIn(film, s)! } : undefined
+    const [only, ...more] = shownIn(film, s)
+    // One that goes on with the capture before it has none of its own.
+    if (!only || more.length || (s.follows && !s.slots[only.id])) return undefined
+    return { shape: shapeOf(only.device), slot: slotIn(film, s)! }
   }
   const left = film.shots.filter((s) => {
     const own = about(s)
