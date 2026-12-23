@@ -243,19 +243,25 @@ function suited(product: Product, layer: ScreenLayer, asset: Asset, edit?: Layer
   return { ...as, pose: { yaw: layer.pose?.yaw ?? 0, spin: layer.pose?.spin ?? 0, pitch } }
 }
 
-/** What the captures in a kit's pictures say, for a store that wants no words on them. Each is told about once. */
+/**
+ * What the captures in a kit's pictures say, for a store that wants no words on them. A slot seen on an earlier picture
+ * only keeps the new one company, whatever is in it, so it is not told about again.
+ */
 function wordsBeside(product: Product, doc: KitDocument, scenes: PlannedScene[]): string[] {
-  const told = new Map<string, string>()
+  const told: string[] = []
+  const seen = new Set<string>()
   for (const { job, frames } of scenes) {
     if (!frames.some((f) => f.file)) continue
     const screens = job.scene.layers.filter((l): l is ScreenLayer => l.type === 'screen' && !!job.screens[l.id])
     for (const { id, slot } of screens.sort((a, b) => a.slot.localeCompare(b.slot, 'en', { numeric: true }))) {
       const about = product.assets.find((a) => a.hash === job.screens[id])
+      if (seen.has(slot) || seen.has(job.screens[id]!)) continue
+      seen.add(slot).add(job.screens[id]!)
       const said = ['head.', 'sub.'].map((kind) => wordsAbout(doc, slot.replace('screen.', kind), about))
-      if (said.some((w) => w.trim())) told.set(slot, said.filter((w) => w.trim()).join('\n   '))
+      if (said.some((w) => w.trim())) told.push(said.filter((w) => w.trim()).join('\n   '))
     }
   }
-  return [...told.values()]
+  return told
 }
 
 export function plan(product: Product, kit: Kit, template: Template, doc: KitDocument): Plan {
@@ -363,7 +369,7 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
       issues.push({
         level: 'warning',
         rule: 'logo-size',
-        message: `${artifact.label}: the logo file is only ${logo.width} px wide and its place here is ${Math.round(largest * logo.width)} px, so it looks soft. Replace it with a larger one if you have it.`,
+        message: `The logo file is only ${logo.width} px wide and its place here is ${Math.round(largest * logo.width)} px, so it looks soft. Replace it with a larger one if you have it.`,
         artifactId: artifact.id,
       })
     if (artifact.textPolicy === 'avoid' && artifact.role === 'screenshot') {

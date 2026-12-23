@@ -99,6 +99,12 @@ describe('words on a capture', () => {
       )
     expect(note()).toEqual(['1. First\n   and more\n2. Second\n'])
     expect(note([`screenshot/${t!.artifacts.screenshot![0]!.id}#0`])).toEqual(['1. Second\n'])
+    // Another capture in the window beside the fourth one does not take the place of the first.
+    const horizon = templatesFor(firefox.id).find((x) => x.id === 'horizon')!
+    const four = withCaption(project([...said.assets, shot('four', 4), shot('five', 5)]), 'four', 'headline', 'Fourth')
+    const beside = { ...emptyDocument('horizon'), slots: { 'screenshot:screen.1@s4': 'five' } }
+    const text = plan(withCaption(four, 'five', 'headline', 'Beside'), firefox, horizon, beside).notes[0]!.text
+    expect(text.split('order:\n\n')[1]).toBe('1. First\n   and more\n2. Second\n3. Fourth\n4. Beside\n')
   })
   it('are joined when both sides wrote some', () => {
     const mine = withCaption(said, 'three', 'headline', 'Mine')
