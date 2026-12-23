@@ -90,6 +90,9 @@ as the window would be. Google Play's tablet pictures appear as soon as there is
 sideways, and show it without devices or words, as Google asks. If the product also has a website, a wide screenshot
 counts as the website's until you choose **Android screenshot** below it.
 
+A logo can be an SVG, which is sharp at every size. It is kept as it is and drawn without its movement, its colours for
+dark desktops or anything it links to.
+
 A logo that is an app icon already fills its place; one without a ground of its own gets a plate, whose colour is in the
 bar above the canvas.
 
@@ -244,9 +247,9 @@ films, and a command line with a skill for agents.
   Close Up.
 - Waiting for approval by eye: the styles Billboard, Blueprint, Gumdrop, Groove and Ticket, the new fonts in Cutout,
   Ledger, Arcade and Field Notes, the seven newer kits, the films, the command line, the work on projects,
-  assets and presets, headlines on screenshots, and the tablet pictures of Google Play.
+  assets and presets, headlines on screenshots, the tablet pictures of Google Play, and SVG logos.
 
-- Not built: stills from recordings, SVG logos, sound and titles in films, WebM where a browser cannot write MP4.
+- Not built: stills from recordings, sound and titles in films, WebM where a browser cannot write MP4.
 - The Apple and Firefox rules were confirmed through summaries of the official pages, not their exact text.
   What Google Play and Apple say about device frames was read on their pages on 2026-12-23.
 - Not tested: Safari, Windows, macOS, and installing as an app. The check on GitHub passes since

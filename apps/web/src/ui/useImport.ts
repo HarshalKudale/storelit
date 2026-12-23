@@ -1,4 +1,4 @@
-import { withAsset, withFile, withLogo } from '@assetkit/core'
+import { byName, withAsset, withFile, withLogo } from '@assetkit/core'
 import type { Asset, AssetPlatform } from '@assetkit/schema'
 import { useState } from 'react'
 import { api } from '../api'
@@ -29,10 +29,12 @@ export function useImport() {
       return { files: [], others: 0 }
     })
     const problems: string[] = []
+    const remarks: string[] = []
     let replaced = 0
-    for (const file of [...files].sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }))) {
+    for (const file of [...files].sort((a, b) => byName(a.name, b.name))) {
       try {
-        const asset = await importFile(file, product.id, platform)
+        const { asset, remark } = await importFile(file, product.id, platform)
+        if (remark) remarks.push(`${file.name}: ${remark}`)
         const now = useStore.getState().product
         if (now?.id === product.id && withAsset(now, asset, product.assets).replaced) replaced++
         update((p) => (p.id === product.id ? withAsset(p, asset, product.assets).product : p), 'import')
@@ -45,6 +47,7 @@ export function useImport() {
       replaced &&
         `${replaced === 1 ? 'One file was' : `${replaced} files were`} replaced by the new version with the same name. Undo brings the old back.`,
       others && `${others === 1 ? 'One file' : `${others} files`} in the folder left out: no picture or recording.`,
+      ...remarks,
     ].filter(Boolean)
     if (said.length) useStore.setState({ notice: said.join(' ') })
     if (problems.length) fail(problems.join(' '))
@@ -56,8 +59,9 @@ export function useImport() {
     if (!product) return
     setBusy(true)
     try {
-      const asset = await importFile(file, product.id)
+      const { asset, remark } = await importFile(file, product.id)
       update((p) => (p.id === product.id ? withFile(p, old.id, asset) : p))
+      if (remark) useStore.setState({ notice: `${file.name}: ${remark}` })
     } catch (e) {
       fail(e)
     }

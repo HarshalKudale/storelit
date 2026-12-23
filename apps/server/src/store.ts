@@ -18,7 +18,7 @@ export class Fail extends Error {
   }
 }
 
-const ASSET_NAME = /^[0-9a-f]{64}\.(png|jpg|webp|gif|mp4|webm|mov)$/
+const ASSET_NAME = /^[0-9a-f]{64}\.(png|jpg|webp|gif|svg|mp4|webm|mov)$/
 const EXPORT_NAME = /^(?!\.)[a-z0-9._-]{1,80}\.(png|txt|mp4)$/
 /** What an export of a kit replaces. Kits write no videos, so one found there is the user's own. */
 const KIT_FILE = /^(?!\.)[a-z0-9._-]{1,80}\.(png|txt)$/
