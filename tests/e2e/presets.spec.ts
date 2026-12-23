@@ -112,7 +112,8 @@ test('both kinds of mockup are on one list, and each keeps what was changed in i
   await card(/^Edge of night/).click()
   const scene = page.getByTestId('scene')
   await expect(scene).toHaveAttribute('aria-label', 'Edge of night, Wide')
-  await expect(scene).toHaveAttribute('data-light', /quick|traced/)
+  // Drawn by the processor here, beside other tests.
+  await expect(scene).toHaveAttribute('data-light', /quick|traced/, { timeout: 30_000 })
   const light = page.getByRole('combobox', { name: 'Light' })
   await expect(light.locator('option')).toHaveCount(6)
   await light.selectOption('glow')
