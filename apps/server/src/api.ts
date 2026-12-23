@@ -44,7 +44,7 @@ export function createApi(store: Store, token: string, agent?: Agent) {
     const method = req.method
     if (first !== 'api') throw new Fail(404, 'Not found.')
     if (id === 'ping') return { app: 'assetkit' }
-    if (!sameToken(req.headers['x-assetkit-token'], token)) throw new Fail(403, 'This page is out of date. Reload it.')
+    if (!sameToken(req.headers['x-assetkit-token'], token)) throw new Fail(401, 'This page is out of date. Reload it.')
     if (id === 'agent' && agent) {
       if (section === 'next' && method === 'GET') return agent.next()
       if (section === 'step' && method === 'POST') return agent.step(Number((await json(req)).part))
@@ -67,6 +67,8 @@ export function createApi(store: Store, token: string, agent?: Agent) {
       if (method === 'GET') return store.open(project)
       if (method === 'PUT') return store.save(project, await json(req))
       if (method === 'DELETE') return store.forget(project)
+    } else if (a === 'revision' && method === 'GET') {
+      return store.revision(project)
     } else if (a === 'assets') {
       if (method === 'POST') return store.addAsset(project, url.searchParams.get('ext') ?? '', await body(req))
       if (method === 'GET' && b) return store.asset(project, b)

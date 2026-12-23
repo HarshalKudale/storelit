@@ -62,6 +62,13 @@ This section replaces anything below that disagrees with it (sections 2, 5, 6 an
   - Traced light is never swapped for quick light in silence: the command stops and says to add `--quality quick`.
   - Tried on 2026-12-22 with an agent that had only the skill, the package and raw captures: it made App Store pictures, a Product Hunt gallery, a mockup, a film and a traced still without the editor. What it found was fixed: stairs on the round corners of flat screens (Chrome does not smooth `clip()` on a canvas that is read back, so screens are cut with a mask), a seam between two boxes, specks in films (every picture is now stored whole), and unclear messages.
   - Not yet: films written by an agent, the editor using the hidden browser for traced exports.
+- **E1 Work is kept, and easy to manage (Harshal, 2026-12-23: "keep improving the UI, project management, asset upload and management, proper kits, templates and presets and their extensibility, custom changes properly saved, export and render pipeline"):** found by using the built app on copies of real projects. In this order:
+  1. _Nothing is lost._ Found: when the command line changed a project that was open in the editor, the editor did not notice, every later save was refused, and the work was dropped without a word on leaving. Now an open editor takes in changes from outside; if both sides changed something, both are kept (`packages/core/src/merge.ts`), and where they changed the same value the person's stays and they are told. Undo takes back only one's own changes. A save that fails is tried again, survives a restart of the local server, and is never dropped without asking. An export replaces old files only once the new ones are written.
+  2. _Assets._ Undo on the assets screen; order by dragging or keys, since the order decides which slide a capture lands on; a wrong guess (logo, platform) can be put right; a file can be replaced by another; whole folders can be dropped.
+  3. _Projects._ The list shows pictures and what changed last. Rename, change the description, open a folder, find one that was moved, make a copy.
+  4. _Kits._ The page shows the kit's own pictures, what is missing and when it was exported; the product's own stores come first; all kits can be exported in one go.
+  5. _Presets._ One's own templates can be renamed. Films get the same as kits: keep a changed film as one's own preset, in `~/Assetkit/_templates/cinematics/`, for every product. The command line can show and save films too, so an agent can write camera moves; they are checked like any film.
+  - **Done when** each point has a test, all checks pass, and the app was used once more from an empty project to exported files. **Stop and show Harshal.**
 
 ## 1. What we are building
 

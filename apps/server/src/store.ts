@@ -158,6 +158,11 @@ export function createStore(home: string) {
       const folder = await folderOf(id)
       return { product: await read(folder), folder }
     },
+    /** Which save the file on disk is from. Asked often, so nothing is checked. */
+    async revision(id: string) {
+      const file = await inside(await folderOf(id), [], 'project.json')
+      return { revision: Number((JSON.parse(await readFile(file, 'utf8')) as Product).revision) }
+    },
     save(id: string, body: unknown) {
       return locked(id, async () => {
         const folder = await folderOf(id)

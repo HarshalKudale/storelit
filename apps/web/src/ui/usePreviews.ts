@@ -18,6 +18,9 @@ export function usePreviews(wanted: Wanted[]) {
   const done = useRef(new Map<string, string>())
   const running = useRef(false)
   const kept = useRef(new Map<string, Drawn>())
+  /** What could not be drawn, such as while the local server is away. Tried again a few times. */
+  const failed = useRef(new Map<string, { signature: string; tries: number; rest: boolean; said: string }>())
+  const [, wake] = useState(0)
   latest.current = wanted
 
   useEffect(() => {
@@ -28,20 +31,37 @@ export function usePreviews(wanted: Wanted[]) {
       for (;;) {
         const next = latest.current
           .map((w) => ({ ...w, signature: JSON.stringify([w.job, w.width]) }))
-          .find((w) => done.current.get(w.key) !== w.signature)
+          .find((w) => {
+            const bad = failed.current.get(w.key)
+            return done.current.get(w.key) !== w.signature && !(bad?.rest && bad.signature === w.signature)
+          })
         if (!next) break
         started ||= performance.now()
-        done.current.set(next.key, next.signature)
         try {
           await supply(useStore.getState().product!, [next.job])
           const result = await renderer.preview(next.job, next.width)
+          done.current.set(next.key, next.signature)
+          const { said } = failed.current.get(next.key) ?? {}
+          failed.current.delete(next.key)
+          if (said && useStore.getState().error === said) useStore.setState({ error: '' })
           const old = kept.current.get(next.key)
           kept.current.set(next.key, result)
           setDrawn((d) => ({ ...d, [next.key]: result }))
           // Dragging makes many large pictures. Free each one once the next is on screen.
           if (old) setTimeout(() => old.frames.forEach((f) => void f.close()), 1000)
         } catch (e) {
-          useStore.getState().fail(e)
+          const old = failed.current.get(next.key)
+          const tries = old?.signature === next.signature ? old.tries + 1 : 1
+          const said = e instanceof Error ? e.message : String(e)
+          const bad = { signature: next.signature, tries, rest: true, said }
+          failed.current.set(next.key, bad)
+          // A short absence is not worth a word.
+          if (tries === 2) useStore.getState().fail(e)
+          if (tries < 10)
+            setTimeout(() => {
+              bad.rest = false
+              wake((n) => n + 1)
+            }, 2000)
         }
       }
       if (started) setLastMs(Math.round(performance.now() - started))

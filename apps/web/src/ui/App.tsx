@@ -17,10 +17,21 @@ function useRoute() {
 }
 
 export function ErrorBar() {
-  const error = useStore((s) => s.error)
-  const notice = useStore((s) => s.notice)
+  const { error, notice, unsaved, retry } = useStore()
+  const name = useStore((s) => s.product?.name)
   return (
     <>
+      {unsaved && (
+        <p role="alert" className="flex gap-3 border-b border-bad bg-panel px-4 py-2 text-sm text-bad">
+          <span className="grow">
+            The last changes to “{name}” are not on disk yet. {unsaved} They are kept here and tried again every few
+            seconds.
+          </span>
+          <button type="button" className="btn" onClick={retry}>
+            Try now
+          </button>
+        </p>
+      )}
       {error && (
         <p role="alert" className="flex gap-3 border-b border-bad bg-panel px-4 py-2 text-sm text-bad">
           <span className="grow">{error}</span>
@@ -43,12 +54,14 @@ export function ErrorBar() {
 
 export function App() {
   const [first, id, screen = 'assets', kit] = useRoute()
-  const { product, pending, unsaved, open, mine, loadTemplates } = useStore()
+  const { product, pending, unsaved, open, drop, mine, loadTemplates } = useStore()
   useEffect(() => void loadTemplates(), [loadTemplates])
   const projectId = first === 'p' ? id : undefined
+  /** Another project is wanted while this one has work that could not be saved. */
+  const stuck = !!unsaved && !!product && product.id !== projectId
   useEffect(() => {
-    if (projectId) void open(projectId)
-  }, [projectId, open])
+    if (projectId && !stuck) void open(projectId)
+  }, [projectId, stuck, open])
 
   const ready = product && product.id === projectId ? product : null
   if (ready && mine && screen === 'kit' && kit) return <Editor kitId={kit} />
@@ -89,6 +102,13 @@ export function App() {
           <NewProduct />
         ) : !projectId ? (
           <Home />
+        ) : stuck ? (
+          <div className="space-y-3">
+            <p>“{product.name}” has changes that could not be saved. This project opens once they are.</p>
+            <button type="button" className="btn" onClick={drop}>
+              Give up those changes
+            </button>
+          </div>
         ) : !ready ? (
           <p className="text-dim">Opening…</p>
         ) : screen === 'kits' ? (

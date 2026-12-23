@@ -2,10 +2,12 @@
 import type { Asset, Product } from '@assetkit/schema'
 import type { Template } from '@assetkit/templates'
 
-const token = document.querySelector<HTMLMetaElement>('meta[name=assetkit-token]')?.content ?? ''
+const tokenIn = (page: Document) => page.querySelector<HTMLMetaElement>('meta[name=assetkit-token]')?.content ?? ''
+let token = tokenIn(document)
 
 export class ApiError extends Error {
   constructor(
+    /** 0 when there was no answer at all. */
     public status: number,
     message: string,
   ) {
@@ -13,8 +15,26 @@ export class ApiError extends Error {
   }
 }
 
+const send = (path: string, init: RequestInit) =>
+  fetch(`/api/${path}`, { ...init, headers: { 'x-assetkit-token': token } }).catch(() => {
+    throw new ApiError(0, 'The local server does not answer. Start assetkit again to go on.')
+  })
+
+/** The server makes a new key every time it starts. An open page fetches it, so that a restart costs no work. */
+async function renewed() {
+  const page = await fetch('/').then(
+    async (r) => new DOMParser().parseFromString(await r.text(), 'text/html'),
+    () => null,
+  )
+  const next = page ? tokenIn(page) : ''
+  if (!next || next === token) return false
+  token = next
+  return true
+}
+
 export async function call(path: string, init: RequestInit = {}) {
-  const res = await fetch(`/api/${path}`, { ...init, headers: { 'x-assetkit-token': token } })
+  let res = await send(path, init)
+  if (res.status === 401 && (await renewed())) res = await send(path, init)
   if (!res.ok) {
     const { error } = (await res.json().catch(() => ({}))) as { error?: string }
     throw new ApiError(res.status, error ?? `The local server answered ${res.status}.`)
@@ -41,6 +61,7 @@ export const api = {
   open: (id: string) => json<Opened>(`projects/${id}`),
   save: (product: Product) =>
     json<{ revision: number }>(`projects/${product.id}`, { method: 'PUT', body: JSON.stringify(product) }),
+  revision: async (id: string) => (await json<{ revision: number }>(`projects/${id}/revision`)).revision,
   forget: (id: string) => json(`projects/${id}`, { method: 'DELETE' }),
   addAsset: (id: string, extension: string, data: Blob) =>
     json<{ hash: string; file: string }>(`projects/${id}/assets?ext=${extension}`, { method: 'POST', body: data }),

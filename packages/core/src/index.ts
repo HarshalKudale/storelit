@@ -17,6 +17,7 @@ export * from './change'
 export * from './devices'
 export * from './edit'
 export * from './film'
+export * from './merge'
 
 export interface SceneJob {
   /** artifact id / scene id */

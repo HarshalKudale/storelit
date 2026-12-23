@@ -50,7 +50,7 @@ const create = async (name: string) => (await call('POST', 'projects', { name, t
 
 describe('guard', () => {
   it('refuses a missing or wrong token', async () => {
-    expect((await call('GET', 'projects', undefined, { 'x-assetkit-token': 'nope' })).status).toBe(403)
+    expect((await call('GET', 'projects', undefined, { 'x-assetkit-token': 'nope' })).status).toBe(401)
   })
   it('refuses another site and a rebound host name', async () => {
     expect((await call('GET', 'projects', undefined, { origin: 'https://evil.example' })).status).toBe(403)
@@ -67,6 +67,13 @@ describe('projects on disk', () => {
     expect((await call('PUT', `projects/${product.id}`, { ...product, name: 'Two' })).data).toEqual({ revision: 1 })
     expect((await call('PUT', `projects/${product.id}`, { ...product, name: 'Stale' })).status).toBe(409)
     expect(JSON.parse(await readFile(join(folder, 'project.json'), 'utf8')).name).toBe('Two')
+  })
+  it('says which save is on disk', async () => {
+    const { product } = await create('Watched')
+    const at = async () => (await call('GET', `projects/${product.id}/revision`)).data
+    expect(await at()).toEqual({ revision: 0 })
+    await call('PUT', `projects/${product.id}`, { ...product, tagline: 'x' })
+    expect(await at()).toEqual({ revision: 1 })
   })
   it('gives a second project of the same name its own folder, and says when it opens an old one', async () => {
     const first = await create('Same')

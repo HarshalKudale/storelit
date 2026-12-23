@@ -1,8 +1,8 @@
-import { emptyDocument } from '@assetkit/core'
+import { emptyDocument, mergedProduct } from '@assetkit/core'
 import type { KitDocument, Product } from '@assetkit/schema'
 import type { Template } from '@assetkit/templates'
 import { create } from 'zustand'
-import { api } from './api'
+import { ApiError, api } from './api'
 
 interface State {
   product: Product | null
@@ -11,8 +11,8 @@ interface State {
   /** Something to tell the user that is not a failure. Survives opening a project. */
   notice: string
   pending: boolean
-  /** The last save failed: what is on screen is not on disk. */
-  unsaved: boolean
+  /** Why the last save failed, when what is on screen is not on disk. */
+  unsaved: string
   past: Product[]
   future: Product[]
   /** Templates the user saved. null until they are read. */
@@ -20,7 +20,11 @@ interface State {
   loadTemplates(): Promise<void>
   saveTemplate(t: Template): Promise<void>
   deleteTemplate(t: Template): Promise<void>
+  /** Does nothing while another project has changes that could not be saved. */
   open(id: string): Promise<void>
+  retry(): void
+  /** Gives up the changes that could not be saved. */
+  drop(): void
   /** `merge` joins rapid changes of one control into a single undo step. */
   update(change: (p: Product) => Product, merge?: string): void
   undo(): void
@@ -28,23 +32,64 @@ interface State {
   fail(e: unknown): void
 }
 
-let revision = 0
+/** The project as it is on disk, as far as this window knows. */
+let base: Product | null = null
 let timer: ReturnType<typeof setTimeout> | undefined
+let again: ReturnType<typeof setTimeout> | undefined
 let saving: Promise<void> | null = null
 let dirty = false
+/** Something else has saved the project. */
+let stale = false
+let opened = 0
 let lastMerge = { key: '', at: 0 }
 
+/** Takes in what was changed outside this window. Undo goes on taking back only what was done in it. */
+async function takeIn(id: string) {
+  const [{ product: found }] = await Promise.all([api.open(id), useStore.getState().loadTemplates()])
+  const { product, past, future } = useStore.getState()
+  if (!product || product.id !== id || !base) return
+  const from = base
+  const joined = (p: Product) => mergedProduct(from, p, found)
+  const now = joined(product)
+  base = found
+  useStore.setState({
+    product: now.value,
+    past: past.map((p) => joined(p).value),
+    future: future.map((p) => joined(p).value),
+    ...(now.clash
+      ? { notice: 'This project was also changed outside this window. Where both changed the same thing, yours stays.' }
+      : {}),
+  })
+}
+
 async function saveAll() {
-  while (dirty) {
-    dirty = false
-    const product = useStore.getState().product
-    if (!product) return
+  while (dirty || stale) {
+    const { product } = useStore.getState()
+    if (!product || !base) {
+      dirty = stale = false
+      return
+    }
     try {
-      revision = (await api.save({ ...product, revision })).revision
-      useStore.setState({ unsaved: false })
+      if (stale) {
+        stale = false
+        await takeIn(product.id)
+        continue
+      }
+      dirty = false
+      const { revision } = await api.save({ ...product, revision: base.revision })
+      base = { ...product, revision }
+      useStore.setState({ unsaved: '' })
     } catch (e) {
-      useStore.setState({ unsaved: true })
-      useStore.getState().fail(e)
+      if (e instanceof ApiError && e.status === 409) {
+        dirty = stale = true
+        continue
+      }
+      // Kept, and tried again until it works.
+      dirty = true
+      useStore.setState({ unsaved: e instanceof Error ? e.message : String(e) })
+      clearTimeout(again)
+      again = setTimeout(() => void flush(), 3000)
+      return
     }
   }
 }
@@ -55,7 +100,7 @@ function flush(): Promise<void> {
   // `finally` runs later than this assignment even when there is nothing to save.
   saving ??= saveAll().finally(() => {
     saving = null
-    if (dirty) return flush()
+    if ((dirty || stale) && !useStore.getState().unsaved) return flush()
     useStore.setState({ pending: false })
   })
   return saving
@@ -67,10 +112,24 @@ function schedule() {
   timer = setTimeout(() => void flush(), 250)
 }
 addEventListener('beforeunload', (e) => {
-  if (!useStore.getState().pending) return
+  const { pending, unsaved } = useStore.getState()
+  if (!pending && !unsaved) return
   void flush()
   e.preventDefault()
 })
+
+/** Looks whether the command line or another window has saved the project that is open. */
+async function look() {
+  const id = useStore.getState().product?.id
+  if (!id || document.hidden || dirty || saving) return
+  // Without an answer there is nothing to take in. The next save says what is wrong.
+  const revision = await api.revision(id).catch(() => null)
+  if (revision === null || dirty || saving || base?.id !== id || base.revision === revision) return
+  stale = true
+  await flush()
+}
+setInterval(() => void look(), 1500)
+addEventListener('focus', () => void look())
 
 export const useStore = create<State>((set, get) => ({
   product: null,
@@ -78,7 +137,7 @@ export const useStore = create<State>((set, get) => ({
   error: '',
   notice: '',
   pending: false,
-  unsaved: false,
+  unsaved: '',
   past: [],
   future: [],
   mine: null,
@@ -101,15 +160,29 @@ export const useStore = create<State>((set, get) => ({
     set((s) => ({ mine: (s.mine ?? []).filter((m) => m.id !== t.id) }))
   },
   async open(id) {
+    const turn = ++opened
     await flush()
-    set({ product: null, error: '', past: [], future: [], unsaved: false })
+    if (get().unsaved || turn !== opened) return
+    base = null
+    set({ product: null, error: '', past: [], future: [] })
     try {
       const { product, folder } = await api.open(id)
-      revision = product.revision
+      if (turn !== opened) return
+      base = product
       set({ product, folder })
     } catch (e) {
-      get().fail(e)
+      if (turn === opened) get().fail(e)
     }
+  },
+  retry() {
+    clearTimeout(again)
+    void flush()
+  },
+  drop() {
+    clearTimeout(again)
+    dirty = stale = false
+    base = null
+    set({ product: null, unsaved: '', pending: false, past: [], future: [] })
   },
   update(change, merge = '') {
     const current = get().product
