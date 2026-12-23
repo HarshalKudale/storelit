@@ -1,5 +1,5 @@
 /** What a film looks like at one moment. Only arithmetic: the same time always gives the same answer. */
-import type { Ease, Film, Offset, Place, Shot, View } from './schema'
+import type { Ease, Film, Offset, Place, Shot, View, Words } from './schema'
 
 export const FPS = 30
 export const secondsOf = (film: Film) => film.shots.reduce((n, s) => n + s.seconds, 0)
@@ -9,6 +9,7 @@ export function eased(ease: Ease, t: number) {
   const x = Math.min(1, Math.max(0, t))
   if (ease === 'in') return x * x * x
   if (ease === 'out') return 1 - (1 - x) ** 3
+  if (ease === 'settle') return 1 - (1 - x) ** 5
   if (ease === 'inOut') return x < 0.5 ? 4 * x * x * x : 1 - (2 - 2 * x) ** 3 / 2
   return x
 }
@@ -22,6 +23,15 @@ export function shotAt(film: Film, time: number): { shot: Shot; index: number; p
     start += shot.seconds
   }
   throw new Error('A film needs a shot.')
+}
+/** Second at which each shot starts. */
+export function startsOf(film: Pick<Film, 'shots'>): number[] {
+  let start = 0
+  return film.shots.map((s) => {
+    const own = start
+    start += s.seconds
+    return own
+  })
 }
 const REST: Offset = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, spin: 0 }
 /** How far each device is from its place. */
@@ -125,10 +135,18 @@ export function between(a: Camera, b: Camera, t: number): Camera {
       : { blur: mix(a.blur, b.blur), sharp: [mix(a.sharp![0], b.sharp![0]), mix(a.sharp![1], b.sharp![1])] as const }),
   }
 }
+/** Which of the three picture formats this width / height is one of. */
+export const formatOf = (aspect: number) => (aspect < 0.9 ? 'tall' : aspect < 1.2 ? 'square' : 'wide')
 /** A view as it is in a picture of this width / height. */
 export function viewFor(view: View, aspect: number): View {
-  const instead = aspect < 0.9 ? view.tall : aspect < 1.2 ? view.square : undefined
+  const format = formatOf(aspect)
+  const instead = format === 'wide' ? undefined : view[format]
   return instead ? { ...view, ...instead } : view
+}
+/** The same for words. */
+export function wordsFor(words: Words, aspect: number): Words {
+  const format = formatOf(aspect)
+  return format === 'wide' ? words : { ...words, ...words[format] }
 }
 /** `outline` gives the points of a subject at its place. */
 export function cameraAt(shot: Shot, part: number, aspect: number, outline: (on: string) => readonly Vec[]): Camera {

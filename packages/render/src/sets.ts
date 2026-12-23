@@ -220,6 +220,18 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
         return [p.x, p.y, p.z]
       })
       outlines.set(spec.id, outline)
+      const face = parts.screen.geometry
+      face.computeBoundingBox()
+      const { min, max } = face.boundingBox!
+      outlines.set(
+        `${spec.id}/screen`,
+        [min.x, max.x].flatMap((x) =>
+          [min.y, max.y].map((y): Vec => {
+            const p = new THREE.Vector3(x, y, max.z).applyMatrix4(parts.screen.matrixWorld)
+            return [p.x, p.y, p.z]
+          }),
+        ),
+      )
       everything.push(...outline)
       return standing
     })
@@ -450,6 +462,7 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
         new THREE.Vector3(0, reach3 * 0.55, behind),
         50,
       )
+      if (stage.halo) halo.color.set(colourIn(film, stage.halo))
       scene.add(halo, halo.target)
       made.push(halo)
     } else {

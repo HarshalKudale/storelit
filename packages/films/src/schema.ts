@@ -3,6 +3,7 @@
  * is at height 0, x runs to the right and z towards the viewer.
  */
 import { DEVICE_IDS, shapeOf } from '@storelit/schema'
+import { FONT_IDS } from '@storelit/templates/fonts'
 import { z } from 'zod'
 
 const Hex = z.string().regex(/^#[0-9a-fA-F]{6}$/)
@@ -51,7 +52,8 @@ export const looksOf = (film: { kit?: 'studio' }) => (film.kit === STUDIO ? STUD
 export const SurfaceId = z.enum(['matte', 'gloss', 'plaster', 'concrete', 'stone', 'marble', 'wood', 'metal'])
 export type SurfaceId = z.infer<typeof SurfaceId>
 
-export const Ease = z.enum(['linear', 'in', 'out', 'inOut'])
+/** `settle` is there early and drifts on to the end. */
+export const Ease = z.enum(['linear', 'in', 'out', 'inOut', 'settle'])
 export type Ease = z.infer<typeof Ease>
 
 /** Where a device is. Its lowest point stands at `y`, whatever way it is turned. */
@@ -96,7 +98,7 @@ const Instead = z
 
 /** A camera, told by what it shows. The distance follows, so it holds for any picture format, capture and device. */
 export const View = z.strictObject({
-  /** The device looked at, or `all` of them. */
+  /** The device looked at, or `all` of them. `phone/screen` is the screen of `phone` alone. */
   on: z.string().default('all'),
   /** Degrees round the subject. Positive looks from the right. */
   yaw: z.number().default(0),
@@ -120,6 +122,48 @@ export const View = z.strictObject({
   tall: Instead,
 })
 export type View = z.infer<typeof View>
+
+/** A part of the picture, as fractions of its width and height, measured from its upper left corner. */
+const Area = z.strictObject({
+  x: z.number().min(0).max(1),
+  y: z.number().min(0).max(1),
+  w: z.number().positive().max(1),
+  h: z.number().positive().max(1),
+})
+export type Area = z.infer<typeof Area>
+/** Where a film's words come from: the product, or the capture on the first device of the shot. */
+export const WORDS = ['name', 'tagline', 'headline', 'subline'] as const
+export type WordsFrom = (typeof WORDS)[number]
+const Align = z.enum(['left', 'center'])
+const Upright = z.enum(['top', 'middle', 'bottom'])
+/** Height of the largest letters, as a fraction of the picture's shorter side. Long words are set smaller. */
+const TextSize = z.number().min(0.03).max(0.4)
+/** How words stand in one picture format, where not as in the others. */
+const Otherwise = z.strictObject({ at: Area, align: Align, valign: Upright, size: TextSize }).partial().optional()
+
+/** Words over a shot. A film holds where they stand and what they are about, never the words of a product. */
+export const Words = z.strictObject({
+  /** The large words. */
+  title: z.enum(WORDS).optional(),
+  /** The smaller ones below. */
+  line: z.enum(WORDS).optional(),
+  /** The product's logo, above them. */
+  logo: z.boolean().default(false),
+  /** They never leave this area, and no device should enter it while they are there. */
+  at: Area,
+  align: Align.default('left'),
+  valign: Upright.default('middle'),
+  size: TextSize.default(0.1),
+  /** `rise`: word after word comes up from below its line. `pop`: word after word is there at once. */
+  come: z.enum(['rise', 'pop']).default('rise'),
+  /** Seconds after the start of the shot at which they begin to come. */
+  after: z.number().min(0).max(10).default(0.3),
+  /** Seconds before its end at which they are gone. Absent, they stay until the cut. */
+  before: z.number().min(0).max(10).optional(),
+  square: Otherwise,
+  tall: Otherwise,
+})
+export type Words = z.infer<typeof Words>
 
 export const Shot = z.strictObject({
   id: Id,
@@ -146,6 +190,28 @@ export const Shot = z.strictObject({
   slots: z.record(z.string(), Slot).default({}),
   /** Devices that are not there. */
   hide: z.array(z.string()).default([]),
+  words: Words.optional(),
+  /**
+   * Goes on from the shot before, whichever that is: from the view it ended with, and with the same captures on the
+   * screens unless `slots` says otherwise. `from` only counts where there is none before.
+   */
+  follows: z.boolean().optional(),
+  /** What is behind everything in this shot, in place of the stage's `sky`. */
+  sky: Color.optional(),
+  /**
+   * How it takes over from the shot before. `push`: on each screen the new capture slides in over the old one. `sweep`:
+   * a sheet of colour crosses the picture, half before the cut and half after. Without it, a plain cut.
+   */
+  enter: z
+    .strictObject({
+      by: z.enum(['push', 'sweep']),
+      seconds: z.number().min(0.1).max(2).default(0.6),
+      /** Of the sheet. */
+      color: Color.default('accent'),
+    })
+    .optional(),
+  /** A point of the screen that someone taps: 0, 0 is its upper left corner, 1, 1 its lower right one. */
+  tap: z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]).optional(),
 })
 export type Shot = z.infer<typeof Shot>
 
@@ -159,6 +225,24 @@ const Plain = z.strictObject({
   kit: z.literal('studio').optional(),
   /** What the picture shows, in a sentence. */
   about: z.string().optional(),
+  /**
+   * Set for a film that tells about a product. It has a shot for each capture, in the product's order, and leaves out
+   * those that no capture is left for, so none is there twice and none is empty.
+   */
+  story: z
+    .strictObject({
+      /** How its colours are made from the product's brand, until someone chooses others. */
+      colours: z.enum(['deep', 'pale', 'bold']).optional(),
+    })
+    .optional(),
+  /** The letters of its words. */
+  type: z
+    .strictObject({
+      font: z.enum(FONT_IDS).default('inter'),
+      weight: z.number().min(100).max(1000).default(700),
+      upper: z.boolean().default(false),
+    })
+    .optional(),
   order: z.number().default(0),
   theme: FilmTheme,
   stage: z.strictObject({
@@ -174,6 +258,8 @@ const Plain = z.strictObject({
     wall: z.strictObject({ z: z.number(), color: Color, surface: SurfaceId.optional() }).optional(),
     /** What the sun falls through, in the look `sun`. It is only seen as shadow. */
     through: z.enum(['window', 'blinds', 'leaves', 'nothing']).optional(),
+    /** Colour of the light on the backdrop behind the devices. White where absent. */
+    halo: Color.optional(),
     /** Where the light comes from. */
     light: z.tuple([z.number(), z.number(), z.number()]).default([-3, 6, 4]),
     shadow: z.number().min(0).max(1).default(0.35),
@@ -251,12 +337,15 @@ export const FilmSchema = Plain.superRefine((film, ctx) => {
   for (const [i, s] of film.shots.entries()) {
     for (const end of ['from', 'to'] as const)
       for (const on of [s[end]?.on, s[end]?.square?.on, s[end]?.tall?.on])
-        if (on !== undefined && on !== 'all') known(on, ['shots', i, end, 'on'])
+        if (on !== undefined && on !== 'all') known(on.replace(/\/screen$/, ''), ['shots', i, end, 'on'])
     for (const key of ['moves', 'slots'] as const)
       for (const id of Object.keys(s[key])) known(id, ['shots', i, key, id])
     for (const [id, slot] of Object.entries(s.slots)) suits(id, slot, ['shots', i, 'slots', id])
     for (const id of s.hide) known(id, ['shots', i, 'hide'])
-    if (ids.every((id) => s.hide.includes(id))) say(['shots', i, 'hide'], 'Every device is hidden, so nothing is left.')
+    if (film.kit && (s.words || s.enter || s.tap))
+      say(['shots', i], 'A studio scene has no words and nothing that moves.')
+    if (!s.words && ids.every((id) => s.hide.includes(id)))
+      say(['shots', i, 'hide'], 'Every device is hidden, so nothing is left.')
   }
 })
 export type Film = z.infer<typeof FilmSchema>

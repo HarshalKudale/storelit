@@ -29,3 +29,9 @@ export function withLightness(c: Rgb, l: number): Rgb {
   const min = to * 255 - next / 2
   return c.map((v) => min + (chroma ? ((v - Math.min(...c)) / chroma) * next : 0)) as Rgb
 }
+
+/** The first of some colours that is clear on a ground, or else the clearest of them. */
+export function clearest(ground: string, among: readonly string[], enough = 4.5): string {
+  const on = (c: string) => contrast(hexToRgb(c), hexToRgb(ground))
+  return among.find((c) => on(c) >= enough) ?? among.reduce((a, b) => (on(b) > on(a) ? b : a))
+}

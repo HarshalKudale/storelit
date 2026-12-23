@@ -1,11 +1,14 @@
 /** Draws and writes films. The interface, scripts and later the command line all come through here. */
+
+import type { Said } from '@storelit/core'
 import { encodePng } from '@storelit/export'
 import { openRecording, type Recording, writeFilm } from '@storelit/export/video'
-import { type Film, FORMATS, type FormatId, FPS, framesOf, PICTURES, shotAt } from '@storelit/films'
+import { eased, type Film, FORMATS, type FormatId, FPS, framesOf, PICTURES, shotAt, startsOf } from '@storelit/films'
 import { faultsOf } from './faults'
 import type { ScreenPicture } from './sets'
 import { createStage } from './stage'
 import type { Tracer, TracerOptions } from './trace'
+import { isWorded, overlay } from './words'
 
 /** What can be on a screen. */
 export type Media = { image: ImageBitmap } | { recording: Recording }
@@ -18,10 +21,42 @@ export interface FilmJob {
   slots: Record<string, string>
   /** Slot to the second its recording starts at. */
   starts?: Record<string, number>
+  /** What its shots say, by their id. */
+  say?: Record<string, Said>
+  /** Key of the logo. */
+  logo?: string
 }
 const sizeOf = (m: Media) => ('image' in m ? m.image : m.recording)
 /** Shape of a screen that has nothing on it. */
 const EMPTY = { phone: 0.45, tablet: 0.75, desktop: 1.6 }
+
+/** Seconds that the mark of a tap is seen. */
+const TAP = 0.8
+/** A finger's mark: a dot that is pressed, and a ring that runs out from it. */
+function touched(ctx: OffscreenCanvasRenderingContext2D, x: number, y: number, unit: number, part: number) {
+  const dot = (r: number, color: string) => {
+    ctx.fillStyle = color
+    ctx.beginPath()
+    ctx.arc(x, y, r, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  const fade = 1 - eased('in', part)
+  dot(unit * 0.075 * (part < 0.25 ? 1.5 - part * 2 : 1), `rgba(20,20,24,${0.42 * fade})`)
+  dot(unit * 0.06 * (part < 0.25 ? 1.5 - part * 2 : 1), `rgba(255,255,255,${0.85 * fade})`)
+  ctx.strokeStyle = `rgba(255,255,255,${0.9 * fade})`
+  ctx.lineWidth = unit * 0.012
+  ctx.beginPath()
+  ctx.arc(x, y, unit * (0.06 + 0.13 * eased('out', part)), 0, Math.PI * 2)
+  ctx.stroke()
+}
+/** Second of the film at which a slot's recording starts: with the film, or in a story with its own scene. */
+const begins = (film: Film, slot: string) => {
+  if (!film.story) return 0
+  const nth = film.shots.findIndex((s) =>
+    film.devices.some((d) => !s.hide.includes(d.id) && (s.slots[d.id] ?? d.slot) === slot),
+  )
+  return startsOf(film)[nth] ?? 0
+}
 
 /** `traced` follows real light: about a second a frame, and only with WebGPU. `quick` is for the screen. */
 export type Light = 'quick' | 'traced'
@@ -43,6 +78,130 @@ export function filmDrawer(media: (key: string) => Media | undefined, tracing?: 
   let stage: ReturnType<typeof createStage> | undefined
   let tracer: Tracer | undefined
   let sheet: OffscreenCanvas | undefined
+  /** The picture with everything that lies over it, and the one below where that rests. */
+  let over: OffscreenCanvas | undefined
+  let resting: { key: string; canvas: OffscreenCanvas } | undefined
+  /** One device's capture at a moment. In a film with words it may slide in over the one before, and show a tap. */
+  function moving(
+    { film }: FilmJob,
+    device: string,
+    time: number,
+    now: ScreenPicture,
+    last?: ScreenPicture,
+  ): ScreenPicture {
+    const { shot, index } = shotAt(film, time)
+    const since = time - startsOf(film)[index]!
+    const { enter, tap } = shot
+    const part = enter?.by === 'push' && index && last ? eased('inOut', since / enter.seconds) : 1
+    const touch =
+      tap && device === film.devices.find((d) => !shot.hide.includes(d.id))?.id ? since - shot.seconds * 0.5 : 0
+    if (part >= 1 && !(touch > 0 && touch < TAP)) return now
+    return {
+      ...now,
+      stamp: `${last?.stamp}>${now.stamp}@${part.toFixed(4)}+${touch.toFixed(3)}`,
+      paint(ctx, x, y, w, h) {
+        ctx.save()
+        ctx.beginPath()
+        ctx.rect(x, y, w, h)
+        ctx.clip()
+        if (part < 1 && last) {
+          // The old one gives way more slowly and darkens, as pages on a phone do.
+          const k = Math.min(w / last.width, h / last.height)
+          const [lw, lh] = [last.width * k, last.height * k]
+          last.paint(ctx, x + (w - lw) / 2 - part * w * 0.3, y + (h - lh) / 2, lw, lh)
+          ctx.fillStyle = `rgba(0,0,0,${0.35 * part})`
+          ctx.fillRect(x, y, w, h)
+        }
+        now.paint(ctx, x + (1 - part) * w, y, w, h)
+        if (tap && touch > 0 && touch < TAP) touched(ctx, x + tap[0] * w, y + tap[1] * h, Math.min(w, h), touch / TAP)
+        ctx.restore()
+      },
+    }
+  }
+  /** The 3D picture. The canvas is reused by the next call. */
+  async function picture(job: FilmJob, time: number, size: FrameSize): Promise<OffscreenCanvas> {
+    const { film, slots, starts = {} } = job
+    const { shot, index } = shotAt(film, time)
+    const screens: Record<string, ScreenPicture> = {}
+    const aspects: Record<string, number> = {}
+    const close: (() => void)[] = []
+    const find = (slot: string) => {
+      const key = slots[slot]
+      const found = key === undefined ? undefined : media(key)
+      return key !== undefined && found ? { key, found, start: (starts[slot] ?? 0) - begins(film, slot) } : undefined
+    }
+    const shownBy = async ({ found, key, start }: NonNullable<ReturnType<typeof find>>): Promise<ScreenPicture> => {
+      if ('image' in found) {
+        const { image } = found
+        return {
+          paint: (ctx, x, y, w, h) => ctx.drawImage(image, x, y, w, h),
+          width: image.width,
+          height: image.height,
+          stamp: key,
+        }
+      }
+      // Recordings run on with the film, through cuts, and rest on their last picture.
+      const frame = await found.recording.at(start + time)
+      close.push(() => frame.close())
+      return {
+        // Turns recordings that were filmed on their side, which the bare frame does not.
+        paint: (ctx, x, y, w, h) => frame.draw(ctx, x, y, w, h),
+        width: found.recording.width,
+        height: found.recording.height,
+        stamp: `${key}@${frame.timestamp}`,
+      }
+    }
+    try {
+      for (const { id, slot } of film.devices) {
+        // The device takes the shape of its own capture and keeps it when a shot shows another.
+        const own = find(slot)
+        const { width, height } = own
+          ? sizeOf(own.found)
+          : { width: EMPTY[slot.split('.')[0] as keyof typeof EMPTY], height: 1 }
+        aspects[id] = width / height
+        const on = find(shot.slots[id] ?? slot) ?? own
+        if (!on || shot.hide.includes(id)) continue
+        const now = await shownBy(on)
+        const past = shot.enter?.by === 'push' ? film.shots[index - 1] : undefined
+        const before = past && !past.hide.includes(id) ? find(past.slots[id] ?? slot) : undefined
+        screens[id] = isWorded(film)
+          ? moving(job, id, time, now, before && before.key !== on.key ? await shownBy(before) : undefined)
+          : now
+      }
+      // Flat colours have no light to follow.
+      if (size.light === 'traced' && film.stage.look !== 'flat') {
+        if (!tracing) throw new Error('Traced light is not set up here.')
+        for (let tries = 0; ; tries++) {
+          const own: Tracer = tracer ?? (await import('./trace').then(async (m) => m.createTracer(await tracing())))
+          tracer = own
+          try {
+            const picture = await own.draw(film, aspects, time, size, screens)
+            if (sheet?.width !== picture.width || sheet.height !== picture.height)
+              sheet = new OffscreenCanvas(picture.width, picture.height)
+            sheet.getContext('2d', { willReadFrequently: true })!.putImageData(picture, 0, 0)
+            return sheet
+          } catch (e) {
+            if (!own.lost() || tries === 2) throw e
+            own.dispose()
+            tracer = undefined
+          }
+        }
+      }
+      // A card may drop everything it holds, after sleep for example. A new stage draws the same picture.
+      for (let tries = 0; ; tries++) {
+        stage ??= createStage()
+        if (!stage.lost()) {
+          const canvas = stage.draw(film, aspects, time, size, screens)
+          if (!stage.lost()) return canvas
+        }
+        stage.dispose()
+        stage = undefined
+        if (tries === 2) throw new Error('The graphics card stopped drawing. Reload the page and try again.')
+      }
+    } finally {
+      for (const c of close) c()
+    }
+  }
   return {
     /** What is wrong with a studio picture in these shapes. */
     faults({ film, slots }: FilmJob, formats: readonly FormatId[]) {
@@ -59,81 +218,32 @@ export function filmDrawer(media: (key: string) => Media | undefined, tracing?: 
       )
     },
     /** The canvas is reused by the next call. */
-    async draw({ film, slots, starts = {} }: FilmJob, time: number, size: FrameSize) {
+    async draw(job: FilmJob, time: number, size: FrameSize): Promise<OffscreenCanvas> {
+      const { film, say = {}, logo } = job
+      if (!isWorded(film)) return picture(job, time, size)
       const { shot } = shotAt(film, time)
-      const screens: Record<string, ScreenPicture> = {}
-      const aspects: Record<string, number> = {}
-      const close: (() => void)[] = []
-      const find = (slot: string) => {
-        const key = slots[slot]
-        const found = key === undefined ? undefined : media(key)
-        return key !== undefined && found ? { key, found, start: starts[slot] ?? 0 } : undefined
-      }
-      try {
-        for (const { id, slot } of film.devices) {
-          // The device takes the shape of its own capture and keeps it when a shot shows another.
-          const own = find(slot)
-          const { width, height } = own
-            ? sizeOf(own.found)
-            : { width: EMPTY[slot.split('.')[0] as keyof typeof EMPTY], height: 1 }
-          aspects[id] = width / height
-          const on = find(shot.slots[id] ?? slot) ?? own
-          if (!on || shot.hide.includes(id)) continue
-          const { found, key, start } = on
-          if ('image' in found) {
-            const { image } = found
-            screens[id] = {
-              paint: (ctx, x, y, w, h) => ctx.drawImage(image, x, y, w, h),
-              width: image.width,
-              height: image.height,
-              stamp: key,
-            }
-            continue
-          }
-          // Recordings run on with the film, through cuts, and rest on their last picture.
-          const frame = await found.recording.at(start + time)
-          close.push(() => frame.close())
-          screens[id] = {
-            // Turns recordings that were filmed on their side, which the bare frame does not.
-            paint: (ctx, x, y, w, h) => frame.draw(ctx, x, y, w, h),
-            width: found.recording.width,
-            height: found.recording.height,
-            stamp: `${key}@${frame.timestamp}`,
-          }
+      const { width, height, fine = 2, light, samples } = size
+      const [w, h] = [Math.round(width * fine), Math.round(height * fine)]
+      const set = shot.sky ? { ...film, stage: { ...film.stage, sky: shot.sky } } : film
+      const empty = film.devices.every((d) => shot.hide.includes(d.id))
+      let below: OffscreenCanvas
+      if (empty && !shot.to) {
+        // Only the words move, so what is behind them is drawn once.
+        const key = JSON.stringify([set.theme, set.stage, set.props, shot.from, w, h, light, samples])
+        if (resting?.key !== key) {
+          const drawn = await picture({ ...job, film: set }, time, size)
+          const canvas = new OffscreenCanvas(w, h)
+          canvas.getContext('2d', { alpha: false })!.drawImage(drawn, 0, 0, w, h)
+          resting = { key, canvas }
         }
-        // Flat colours have no light to follow.
-        if (size.light === 'traced' && film.stage.look !== 'flat') {
-          if (!tracing) throw new Error('Traced light is not set up here.')
-          for (let tries = 0; ; tries++) {
-            const own: Tracer = tracer ?? (await import('./trace').then(async (m) => m.createTracer(await tracing())))
-            tracer = own
-            try {
-              const picture = await own.draw(film, aspects, time, size, screens)
-              if (sheet?.width !== picture.width || sheet.height !== picture.height)
-                sheet = new OffscreenCanvas(picture.width, picture.height)
-              sheet.getContext('2d', { willReadFrequently: true })!.putImageData(picture, 0, 0)
-              return sheet
-            } catch (e) {
-              if (!own.lost() || tries === 2) throw e
-              own.dispose()
-              tracer = undefined
-            }
-          }
-        }
-        // A card may drop everything it holds, after sleep for example. A new stage draws the same picture.
-        for (let tries = 0; ; tries++) {
-          stage ??= createStage()
-          if (!stage.lost()) {
-            const canvas = stage.draw(film, aspects, time, size, screens)
-            if (!stage.lost()) return canvas
-          }
-          stage.dispose()
-          stage = undefined
-          if (tries === 2) throw new Error('The graphics card stopped drawing. Reload the page and try again.')
-        }
-      } finally {
-        for (const c of close) c()
-      }
+        below = resting.canvas
+      } else below = await picture({ ...job, film: set }, time, size)
+      if (over?.width !== w || over.height !== h) over = new OffscreenCanvas(w, h)
+      const ctx = over.getContext('2d', { willReadFrequently: true })!
+      ctx.drawImage(below, 0, 0, w, h)
+      const mark = logo === undefined ? undefined : media(logo)
+      overlay(ctx, film, say, mark && 'image' in mark ? mark.image : undefined, time)
+      return over
     },
     dispose() {
       stage?.dispose()

@@ -2,7 +2,6 @@ import type { SceneJob } from '@storelit/core'
 import { type DeviceId, shapeOf, USUAL } from '@storelit/schema'
 import type { Layer, Theme } from '@storelit/templates'
 import { FONTS, type FontId, fontId } from '@storelit/templates/fonts'
-import { contrast, hexToRgb, luminance, type Rgb } from './color'
 import { SPECS, WIDE } from './devices'
 import { contain, type Rect } from './geometry'
 import type { DrawSolid, Solid } from './solid'
@@ -244,7 +243,7 @@ export function boxOf(layer: Layer, image: Size | undefined, frame: Rect): Rect 
 const ON_PLATE = 0.76
 
 /** Whether a logo is an app icon already: it fills its square, up to rounded corners. A plate would only frame it twice. */
-function hasGround(image: ImageBitmap) {
+export function hasGround(image: ImageBitmap) {
   if (Math.abs(image.width / image.height - 1) > 0.1) return false
   const n = 16
   const ctx = new OffscreenCanvas(n, n).getContext('2d', { willReadFrequently: true })!
