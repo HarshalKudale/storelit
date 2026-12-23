@@ -682,24 +682,14 @@
       "rotation": 14
      },
      {
-      "id": "plate",
-      "type": "shape",
-      "shape": "rect",
+      "id": "logo",
+      "type": "logo",
       "x": 0.385,
       "y": 0.1593,
       "w": 0.23,
       "h": 0.3614,
-      "color": "#ffffff",
-      "radius": 0.23
-     },
-     {
-      "id": "logo",
-      "type": "logo",
-      "x": 0.4126,
-      "y": 0.2027,
-      "w": 0.1748,
-      "h": 0.2747,
-      "radius": 0.12
+      "radius": 0.23,
+      "plate": "#ffffff"
      },
      {
       "id": "name",
@@ -802,24 +792,14 @@
       "frame": "window"
      },
      {
-      "id": "plate",
-      "type": "shape",
-      "shape": "rect",
+      "id": "logo",
+      "type": "logo",
       "x": 0.055,
       "y": 0.1264,
       "w": 0.0669,
       "h": 0.1672,
-      "color": "#ffffff",
-      "radius": 0.23
-     },
-     {
-      "id": "logo",
-      "type": "logo",
-      "x": 0.063,
-      "y": 0.1465,
-      "w": 0.0508,
-      "h": 0.1271,
-      "radius": 0.12
+      "radius": 0.23,
+      "plate": "#ffffff"
      },
      {
       "id": "name",

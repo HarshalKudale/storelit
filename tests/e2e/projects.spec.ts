@@ -94,7 +94,7 @@ test('the kits page shows where each kit stands and exports them all', async ({ 
 test('Apple’s guidelines are named wherever an Apple-style device is drawn', async ({ page }) => {
   await create(page, 'Orchard', 'iOS app')
   await page.getByRole('link', { name: 'Show my kits' }).click()
-  const notes = page.getByRole('region', { name: 'About the devices' }).getByRole('listitem')
+  const notes = page.getByRole('region', { name: 'Before you upload' }).getByRole('listitem')
   const store = notes.filter({ hasText: 'App Store: ' })
   const launch = notes.filter({ hasText: 'Gumroad, Links and social, Product Hunt: ' })
   await expect(store).toContainText('marketing guidelines')

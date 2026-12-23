@@ -13,9 +13,12 @@ export function LayerOptions({
   canPose,
   devices,
   bare,
+  words,
   onPose,
   onColour,
   onWrite,
+  onShare,
+  onGoBack,
   onPick,
   onAssign,
   onReset,
@@ -31,15 +34,22 @@ export function LayerOptions({
   devices: readonly DeviceId[]
   /** Device frames are switched off, so there is only an angle to choose. */
   bare: boolean
+  /** Set where this kit has words of its own for a text. */
+  words: { canShare: boolean; canGoBack: boolean } | undefined
   onPose(change: Pick<LayerEdit, 'pose' | 'device'>): void
   onColour(hex: string): void
   onWrite(): void
+  /** Puts the words on the screenshot they are about, for every kit. */
+  onShare(): void
+  /** Back to the words on the screenshot. */
+  onGoBack(): void
   onPick(): void
   /** null leaves the place empty, undefined goes back to automatic. */
   onAssign(id: string | null | undefined): void
   onReset(): void
 }) {
   const hex = (c: string) => (c.startsWith('#') ? c : theme[c as 'ground' | 'ink' | 'accent' | 'alt'])
+  const ownColour = layer.type === 'logo' ? layer.plate : layer.type === 'screen' ? undefined : layer.color
   const pose = layer.type === 'screen' || layer.type === 'logo' ? layer.pose : undefined
   const device = deviceOf(layer)
   const angles = anglesFor(!!device && stands(device))
@@ -60,15 +70,30 @@ export function LayerOptions({
           Edit words
         </button>
       )}
-      {(layer.type === 'text' || layer.type === 'shape') && (
+      {words?.canShare && (
+        <button
+          type="button"
+          className="btn"
+          title="Puts these words on their screenshot, so every kit without words of its own shows them."
+          onClick={onShare}
+        >
+          Use in every kit
+        </button>
+      )}
+      {words?.canGoBack && (
+        <button type="button" className="btn" title="Back to the words on the screenshot" onClick={onGoBack}>
+          Automatic
+        </button>
+      )}
+      {ownColour && (
         <label className="flex items-center gap-1.5">
           <input
             type="color"
             className="h-5 w-6 border-0 bg-transparent p-0"
-            value={hex(layer.color)}
+            value={hex(ownColour)}
             onChange={(e) => onColour(e.target.value)}
           />
-          Colour
+          {layer.type === 'logo' ? 'Plate' : 'Colour'}
         </label>
       )}
       {layer.type === 'screen' && (

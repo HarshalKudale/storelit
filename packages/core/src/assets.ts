@@ -68,7 +68,7 @@ export function withPlatform(product: Product, id: string, platform: AssetPlatfo
   })
 }
 
-/** The product with another file in the place of one: same order, same choices, on every picture and film. */
+/** The product with another file in the place of one: same order, same words, same choices, on every picture and film. */
 export function withFile(product: Product, id: string, file: Asset): Product {
   const old = product.assets.find((a) => a.id === id)
   if (!old) return product
@@ -84,6 +84,8 @@ export function withFile(product: Product, id: string, file: Asset): Product {
       id,
       kind: old.kind,
       ...(old.platform ? { platform: old.platform } : {}),
+      ...(old.headline ? { headline: old.headline } : {}),
+      ...(old.subline ? { subline: old.subline } : {}),
     })),
   }
 }

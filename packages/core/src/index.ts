@@ -12,6 +12,7 @@ import {
 import { type Scene, type Template, type Theme, templatesFor } from '@assetkit/templates'
 import { appleNote, belonging, deviceIn, handheldFor, type ScreenLayer, shownOn } from './devices'
 import { editedScene } from './edit'
+import { slotAbout, wordsAbout } from './words'
 
 export * from './assets'
 export * from './change'
@@ -20,6 +21,7 @@ export * from './edit'
 export * from './film'
 export * from './merge'
 export * from './state'
+export * from './words'
 
 export interface SceneJob {
   /** artifact id / scene id */
@@ -56,9 +58,12 @@ export interface Frame {
 export interface PlannedScene {
   job: SceneJob
   frames: Frame[]
+  /** Text key to the id of the capture it is about, which may carry the words for it. */
+  captions: Record<string, string>
 }
 export interface PlannedArtifact {
   artifact: Artifact
+  /** None when the kit leaves this kind of picture out, because no screenshot fits it. */
   scenes: PlannedScene[]
 }
 export interface Plan {
@@ -153,7 +158,12 @@ const orientationOf = ({ width, height }: { width: number; height: number }) =>
 export function candidates(kit: Kit, product: Product, artifact: Artifact) {
   const [lo, hi] = artifact.screenAspect ?? [0, Number.POSITIVE_INFINITY]
   const fits = product.assets.filter(
-    (a) => allowedOn(kit, product, a) && a.width / a.height >= lo && a.width / a.height <= hi,
+    (a) =>
+      allowedOn(kit, product, a) &&
+      a.width / a.height >= lo &&
+      a.width / a.height <= hi &&
+      // A sideways tablet has the proportions of a browser window, which no tablet picture may show.
+      (!artifact.whenCaptured || shapeOfAsset(product, a) === 'tablet'),
   )
   const wanted = orientationOf(artifact.size)
   if (artifact.screenAspect === undefined && wanted === 'square') return fits
@@ -239,17 +249,49 @@ function suited(product: Product, layer: ScreenLayer, asset: Asset, edit?: Layer
   return { ...as, pose: { yaw: layer.pose?.yaw ?? 0, spin: layer.pose?.spin ?? 0, pitch } }
 }
 
+/**
+ * What the captures in a kit's pictures say, for a store that wants no words on them. A slot seen on an earlier picture
+ * only keeps the new one company, whatever is in it, so it is not told about again.
+ */
+function wordsBeside(product: Product, doc: KitDocument, scenes: PlannedScene[]): string[] {
+  const told: string[] = []
+  const seen = new Set<string>()
+  for (const { job, frames } of scenes) {
+    if (!frames.some((f) => f.file)) continue
+    const screens = job.scene.layers.filter((l): l is ScreenLayer => l.type === 'screen' && !!job.screens[l.id])
+    for (const { id, slot } of screens.sort((a, b) => a.slot.localeCompare(b.slot, 'en', { numeric: true }))) {
+      const about = product.assets.find((a) => a.hash === job.screens[id])
+      if (seen.has(slot) || seen.has(job.screens[id]!)) continue
+      seen.add(slot).add(job.screens[id]!)
+      const said = ['head.', 'sub.'].map((kind) => wordsAbout(doc, slot.replace('screen.', kind), about))
+      if (said.some((w) => w.trim())) told.push(said.filter((w) => w.trim()).join('\n   '))
+    }
+  }
+  return told
+}
+
 export function plan(product: Product, kit: Kit, template: Template, doc: KitDocument): Plan {
   const theme = themeFor(template, doc)
   const logo = product.assets.find((a) => a.id === product.brand.logoAssetId)
   const issues: Plan['issues'] = []
   const notes: Plan['notes'] = []
+  const wordless = kit.artifacts.every((a) => a.role !== 'screenshot' || a.textPolicy === 'avoid')
 
   const artifacts = kit.artifacts.map((artifact): PlannedArtifact => {
+    if (artifact.whenCaptured) {
+      if (!candidates(kit, product, artifact).length) return { artifact, scenes: [] }
+      if (!template.artifacts[artifact.id]?.length) {
+        const message = 'This template was made without them. Choose another one for these pictures.'
+        issues.push({ level: 'warning', rule: 'no-scenes', message, artifactId: artifact.id })
+        return { artifact, scenes: [] }
+      }
+    }
     let exported = 0
     let ready = 0
     const max = artifact.count.max ?? Number.POSITIVE_INFINITY
     let number = 0
+    /** How many times its own size the logo is drawn at. */
+    let largest = 0
     const originals = template.artifacts[artifact.id] ?? []
     const scenes = originals.map((original): PlannedScene => {
       const { scene, hidden } = editedScene(artifact, original, template.id, doc)
@@ -266,18 +308,27 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
         transparent: artifact.role === 'icon' && !scene.ground,
       }
       let missing: string | undefined
+      const captions: PlannedScene['captions'] = {}
+      const captures = new Map<string, Asset>()
+      for (const layer of scene.layers) {
+        if (layer.type !== 'screen') continue
+        const key = placeKey(template, artifact, scene.id, layer.slot)
+        const asset = assetForLayer(kit, product, artifact, doc, layer, key)
+        if (asset) captures.set(layer.slot, asset)
+      }
       for (const layer of scene.layers) {
         if (hidden.includes(layer.id)) continue
         if (layer.type === 'text') {
+          const about = captures.get(slotAbout(layer.text))
+          if (about) captions[layer.text] = about.id
           job.texts[layer.text] =
             layer.text === 'name'
               ? product.name
               : layer.text === 'tagline'
                 ? product.tagline
-                : (doc.texts[layer.text] ?? '')
+                : wordsAbout(doc, layer.text, about)
         } else if (layer.type === 'screen') {
-          const key = placeKey(template, artifact, scene.id, layer.slot)
-          const asset = assetForLayer(kit, product, artifact, doc, layer, key)
+          const asset = captures.get(layer.slot)
           const edit = doc.layers[template.id]?.[`${job.key}/${layer.id}`]
           const launch = kit.productTypes.includes('any') && artifact.role !== 'mockup'
           const as = belonging(kit, product, launch && asset ? suited(product, layer, asset, edit) : layer, asset, edit)
@@ -288,8 +339,11 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
             missing =
               artifact.role === 'mockup' ? `needs a ${shapeOf(deviceIn(layer))} screenshot` : 'needs a screenshot'
         } else if (layer.type === 'logo') {
-          if (logo) job.logo = logo.hash
-          else missing = 'needs a logo'
+          if (logo) {
+            job.logo = logo.hash
+            const across = layer.w * (artifact.size.width - (artifact.iconPadding ?? 0) * 2)
+            largest = Math.max(largest, across / logo.width)
+          } else missing = 'needs a logo'
         }
       }
       const frames = Array.from({ length: scene.span }, (_, index): Frame => {
@@ -322,19 +376,24 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
           }
         }
       }
-      return { job, frames }
+      return { job, frames, captions }
     })
     for (const issue of validateCount(artifact, ready)) issues.push({ ...issue, artifactId: artifact.id })
-    if (artifact.textPolicy === 'avoid' && artifact.role === 'screenshot') {
-      const words = Object.keys(doc.texts)
-        .filter((k) => k.startsWith('head.'))
-        .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
-        .slice(0, exported)
-        .map((k, i) => `${i + 1}. ${[doc.texts[k], doc.texts[k.replace('head', 'sub')]].filter(Boolean).join('\n   ')}`)
+    // A little larger is not seen.
+    if (logo && largest > 1.1)
+      issues.push({
+        level: 'warning',
+        rule: 'logo-size',
+        message: `The logo file is only ${logo.width} px wide and its place here is ${Math.round(largest * logo.width)} px, so it looks soft. Replace it with a larger one if you have it.`,
+        artifactId: artifact.id,
+      })
+    // Where other screenshots carry the words, nothing is lost.
+    if (artifact.role === 'screenshot' && wordless) {
+      const words = wordsBeside(product, doc, scenes)
       if (words.length)
         notes.push({
           file: 'listing.txt',
-          text: `${product.name}\n${product.tagline}\n\nText for the listing description, in screenshot order:\n\n${words.join('\n')}\n`,
+          text: `${product.name}\n${product.tagline}\n\nText for the listing description, in screenshot order:\n\n${words.map((w, i) => `${i + 1}. ${w}`).join('\n')}\n`,
         })
     }
     return { artifact, scenes }

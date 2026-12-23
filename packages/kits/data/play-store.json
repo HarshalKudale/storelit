@@ -29,7 +29,7 @@
    "maxTextFraction": 0.2,
    "screenAspect": [
     0.4,
-    0.7
+    0.62
    ],
    "group": "phone"
   },
@@ -89,6 +89,76 @@
    "source": "https://support.google.com/googleplay/android-developer/answer/9866151",
    "checkedOn": "2026-12-22",
    "maxBytes": 1048576
+  },
+  {
+   "id": "tablet",
+   "label": "Tablet screenshots, upright",
+   "role": "screenshot",
+   "size": {
+    "width": 1440,
+    "height": 2560
+   },
+   "count": {
+    "min": 4,
+    "max": 8
+   },
+   "required": false,
+   "alpha": false,
+   "file": "tablet-{n}.png",
+   "textPolicy": "avoid",
+   "forbid": [
+    "device"
+   ],
+   "advice": [
+    "Google asks for at least four to recommend an app on tablets and Chromebooks"
+   ],
+   "reminders": [
+    "Tablet screenshots must show the app as it looks on a tablet.",
+        "Google Play takes up to 8 for each tablet size, upright and sideways counted together."
+   ],
+   "source": "https://support.google.com/googleplay/android-developer/answer/9866151",
+   "checkedOn": "2026-12-23",
+   "maxBytes": 8388608,
+   "screenAspect": [
+    0.62,
+    0.85
+   ],
+   "whenCaptured": true
+  },
+  {
+   "id": "tablet-wide",
+   "label": "Tablet screenshots, sideways",
+   "role": "screenshot",
+   "size": {
+    "width": 2560,
+    "height": 1440
+   },
+   "count": {
+    "min": 4,
+    "max": 8
+   },
+   "required": false,
+   "alpha": false,
+   "file": "tablet-wide-{n}.png",
+   "textPolicy": "avoid",
+   "forbid": [
+    "device"
+   ],
+   "advice": [
+    "Google asks for at least four to recommend an app on tablets and Chromebooks"
+   ],
+   "reminders": [
+    "Tablet screenshots must show the app as it looks on a tablet.",
+        "Google Play takes up to 8 for each tablet size, upright and sideways counted together."
+   ],
+   "source": "https://support.google.com/googleplay/android-developer/answer/9866151",
+   "checkedOn": "2026-12-23",
+   "maxBytes": 8388608,
+   "screenAspect": [
+    1.2,
+    1.7
+   ],
+   "whenCaptured": true
   }
  ],
  "screenshots": "android",

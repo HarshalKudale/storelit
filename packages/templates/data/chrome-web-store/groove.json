@@ -510,24 +510,14 @@
       "stroke": 0.052
      },
      {
-      "id": "plate",
-      "type": "shape",
-      "shape": "rect",
+      "id": "logo",
+      "type": "logo",
       "x": 0.08,
       "y": 0.14,
       "w": 0.24,
       "h": 0.3771,
-      "color": "#f7e3c0",
-      "radius": 0.24
-     },
-     {
-      "id": "logo",
-      "type": "logo",
-      "x": 0.1088,
-      "y": 0.1853,
-      "w": 0.1824,
-      "h": 0.2866,
-      "radius": 0.22
+      "radius": 0.24,
+      "plate": "#f7e3c0"
      },
      {
       "id": "name",
@@ -593,24 +583,14 @@
       "stroke": 0.04
      },
      {
-      "id": "plate",
-      "type": "shape",
-      "shape": "rect",
+      "id": "logo",
+      "type": "logo",
       "x": 0.055,
       "y": 0.14,
       "w": 0.085,
       "h": 0.2125,
-      "color": "#f7e3c0",
-      "radius": 0.24
-     },
-     {
-      "id": "logo",
-      "type": "logo",
-      "x": 0.0652,
-      "y": 0.1655,
-      "w": 0.0646,
-      "h": 0.1615,
-      "radius": 0.22
+      "radius": 0.24,
+      "plate": "#f7e3c0"
      },
      {
       "id": "name",

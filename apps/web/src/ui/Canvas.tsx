@@ -5,7 +5,7 @@ import type { Layer } from '@assetkit/templates'
 import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { fontReady } from '../worker/fonts'
 import type { Drawn } from '../worker/render.worker'
-import { hit, Picture } from './Frame'
+import { hit, Picture, Spinner } from './Frame'
 import {
   arrange,
   type Box,
@@ -34,6 +34,8 @@ export interface Selected {
 interface Props {
   artifacts: PlannedArtifact[]
   drawn: Record<string, Drawn>
+  /** Whether a slide has no picture yet but will get one. */
+  waits(key: string): boolean
   /** Something here is still to be drawn as it is now. */
   busy: boolean
   selected: Selected
@@ -119,8 +121,8 @@ function useSize(ref: RefObject<HTMLElement | null>) {
 }
 
 export function Canvas(props: Props) {
-  const { artifacts, drawn, selected, onSelect } = props
-  const { items, groups, bounds } = useMemo(() => arrange(artifacts), [artifacts])
+  const { artifacts, drawn, waits, selected, onSelect } = props
+  const { items, groups, bounds } = useMemo(() => arrange(artifacts.filter((a) => a.scenes.length > 0)), [artifacts])
   const area = useRef<HTMLDivElement>(null)
   const size = useSize(area)
   const [stored, setView] = useState<View | null>(null)
@@ -499,10 +501,11 @@ export function Canvas(props: Props) {
                                   const screen = i.scene.job.scene.layers.find((l) => l.type === 'screen')
                                   if (!e.detail) onSelect({ key: i.key, layer: screen?.id ?? '', index: frame.index })
                                 }}
-                                className={`block overflow-hidden bg-[repeating-conic-gradient(#555_0_25%,#444_0_50%)] bg-size-[12px_12px] ${status ? 'opacity-60' : ''}`}
+                                className={`relative block overflow-hidden bg-[repeating-conic-gradient(#555_0_25%,#444_0_50%)] bg-size-[12px_12px] ${status ? 'opacity-60' : ''}`}
                                 style={{ width: i.frame, height: i.h }}
                               >
                                 {bitmap && <Picture bitmap={bitmap} width={i.frame} />}
+                                {waits(i.key) && <Spinner size={28 / z} />}
                               </button>
                               {frame.index > 0 && (
                                 <div

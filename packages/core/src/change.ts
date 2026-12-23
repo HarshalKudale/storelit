@@ -20,6 +20,7 @@ import { withAssetAt, withLogo, withoutAsset } from './assets'
 import { deviceIn, devicesFor } from './devices'
 import { filmOf, inFilm, isVideo, type PlannedFilm, planFilm, slotsOf } from './film'
 import { emptyDocument, type Plan, placeKey, plan, templateOf, templatesOf, withScreen } from './index'
+import { withCaption, withWords } from './words'
 
 const Color = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Give a colour as #rrggbb.')
 /** A file name, null for left empty on purpose, or "auto". */
@@ -45,7 +46,8 @@ const KitChange = only({
   use: Devices.optional(),
   /** false shows only the screenshots, each where it is on its device. Not for mockups, which are about the device. */
   devices: z.boolean().optional(),
-  words: z.record(z.string(), z.string()).optional(),
+  /** Words of this kit alone. null goes back to the words of the capture. */
+  words: z.record(z.string(), z.string().nullable()).optional(),
   /** `artifact/scene/layer` to a file name. */
   screens: z.record(z.string(), Choice).optional(),
   /** `artifact/scene/layer` to what changes. null undoes every change to that layer. */
@@ -84,6 +86,10 @@ export const Change = only({
   remove: z.array(z.string()).optional(),
   /** File names that come first, in this order. The Nth screenshot fills the Nth place. */
   order: z.array(z.string()).optional(),
+  /** File name to the words about it, which every kit shows until it has its own. */
+  captures: z
+    .record(z.string(), only({ headline: z.string().nullable().optional(), subline: z.string().nullable().optional() }))
+    .optional(),
   kits: z.record(z.string(), KitChange).optional(),
   cinematics: FilmChange.optional(),
 })
@@ -178,7 +184,7 @@ function changeKit(
         (k) => k,
       )
     }
-    doc = { ...doc, texts: { ...doc.texts, ...change.words } }
+    for (const [key, words] of Object.entries(change.words)) doc = withWords(doc, key, words)
   }
   for (const [key, name] of Object.entries(change.screens ?? {})) {
     const { artifact, scene, layer } = find(key)
@@ -211,8 +217,9 @@ function changeKit(
         continue
       }
       for (const name of Object.keys(edit)) known('layer value', name, Object.keys(LayerEdit.shape), (k) => k)
-      if (edit.color !== undefined && layer.type !== 'text' && layer.type !== 'shape')
-        stop(`"${key}" has no colour of its own to change. Texts and shapes do.`)
+      const plated = layer.type === 'logo' && !!layer.plate
+      if (edit.color !== undefined && layer.type !== 'text' && layer.type !== 'shape' && !plated)
+        stop(`"${key}" has no colour of its own to change. Texts, shapes and the plate of a logo do.`)
       if (
         (edit.stretchX !== undefined || edit.stretchY !== undefined) &&
         layer.type !== 'text' &&
@@ -298,7 +305,7 @@ export interface Own {
 export function applyChange(product: Product, input: unknown, mine: Partial<Own> = {}): Product {
   const read = Change.safeParse(input)
   if (!read.success) return stop(said(read.error))
-  const { name, tagline, types, brand, logo, remove, order, kits: inKits, cinematics } = read.data
+  const { name, tagline, types, brand, logo, remove, order, captures, kits: inKits, cinematics } = read.data
   for (const t of types ?? []) known('product type', t, productTypes, (p) => p.id)
   let next: Product = {
     ...product,
@@ -311,6 +318,12 @@ export function applyChange(product: Product, input: unknown, mine: Partial<Own>
   // The first one named ends up first.
   for (const file of [...(order ?? [])].reverse()) next = withAssetAt(next, assetNamed(next, file).id, 0)
   if (logo) next = withLogo(next, assetNamed(next, logo).id)
+  for (const [file, said] of Object.entries(captures ?? {})) {
+    const asset = assetNamed(next, file)
+    if (asset.kind !== 'screenshot') stop(`"${file}" is a ${asset.kind}. Only screenshots have a headline.`)
+    for (const field of ['headline', 'subline'] as const)
+      if (said[field] !== undefined) next = withCaption(next, asset.id, field, said[field] ?? '')
+  }
   for (const [id, change] of Object.entries(inKits ?? {})) {
     const kit = knownKit(id)
     next = { ...next, documents: { ...next.documents, [id]: changeKit(next, kit, change, mine.templates ?? []) } }
@@ -391,6 +404,8 @@ export function readTemplate(input: unknown): Template {
   for (const id of Object.keys(template.artifacts)) known(`picture in ${kit.id}`, id, kit.artifacts, (a) => a.id)
   for (const artifact of kit.artifacts) {
     const scenes = template.artifacts[artifact.id]
+    // One saved before the kit had these pictures is still good for the others.
+    if (!scenes?.length && artifact.whenCaptured) continue
     if (!scenes?.length) return stop(`It has no scenes for "${artifact.id}" (${artifact.label}).`)
     const ids = scenes.map((s) => s.id)
     if (new Set(ids).size < ids.length) stop(`${artifact.id}: two scenes have the same id.`)

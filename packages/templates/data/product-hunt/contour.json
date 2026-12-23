@@ -967,24 +967,14 @@
       "opacity": 0.4267
      },
      {
-      "id": "plate",
-      "type": "shape",
-      "shape": "rect",
+      "id": "logo",
+      "type": "logo",
       "x": 0.19,
       "y": 0.19,
       "w": 0.62,
       "h": 0.62,
-      "color": "#ffffff",
-      "radius": 0.23
-     },
-     {
-      "id": "logo",
-      "type": "logo",
-      "x": 0.2644,
-      "y": 0.2644,
-      "w": 0.4712,
-      "h": 0.4712,
-      "radius": 0.12
+      "radius": 0.23,
+      "plate": "#ffffff"
      }
     ]
    }

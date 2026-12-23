@@ -32,8 +32,9 @@ not made, and the message says what to do. No command asks a question. `assetkit
    A product with both an Android and an iOS app needs `--platform android` or `--platform ios` for its captures.
 5. **Choose a look.** `assetkit preview Loam product-hunt --all` draws every template with the real captures into one
    picture. Open the picture and choose.
-6. **Write the words.** `assetkit check Loam product-hunt` lists the name of every text and screen in the template.
-   Then change them (next section).
+6. **Write the words**, once for all kits: a `headline` and a `subline` for each capture, with `captures` (next section).
+   Every kit shows them on the picture that shows the capture. `assetkit check Loam product-hunt` lists the name of every
+   text and screen in the template, for a kit that should say something else.
 7. **Look before you export**: `assetkit preview Loam product-hunt`, and open the picture. Check that each headline is
    true of the screen beside it (`--picture gallery` shows one kind of picture larger), that no slide is empty, and that no capture is repeated or shows private data.
 8. **Export**: `assetkit export Loam product-hunt mockups`. Files are in `<project folder>/exports/<kit>/`.
@@ -53,13 +54,14 @@ or from standard input with `-`. Wrong names are refused, with the right ones li
   "logo": "logo.png",
   "remove": ["old.png"],
   "order": ["scan.png", "plants.png"],
+  "captures": { "scan.png": { "headline": "Know your soil", "subline": "One photo a week is enough" } },
   "kits": {
     "product-hunt": {
       "template": "orbit",
       "theme": { "ground": "#10142c", "font": "space-grotesk" },
       "use": { "phone": "android-square" },
       "devices": true,
-      "words": { "head.1": "Know your soil", "sub.1": "One photo a week is enough" },
+      "words": { "head.1": "Hello Product Hunt", "sub.2": null },
       "screens": { "gallery/s2/screen": "plants.png" },
       "layers": { "gallery/s1/screen": { "device": "android-square", "pose": { "yaw": -20, "pitch": 0, "spin": 0 } } },
       "off": ["gallery/s5#0"]
@@ -78,6 +80,9 @@ or from standard input with `-`. Wrong names are refused, with the right ones li
 }
 ```
 
+- `captures` holds the words about a screenshot. They stay with it when files are reordered or replaced. An empty text or
+  `null` takes them away.
+- `words` are for one kit only and win over the capture's. `""` leaves that text empty, `null` goes back to the capture's.
 - `words`, `theme` and `layers` belong to the template chosen in the same change, or else the current one. Words keep
   their place when the template changes. A template without subheadings has no `sub` words.
 - `use` puts one device on every screen of its kind (`phone`, `tablet`, `desktop`) in that kit or film. `layers` and
@@ -90,8 +95,8 @@ or from standard input with `-`. Wrong names are refused, with the right ones li
 - `theme` has the colours `ground`, `ink`, `accent` and `alt`, and in kits also `font`, `textScale` (1 is usual), `radius`
   (corners of screens, 0 to 0.2) and `shadow` (0 to 1). What each colour paints differs by template: look at a preview.
 - `screens` takes a file name, `"auto"` to fill it automatically, or `null` to leave it empty.
-- A layer can also have `dx`, `dy` (fractions of the picture), `scale`, `rotation`, `hidden`, and for texts
-  and shapes `color`. `null` in place
+- A layer can also have `dx`, `dy` (fractions of the picture), `scale`, `rotation`, `hidden`, and for texts, shapes and
+  the plate below a logo `color`. `null` in place
   of a layer undoes all of its changes.
 - `order` names files that come first. The first screenshot fills the first picture, and so on.
 - `off` replaces the whole list of pictures that are left out.
@@ -104,11 +109,15 @@ or from standard input with `-`. Wrong names are refused, with the right ones li
   half-loaded states, no notifications.
 - Phones: whole screen, upright, all from the same device. Web and desktop: the page itself without the browser's bars,
   at 1600×1000 or larger. assetkit draws the frame. Never put a capture in a device frame yourself.
+- An extension's popup: only the popup, at two or three times its size. It keeps its shape in every template. For pages,
+  a window about 900 pixels wide captured at three times its size keeps the text readable in a small store picture.
+- Android tablets: whole screen, at least four, upright or sideways. Google Play's tablet pictures appear with them.
+  In a product that also has a website, add sideways ones with `--platform android`, or they count as the website's.
 - Five to eight different screens fill most kits. Number the files in the order they should appear: `1-home.png`.
 - Everything must show this product. Open every capture, and a moment of every recording, before you use it.
 - Recordings for films: MP4, WebM or MOV, at least as long as the film (`assetkit list films` gives the seconds), one
   clear action at a calm pace. A film without a recording shows a screenshot, which also works.
-- Logo: square PNG, 512 pixels or larger, with `logo` or `icon` in its file name.
+- Logo: square PNG, 512 pixels or larger (`check` says where a smaller one looks soft), with `logo` or `icon` in its file name.
 
 ## Words
 
@@ -139,7 +148,7 @@ assetkit export Loam cinematics --film turntable --still 2.5                    
 ## Your own templates and films
 
 `assetkit template show product-hunt orbit > mine.json` prints a template. Give it an `id` that starts with `my-`,
-change it, and `assetkit template save mine.json`. It must have scenes for every picture its kit lists. Positions and
+change it, and `assetkit template save mine.json`. It must have scenes for every picture its kit lists; only the tablet pictures of Google Play may be left out. Positions and
 sizes are fractions of the picture; `ground`, `ink`, `accent` and `alt` are the theme's colours. Preview it, and keep
 words clear of devices and of the edges.
 

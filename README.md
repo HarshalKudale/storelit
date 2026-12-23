@@ -23,6 +23,11 @@ assets/             your original files
 exports/<kit>/      the finished store images
 ```
 
+Under each screenshot in **Assets** there is room for a headline and a line below it. Every kit shows them on the picture
+that shows this screenshot, so each is written once and stays with its screenshot when you reorder or replace files. A kit
+can still say it differently: change the words there. The bar above the canvas then offers **Use in every kit**, which
+puts them on the screenshot, and **Automatic**, which goes back to what is written there.
+
 You can move, rename or copy that folder like any other. The first page lists your products with the last changed one on
 top; "Find" tells it where a moved folder is now, "Open a folder…" takes one from another computer, and "Copy" makes a
 second product to try something on. Name, description and kind are under **Project**. **Kits** shows how far each kit is
@@ -80,6 +85,14 @@ Each kit offers the devices that belong in it: iPhones and iPads for the App Sto
 phones for Play, laptops, monitors and windows for extensions and the desktop stores. Launch kits, mockups and films
 follow the platform a screenshot came from.
 
+A narrow capture, such as an extension's popup, takes the place of a window without being cut or stretched: it is as tall
+as the window would be. Google Play's tablet pictures appear as soon as there is a screenshot from a tablet, upright or
+sideways, and show it without devices or words, as Google asks. If the product also has a website, a wide screenshot
+counts as the website's until you choose **Android screenshot** below it.
+
+A logo that is an app icon already fills its place; one without a ground of its own gets a plate, whose colour is in the
+bar above the canvas.
+
 **Device frames** can be switched off for a whole kit, in the panel on the right. The same template then shows only the
 screenshots, each exactly where it was on its device: same place, size and angle. So one template makes both packs.
 Mockups and cinematics keep their devices. Google Play recommends screenshots without devices, and Apple's marketing
@@ -135,7 +148,8 @@ Both are JSON files. No code changes are needed; rebuild and they appear.
   picture format, capture and device. `packages/films/src/schema.ts` lists every field.
 - **Template** (`packages/templates/data/<kit>/<name>.json`): theme colours and headline font, and for every artifact of the kit a
   list of scenes made of `screen`, `text`, `logo` and `shape` layers. A scene with `span: 2` is one picture cut
-  into two frames. `packages/templates/src/schema.ts` lists every field.
+  into two frames. `head.2` and `sub.2` are about the capture in `screen.2`, so keep them on one picture.
+  `packages/templates/src/schema.ts` lists every field.
 
 `pnpm test` checks every kit and template file. To judge a template by eye:
 
@@ -156,6 +170,7 @@ files of the same names:
 
 ```sh
 node scripts/build-templates.ts product-hunt gumroad
+node scripts/tablet-scenes.ts                       # the tablet pictures of every Play template
 ```
 
 Films are drawn as strips of frames, and with `--make` as the MP4 files the app would write:
@@ -228,11 +243,12 @@ films, and a command line with a skill for agents.
 - Approved by eye: the mockups, traced light, and the styles Press, Cutout, Ledger, Signal, Toybox, Horizon, Arcade and
   Close Up.
 - Waiting for approval by eye: the styles Billboard, Blueprint, Gumdrop, Groove and Ticket, the new fonts in Cutout,
-  Ledger, Arcade and Field Notes, the seven newer kits, the films, the command line, and the last round of work on
-  projects, assets and presets.
+  Ledger, Arcade and Field Notes, the seven newer kits, the films, the command line, the work on projects,
+  assets and presets, headlines on screenshots, and the tablet pictures of Google Play.
 
 - Not built: stills from recordings, SVG logos, sound and titles in films, WebM where a browser cannot write MP4.
 - The Apple and Firefox rules were confirmed through summaries of the official pages, not their exact text.
   What Google Play and Apple say about device frames was read on their pages on 2026-12-23.
-- Not tested: Safari, Windows, macOS, and installing as an app. CI has not run.
+- Not tested: Safari, Windows, macOS, and installing as an app. The check on GitHub failed so far: the hidden browser's sandbox was blocked
+  there, and 3D is slow without a graphics card. Both are dealt with, but it has not run since.
 - The licence will be MIT. It goes in with the name, which is not decided.

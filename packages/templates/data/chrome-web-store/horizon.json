@@ -654,24 +654,14 @@
       "color": "#33264d"
      },
      {
-      "id": "plate",
-      "type": "shape",
-      "shape": "rect",
+      "id": "logo",
+      "type": "logo",
       "x": 0.055,
       "y": 0.12,
       "w": 0.085,
       "h": 0.2125,
-      "color": "ink",
-      "radius": 0.24
-     },
-     {
-      "id": "logo",
-      "type": "logo",
-      "x": 0.0652,
-      "y": 0.1455,
-      "w": 0.0646,
-      "h": 0.1615,
-      "radius": 0.22
+      "radius": 0.24,
+      "plate": "ink"
      },
      {
       "id": "name",

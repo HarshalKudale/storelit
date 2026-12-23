@@ -213,6 +213,52 @@ function aspectOf(layer: ScreenLayer, image: Size) {
   return 1 / ((1 - bezel * 2) * screen + bezel * 2 + bar + chin)
 }
 
+/** Narrower than this and a capture is no page in a window but a popup or a panel. */
+const NARROW = 1.2
+
+/** Where a layer goes on a frame, before it is turned. */
+export function boxOf(layer: Layer, image: Size | undefined, frame: Rect): Rect {
+  const w = layer.w * frame.w
+  const x = frame.x + layer.x * frame.w
+  const y = frame.y + layer.y * frame.h
+  if (layer.type !== 'screen') {
+    const h = layer.h !== undefined ? layer.h * frame.h : layer.type === 'logo' ? w : frame.h * (1 - layer.y)
+    return { x, y, w, h }
+  }
+  const device = deviceOf(layer)
+  // A solid device without a capture keeps its usual shape.
+  const size = image ?? (device && { width: USUAL[shapeOf(device)], height: 1 })
+  // A screen with a fixed box shows the whole capture inside it, whatever its shape.
+  if (layer.h !== undefined) {
+    const box = { x, y, w, h: layer.h * frame.h }
+    return size ? contain(aspectOf(layer, size), 1, box, 'center', 'center') : box
+  }
+  // A popup in place of a window is as tall as the window was. As wide, it would run off the picture.
+  const narrow = layer.frame === 'window' && !!image && aspectOf(layer, image) < NARROW
+  const h = w / (image && !narrow ? aspectOf(layer, image) : frame.w < frame.h ? 0.47 : 1.6)
+  const box = { x, y: layer.anchor === 'bottom' ? y - h : y, w, h }
+  return narrow ? contain(aspectOf(layer, image!), 1, box, 'center', 'center') : box
+}
+
+/** How much of its plate a logo takes up, along each side. */
+const ON_PLATE = 0.76
+
+/** Whether a logo is an app icon already: it fills its square, up to rounded corners. A plate would only frame it twice. */
+function hasGround(image: ImageBitmap) {
+  if (Math.abs(image.width / image.height - 1) > 0.1) return false
+  const n = 16
+  const ctx = new OffscreenCanvas(n, n).getContext('2d', { willReadFrequently: true })!
+  ctx.drawImage(image, 0, 0, n, n)
+  const { data } = ctx.getImageData(0, 0, n, n)
+  const solid = (x: number, y: number) => data[(y * n + x) * 4 + 3]! > 230
+  const [first, near, middle] = [0, 3, 7]
+  // The middle of every side, and near every corner: a cross or a star has the first, but not the second.
+  return (
+    [first, n - 1].every((e) => solid(e, middle) && solid(middle, e)) &&
+    [near, n - 1 - near].every((x) => [near, n - 1 - near].every((y) => solid(x, y)))
+  )
+}
+
 /** Paints with a shadow, or without one where the theme has none. */
 function shadowed(ctx: Ctx, theme: Theme, width: number, paint: () => void) {
   if (theme.shadow <= 0) return paint()
@@ -262,26 +308,7 @@ export function renderScene(
     if (job.hidden.includes(layer.id)) continue
     const { rotation } = layer
     const image = layer.type === 'screen' ? images.screens[layer.id] : layer.type === 'logo' ? images.logo : undefined
-    const w = layer.w * fw
-    const h =
-      layer.h !== undefined
-        ? layer.h * fh
-        : layer.type === 'screen'
-          ? w / (image ? aspectOf(layer, image) : W < H ? 0.47 : 1.6)
-          : layer.type === 'logo'
-            ? w
-            : fh * (1 - layer.y)
-    const x = inset + layer.x * fw
-    let y = inset + layer.y * fh
-    if (layer.type === 'screen' && layer.h === undefined && layer.anchor === 'bottom') y -= h
-    let box: Rect = { x, y, w, h }
-    // A screen with a fixed box shows the whole capture inside it, whatever its shape.
-    // A solid device without one keeps its usual shape.
-    if (layer.type === 'screen' && layer.h !== undefined) {
-      const device = deviceOf(layer)
-      const size = image ?? (device && { width: USUAL[shapeOf(device)], height: 1 })
-      if (size) box = contain(aspectOf(layer, size), 1, box, 'center', 'center')
-    }
+    const box = boxOf(layer, image, { x: inset, y: inset, w: fw, h: fh })
 
     let text: Pick<LayerBox, 'ink' | 'words' | 'posed'> = {}
     const solid = (thing: Solid, shadow: boolean) => {
@@ -422,8 +449,17 @@ export function renderScene(
       }
     } else if (layer.type === 'logo') {
       const radius = layer.radius * Math.min(local.w, local.h)
+      const plate = layer.plate && !(image && hasGround(image)) ? colour(theme, layer.plate) : undefined
+      const m = plate ? (1 - ON_PLATE) / 2 : 0
+      const room = {
+        x: local.x + local.w * m,
+        y: local.y + local.h * m,
+        w: local.w * (1 - m * 2),
+        h: local.h * (1 - m * 2),
+      }
       if (image) {
-        const fitted = contain(image.width, image.height, local, 'center', 'center')
+        const fitted = contain(image.width, image.height, room, 'center', 'center')
+        const whole = plate ? local : fitted
         const tile: Solid | undefined = layer.pose && {
           kind: 'tile',
           w: fitted.w,
@@ -440,10 +476,16 @@ export function renderScene(
         if (!tile || !solid(tile, layer.shadow)) {
           const cut = masked(
             ctx,
-            fitted,
-            (c) => c.drawImage(image, fitted.x, fitted.y, fitted.w, fitted.h),
+            whole,
             (c) => {
-              rounded(c, fitted, radius)
+              if (plate) {
+                c.fillStyle = plate
+                c.fillRect(whole.x, whole.y, whole.w, whole.h)
+              }
+              c.drawImage(image, fitted.x, fitted.y, fitted.w, fitted.h)
+            },
+            (c) => {
+              rounded(c, whole, radius)
               c.fill()
             },
           )
@@ -452,8 +494,13 @@ export function renderScene(
           else paint()
         }
       } else if (options.placeholders) {
+        if (plate) {
+          ctx.fillStyle = plate
+          rounded(ctx, local, radius)
+          ctx.fill()
+        }
         ctx.fillStyle = '#c9cad0'
-        rounded(ctx, local, radius)
+        rounded(ctx, room, plate ? radius / 2 : radius)
         ctx.fill()
       }
     } else {

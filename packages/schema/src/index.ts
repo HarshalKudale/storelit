@@ -36,6 +36,10 @@ export const Asset = z.strictObject({
   mime: z.string(),
   width: z.number().int().nonnegative(),
   height: z.number().int().nonnegative(),
+  /** What a screenshot shows, in the words every kit uses until it has its own. */
+  headline: z.string().optional(),
+  /** The smaller line below the headline. */
+  subline: z.string().optional(),
 })
 export type Asset = z.infer<typeof Asset>
 
@@ -59,7 +63,7 @@ export const LayerEdit = z.strictObject({
   stretchY: z.number().default(1),
   rotation: z.number().default(0),
   hidden: z.boolean().default(false),
-  /** Replaces the colour of words or a shape. */
+  /** Replaces the colour of words, a shape or the plate of a logo. */
   color: z
     .string()
     .regex(/^#[0-9a-fA-F]{6}$/)

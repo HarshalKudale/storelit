@@ -88,6 +88,8 @@ export const Layer = z.discriminatedUnion('type', [
     ...box,
     type: z.literal('logo'),
     radius: z.number().default(0),
+    /** Colour of a ground for a logo that has none. The box is that of the ground, which a logo with its own fills. */
+    plate: Color.optional(),
     shadow: z.boolean().default(false),
     /** Makes the logo a solid tile seen from this angle. */
     pose: Pose.optional(),

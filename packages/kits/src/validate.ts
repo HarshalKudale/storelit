@@ -54,7 +54,7 @@ export function validateCount(spec: Artifact, n: number): Issue[] {
       {
         level: spec.required ? 'error' : 'warning',
         rule: 'count-min',
-        message: `${spec.label}: needs at least ${min}, has ${n}.`,
+        message: `Needs at least ${min}, has ${n}.`,
       },
     ]
   if (max !== null && n > max)
@@ -62,7 +62,7 @@ export function validateCount(spec: Artifact, n: number): Issue[] {
       {
         level: 'warning',
         rule: 'count-max',
-        message: `${spec.label}: the store takes at most ${max}; only the first ${max} are exported.`,
+        message: `The store takes at most ${max}; only the first ${max} are exported.`,
       },
     ]
   return []
