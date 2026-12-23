@@ -25,8 +25,10 @@ const oidn = realpathSync(fileURLToPath(new URL('../../packages/render/node_modu
 const FLOAT16 = new URL('./@petamoriken/float16', pathToFileURL(oidn)).href
 /** Name in the list, where the folder's does not say it. */
 const NAMES: Record<string, string> = { weights: 'Open Image Denoise weights' }
+/** Who made the 3D models of the devices, which their licence asks to say. */
+const MODELS = new URL('../../packages/render/models/CREDITS.md', import.meta.url)
 
-/** The licences of the fonts and libraries ask that their text goes wherever they go. */
+/** The licences of the fonts, libraries and models ask that their text goes wherever they go. */
 const licences = (): Plugin => ({
   name: 'licences',
   apply: 'build',
@@ -43,6 +45,7 @@ const licences = (): Plugin => ({
             new URL(`${path}/LICENSE`, import.meta.url),
           ] as const,
       ),
+      ['3D models of devices', MODELS] as const,
     ]
       .map(([name, file]) => `${name}\n\n${readFileSync(file, 'utf8').trim()}\n`)
       .join(`\n${'='.repeat(80)}\n\n`)

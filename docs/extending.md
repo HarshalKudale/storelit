@@ -71,6 +71,21 @@ only offers it when started with `--enable-unsafe-webgpu --enable-features=Vulka
 
 The contact sheets also list text that is hard to read, text that does not fit, and frames that break a store rule.
 
+## Device models
+
+The devices in `packages/render/models/` are made from downloaded files by `scripts/models/prepare.py`, which needs
+[Blender](https://www.blender.org/) and runs only when a device is added or changed:
+
+    blender -b --factory-startup --disable-autoexec --python scripts/models/prepare.py -- <folder> [device ...]
+
+The folder holds one `<uid>/model.glb` for each entry of `scripts/models/recipes.py`, which says what every part becomes. The script
+leaves out logos, pictures and screen art, gives the device its real size, and writes the model, its measures
+(`packages/render/src/shapes.ts`) and `CREDITS.md`. Then give the device its screen in `packages/schema/src/devices.ts` and its colours in
+`packages/render/src/devices.ts`. The downloaded files stay out of the repository.
+
+Take only files under CC BY 4.0 or CC0 that their uploader made. An upload of a maker's own file is not theirs to license, whatever
+its page says: scrambled part names and words like "converted from usdz" give it away.
+
 ## Fonts
 
 Headlines can use nine fonts, chosen per template and changeable in the editor under Theme: Inter, Fraunces,

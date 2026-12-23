@@ -154,8 +154,8 @@ Do not upload or publish anything anywhere, and do not copy the files into their
 ## Apple-style devices
 
 App Store pictures start with iPhone and iPad styles, Mac App Store pictures with Macs, and iOS captures get them in
-launch kits, mockups, studio pictures and films too. We drew them. Apple's marketing guidelines ask for Apple's own device pictures and
-object to drawn or 3D ones, so `check` prints a note: pass it on to the user. If they would rather not use one, set
+launch kits, mockups, studio pictures and films too. They are 3D models by artists, without logos. Apple's marketing
+guidelines ask for Apple's own device pictures and object to drawn or 3D ones, so `check` prints a note: pass it on to the user. If they would rather not use one, set
 `"devices": false` for the kit, or `"use": { "phone": "phone" }` (no maker) in launch kits, mockups and films.
 
 ## When something is wrong

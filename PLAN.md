@@ -139,7 +139,7 @@ This section replaces anything below that disagrees with it (sections 2, 5, 6 an
   1. _Fixed shapes._ Every device has the proportions of a real one: body, screen and corners. The capture only decides whether a phone or tablet is held upright or sideways. It is never cut or stretched; where it does not fill the screen there are dark bars, as on a real device. When the difference is large the plan says which screen the device has.
   2. _Models._ Made by people on Sketchfab under CC BY 4.0. We keep the bodies only: no logos, no maker's names, no wallpapers, no screen art. Screen, glass and the camera's cut-out stay ours, so captures keep their exact colours. `scripts/models/` turns a downloaded file into a small one in `packages/render/models/`; it needs Blender, and only someone who adds a device runs it. The downloaded files are never committed.
   3. _Where a file really comes from is checked, not only its label._ Several "CC BY" iPhones and iMacs there are Apple's own files, uploaded again: their parts have Apple's scrambled names, and one description says so. Nobody but Apple can license those, so they are not used.
-  4. _Credit._ `packages/render/models/CREDITS.md` names author, source, licence and what we changed, and comes with the app. CC BY may ask for the same beside pictures that show a model, so the app says whom to name.
+  4. _Credit._ `packages/render/models/CREDITS.md` names author, source, licence and what we changed, and comes with the app in `licences.txt`. CC BY may ask for the same beside pictures that show a model. The README says so; where the app itself says it waits for the decision below.
   - **Done when** no capture can bend a device, each device was looked at from the front and the back at full size, mockups, films, studio scenes and kits were looked at beside their older versions, and each point has a test. **Stop and show Harshal**, who also decides whether CC BY's credit is acceptable for pictures that users publish. That is open until he says so, and nothing is merged before.
 - **Proposed as the next milestone, L1 Promo films (2026-12-23, after Harshal asked what tools with "just screenshot in, video out" have; not started, waiting for Harshal's word):**
   - A film told in scenes: an opening line, the product's screens with their own headlines, a close look at one part of a screen, and an end card with logo and name. Every such tool has this (`docs/existing-tools.md`, "Screenshots in, video out"); our films show devices and say nothing.
@@ -364,7 +364,7 @@ A layout is JSON, validated by zod, with these node types:
 ### 3D
 
 - Two scenes: `phone` and `browser-window`. Camera presets: `front`, `tilt-left`, `tilt-right`, `lying`.
-- Geometry is built in code as an **original, generic design**. No downloaded models. No Apple details: no Home button, sensor housing, side switch or volume buttons.
+- _(Replaced by M1 in section 0: devices are real models under CC BY, without logos.)_ Geometry is built in code as an original, generic design.
 - Light comes from Three.js's procedural `RoomEnvironment`, so there are no HDR files to license.
 - The screenshot uses an unlit material with tone mapping off, so its colours stay true. Turn on mipmaps and anisotropic filtering so tilted text stays readable.
 - Reuse one WebGL context and dispose of textures after each render.
@@ -563,7 +563,7 @@ Put this in `CLAUDE.md`:
 - Store rules live only in packages/store-specs, each with a source URL and checkedOn date.
 - Never export screenshots through canvas.toBlob. Use the RGB PNG writer.
 - No brand logos, and no models or fonts without a clear licence.
-- Apple-style devices are allowed when drawn in our own code: no Apple logos or files. Each kit shows only devices that belong there (section 0).
+- Devices are real models under CC BY or CC0: no logos, and no files that a maker published itself. Each kit shows only devices that belong there (section 0).
 - Do not copy code or designs from similar tools.
 - Ask before adding a dependency that is not in PLAN.md section 4.
 - If the plan turns out to be wrong, say so and propose a change to PLAN.md first.

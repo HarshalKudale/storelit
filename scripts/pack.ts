@@ -34,7 +34,7 @@ computer and sends nothing anywhere. Projects are folders in \`~/Storelit\`. Pre
 Chromium, Brave or Edge. For an agent: \`storelit skill --to <its skills folder>\`, or \`storelit mcp\`
 as an MCP server.
 
-MIT licence. Those of the bundled fonts and libraries: \`web/dist/licences.txt\`.
+MIT licence. Those of the bundled fonts, libraries and 3D models: \`web/dist/licences.txt\`.
 `,
 )
 cpSync('LICENSE', `${dir}/LICENSE`)

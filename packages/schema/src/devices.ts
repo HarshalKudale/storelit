@@ -12,7 +12,7 @@ export const DEVICES = {
   'android-tablet': { name: 'Android tablet', of: 'android', screen: [1600, 2560] },
   ipad: { name: 'iPad style', of: 'apple', screen: [2048, 2732] },
   'macbook-pro': { name: 'MacBook Pro style', of: 'apple', screen: [3456, 2160], stands: true },
-  'macbook-air': { name: 'MacBook Air style', of: 'apple', screen: [2560, 1600], stands: true },
+  'macbook-air': { name: 'MacBook style, 13 inch', of: 'apple', screen: [2560, 1600], stands: true },
   laptop: { name: 'Laptop, silver', of: 'any', screen: [2560, 1600], stands: true },
   'laptop-dark': { name: 'Laptop, black', of: 'any', screen: [1920, 1080], stands: true },
   imac: { name: 'iMac style', of: 'apple', screen: [4480, 2520], stands: true },

@@ -284,6 +284,7 @@ RECIPES = [
         "parts": [
             (r"logo|^Material\.01[4-7]", None),
             (r"\|Object_450$", "screen"),
+            (r"\|Object_361$", "front"),
             (r"\|Object_363$|^Material\|", "body"),
             (r"^Material\.012", "key"),
             (r"^Material\.(007|013|019|021)", "print"),
