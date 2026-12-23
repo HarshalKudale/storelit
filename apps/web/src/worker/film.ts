@@ -9,6 +9,10 @@ let started: ReturnType<typeof wrap<FilmApi>> | undefined
 export const filmWorker = () =>
   (started ??= wrap<FilmApi>(new Worker(new URL('./film.worker.ts', import.meta.url), { type: 'module' })))
 
+let stage: boolean | undefined
+/** Whether scenes and films can be drawn here at all. */
+export const canStage = () => (stage ??= !!new OffscreenCanvas(1, 1).getContext('webgl2'))
+
 let able: Promise<boolean> | undefined
 /** Whether light can be traced here. Asked once. */
 export const canTrace = () => (able ??= filmWorker().canTrace())

@@ -1,8 +1,10 @@
 /**
- * Studio pictures: scenes that stand still. A scene is a film of one shot, so what a user changes in one is kept beside
- * the changes to films, by the scene's id. Only which scene is chosen, and which sizes are off, stands with the kits.
+ * Mockups in real light: scenes that stand still. A scene is a film of one shot, so what a user changes in one is kept
+ * beside the changes to films, by the scene's id. Only which one is chosen, and which sizes are off, stands with the
+ * kits. For people and agents they are mockups like the simple ones, on one list.
  */
 import { type Film, type FormatId, STUDIO, scenes } from '@storelit/films'
+import { MOCKUPS } from '@storelit/kits'
 import type { FilmDocument, Product } from '@storelit/schema'
 import { type PlannedFilm, planFilm } from './film'
 import { emptyDocument } from './index'
@@ -36,7 +38,7 @@ export const studioDocument = (product: Product): FilmDocument => ({
   resolution: '1080p',
   fps: 30,
 })
-/** The product with such a document kept. The film on show and how films are exported stay as they are. */
+/** The product with such a document kept, and its scene as the mockup on show. Films stay as they are. */
 export function withStudioDocument(product: Product, doc: FilmDocument): Product {
   const { theme, looks, devices, slots, starts } = doc
   return {
@@ -50,6 +52,11 @@ export function withStudioDocument(product: Product, doc: FilmDocument): Product
         templateId: doc.filmId,
         disabled: doc.skip,
       },
+      [MOCKUPS.id]: {
+        ...emptyDocument(doc.filmId),
+        ...product.documents[MOCKUPS.id],
+        templateId: doc.filmId,
+      },
     },
   }
 }
@@ -62,6 +69,9 @@ export const listScenes = (product: Product, mine: readonly Film[] = []) =>
   [...scenes, ...mine]
     .map((film) => ({ film, missing: planFilm(product, film, { ...studioDocument(product), slots: {} }).missing }))
     .sort((a, b) => Number(!!a.missing) - Number(!!b.missing))
-/** The scene the user chose, or the first one this product can fill. */
-export const sceneOf = (product: Product, mine: readonly Film[] = []): Film =>
-  [...scenes, ...mine].find((f) => f.id === product.documents[STUDIO]?.templateId) ?? listScenes(product)[0]!.film
+/** The scene that is the mockup on show. None when that is a simple one. */
+export function sceneOf(product: Product, mine: readonly Film[] = []): Film | undefined {
+  // Scenes used to have a place of their own, with its own choice.
+  const chosen = product.documents[MOCKUPS.id] ?? product.documents[STUDIO]
+  return [...scenes, ...mine].find((f) => f.id === chosen?.templateId)
+}

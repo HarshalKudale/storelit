@@ -1,4 +1,4 @@
-/** What the places for films and for studio pictures share. */
+/** What the places for films and for realistic mockups share. */
 import { inFilm, isVideo, type PlannedFilm, planFilm } from '@storelit/core'
 import { type Film, FORMATS, FPS, framesOf, LOOK_NAMES, looksOf } from '@storelit/films'
 import { DEVICES, type DeviceId, type FilmDocument, familyOf } from '@storelit/schema'

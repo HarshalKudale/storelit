@@ -394,8 +394,10 @@ test('mockups fill themselves, take another device and are exported beside each 
 
   await section('mockups').click()
   await page.getByRole('button', { name: 'Solo', exact: true }).click()
+  // On the canvas. The list says it of mockups that this product has no captures for.
+  const lacking = page.getByText(/needs a/).and(page.locator(':not(aside *)'))
   await expect(page.getByTestId('frame')).toHaveCount(3)
-  await expect(page.getByText(/needs a/)).toHaveCount(0)
+  await expect(lacking).toHaveCount(0)
 
   // Any device may be chosen here. The warning about Apple's rules comes with its styles.
   await page.getByRole('button', { name: 'Wide 1' }).click()
@@ -409,9 +411,9 @@ test('mockups fill themselves, take another device and are exported beside each 
   await expect(page.getByText(/marketing guidelines/)).toBeVisible()
   // A laptop wants a desktop capture, which this product does not have until one is chosen.
   await device.selectOption('laptop')
-  await expect(page.getByText(/needs a desktop screenshot/)).toHaveCount(1)
+  await expect(lacking).toHaveText(/needs a desktop screenshot/)
   await device.selectOption('android-square')
-  await expect(page.getByText(/needs a/)).toHaveCount(0)
+  await expect(lacking).toHaveCount(0)
 
   // Choosing a screenshot stays with the mockup.
   await page.getByRole('button', { name: 'Change…' }).click()
@@ -460,7 +462,7 @@ test('mockups fill themselves, take another device and are exported beside each 
   await expect(page.getByRole('status')).toHaveText('Saved')
   await page.reload()
   await section('mockups').click()
-  await expect(page.getByRole('region', { name: 'Current template' })).toContainText('Duo')
+  await expect(page.getByRole('region', { name: 'Current mockup' })).toContainText('Duo')
 })
 
 test('cinematics play a recording, and changes to a film are kept', async ({ page }) => {

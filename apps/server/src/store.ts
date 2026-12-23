@@ -5,6 +5,7 @@ import { copyFile, lstat, mkdir, readdir, readFile, realpath, rename, rm, stat, 
 import { homedir } from 'node:os'
 import { basename, dirname, isAbsolute, join, resolve, sep } from 'node:path'
 import { CINEMATICS, type Film, FilmSchema, STUDIO } from '@storelit/films/schema'
+import { MOCKUPS } from '@storelit/kits'
 import { type Product, parseProduct, SCHEMA_VERSION } from '@storelit/schema'
 import { type Template, TemplateSchema } from '@storelit/templates/schema'
 import { unzipSync } from 'fflate'
@@ -29,6 +30,15 @@ const TEMPLATE_ID = /^my-[a-z0-9-]{1,80}$/
 const FILM_ID = /^my-[a-z0-9-]{1,57}$/
 const isStaged = (kit: string) => kit === CINEMATICS || kit === STUDIO
 const placeOf = (film: Film) => film.kit ?? CINEMATICS
+/**
+ * Where an id must not be in use as well. Mockups in real light stand between two others: a project keeps the changes to
+ * them beside those to films, by id, and they are on one list with the simple ones.
+ */
+const APART: Record<string, string[]> = {
+  [STUDIO]: [CINEMATICS, MOCKUPS.id],
+  [CINEMATICS]: [STUDIO],
+  [MOCKUPS.id]: [STUDIO],
+}
 const TEMPLATES = '_templates'
 
 interface Entry {
@@ -190,6 +200,12 @@ export function createStore(home: string) {
     return { folder, existing: found.includes('project.json') }
   }
 
+  /** Refuses an id that another film or mockup has. */
+  async function free(id: string, kit: string) {
+    for (const other of APART[kit] ?? [])
+      if (await exists(join(home, TEMPLATES, other, `${id}.json`)))
+        throw new Fail(409, `There is a ${other === CINEMATICS ? 'film' : 'mockup'} with the id "${id}". Take another.`)
+  }
   const store = {
     async list(): Promise<Listed[]> {
       return Promise.all(
@@ -352,7 +368,7 @@ export function createStore(home: string) {
       if (!KIT_NAME.test(kit) || !EXPORT_NAME.test(name)) throw new Fail(400, 'Bad file name.')
       await writeAtomic(await inside(await folderOf(id), ['exports', kit], name), data)
     },
-    /** Templates, studio scenes and films the user saved, shared by all projects. A file that cannot be read is named, not hidden. */
+    /** Templates, realistic mockups and films the user saved, shared by all projects. A file that cannot be read is named, not hidden. */
     async listTemplates() {
       const templates: Template[] = []
       const own: Film[] = []
@@ -384,14 +400,8 @@ export function createStore(home: string) {
         if (!FILM_ID.test(id)) throw new Fail(400, 'Bad film name.')
         const film = FilmSchema.safeParse(body)
         if (!film.success || film.data.id !== id || placeOf(film.data) !== kit)
-          throw new Fail(400, kit === STUDIO ? 'That is not a studio scene.' : 'That is not a film.')
-        // A project keeps the changes to both by their ids.
-        const other = kit === STUDIO ? CINEMATICS : STUDIO
-        if (await exists(join(home, TEMPLATES, other, `${id}.json`)))
-          throw new Fail(
-            409,
-            `There is a ${kit === STUDIO ? 'film' : 'studio scene'} with the id "${id}". Take another.`,
-          )
+          throw new Fail(400, kit === STUDIO ? 'That is not a mockup.' : 'That is not a film.')
+        await free(id, kit)
         await mkdir(home, { recursive: true })
         await writeAtomic(await inside(home, [TEMPLATES, kit], `${id}.json`), JSON.stringify(film.data, null, 1))
         return
@@ -400,6 +410,7 @@ export function createStore(home: string) {
       const checked = TemplateSchema.safeParse(body)
       if (!checked.success || checked.data.kit !== kit || checked.data.id !== id)
         throw new Fail(400, 'That is not a template of this kit.')
+      await free(id, kit)
       await mkdir(home, { recursive: true })
       await writeAtomic(await inside(home, [TEMPLATES, kit], `${id}.json`), JSON.stringify(checked.data, null, 1))
     },

@@ -67,29 +67,29 @@ product. Your own templates can be updated, renamed and deleted beside their nam
 
 ## Mockups
 
-**Mockups**, the third button on the left in any kit, puts your screenshots on 3D devices for a website, a post or a
-press kit. Pick a preset and press **Export mockup**: it is written in three sizes (2400×1350, 2000×2000, 1600×2000) to
-`exports/mockups/`, beside the mockups you exported before. Phones, tablets and desktop screens are filled with
-screenshots of that kind; presets you have no screenshots for come last. Devices, angles, colours and positions are
-changed on the canvas like anything else, and "Save as new template" keeps the result as a preset.
+**Mockups**, the third button on the left in any kit, puts your screenshots on devices for a website, a post or a press
+kit. Pick one from the list and press **Export mockup**: it is written in three sizes to `exports/mockups/`, beside the
+mockups you exported before. Phones, tablets and desktop screens are filled with screenshots of that kind; mockups you
+have no screenshots for come last. What you change in one is kept when you pick another.
+
+**Realistic** ones look photographed: devices among concrete, stone, wood or marble, with real light, shadows and focus.
+They show at once in a simpler light, and a few seconds later in the light they are exported with. You can change the
+light, the colours, the devices and what each screen shows. They are written as PNG in 3840×2160, 2880×2880 and
+2400×3000, and each takes 10 to 25 seconds on a fast graphics card. Real light needs WebGPU; without it pictures are made
+with the simpler light, and the editor says so. Without WebGL there are only the simple ones.
+
+**Simple** ones are drawn at once, on flat shapes and colours, in 2400×1350, 2000×2000 and 1600×2000. Devices, angles,
+colours and positions are changed on the canvas like in any kit.
+
+"Save as new mockup" keeps either kind for every product, under "My mockups". The files are in
+`~/Storelit/_templates/mockups/`, and in `~/Storelit/_templates/studio/` for realistic ones. You or an agent can also write
+new ones: see `skills/storelit/mockups.md`.
 
 These pictures are not checked against any store's rules, and no store kit uses them.
 
-## Studio
-
-**Studio**, the fourth button, makes pictures that look photographed: your screenshots on devices among concrete, stone, wood
-or marble, with real light, shadows and focus. Pick a scene. It shows at once in a simpler light, and a few seconds later in the
-light it is exported with. You can change the light, the colours, the devices and what each screen shows.
-
-**Export** writes PNG files in 3840×2160, 2880×2880 and 2400×3000 to `exports/studio/`. Each takes 10 to 25 seconds on a fast graphics
-card. Real light needs WebGPU; without it pictures are made with the simpler light, and the editor says so.
-
-"Save as new scene" keeps a scene for every product, in `~/Storelit/_templates/studio/`. You or an agent can also write new ones:
-see `skills/storelit/studio.md`.
-
 ## Cinematics
 
-**Cinematics**, the fifth button, plays your screen recordings and screenshots on 3D devices with a moving camera. Pick
+**Cinematics**, the fourth button, plays your screen recordings and screenshots on 3D devices with a moving camera. Pick
 a film and it plays; recordings go on the screens first, then screenshots. You can change the light, the colours, the
 devices, what is on each screen and where a recording starts. The preview shows every picture and waits for each, so on a slower
 computer it plays slower than the film, never with gaps. It is small while it moves and full size once it rests; the

@@ -6,13 +6,13 @@ All but the fonts are JSON files. No code changes are needed; rebuild and they a
   `packages/kits/data/types/`, or `any` for a launch site) and each artifact the store takes:
   group, size, count, alpha, byte limit, text and device rules, file name, `source` URL and `checkedOn` date.
   `packages/kits/src/schema.ts` lists every field.
-- **Mockup preset** (`packages/templates/data/mockups/<name>.json`): a template with one scene per size, made of `screen`
+- **Simple mockup** (`packages/templates/data/mockups/<name>.json`): a template with one scene per size, made of `screen`
   layers with a `device` and a `pose`, and `shape` layers. Slots are named after the kind of screen: `phone.1`, `desktop.2`.
 - **Film** (`packages/films/data/<name>.json`): colours, a stage and its light (`look`), plain props, devices with a place, and shots. A shot's
   camera is told by what it looks at and how much of the picture that fills, never by distances, so a film holds for every
   picture format, capture and device. `packages/films/src/schema.ts` lists every field.
-- **Studio scene** (`packages/films/studio/<name>.json`): a film of one shot that stands still, marked `"kit": "studio"`, with
-  real materials, focus and looks that films do not have. How to build one: `skills/storelit/studio.md`.
+- **Realistic mockup** (`packages/films/studio/<name>.json`): a film of one shot that stands still, marked `"kit": "studio"`, with
+  real materials, focus and looks that films do not have. How to build one: `skills/storelit/mockups.md`.
 - **Template** (`packages/templates/data/<kit>/<name>.json`): theme colours and headline font, and for every artifact of the kit a
   list of scenes made of `screen`, `text`, `logo` and `shape` layers. A scene with `span: 2` is one picture cut
   into two frames. `head.2` and `sub.2` are about the capture in `screen.2`, so keep them on one picture.
@@ -51,7 +51,7 @@ STORELIT_BROWSER=/usr/bin/brave node scripts/films.ts   # with the graphics card
 STORELIT_BROWSER=/usr/bin/brave node scripts/films.ts hero --traced   # with traced light, about a second a frame
 ```
 
-Studio scenes are drawn with traced light, which needs the graphics card:
+Realistic mockups are drawn with traced light, which needs the graphics card:
 
 ```sh
 STORELIT_BROWSER=/usr/bin/brave node scripts/studio.ts              # every scene, in out/studio/

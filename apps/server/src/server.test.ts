@@ -3,6 +3,8 @@ import { createServer, request } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { MOCKUPS } from '@storelit/kits'
+import { templatesFor } from '@storelit/templates'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createApi } from './api'
 import { createStore } from './store'
@@ -251,7 +253,7 @@ describe('saved templates', () => {
     await call('DELETE', 'templates/cinematics/my-film')
     expect((await call('GET', 'templates')).data.films).toEqual([])
   })
-  it('keeps studio scenes apart from films, with no id in both', async () => {
+  it('gives a realistic mockup an id that no film and no simple mockup has', async () => {
     const scene = {
       id: 'my-still',
       name: 'Still',
@@ -270,7 +272,14 @@ describe('saved templates', () => {
     expect(await put('studio', scene)).toBe(200)
     expect(await put('cinematics', film)).toBe(409)
     expect((await call('GET', 'templates')).data).toMatchObject({ scenes: [{ id: 'my-still' }], films: [] })
+    const [solo] = templatesFor(MOCKUPS.id)
+    const simple = { ...solo!, id: 'my-still' }
+    expect(await put('mockups', simple)).toBe(409)
     await call('DELETE', 'templates/studio/my-still')
     expect(await put('cinematics', film)).toBe(200)
+    // Those two never met, so a saved one can still be updated.
+    expect(await put('mockups', simple)).toBe(200)
+    expect(await put('cinematics', film)).toBe(200)
+    expect(await put('studio', scene)).toBe(409)
   })
 })

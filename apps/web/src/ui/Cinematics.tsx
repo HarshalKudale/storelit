@@ -9,7 +9,7 @@ import { exportFilm, exportStill } from './exportFilm'
 import type { Exported } from './exportKit'
 import { KeepFilm } from './Keep'
 import { Player } from './Player'
-import { ExportResult, type Place, Rail, Section, type Tab, TopBar, useUndoKeys } from './parts'
+import { ExportResult, type Place, Rail, Section, type Tab, TopBar } from './parts'
 import { Captures, FilmCard, Settings, useCards, useScreens } from './Staged'
 
 /** Time to go, once enough is done to tell. */
@@ -23,7 +23,6 @@ function left(part: number, began: number) {
 export function Cinematics({ tab, go }: { tab: Tab; go(place: Place, tab: Tab): void }) {
   const product = useStore((s) => s.product)!
   const { update, fail } = useStore.getState()
-  useUndoKeys()
   const doc = product.cinematics
   const all = useStore((s) => s.myFilms)
   const mine = useMemo(() => all.filter((f) => !f.kit), [all])
