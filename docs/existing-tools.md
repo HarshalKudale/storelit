@@ -21,6 +21,42 @@ Out of about 20 tools, by how many lock or limit it:
 - The angriest reviews (AppLaunchpad, Trustpilot 2.0 of 5) are about "free" tools that block the download, and files a store rejects.
 - Not seen anywhere: store pictures, 3D stills and traced films from one local project; store rules that carry their source and date.
 
+## AppShots and Previewed
+
+Read on 2026-12-23, at Harshal's word, on appshots.co, appshots.co/mcp, and eight pages of previewed.app. Nothing was installed or
+signed in to, so this is what they say about themselves. The lists of templates on previewed.app could not be read.
+
+**They have it, and so does Storelit**
+
+- Store pictures in the sizes the stores ask for, templates, own templates, pictures that run over several frames (both)
+- 3D devices that can be turned, 3D stills, films with camera moves, 4K and 60 frames a second (Previewed, partly paid)
+- Phones, tablets, laptops, monitors, Mac App Store pictures, launch and social images (both)
+- An agent that makes a project, writes words, places captures and exports (AppShots, through MCP): here through the command
+  line and its skill, and through MCP since J1
+
+**They have it, Storelit does not, and it fits the plan**
+
+| Feature                                                           | Whose     | Here                                                                   |
+| ----------------------------------------------------------------- | --------- | ---------------------------------------------------------------------- |
+| MCP server                                                        | AppShots  | J1                                                                     |
+| Every language from one design                                    | AppShots  | "Next", languages. The agent or the user translates, no online service |
+| Films without a background, WebM, PNG sequences                   | Previewed | "Next"                                                                 |
+| Animated words, taps and clicks in films                          | Previewed | "Next", films                                                          |
+| Listing texts checked for length and repeated words, side by side | AppShots  | Fits beside the listing preview                                        |
+| Parts of a headline in another colour or weight                   | AppShots  | Fits beside labels on pictures                                         |
+| App pictures on their side                                        | AppShots  | Only for tablets so far                                                |
+| Backgrounds of soft blended colours                               | AppShots  | A new kind of shape in templates                                       |
+| Devices in one plain colour ("clay")                              | Previewed | Films can colour a body. Kits and mockups cannot                       |
+
+**It would break a rule of ours, so it needs Harshal's word**
+
+- Sending pictures and texts to App Store Connect and the Play Console; translating with an online service; fonts from
+  Google Fonts: all of them talk to other machines.
+- Teams and storage in the cloud: accounts.
+- Adding layers freely (text, shapes, pictures): the plan says "No layers can be added". An agent can already do it by writing a
+  template of its own.
+- Store badges in films: brand logos.
+
 ## What we build from this
 
 Every export here is free, clean, full size and checked. Features, in rough order of value:
@@ -39,5 +75,5 @@ Every export here is free, clean, full size and checked. Features, in rough orde
 12. Variant sets for store tests
 
 Main sources: screenhance.com/pricing, rotato.app/pricing, appscreens.com/pricing, screenshots.pro/pricing,
-previewed.app/pricing, mockuuups.studio/pricing, butterkit.app/pricing, jitter.video/pricing, cap.so/pricing,
+previewed.app/pricing, previewed.app/plans, mockuuups.studio/pricing, butterkit.app/pricing, jitter.video/pricing, cap.so/pricing,
 remotion.dev/docs/license/pricing, github.com/heygen-com/hyperframes.

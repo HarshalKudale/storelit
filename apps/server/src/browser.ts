@@ -103,6 +103,9 @@ export interface Hidden {
   ask<T>(task: object, step?: (part: number) => void): Promise<T>
   /** Keeps a file for the page and gives the name to ask for it by. */
   lend(data: Uint8Array): string
+  /** Whether it ended by itself, so that a new one is needed. */
+  readonly gone: boolean
+  /** Ends it, also in the middle of a task, which then fails. */
   close(): Promise<void>
 }
 
@@ -133,8 +136,10 @@ export async function openHidden(store: Store): Promise<Hidden> {
       else task?.reject(new Error(error))
     },
   }
+  let ended = false
   const ask = <T>(task: object, step?: (part: number) => void) =>
     new Promise<T>((resolve, reject) => {
+      if (ended) return reject(new Error('The hidden browser stopped.'))
       current = { resolve: resolve as (v: unknown) => void, reject, step }
       if (waiting) waiting(task)
       else queued = task
@@ -174,6 +179,9 @@ export async function openHidden(store: Store): Promise<Hidden> {
   const cut = (signal: NodeJS.Signals) => process.exit(signal === 'SIGINT' ? 130 : 143)
   process.once('SIGINT', cut).once('SIGTERM', cut)
   const close = async () => {
+    ended = true
+    current?.reject(new Error('Stopped.'))
+    current = undefined
     await stop()
     server.closeAllConnections()
     server.close()
@@ -196,6 +204,7 @@ export async function openHidden(store: Store): Promise<Hidden> {
     })
     const gone = (why: string) => {
       if (child !== own) return
+      ended = true
       current?.reject(new Error(`${why}\n${said.trim()}`.trim()))
       current = undefined
     }
@@ -229,6 +238,9 @@ export async function openHidden(store: Store): Promise<Hidden> {
         files.clear()
         files.set(String(++n), data)
         return String(n)
+      },
+      get gone() {
+        return ended
       },
       close,
     }

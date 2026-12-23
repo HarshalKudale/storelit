@@ -27,7 +27,7 @@ const Color = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Give a colour as #rrggbb.')
 const Choice = z.string().nullable()
 
 /** An object with only these keys. A wrong one is answered with the right ones. */
-const only = <T extends z.ZodRawShape>(shape: T) =>
+export const only = <T extends z.ZodRawShape>(shape: T) =>
   z.strictObject(shape, {
     error: (e) =>
       e.code === 'unrecognized_keys'
@@ -94,12 +94,13 @@ export const Change = only({
   cinematics: FilmChange.optional(),
 })
 export type Change = z.infer<typeof Change>
+/** What went wrong in reading data, a line for each. */
+export const problemsOf = (e: z.ZodError) =>
+  e.issues.map((i) => (i.path.length ? `${i.path.join('.')}: ${i.message}` : i.message)).join('\n')
 
 const stop = (message: string): never => {
   throw new Error(message)
 }
-const said = (e: z.ZodError) =>
-  e.issues.map((i) => (i.path.length ? `${i.path.join('.')}: ${i.message}` : i.message)).join('\n')
 /** The thing called `id`, or an error that says what there is. */
 export function known<T>(what: string, id: string, all: readonly T[], idOf: (t: T) => string): T {
   return (
@@ -166,7 +167,7 @@ function changeKit(
     for (const key of Object.keys(change.theme)) known('theme value', key, Object.keys(template.theme), (k) => k)
     const own = { ...doc.theme[template.id], ...change.theme }
     const read = Theme.safeParse({ ...template.theme, ...own })
-    if (!read.success) stop(`theme: ${said(read.error)}`)
+    if (!read.success) stop(`theme: ${problemsOf(read.error)}`)
     doc = { ...doc, theme: { ...doc.theme, [template.id]: own } }
   }
   if (change.devices !== undefined) {
@@ -228,7 +229,7 @@ function changeKit(
         stop(`"${key}" keeps its shape. Use "scale".`)
       // Checked together with the earlier changes: on its own, every value left out would become its default.
       const read = LayerEdit.safeParse({ ...NO_EDIT, ...edits[key], ...edit })
-      if (!read.success) return stop(`${key}: ${said(read.error)}`)
+      if (!read.success) return stop(`${key}: ${problemsOf(read.error)}`)
       if (edit.device || edit.pose) {
         if (layer.type !== 'screen' && !(layer.type === 'logo' && !edit.device)) stop(`"${key}" cannot be a device.`)
         if (layer.type === 'screen' && artifact.forbid.includes('device'))
@@ -304,7 +305,7 @@ export interface Own {
 /** The product with a change made, or an error that names what is wrong and what would be right. */
 export function applyChange(product: Product, input: unknown, mine: Partial<Own> = {}): Product {
   const read = Change.safeParse(input)
-  if (!read.success) return stop(said(read.error))
+  if (!read.success) return stop(problemsOf(read.error))
   const { name, tagline, types, brand, logo, remove, order, captures, kits: inKits, cinematics } = read.data
   for (const t of types ?? []) known('product type', t, productTypes, (p) => p.id)
   let next: Product = {
@@ -390,14 +391,14 @@ function ownId(id: string, most: number) {
 /** A film written by hand or by an agent. Its id is part of the names of its files, which have a limit. */
 export function readFilm(input: unknown): Film {
   const read = FilmSchema.safeParse(input)
-  if (!read.success) return stop(said(read.error))
+  if (!read.success) return stop(problemsOf(read.error))
   ownId(read.data.id, 60)
   return read.data
 }
 /** A template written by hand or by an agent, read and held to its kit's rules. */
 export function readTemplate(input: unknown): Template {
   const read = TemplateSchema.safeParse(input)
-  if (!read.success) return stop(said(read.error))
+  if (!read.success) return stop(problemsOf(read.error))
   const template = read.data
   const kit = knownKit(template.kit)
   ownId(template.id, 80)
