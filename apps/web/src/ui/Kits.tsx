@@ -87,10 +87,10 @@ export function Kits() {
       })),
     ),
   )
-  /** What the stores say about the devices on these pictures. */
+  /** What to know before uploading: what the stores say about devices, and a logo that is too small. */
   const notes = cards.flatMap(({ kit, now }) =>
     (now?.shown.length ? now.planned.issues : [])
-      .filter((i) => i.rule === 'apple-style' || i.rule === 'device-frames')
+      .filter((i) => ['apple-style', 'device-frames', 'logo-size'].includes(i.rule))
       .map((i) => ({ ...i, where: kit.name })),
   )
   const load = () => api.exported(product.id).then(setExported).catch(fail)
@@ -136,7 +136,7 @@ export function Kits() {
         </button>
       </div>
       {notes.length > 0 && (
-        <section aria-label="About the devices">
+        <section aria-label="Before you upload">
           <Issues issues={notes} />
         </section>
       )}

@@ -244,3 +244,22 @@ describe('a file with a known name', () => {
     expect(withAsset(p, newer(), []).product.assets).toHaveLength(4))
   it('is left out when it is the same file', () => expect(withAsset(p, shot(1)).product).toBe(p))
 })
+
+describe('a small logo', () => {
+  const icons = (width: number, kitId: string) => {
+    const kit = kitById(kitId)!
+    const [template] = templatesFor(kitId)
+    const small = product([shot(1, 2560, 1600)], ['chrome-extension'])
+    small.assets[0] = { ...small.assets[0]!, width, height: width }
+    return plan(small, kit, template!, emptyDocument(template!.id)).issues.filter((i) => i.rule === 'logo-size')
+  }
+  it('is named where a picture needs a larger one', () => {
+    expect(icons(128, 'edge-addons').map((i) => i.artifactId)).toContain('logo')
+    expect(icons(128, 'edge-addons')[0]!.message).toContain('is only 128 px wide and is drawn 300 px wide')
+    expect(icons(128, 'gumroad')).not.toEqual([])
+  })
+  it('is no matter where it is large enough', () => {
+    expect(icons(128, 'chrome-web-store')).toEqual([])
+    for (const kit of kits) expect(icons(1024, kit.id), kit.id).toEqual([])
+  })
+})

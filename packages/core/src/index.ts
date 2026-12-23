@@ -269,6 +269,8 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
     let ready = 0
     const max = artifact.count.max ?? Number.POSITIVE_INFINITY
     let number = 0
+    /** How many times its own size the logo is drawn at. */
+    let largest = 0
     const originals = template.artifacts[artifact.id] ?? []
     const scenes = originals.map((original): PlannedScene => {
       const { scene, hidden } = editedScene(artifact, original, template.id, doc)
@@ -316,8 +318,11 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
             missing =
               artifact.role === 'mockup' ? `needs a ${shapeOf(deviceIn(layer))} screenshot` : 'needs a screenshot'
         } else if (layer.type === 'logo') {
-          if (logo) job.logo = logo.hash
-          else missing = 'needs a logo'
+          if (logo) {
+            job.logo = logo.hash
+            const across = layer.w * (artifact.size.width - (artifact.iconPadding ?? 0) * 2)
+            largest = Math.max(largest, across / logo.width)
+          } else missing = 'needs a logo'
         }
       }
       const frames = Array.from({ length: scene.span }, (_, index): Frame => {
@@ -353,6 +358,14 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
       return { job, frames, captions }
     })
     for (const issue of validateCount(artifact, ready)) issues.push({ ...issue, artifactId: artifact.id })
+    // A little larger is not seen.
+    if (logo && largest > 1.1)
+      issues.push({
+        level: 'warning',
+        rule: 'logo-size',
+        message: `${artifact.label}: the logo file is only ${logo.width} px wide and is drawn ${Math.ceil(largest * logo.width)} px wide, so it looks soft. Replace it with a larger one if you have it.`,
+        artifactId: artifact.id,
+      })
     if (artifact.textPolicy === 'avoid' && artifact.role === 'screenshot') {
       const words = wordsBeside(product, doc, scenes)
       if (words.length)
