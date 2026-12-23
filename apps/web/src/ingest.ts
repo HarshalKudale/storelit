@@ -1,7 +1,8 @@
 /** Reads what a dropped file is from the file itself. The user fills in nothing. */
-import type { Asset, AssetPlatform } from '@assetkit/schema'
+import { type Asset, type AssetPlatform, FILE_NAMES } from '@assetkit/schema'
 import { api } from './api'
 import { EXTENSIONS, typeOf } from './files'
+import { drawable, SVG, svgRemark } from './svg'
 
 export function classify(f: {
   name: string
@@ -13,7 +14,9 @@ export function classify(f: {
   const ratio = f.width / f.height
   const orientation = ratio > 1.05 ? 'landscape' : ratio < 0.95 ? 'portrait' : 'square'
   if (f.mime.startsWith('video/') || f.mime === 'image/gif') return { kind: 'recording', orientation }
-  const logo = /logo|icon/i.test(f.name) || (orientation === 'square' && (f.transparent || f.width <= 1024))
+  // Nobody takes a screenshot as an SVG.
+  const logo =
+    f.mime === SVG || /logo|icon/i.test(f.name) || (orientation === 'square' && (f.transparent || f.width <= 1024))
   return { kind: logo ? 'logo' : 'screenshot', orientation }
 }
 
@@ -51,7 +54,7 @@ export async function inspect(file: Blob, name: string) {
   let transparent = false
   if (file.type.startsWith('video/')) size = await videoSize(file)
   else {
-    const image = await createImageBitmap(file)
+    const image = await createImageBitmap(await drawable(file))
     size = { width: image.width, height: image.height }
     const data = sample(image, 128)
     for (let i = 3; i < data.length; i += 4) if (data[i]! < 250) transparent = true
@@ -60,13 +63,18 @@ export async function inspect(file: Blob, name: string) {
   return { ...classify({ name, mime: file.type, ...size, transparent }), ...size }
 }
 
-export async function importFile(file: File, projectId: string, platform?: AssetPlatform): Promise<Asset> {
+/** Adds a file to the project's folder. `remark` is something the user should know about it. */
+export async function importFile(
+  file: File,
+  projectId: string,
+  platform?: AssetPlatform,
+): Promise<{ asset: Asset; remark?: string }> {
   const mime = typeOf(file)
   const extension = mime && EXTENSIONS[mime]
-  if (!extension) throw new Error('Not a supported file. Use PNG, JPEG, WebP, GIF, MP4, WebM or MOV.')
+  if (!extension) throw new Error(`Not a supported file. Use ${FILE_NAMES}.`)
   const data = file.type === mime ? file : new Blob([file], { type: mime })
   const found = await inspect(data, file.name)
-  return {
+  const asset: Asset = {
     id: crypto.randomUUID(),
     ...found,
     ...(platform && found.kind !== 'logo' ? { platform } : {}),
@@ -74,13 +82,14 @@ export async function importFile(file: File, projectId: string, platform?: Asset
     name: file.name,
     mime,
   }
+  return { asset, remark: await svgRemark(data) }
 }
 
 const hex = (c: readonly number[]) => `#${c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`
 
 /** The two strongest distinct colours in the logo, ignoring whites, blacks and greys. */
 export async function brandColours(logo: Blob) {
-  const image = await createImageBitmap(logo)
+  const image = await createImageBitmap(await drawable(logo))
   const data = sample(image, 96)
   image.close()
   const buckets = new Map<number, [number, number, number, number]>()

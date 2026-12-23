@@ -17,12 +17,15 @@ export const FILE_TYPES: Record<string, string> = {
   jpeg: 'image/jpeg',
   webp: 'image/webp',
   gif: 'image/gif',
+  svg: 'image/svg+xml',
   mp4: 'video/mp4',
   webm: 'video/webm',
   mov: 'video/quicktime',
 }
 export const typeOfFile = (name: string): string | undefined =>
   FILE_TYPES[/\.([a-z0-9]+)$/i.exec(name)?.[1]?.toLowerCase() ?? '']
+/** For messages about a file that is none of them. */
+export const FILE_NAMES = 'PNG, JPEG, WebP, GIF, SVG, MP4, WebM or MOV'
 
 export const Asset = z.strictObject({
   id: Id,
@@ -31,7 +34,7 @@ export const Asset = z.strictObject({
   /** Set by the drop area, only for products that ship both Android and iOS. */
   platform: AssetPlatform.optional(),
   hash: z.string().regex(/^[0-9a-f]{64}$/),
-  file: z.string().regex(/^[0-9a-f]{64}\.(png|jpg|webp|gif|mp4|webm|mov)$/),
+  file: z.string().regex(/^[0-9a-f]{64}\.(png|jpg|webp|gif|svg|mp4|webm|mov)$/),
   name: z.string(),
   mime: z.string(),
   width: z.number().int().nonnegative(),

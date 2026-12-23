@@ -6,6 +6,7 @@ import { basename, extname, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import {
   applyChange,
+  byName,
   describeFilm,
   describePlan,
   emptyDocument,
@@ -26,7 +27,7 @@ import {
 } from '@assetkit/core'
 import { CINEMATICS as FILMS, FORMAT_IDS, FORMATS, FPS, films, framesOf, LOOK_NAMES, secondsOf } from '@assetkit/films'
 import { type Issue, kits, kitsFor, MOCKUPS, productTypes } from '@assetkit/kits'
-import { type Asset, AssetPlatform, DEVICES, type Product, typeOfFile } from '@assetkit/schema'
+import { type Asset, AssetPlatform, DEVICES, FILE_NAMES, type Product, typeOfFile } from '@assetkit/schema'
 import { FONTS } from '@assetkit/templates'
 import SKILL from '../../../skill/SKILL.md?raw'
 import { type Hidden, openHidden } from './browser'
@@ -264,21 +265,22 @@ export async function run(argv: string[], home: string): Promise<number> {
           if (!info.isDirectory()) paths.push(path)
           else for (const n of await readdir(path)) if (typeOfFile(n) && !n.startsWith('.')) paths.push(join(path, n))
         }
-        if (!paths.length) stop('Name files or folders to add. PNG, JPEG, WebP, GIF, MP4, WebM and MOV are read.')
-        paths.sort((a, b) => basename(a).localeCompare(basename(b), 'en', { numeric: true }))
+        if (!paths.length) stop(`Name files or folders to add. They can be ${FILE_NAMES}.`)
+        paths.sort((a, b) => byName(basename(a), basename(b)))
         const before = (await store.open(id)).product.assets
         const page = await browser()
-        const added: { name: string; kind: string; replaced: boolean }[] = []
+        const added: { name: string; kind: string; replaced: boolean; remark?: string }[] = []
         const problems: string[] = []
         for (const path of paths) {
           const name = basename(path)
           try {
-            const mime = typeOfFile(name) ?? stop('Not a supported file. Use PNG, JPEG, WebP, GIF, MP4, WebM or MOV.')
+            const mime = typeOfFile(name) ?? stop(`Not a supported file. Use ${FILE_NAMES}.`)
             const data = await readFile(path)
             type Seen = Pick<Asset, 'kind' | 'orientation' | 'width' | 'height'> & {
               colours?: { primary: string; accent: string } | null
+              remark?: string
             }
-            const { colours, ...seen } = await page.ask<Seen>({
+            const { colours, remark, ...seen } = await page.ask<Seen>({
               do: 'inspect',
               file: page.lend(data),
               name,
@@ -307,8 +309,9 @@ export async function run(argv: string[], home: string): Promise<number> {
               if (!own || (p.brand.logoAssetId && as !== 'logo')) return next.product
               return { ...next.product, brand: { ...next.product.brand, ...colours, logoAssetId: own.id } }
             })
-            added.push({ name, kind, replaced })
+            added.push({ name, kind, replaced, ...(remark ? { remark } : {}) })
             say(`${replaced ? 'Replaced' : 'Added'} ${name} (${kind}, ${seen.width}×${seen.height})`)
+            if (remark) say(`${name}: ${remark}`)
           } catch (e) {
             problems.push(`${name}: ${e instanceof Error ? e.message : e}`)
           }

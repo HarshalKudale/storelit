@@ -3,6 +3,7 @@
 import type { Film } from '@assetkit/films'
 import type { Asset, Product } from '@assetkit/schema'
 import type { Template } from '@assetkit/templates'
+import { drawable } from './svg'
 
 const tokenIn = (page: Document) => page.querySelector<HTMLMetaElement>('meta[name=assetkit-token]')?.content ?? ''
 let token = tokenIn(document)
@@ -78,8 +79,9 @@ export const api = {
   forget: (id: string) => json(`projects/${id}`, { method: 'DELETE' }),
   addAsset: (id: string, extension: string, data: Blob) =>
     json<{ hash: string; file: string }>(`projects/${id}/assets?ext=${extension}`, { method: 'POST', body: data }),
+  /** A file of the project as something every worker can read: an SVG comes as the picture drawn from it. */
   asset: async (id: string, asset: Pick<Asset, 'file' | 'mime'>) =>
-    new Blob([await (await call(`projects/${id}/assets/${asset.file}`)).blob()], { type: asset.mime }),
+    drawable(new Blob([await (await call(`projects/${id}/assets/${asset.file}`)).blob()], { type: asset.mime })),
   exported: (id: string) => json<Record<string, { files: number; at: string }>>(`projects/${id}/exports`),
   /** Takes away what earlier exports of the kit wrote and this one did not. */
   finishExport: (id: string, kit: string, files: string[]) =>

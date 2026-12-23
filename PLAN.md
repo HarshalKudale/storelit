@@ -86,8 +86,15 @@ This section replaces anything below that disagrees with it (sections 2, 5, 6 an
     - Left as it is: words such as "before" and "after" on two windows, since a template's texts are fixed. The line below the headline says it.
   - **Done when** the extension's pictures lie beside its present ones at full size, each point has a test and all checks pass. **Stop and show Harshal**, who decides whether they would upload them (test 3 of section 1).
   - Added on Harshal's word after that: spinners where a preview is still being drawn. The list of films had waited for the player, which repeats a film without end; missing previews now come first.
-- **Next (proposed 2026-12-23, none started; Harshal picks, each is a milestone of its own):**
-  1. _SVG logos._ They cannot be imported today. The extension's 128 pixel logo is soft in Edge's 300 pixel logo and Product Hunt's thumbnail.
+- **G1 SVG logos (Harshal, 2026-12-23: "continue with new things from plan"; taken first because it is first in the list below):** a logo can be brought in as an SVG and is sharp in every picture.
+  - The file is kept as it is in `assets/`. Whenever it is read it is drawn, 2048 pixels on its longer side (`apps/web/src/svg.ts`), and is a picture like any other from there on. The largest place a template has for a logo is 922 pixels.
+  - Drawn the same everywhere: a file's own dark colours and its movement are left out, and nothing in it can run or fetch anything. One that draws nothing, or does not say how large it is, is refused with the reason.
+  - Words in an SVG that are not outlines are drawn with this computer's fonts, so that is said when it is added.
+  - An SVG is always taken for a logo. That can be changed like any wrong guess. Of files that come together, the product's logo is the first one named as a logo or icon, an SVG before pixels, so a folder's `arrow.svg` never takes the place of its `logo.png`.
+  - **Done when** an SVG goes through the editor and the command line to exported files that are sharp and carry no warning about a small logo, with a test for each point above. **Stop and show Harshal.**
+  - _Built 2026-12-23, waits for Harshal._ Edge's 300 pixel logo, Product Hunt's thumbnail and Microsoft's hero art are sharp from an SVG where the same logo at 128 pixels was named as soft. Drawing one takes less than a tenth of a second. Tried in Chromium and Firefox. The extension of F1 is not helped by it: its folder holds the logo only as PNG files up to 128 pixels, so it still needs a larger one or an SVG.
+- **Next (proposed 2026-12-23; Harshal picks, each is a milestone of its own):**
+  1. _SVG logos._ Now G1.
   2. _Labels on pictures:_ "Before" and "After" on two windows, and a short line above the headline. The extension's present pictures have both, templates have no place for them.
   3. _Languages:_ a translation under each headline and the line below it, and one export folder for each language. The nine bundled font packages all write Western and Central European languages and Turkish; Inter and JetBrains Mono also Russian and Greek, Nunito and Unbounded also Russian. `apps/web/src/worker/fonts.ts` loads only the Latin files, so the others must be added there. Hindi, Japanese, Chinese, Korean and Arabic need new fonts: ask first.
   4. _App Store preview videos_ (section 12), trimmed from a real recording, without devices.

@@ -384,7 +384,7 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
       issues.push({
         level: 'warning',
         rule: 'logo-size',
-        message: `The logo file is only ${logo.width} px wide and its place here is ${Math.round(largest * logo.width)} px, so it looks soft. Replace it with a larger one if you have it.`,
+        message: `The logo file is only ${logo.width} px wide and its place here is ${Math.round(largest * logo.width)} px, so it looks soft. Replace it with a larger one, or with an SVG, if you have it.`,
         artifactId: artifact.id,
       })
     // Where other screenshots carry the words, nothing is lost.

@@ -117,7 +117,9 @@ or from standard input with `-`. Wrong names are refused, with the right ones li
 - Everything must show this product. Open every capture, and a moment of every recording, before you use it.
 - Recordings for films: MP4, WebM or MOV, at least as long as the film (`assetkit list films` gives the seconds), one
   clear action at a calm pace. A film without a recording shows a screenshot, which also works.
-- Logo: square PNG, 512 pixels or larger (`check` says where a smaller one looks soft), with `logo` or `icon` in its file name.
+- Logo: an SVG if there is one, which is sharp in every picture, with any words in it as outlines (`add` says when they are
+  not). Otherwise a square PNG, 512 pixels or larger (`check` says where a smaller one looks soft), with `logo` or `icon`
+  in its file name. To replace the logo of a project, add the new file with `--as logo`.
 
 ## Words
 

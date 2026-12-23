@@ -1,6 +1,15 @@
 import { type Asset, type Product, parseProduct, SCHEMA_VERSION } from '@assetkit/schema'
 import { expect, test } from 'vitest'
-import { applyChange, emptyDocument, withAssetAt, withFile, withLogo, withoutAsset, withPlatform } from './index'
+import {
+  applyChange,
+  byName,
+  emptyDocument,
+  withAssetAt,
+  withFile,
+  withLogo,
+  withoutAsset,
+  withPlatform,
+} from './index'
 
 const asset = (id: string, more: Partial<Asset> = {}): Asset => {
   const hash = id.charCodeAt(0).toString(16).padStart(64, '0')
@@ -76,6 +85,18 @@ test('another platform takes a screenshot out of the kits that may not show it, 
   expect(next.documents['play-store']!.slots).toEqual({ 'phone:screen.2': null })
   expect(next.documents['product-hunt']!.slots).toEqual({ 'gallery:screen.1': 'b' })
   expect(next.cinematics.slots).toEqual({ 'phone.1@hero': 'b' })
+})
+test('of files that come together, the one named as the logo comes first', () => {
+  const sorted = (...names: string[]) => names.sort(byName)
+  expect(sorted('arrow.svg', 'logo.png', '1-home.png')).toEqual(['logo.png', '1-home.png', 'arrow.svg'])
+  expect(sorted('logo.png', 'logo.svg', 'arrow.svg')).toEqual(['logo.svg', 'logo.png', 'arrow.svg'])
+  expect(sorted('app-icon.png', 'App Icon.SVG')[0]).toBe('App Icon.SVG')
+  expect(sorted('10-end.png', '2-list.png', 'b.mp4', '1-home.png')).toEqual([
+    '1-home.png',
+    '2-list.png',
+    '10-end.png',
+    'b.mp4',
+  ])
 })
 test('another file takes the place of one', () => {
   const file = asset('z', { width: 1200, name: 'new.png' })

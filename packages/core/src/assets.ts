@@ -3,6 +3,15 @@ import { kitById, MOCKUPS } from '@assetkit/kits'
 import type { Asset, AssetPlatform, Product } from '@assetkit/schema'
 import { allowedOn } from './index'
 
+/**
+ * The order in which files that come together are added, by their names. The first logo becomes the product's, so files
+ * named as one come before pictures that only look like one, and an SVG before the same logo in pixels.
+ */
+export function byName(a: string, b: string): number {
+  const rank = (name: string) => (!/logo|icon/i.test(name) ? 2 : /\.svg$/i.test(name) ? 0 : 1)
+  return rank(a) - rank(b) || a.localeCompare(b, 'en', { numeric: true })
+}
+
 /** The product with every choice of a file taken back where `gone` says so, so those places fill themselves again. */
 function unchosen(product: Product, id: string, gone: (kitId: string) => boolean): Product {
   const without = (slots: Record<string, string | null>) =>

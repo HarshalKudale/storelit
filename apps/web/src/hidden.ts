@@ -6,6 +6,7 @@ import { FORMATS, type FormatId } from '@assetkit/films'
 import type { Product } from '@assetkit/schema'
 import { api, call } from './api'
 import { brandColours, inspect } from './ingest'
+import { svgRemark } from './svg'
 import { exportFilm, exportStill } from './ui/exportFilm'
 import { exportKit } from './ui/exportKit'
 import { renderer, supply } from './worker/client'
@@ -109,7 +110,12 @@ async function work(task: Task): Promise<unknown> {
     const file = new Blob([await (await call(`agent/file/${task.file}`)).blob()], { type: task.mime })
     const found = await inspect(file, task.name)
     const logo = task.logo || found.kind === 'logo'
-    return { ...found, ...(logo && task.mime.startsWith('image/') ? { colours: await brandColours(file) } : {}) }
+    const remark = await svgRemark(file)
+    return {
+      ...found,
+      remark,
+      ...(logo && task.mime.startsWith('image/') ? { colours: await brandColours(file) } : {}),
+    }
   }
   if (task.do === 'kit') return exportKit(task.product, task.kit, task.plan, task.folder)
   if (task.do === 'sheet') return sheet(task.product, task.name, task.rows)
