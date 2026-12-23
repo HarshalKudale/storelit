@@ -41,7 +41,7 @@ signed in to, so this is what they say about themselves. The lists of templates 
 | MCP server                                                        | AppShots  | J1                                                            |
 | Every language from one design                                    | AppShots  | "Next" 3. The agent or the user translates, no online service |
 | Films without a background, WebM, PNG sequences                   | Previewed | "Next" 9                                                      |
-| Animated words, taps and clicks in films                          | Previewed | Words and taps are in promo films (L1), zooms are "Next" 7     |
+| Animated words, taps and clicks in films                          | Previewed | Words and taps are in promo films (L1), zooms are "Next" 7    |
 | Listing texts checked for length and repeated words, side by side | AppShots  | "Next" 6                                                      |
 | Parts of a headline in another colour or weight                   | AppShots  | "Next" 2                                                      |
 | App pictures on their side                                        | AppShots  | "Next" 10. Only for tablets so far                            |
