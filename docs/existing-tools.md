@@ -57,6 +57,20 @@ signed in to, so this is what they say about themselves. The lists of templates 
   template of its own.
 - Store badges in films: brand logos.
 
+## Ultramock
+
+Read on 2026-12-23, at Harshal's word: the templates, features, pricing, terms and changelog pages of ultramock.io, and the pictures of
+its 36 templates in a browser. Nothing was signed in to, installed or saved into this repository.
+
+- What it is: an editor in the browser for stills and films of devices, with an online MCP server. Free with a watermark and up to 1920
+  pixels; $20 a month for more, for commercial use, and for its concrete, walnut and other sets. Its models, sets and templates may only be used
+  inside it.
+- Why its pictures look good: few things in the picture, sets of one quiet colour, large soft lamps, true black with bright edges, shallow focus,
+  close crops at an angle, and one real material (concrete, rock, marble, wood) under the device.
+- Here already: 3D devices, camera moves, 4K, traced light, own presets, an MCP server without limits, an account or a watermark.
+- Now K1 in `PLAN.md`: looks, focus, surfaces and scenes of our own in that quality.
+- Not here: hands that hold a phone, watches, folding phones, moving backgrounds, music.
+
 ## What we build from this
 
 Every export here is free, clean, full size and checked. Features, in rough order of value:
