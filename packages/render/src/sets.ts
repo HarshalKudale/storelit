@@ -164,6 +164,7 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
           body: spec.body ? colourIn(film, spec.body) : front.body,
           dots: '#b9b7c2',
           whole: !!look,
+          detail: film.kit === 'studio',
         },
         light,
         (a) => {
@@ -293,7 +294,7 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
       const under = new THREE.Color(low)
       const above = new THREE.Color(stage.wall ? colourIn(film, stage.wall.color) : sky).multiplyScalar(look.back)
       // Traced light knows a screen by its having no colour at all, so no other large surface may be quite black.
-      if (!look.back) for (const c of [under, above]) c.setRGB(...(c.toArray().map((v) => Math.max(v, 0.0016)) as V3))
+      if (!look.back) for (const c of [under, above]) c.setRGB(Math.max(c.r, 0.0022), Math.max(c.g, 0.0022), Math.max(c.b, 0.0022))
       if (stage.floor !== null) {
         const floor = paint(0.6)
         mirror = look.mirror ? mirrorFloor(floor, look) : undefined
@@ -407,15 +408,21 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
       made.push(l)
       shadows.push(l)
     }
+    const box = new THREE.Box3()
+    for (const p of everything) box.expandByPoint(new THREE.Vector3(...p))
+    const unit = box.getSize(new THREE.Vector3()).length() / 2
+    const sun = look?.sun
+      ? { from: box.getCenter(new THREE.Vector3()).addScaledVector(from, unit * SUN), to: box.getCenter(new THREE.Vector3()) }
+      : undefined
     if (look) {
-      const middle = new THREE.Vector3(0, reach3 * 0.35, 0)
-      const far = size * 3
+      const middle = sun?.to ?? new THREE.Vector3(0, reach3 * 0.35, 0)
+      const far = sun ? unit * SUN : size * 3
       // A soft box: lights close together, whose shadows overlap. Sharp where things touch, soft further away.
       const lamp = middle.clone().addScaledVector(from, far)
       const across = new THREE.Vector3(0, 1, 0).cross(from).normalize()
       const upward = from.clone().cross(across)
       for (let n = 0; n < LAMPS; n++) {
-        const [a, out] = [n * 2.3999632, Math.sqrt((n + 0.5) / LAMPS) * far * (look.sun ? 0.012 : 0.1)]
+        const [a, out] = [n * 2.3999632, Math.sqrt((n + 0.5) / LAMPS) * far * (sun ? 0.012 : 0.1)]
         const at = lamp
           .clone()
           .addScaledVector(across, Math.cos(a) * out)
@@ -438,9 +445,9 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
       scene.add(halo, halo.target)
       made.push(halo)
     } else {
-      const sun = new THREE.DirectionalLight('#ffffff', 0.72)
-      sun.position.copy(from).multiplyScalar(size * 3)
-      Object.assign(sun.shadow.camera, {
+      const above = new THREE.DirectionalLight('#ffffff', 0.72)
+      above.position.copy(from).multiplyScalar(size * 3)
+      Object.assign(above.shadow.camera, {
         left: -size,
         right: size,
         top: size,
@@ -448,29 +455,21 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
         near: size,
         far: size * 6,
       })
-      soften(sun, 9)
+      soften(above, 9)
     }
-    let sun: Built['sun']
-    if (look?.sun) {
-      const box = new THREE.Box3()
-      for (const p of everything) box.expandByPoint(new THREE.Vector3(...p))
-      const to = box.getCenter(new THREE.Vector3())
-      const unit = box.getSize(new THREE.Vector3()).length() / 2
-      sun = { from: to.clone().addScaledVector(from, unit * SUN), to }
-      if (stage.through !== 'nothing') {
-        const g = new THREE.ShapeGeometry(shadeOf(stage.through ?? 'window'), 12)
-        const m = new THREE.MeshStandardMaterial({ color: '#000000', roughness: 1, side: THREE.DoubleSide })
-        const mesh = new THREE.Mesh(g, m)
-        // As far away as the camera: there the picture is narrow, so it can only be in the way of a sun behind the camera.
-        mesh.position.copy(to).addScaledVector(from, unit * SUN * 0.32)
-        mesh.lookAt(sun.from)
-        mesh.scale.setScalar(unit * 1.15)
-        mesh.castShadow = true
-        scene.add(mesh)
-        // It stands between the lamp and everything, so the floor must not mirror it either.
-        ground.push(mesh)
-        made.push(g, m)
-      }
+    if (sun && stage.through !== 'nothing') {
+      const g = new THREE.ShapeGeometry(shadeOf(stage.through ?? 'window'), 12)
+      const m = new THREE.MeshStandardMaterial({ color: '#000000', roughness: 1, side: THREE.DoubleSide })
+      const mesh = new THREE.Mesh(g, m)
+      // As far away as the camera: there the picture is narrow, so it can only be in the way of a sun behind the camera.
+      mesh.position.copy(sun.to).addScaledVector(from, unit * SUN * 0.32)
+      mesh.lookAt(sun.from)
+      mesh.scale.setScalar(unit * 1.15)
+      mesh.castShadow = true
+      scene.add(mesh)
+      // It stands between the lamp and everything, so the floor must not mirror it either.
+      ground.push(mesh)
+      made.push(g, m)
     }
     return { scene, devices, look, ground, behind, mirror, sun, shadows, outlines, made }
   }

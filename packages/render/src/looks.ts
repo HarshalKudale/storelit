@@ -112,9 +112,9 @@ export const LOOKS: Record<Exclude<LookId, 'flat'>, Look> = {
     tint: 0,
   },
   black: {
-    key: 0.4,
+    key: 0.1,
     cone: 30,
-    rim: 2.6,
+    rim: 0.7,
     glow: 0.5,
     fill: 0.004,
     boxes: [
@@ -132,8 +132,8 @@ export const LOOKS: Record<Exclude<LookId, 'flat'>, Look> = {
     tint: 0,
   },
   sun: {
-    key: 3,
-    cone: 40,
+    key: 3.6,
+    cone: 9,
     rim: 0.3,
     glow: 0.04,
     fill: 0.5,

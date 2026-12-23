@@ -166,7 +166,7 @@ const RECIPES: Record<Kind, Recipe> = {
         const a = u + (bendX(u, v) - 0.5) * 0.4
         const b = v + (bendY(u, v) - 0.5) * 0.4 + a
         const t = 0.35 + thick(u, v) * 1.3
-        const some = ramp(0.4, 0.62, where(u, v))
+        const some = ramp(0.34, 0.54, where(u, v))
         const s = strong(a, b)
         // A soft grey cloud lies along each strong vein.
         const dark = Math.min(
