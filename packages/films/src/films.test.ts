@@ -4,11 +4,13 @@ import {
   axes,
   cameraFor,
   eased,
+  FILM_LOOKS,
   FORMATS,
   films,
   framesOf,
   parseFilm,
   reach,
+  scenes,
   secondsOf,
   shotAt,
   type Vec,
@@ -50,10 +52,10 @@ describe('camera', () => {
   })
 })
 
-describe.each(films.map((f) => [f.id, f] as const))('film %s', (_, film) => {
+describe.each([...films, ...scenes].map((f) => [f.id, f] as const))('%s', (_, film) => {
   const ids = film.devices.map((d) => d.id)
   it('reads its own output unchanged', () => expect(parseFilm(JSON.parse(JSON.stringify(film)))).toEqual(film))
-  it('lasts between 5 and 15 seconds, in whole frames', () => {
+  it.skipIf(film.kit)('lasts between 5 and 15 seconds, in whole frames', () => {
     expect(secondsOf(film)).toBeGreaterThanOrEqual(5)
     expect(secondsOf(film)).toBeLessThanOrEqual(15)
     expect(secondsOf(film) * 30).toBeCloseTo(framesOf(film), 6)
@@ -82,5 +84,27 @@ describe.each(films.map((f) => [f.id, f] as const))('film %s', (_, film) => {
         expect(Math.abs(v.yaw)).toBeLessThanOrEqual(75)
         expect(v.pitch).toBeGreaterThanOrEqual(0)
       }
+  })
+})
+
+describe('studio scenes', () => {
+  const [scene] = scenes
+  it('are kept apart from films, and no two have the same id', () => {
+    expect(scenes.length).toBeGreaterThanOrEqual(8)
+    for (const s of scenes) expect([s.kit, !!s.about]).toEqual(['studio', true])
+    for (const f of films) expect([f.kit, FILM_LOOKS.includes(f.stage.look)]).toEqual([undefined, true])
+    // A project keeps the changes to both by these.
+    const ids = [...films, ...scenes].map((f) => f.id)
+    expect(new Set(ids).size).toBe(ids.length)
+  })
+  it('stand still, in one shot and in real light', () => {
+    const { from } = scene!.shots[0]!
+    const no = (change: object) => () => parseFilm({ ...scene, ...change })
+    expect(no({ shots: [scene!.shots[0], { id: 'two', seconds: 1, from }] })).toThrow()
+    expect(no({ shots: [{ id: 'still', seconds: 1, from, to: from }] })).toThrow()
+    expect(no({ stage: { ...scene!.stage, look: 'flat' } })).toThrow(/A studio scene cannot have the look/)
+  })
+  it('have looks that films do not', () => {
+    expect(() => parseFilm({ ...films[0], stage: { ...films[0]!.stage, look: 'clean' } })).toThrow(/A film cannot/)
   })
 })

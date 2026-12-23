@@ -27,8 +27,8 @@
     {
       "id": "cup",
       "shape": "cylinder",
-      "size": [0.72, 0.8, 0.72],
-      "at": [3.3, 0, 0.9],
+      "size": [0.62, 0.66, 0.62],
+      "at": [1.95, 0, 1.25],
       "yaw": 0,
       "color": "ink",
       "surface": "gloss"
@@ -36,9 +36,9 @@
     {
       "id": "book",
       "shape": "box",
-      "size": [1.9, 0.22, 1.35],
-      "at": [-3.4, 0, 0.7],
-      "yaw": 16,
+      "size": [1.7, 0.2, 1.2],
+      "at": [-1.85, 0, 1.2],
+      "yaw": 14,
       "color": "accent",
       "surface": "matte"
     }

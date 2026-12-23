@@ -18,6 +18,7 @@ interface State {
   future: Product[]
   /** Templates the user saved. null until they are read. */
   mine: Template[] | null
+  /** Films and studio scenes. */
   myFilms: Film[]
   loadTemplates(): Promise<void>
   saveTemplate(t: Template): Promise<void>
@@ -157,8 +158,8 @@ export const useStore = create<State>((set, get) => ({
   myFilms: [],
   async loadTemplates() {
     try {
-      const { templates, films, problems } = await api.templates()
-      set({ mine: templates, myFilms: films })
+      const { templates, films, scenes, problems } = await api.templates()
+      set({ mine: templates, myFilms: [...films, ...scenes] })
       if (problems.length) set({ notice: `These saved templates could not be read: ${problems.join(', ')}` })
     } catch (e) {
       // What was read before still holds.

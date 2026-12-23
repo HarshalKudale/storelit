@@ -19,8 +19,11 @@ export interface Lamp {
 }
 export interface Traced {
   lamps: readonly Lamp[]
-  /** A pool of light on the backdrop: how bright the backdrop is in it, 0 to 1, and half the cone of its lamp. */
-  halo: { light: number; cone: number; tint: number }
+  /**
+   * A pool of light on the backdrop: how bright the backdrop is in it, 0 to 1, and half the cone of its lamp. `most`
+   * keeps that lamp from lifting a dark backdrop above its own colour.
+   */
+  halo: { light: number; cone: number; tint: number; most?: number }
   /** Light from all around, in the backdrop's colour. */
   fill: number
   /**
@@ -88,7 +91,7 @@ export const TRACED: Record<Exclude<LookId, 'flat'>, Traced> = {
       { at: [-3.4, 1.5, 1], to: [0, 0, 0], power: 1.5, size: [1.2, 2.6] },
     ],
     // Wide enough to light the whole backdrop, so that no corner goes dark.
-    halo: { light: 0.5, cone: 80, tint: 0 },
+    halo: { light: 0.5, cone: 80, tint: 0, most: 2.4 },
     fill: 2.3,
     white: 0.5,
     floor: 0.3,

@@ -29,7 +29,8 @@ const vite = await createServer({
   root: '.',
   logLevel: 'error',
   server: { host: '127.0.0.1', port, strictPort: true, hmr: false, watch: null },
-  optimizeDeps: { entries: ['scripts/films/index.html'] },
+  // Afresh each time: with an old cache, a package new to it is loaded a second time, and pictures come out blank.
+  optimizeDeps: { entries: ['scripts/films/index.html'], force: true },
 })
 await vite.listen()
 const own = process.env.STORELIT_BROWSER

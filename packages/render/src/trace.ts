@@ -191,7 +191,7 @@ function stage(set: Built, film: Film): Staged {
   const glow = new THREE.SpotLight(
     new THREE.Color('#ffffff').lerp(new THREE.Color(film.theme.accent), halo.tint),
     // A surface sends back its colour times what falls on it, divided by pi.
-    Math.min(14, (halo.light * Math.PI) / pale) * from.distanceToSquared(target),
+    Math.min(halo.most ?? 14, (halo.light * Math.PI) / pale) * from.distanceToSquared(target),
     0,
     (halo.cone * Math.PI) / 180,
     1,
