@@ -352,7 +352,7 @@ export function Settings({
           )
         })}
         {planned.issues.map((i) => (
-          <p key={i.rule} className="text-[11px] text-warn">
+          <p key={i.message} className="text-[11px] text-warn">
             {i.message}
           </p>
         ))}
