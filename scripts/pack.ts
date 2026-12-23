@@ -34,9 +34,10 @@ computer and sends nothing anywhere. Projects are folders in \`~/Storelit\`. Pre
 \`storelit help\` lists the commands, which do the same without opening anything. They draw with an installed Chrome,
 Chromium, Brave or Edge. For an agent: \`storelit skill --to <its skills folder>\`.
 
-Licences of the bundled fonts and libraries: \`web/dist/licences.txt\`.
+MIT licence. Those of the bundled fonts and libraries: \`web/dist/licences.txt\`.
 `,
 )
+cpSync('LICENSE', `${dir}/LICENSE`)
 writeFileSync(
   `${dir}/package.json`,
   JSON.stringify(
@@ -44,9 +45,9 @@ writeFileSync(
       name: 'storelit',
       version: VERSION,
       description: 'Makes store images from your screenshots and logo, on your own computer.',
-      // Until the name and licence are decided. Stops an accidental publish; installing the file still works.
+      // Until it goes to npm on purpose. Stops an accidental publish; installing the file still works.
       private: true,
-      license: 'UNLICENSED',
+      license: 'MIT',
       type: 'module',
       bin: { storelit: 'bin/storelit.js' },
       engines: { node: '>=22' },

@@ -40,8 +40,7 @@ pnpm pack:app     # writes out/storelit-<version>.tgz, one file of about 4 MB
 ```
 
 They need Node 22 or newer, and a browser. `npm install -g ./storelit-<version>.tgz` adds the command `storelit`, which
-starts the app and opens it. It is not on npm: the licence comes first, and the package is marked private so it cannot be
-published by accident.
+starts the app and opens it. It is not on npm yet, and the package is marked private so it cannot be published by accident.
 
 ## From the command line, and for agents
 
@@ -254,4 +253,8 @@ films, and a command line with a skill for agents.
   What Google Play and Apple say about device frames was read on their pages on 2026-12-23.
 - Not tested: Safari, Windows, macOS, and installing as an app. The check on GitHub passes since
   2026-12-23 and takes about 15 minutes, since 3D is slow there without a graphics card.
-- The licence will be MIT. It goes in when the repository is made public.
+
+## Licence
+
+MIT, see `LICENSE`. The bundled fonts, libraries and the weights of the noise remover keep their own licences, which come
+with the build in `licences.txt` and stand in `packages/render/weights/LICENSE`.

@@ -489,7 +489,7 @@ In order, only if the MVP passes its three tests:
 ## 14. Decisions for Harshal
 
 1. **Name.** Storelit (Harshal, 2026-12-23). `storelit` was free on npm that day; domains and trademarks were not looked at.
-2. **Licence.** MIT (Harshal, 2026-12-22). Not applied yet: it goes in when the repository is made public.
+2. **Licence.** MIT (Harshal, 2026-12-22). In since the repository was made public, 2026-12-23.
 3. **Style direction.** Collect 5–10 store listings you think look great before M2. This helps more than any written description.
 
 ## 15. Instructions for Claude Code
