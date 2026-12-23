@@ -1,5 +1,5 @@
 import type { SceneJob } from '@storelit/core'
-import { type DeviceId, shapeOf, USUAL } from '@storelit/schema'
+import { contrast, type DeviceId, hexToRgb, luminance, type Rgb, shapeOf, USUAL } from '@storelit/schema'
 import type { Layer, Theme } from '@storelit/templates'
 import { FONTS, type FontId, fontId } from '@storelit/templates/fonts'
 import { SPECS, WIDE } from './devices'

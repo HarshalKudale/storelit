@@ -219,9 +219,7 @@ export function Kits() {
           )
         })}
       </div>
-      <p className="text-xs text-dim">
-        Mockups, studio pictures and cinematics are in the bar on the left of every kit.
-      </p>
+      <p className="text-xs text-dim">Mockups and cinematics are in the bar on the left of every kit.</p>
       {outcomes && <AllExported outcomes={outcomes} onClose={() => setOutcomes(null)} />}
     </div>
   )

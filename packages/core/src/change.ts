@@ -9,7 +9,6 @@ import {
   LookId,
   looksOf,
   PICTURES,
-  STUDIO,
   scenes,
 } from '@storelit/films'
 import { type Artifact, type Kit, kitById, kits, MOCKUPS, productTypes } from '@storelit/kits'
@@ -85,7 +84,15 @@ const Staged = {
   starts: z.record(z.string(), z.number().nonnegative()).optional(),
   devices: z.record(z.string(), only({ device: Device.optional(), body: Color.optional() })).optional(),
 }
-const StudioChange = only({ scene: z.string().optional(), ...Staged })
+/** For a mockup in real light. */
+const SceneChange = only({ template: z.string().optional(), ...Staged })
+/** Both in one, as only the product and the name tell which it is. `changeKits` then reads it as that one. */
+const InKit = z.looseObject({
+  ...SceneChange.shape,
+  ...KitChange.shape,
+  /** true or false in a kit, and by name in a mockup in real light. */
+  devices: z.union([z.boolean(), z.record(z.string(), z.record(z.string(), z.unknown()))]).optional(),
+})
 const FilmChange = only({
   film: z.string().optional(),
   ...Staged,
@@ -108,14 +115,16 @@ export const Change = only({
   captures: z
     .record(z.string(), only({ headline: z.string().nullable().optional(), subline: z.string().nullable().optional() }))
     .optional(),
-  kits: z.record(z.string(), KitChange).optional(),
-  studio: StudioChange.optional(),
+  /** By kit. A mockup in real light takes what a film does. */
+  kits: z.record(z.string(), InKit).optional(),
   cinematics: FilmChange.optional(),
 })
 export type Change = z.infer<typeof Change>
 /** What went wrong in reading data, a line for each. */
-export const problemsOf = (e: z.ZodError) =>
-  e.issues.map((i) => (i.path.length ? `${i.path.join('.')}: ${i.message}` : i.message)).join('\n')
+export const problemsOf = (e: z.ZodError, at: string[] = []) =>
+  e.issues
+    .map(({ path, message }) => (at.length + path.length ? `${[...at, ...path].join('.')}: ${message}` : message))
+    .join('\n')
 
 const stop = (message: string): never => {
   throw new Error(message)
@@ -129,7 +138,7 @@ export function known<T>(what: string, id: string, all: readonly T[], idOf: (t: 
 }
 export const knownKit = (id: string): Kit =>
   kitById(id) ??
-  stop(`There is no kit "${id}". There are: ${[...kits.map((k) => k.id), MOCKUPS.id, STUDIO, CINEMATICS].join(', ')}.`)
+  stop(`There is no kit "${id}". There are: ${[...kits.map((k) => k.id), MOCKUPS.id, CINEMATICS].join(', ')}.`)
 
 export function assetNamed(product: Product, name: string): Asset {
   const byId = product.assets.find((a) => a.id === name)
@@ -285,16 +294,35 @@ function changeFilm(product: Product, change: z.infer<typeof FilmChange>, mine: 
   if (change.fps) doc.fps = change.fps
   return doc
 }
-function changeStudio(product: Product, change: z.infer<typeof StudioChange>, mine: readonly Film[]): Product {
-  const all = [...scenes, ...mine]
-  const scene = change.scene ? known('studio scene', change.scene, all, (f) => f.id) : sceneOf(product, mine)
-  return withStudioDocument(product, changeStaged(product, scene, studioDocument(product), change))
+/** Every mockup by name: in real light, or simple. */
+export const mockupNamed = (product: Product, id: string, mine: Partial<Own> = {}): Film | Template =>
+  known(
+    'mockup',
+    id,
+    [...scenes, ...(mine.scenes ?? []), ...templatesOf(product, MOCKUPS, mine.templates ?? [])],
+    (m) => m.id,
+  )
+export const isScene = (mockup: Film | Template): mockup is Film => 'shots' in mockup
+
+function changeKits(product: Product, id: string, given: z.infer<typeof InKit>, mine: Partial<Own>): Product {
+  const kit = knownKit(id)
+  const { template } = given
+  const read = <T extends z.ZodType>(schema: T): z.output<T> => {
+    const found = schema.safeParse(given)
+    return found.success ? found.data : stop(problemsOf(found.error, ['kits', id]))
+  }
+  const mockup = kit.id === MOCKUPS.id && template ? mockupNamed(product, template, mine) : undefined
+  const scene = mockup ? (isScene(mockup) ? mockup : undefined) : kit.id === MOCKUPS.id && sceneOf(product, mine.scenes)
+  if (scene)
+    return withStudioDocument(product, changeStaged(product, scene, studioDocument(product), read(SceneChange)))
+  const doc = changeKit(product, kit, read(KitChange), mine.templates ?? [])
+  return { ...product, documents: { ...product.documents, [id]: doc } }
 }
 function changeStaged(
   product: Product,
   film: Film,
   was: FilmDocument,
-  change: Omit<z.infer<typeof StudioChange>, 'scene'>,
+  change: Omit<z.infer<typeof SceneChange>, 'template'>,
 ): FilmDocument {
   const doc: FilmDocument = { ...was, filmId: film.id }
   if (change.look) {
@@ -343,7 +371,7 @@ export interface Own {
 export function applyChange(product: Product, input: unknown, mine: Partial<Own> = {}): Product {
   const read = Change.safeParse(input)
   if (!read.success) return stop(problemsOf(read.error))
-  const { name, tagline, types, brand, logo, remove, order, captures, kits: inKits, studio, cinematics } = read.data
+  const { name, tagline, types, brand, logo, remove, order, captures, kits: inKits, cinematics } = read.data
   for (const t of types ?? []) known('product type', t, productTypes, (p) => p.id)
   let next: Product = {
     ...product,
@@ -362,11 +390,7 @@ export function applyChange(product: Product, input: unknown, mine: Partial<Own>
     for (const field of ['headline', 'subline'] as const)
       if (said[field] !== undefined) next = withCaption(next, asset.id, field, said[field] ?? '')
   }
-  for (const [id, change] of Object.entries(inKits ?? {})) {
-    const kit = knownKit(id)
-    next = { ...next, documents: { ...next.documents, [id]: changeKit(next, kit, change, mine.templates ?? []) } }
-  }
-  if (studio) next = changeStudio(next, studio, mine.scenes ?? [])
+  for (const [id, change] of Object.entries(inKits ?? {})) next = changeKits(next, id, change, mine)
   if (cinematics) next = { ...next, cinematics: changeFilm(next, cinematics, mine.films ?? []) }
   return next
 }

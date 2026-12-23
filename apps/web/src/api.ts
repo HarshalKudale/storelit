@@ -90,7 +90,7 @@ export const api = {
     json(`projects/${id}/exports/${kit}/${name}`, { method: 'PUT', body: data }),
   templates: () => json<{ templates: Template[]; films: Film[]; scenes: Film[]; problems: string[] }>('templates'),
   saveTemplate: (t: Template) => json(`templates/${t.kit}/${t.id}`, { method: 'PUT', body: JSON.stringify(t) }),
-  /** A film, or a studio scene. */
+  /** A film, or a realistic mockup. */
   saveFilm: (f: Film) => json(`templates/${f.kit ?? CINEMATICS}/${f.id}`, { method: 'PUT', body: JSON.stringify(f) }),
   deleteFilm: (f: Film) => json(`templates/${f.kit ?? CINEMATICS}/${f.id}`, { method: 'DELETE' }),
   deleteTemplate: (t: Template) => json(`templates/${t.kit}/${t.id}`, { method: 'DELETE' }),

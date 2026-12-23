@@ -1,7 +1,7 @@
 /** The commands of the command line as tools: what each takes, and the command it stands for. Same names, same words. */
 import { isAbsolute } from 'node:path'
 import { Change, only } from '@storelit/core'
-import { CINEMATICS as FILMS, FORMAT_IDS, STUDIO } from '@storelit/films'
+import { CINEMATICS as FILMS, FORMAT_IDS } from '@storelit/films'
 import { kits, MOCKUPS, productTypes } from '@storelit/kits'
 import { AssetPlatform } from '@storelit/schema'
 import { z } from 'zod'
@@ -25,7 +25,7 @@ export interface Tool {
   preface?(given: any): string
 }
 
-export const INSTRUCTIONS = `Storelit makes store images, device mockups, photo-real studio pictures and 3D product films from the user's own screenshots and recordings, on this computer. It holds the store rules, sizes, templates, devices and camera moves, so never draw images yourself.
+export const INSTRUCTIONS = `Storelit makes store images, device mockups, from plain to photo-real, and 3D product films from the user's own screenshots and recordings, on this computer. It holds the store rules, sizes, templates, devices and camera moves, so never draw images yourself.
 Call "guide" before anything else: it says how to go from a request to finished files. In short: "list" projects or "create" one, "add" captures and a logo, "preview" with all to choose a template, "set" words and colours, "preview" again and look, "check", "export".
 Storelit itself sends nothing anywhere; you see the previews, and so does whatever runs you. The user can open the same project in the editor by running storelit, and sees your changes there.`
 
@@ -34,20 +34,20 @@ const PREFACE = `You reach Storelit through its tools, so step 1 of the guide, i
 - \`storelit set Loam '{…}'\` is "set" with { "project": "Loam", "change": {…} }.
 - \`storelit add Loam <files>\` is "add" with { "project": "Loam", "files": [full paths of files or folders] }.
 - \`storelit template show\` and \`template save\` are "template_show" and "template_save". They give and take the data itself, not a file.
-- \`capture.md\`, \`changes.md\`, \`studio.md\` and \`films.md\`: call "guide" with that file.
+- \`capture.md\`, \`changes.md\`, \`mockups.md\` and \`films.md\`: call "guide" with that file.
 Long work, such as a film with traced light, answers with a job. Call "job" with its id until the result is there.
 
 `
 
 const Project = z.string().min(1).describe('Name, id or folder of a project')
 const Path = z.string().refine(isAbsolute, 'Give the full path, from the root.')
-const KITS = [...kits.map((k) => k.id), MOCKUPS.id, STUDIO, FILMS] as string[] as [string, ...string[]]
+const KITS = [...kits.map((k) => k.id), MOCKUPS.id, FILMS] as string[] as [string, ...string[]]
 const Kits = z.array(z.enum(KITS)).min(1)
 /** For one run only: the project keeps its own. */
 const forRun = {
-  template: z.string().optional().describe('Another template or studio scene for this run only, with a single kit'),
+  template: z.string().optional().describe('Another template or mockup for this run only, with a single kit'),
   film: z.string().optional().describe('Another film for this run only'),
-  format: z.array(z.enum(FORMAT_IDS)).min(1).optional().describe('Shapes of a studio picture or film'),
+  format: z.array(z.enum(FORMAT_IDS)).min(1).optional().describe('Shapes of a mockup or film'),
 }
 
 /** Options as the command line takes them. Written with "=", so that a value may begin with a dash. */
@@ -78,7 +78,7 @@ export const tools = (): Tool[] => [
       name: 'guide',
       title: 'Read the guide',
       description:
-        'How to work with Storelit, from a request to finished files. Read it first. Without a file it is the whole way in short; capture.md is about taking screenshots, changes.md about everything "set" can change and templates of your own, studio.md about photo-real pictures, films.md about 3D films.',
+        'How to work with Storelit, from a request to finished files. Read it first. Without a file it is the whole way in short; capture.md is about taking screenshots, changes.md about everything "set" can change and templates of your own, mockups.md about pictures of devices, from plain to photo-real, films.md about 3D films.',
       reads: true,
       command: ({ file }) => ['skill', '--', ...(file ? [file] : [])],
       preface: ({ file }) => (file && file !== 'SKILL.md' ? '' : PREFACE),
@@ -93,7 +93,7 @@ export const tools = (): Tool[] => [
       name: 'list',
       title: 'List what there is',
       description:
-        'The projects there are, or what can be chosen: product types, kits with their pictures and sizes, templates of a kit (for "studio" its scenes), films, devices, fonts, and looks of scenes and films.',
+        'The projects there are, or what can be chosen: product types, kits with their pictures and sizes, templates of a kit (for "mockups" the mockups), films, devices, fonts, and looks of realistic mockups and films.',
       reads: true,
       command: ({ what, kit }) => ['list', '--', what, ...(kit ? [kit] : [])],
     },
@@ -112,7 +112,7 @@ export const tools = (): Tool[] => [
       name: 'create',
       title: 'Make a project',
       description:
-        'Makes a project for a product. One product has one project, for all its stores, mockups, studio pictures and films: look with "list" first.',
+        'Makes a project for a product. One product has one project, for all its stores, mockups and films: look with "list" first.',
       command: (g) => ['create', ...options(g, 'type', 'tagline', 'folder'), '--', g.name],
     },
   ),
@@ -147,7 +147,7 @@ export const tools = (): Tool[] => [
       name: 'set',
       title: 'Change a project',
       description:
-        'Changes a project: words, colours, templates, devices, layers, studio scenes, films. Give only what should change. A name that does not exist is refused and the right ones are listed. The guide changes.md explains every part.',
+        'Changes a project: words, colours, templates, devices, layers, mockups, films. Give only what should change. A name that does not exist is refused and the right ones are listed. The guide changes.md explains every part.',
       replaces: true,
       command: ({ project, change }) => ['set', '--', project, JSON.stringify(change)],
     },
@@ -158,7 +158,7 @@ export const tools = (): Tool[] => [
       name: 'check',
       title: 'Check before exporting',
       description:
-        'What an export would write, what is missing, which store rules apply, and the names of every word, screen and layer for "set". For "studio" also how each screen is seen, and what is wrong with the scene.',
+        'What an export would write, what is missing, which store rules apply, and the names of every word, screen and layer for "set". For a realistic mockup also how each screen is seen, and what is wrong with it.',
       reads: true,
       command: (g) => ['check', ...options(g, 'template', 'film', 'format'), '--', g.project, ...g.kits],
     },
@@ -167,7 +167,7 @@ export const tools = (): Tool[] => [
     {
       project: Project,
       kits: Kits,
-      all: z.boolean().optional().describe('Every template, scene or film, to choose from'),
+      all: z.boolean().optional().describe('Every template, mockup or film, to choose from'),
       picture: z.string().optional().describe('Id of one kind of picture, drawn larger. The ids are in "check"'),
       ...forRun,
     },
@@ -193,7 +193,7 @@ export const tools = (): Tool[] => [
       quality: z
         .enum(['traced', 'quick'])
         .optional()
-        .describe('Light of a studio picture or film. Traced looks real; a film takes minutes with it'),
+        .describe('Light of a realistic mockup or film. Traced looks real; a film takes minutes with it'),
       resolution: z.enum(['1080p', '4k']).optional(),
       fps: z.union([z.literal(30), z.literal(60)]).optional(),
       still: z.number().nonnegative().optional().describe('A second of the film, to get one picture of it and no film'),
@@ -219,7 +219,7 @@ export const tools = (): Tool[] => [
       name: 'template_show',
       title: 'Show a template',
       description:
-        'The data of a template, of a studio scene (kit "studio") or of a film with its camera moves (kit "cinematics"), to write your own from. Only when none of ours suits.',
+        'The data of a template, of a mockup or of a film with its camera moves (kit "cinematics"), to write your own from. Only when none of ours suits.',
       reads: true,
       command: ({ kit, id }) => ['template', '--', 'show', kit, id],
     },
@@ -234,7 +234,7 @@ export const tools = (): Tool[] => [
       name: 'template_save',
       title: 'Save a template',
       description:
-        "Keeps a template, studio scene or film of your own for all of the user's projects. One with the same id is replaced.",
+        "Keeps a template, mockup or film of your own for all of the user's projects. One with the same id is replaced.",
       replaces: true,
       command: ({ template }) => ['template', '--', 'save', JSON.stringify(template)],
     },

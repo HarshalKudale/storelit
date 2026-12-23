@@ -38,7 +38,7 @@ function Keep({
   discard,
   remove,
 }: {
-  what: 'template' | 'film' | 'scene'
+  what: 'template' | 'film' | 'mockup'
   name: string
   changed: boolean
   own: boolean
@@ -157,7 +157,7 @@ export function KeepTemplate({
   return (
     <Keep
       key={template.id}
-      what="template"
+      what={kit.id === MOCKUPS.id ? 'mockup' : 'template'}
       name={template.name}
       changed={isChanged(doc, template.id)}
       own={own}
@@ -198,7 +198,7 @@ export function KeepFilm({
   return (
     <Keep
       key={film.id}
-      what={film.kit ? 'scene' : 'film'}
+      what={film.kit ? 'mockup' : 'film'}
       name={film.name}
       changed={isFilmChanged(film, doc)}
       own={own}

@@ -1,22 +1,18 @@
-import {
-  listScenes,
-  type PlannedFilm,
-  planScene,
-  sceneOf,
-  slotsOf,
-  studioDocument,
-  withStudioDocument,
-} from '@storelit/core'
+/** A mockup in real light: a scene that is seen, changed and exported whole. */
+import { type PlannedFilm, planScene, slotsOf, studioDocument, withStudioDocument } from '@storelit/core'
 import { type Film, FORMAT_IDS, type FormatId, PICTURES } from '@storelit/films'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from '../store'
-import { canTrace, filmWorker, supplyFilm } from '../worker/film'
+import { canStage, canTrace, filmWorker, supplyFilm } from '../worker/film'
 import { ErrorBar } from './App'
 import { exportScene } from './exportFilm'
 import type { Exported } from './exportKit'
 import { KeepFilm } from './Keep'
-import { ExportResult, type Place, Rail, Section, type Tab, TopBar, useUndoKeys } from './parts'
-import { Captures, type Change, FilmCard, Settings, useCards, useScreens } from './Staged'
+import { ExportResult, type Place, Rail, Section, type Tab, TopBar } from './parts'
+import { Captures, type Change, Settings, useScreens } from './Staged'
+
+/** What is being drawn: the picture in quick light, or its real light, which can wait for more. */
+export type Drawing = 'quick' | 'traced' | undefined
 
 /** Part of the exported size, along one side, that is drawn for the screen. */
 const SHOWN = 0.5
@@ -33,8 +29,8 @@ function Sight({
   format: FormatId
   held: boolean
   traced: boolean
-  /** Hears whether it draws, so that lesser work can wait. */
-  onBusy(busy: boolean): void
+  /** Hears what it draws, so that lesser work can wait. */
+  onBusy(drawing: Drawing): void
 }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const [doing, setDoing] = useState('')
@@ -73,13 +69,13 @@ function Sight({
       c.dataset.light = light
     }
     void (async () => {
-      onBusy(true)
       while (!gone.current && !wish.current.held) {
         const now = wish.current
         const { job } = now.planned
         const [width, height] = [PICTURES[now.format].width * SHOWN, PICTURES[now.format].height * SHOWN]
         const light = shown.current.quick !== now.key ? 'quick' : now.traced ? 'traced' : undefined
         if (!light || shown.current[light] === now.key) break
+        onBusy(light)
         // Said only when there is something to wait for.
         const late = setTimeout(() => setDoing(light === 'quick' ? 'Loading…' : 'Adding light…'), 200)
         try {
@@ -103,7 +99,7 @@ function Sight({
         shown.current[light] = now.key
       }
       running.current = false
-      if (!gone.current) onBusy(false)
+      if (!gone.current) onBusy(undefined)
     })()
   })
 
@@ -130,15 +126,29 @@ function Sight({
   )
 }
 
-export function Studio({ tab, go }: { tab: Tab; go(place: Place, tab: Tab): void }) {
+export function Realistic({
+  scene,
+  own,
+  list,
+  listDrawn,
+  tab,
+  go,
+  onBusy,
+}: {
+  scene: Film
+  /** Whether the user made it. */
+  own: boolean
+  /** Every mockup, to choose from. */
+  list: ReactNode
+  /** The light on one picture takes longer than the whole list, so it comes after. */
+  listDrawn: boolean
+  tab: Tab
+  go(place: Place, tab: Tab): void
+  onBusy(busy: { drawing: Drawing; exporting: boolean }): void
+}) {
   const product = useStore((s) => s.product)!
   const { update, fail } = useStore.getState()
-  useUndoKeys()
   const doc = useMemo(() => studioDocument(product), [product])
-  const all = useStore((s) => s.myFilms)
-  const mine = useMemo(() => all.filter((f) => f.kit), [all])
-  const listed = useMemo(() => listScenes(product, mine), [product, mine])
-  const scene = sceneOf(product, mine)
   const planned = planScene(product, scene)
   const [format, setFormat] = useState<FormatId>('wide')
   const [progress, setProgress] = useState<number | null>(null)
@@ -156,15 +166,8 @@ export function Studio({ tab, go }: { tab: Tab; go(place: Place, tab: Tab): void
   useEffect(() => {
     void canTrace().then(setAble, () => setAble(false))
   }, [])
-  const [drawing, setDrawing] = useState(false)
-  const shown = useMemo(
-    () => [...listed.filter(({ film }) => mine.includes(film)), ...listed.filter(({ film }) => !mine.includes(film))],
-    [listed, mine],
-  )
-  const list = useMemo(() => shown.map(({ film }) => film), [shown])
-  const cards = useCards(list, doc, exporting || tab !== 'templates', drawing)
-  // The light on one picture takes longer than the whole list.
-  const listDrawn = tab !== 'templates' || list.every((f) => cards.has(f.id))
+  const [drawing, setDrawing] = useState<Drawing>()
+  useEffect(() => onBusy({ drawing, exporting }), [onBusy, drawing, exporting])
 
   const change: Change = (patch, merge) =>
     update((p) => withStudioDocument(p, patch({ ...studioDocument(p), filmId: scene.id })), merge)
@@ -195,24 +198,11 @@ export function Studio({ tab, go }: { tab: Tab; go(place: Place, tab: Tab): void
     setProgress(null)
   }
 
-  const card = ({ film, missing }: { film: Film; missing?: string | undefined }) => (
-    <FilmCard
-      key={film.id}
-      film={film}
-      card={cards.get(film.id)}
-      missing={missing}
-      chosen={film.id === scene.id}
-      disabled={exporting}
-      onClick={() => {
-        if (film.id !== doc.filmId) change((d) => ({ ...d, filmId: film.id }))
-      }}
-    />
-  )
   const doneOf = Math.min(planned.files.length, Math.round((progress ?? 0) * planned.files.length) + 1)
 
   return (
     <div className="flex h-screen flex-col bg-back">
-      <TopBar title="Studio">
+      <TopBar title="Mockups">
         {exporting && (
           <button
             type="button"
@@ -227,27 +217,22 @@ export function Studio({ tab, go }: { tab: Tab; go(place: Place, tab: Tab): void
         <button
           type="button"
           className="btn btn-go"
-          disabled={exporting || planned.files.length === 0}
+          disabled={exporting || planned.files.length === 0 || !canStage()}
           onClick={runExport}
         >
-          {exporting
-            ? `Making picture ${doneOf} of ${planned.files.length}…`
-            : `Export ${planned.files.length} ${planned.files.length === 1 ? 'picture' : 'pictures'}`}
+          {exporting ? `Making picture ${doneOf} of ${planned.files.length}…` : 'Export mockup'}
         </button>
       </TopBar>
       <ErrorBar />
       <div className="flex min-h-0 grow">
-        <Rail place="studio" tab={tab} busy={exporting} go={go} />
+        <Rail place="mockups" tab={tab} busy={exporting} go={go} />
         <aside className="w-60 shrink-0 overflow-auto border-r border-edge bg-panel">
           {tab === 'templates' ? (
             <>
               <fieldset disabled={exporting} className="min-w-0">
-                <KeepFilm film={scene} doc={doc} own={mine.includes(scene)} change={change} />
+                <KeepFilm film={scene} doc={doc} own={own} change={change} />
               </fieldset>
-              {mine.length > 0 && (
-                <Section title="My scenes">{shown.filter(({ film }) => mine.includes(film)).map(card)}</Section>
-              )}
-              <Section title="Studio scenes">{shown.filter(({ film }) => !mine.includes(film)).map(card)}</Section>
+              {list}
             </>
           ) : (
             <Captures planned={planned} slot={slot} disabled={exporting} assign={assign} />
@@ -270,9 +255,22 @@ export function Studio({ tab, go }: { tab: Tab; go(place: Place, tab: Tab): void
             <span className="ml-2 text-dim">
               {PICTURES[format].width} × {PICTURES[format].height}
             </span>
-            {planned.missing && <span className="ml-auto text-warn">This scene {planned.missing}.</span>}
+            {planned.missing && <span className="ml-auto text-warn">This mockup {planned.missing}.</span>}
           </div>
-          <Sight planned={planned} format={format} held={exporting} traced={!!able && listDrawn} onBusy={setDrawing} />
+          {canStage() ? (
+            <Sight
+              planned={planned}
+              format={format}
+              held={exporting}
+              traced={!!able && listDrawn}
+              onBusy={setDrawing}
+            />
+          ) : (
+            <p className="m-auto max-w-md p-6 text-center text-sm text-dim">
+              This is a realistic mockup, which needs WebGL. This browser does not offer that on this computer. Choose a
+              simple one from the list, or open the project in another browser.
+            </p>
+          )}
         </div>
         <aside className="w-68 shrink-0 overflow-auto border-l border-edge bg-panel">
           <fieldset disabled={exporting} className="min-w-0">
@@ -285,7 +283,7 @@ export function Studio({ tab, go }: { tab: Tab; go(place: Place, tab: Tab): void
               change={change}
               choose={(s) => {
                 setPicked(s)
-                go('studio', 'assets')
+                go('mockups', 'assets')
               }}
             />
             <Section title="Export">
