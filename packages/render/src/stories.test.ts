@@ -1,9 +1,9 @@
 /** What every film that tells about a product must hold, whatever the product has. */
-import { type FilmChanges, inFilm, planFilm, slotsOf } from '@storelit/core'
-import { type Film, FORMAT_IDS, FORMATS, stories, viewFor, wordsFor } from '@storelit/films'
+import { type FilmChanges, inFilm, isClose, planFilm, slotsOf } from '@storelit/core'
+import { type Film, FORMAT_IDS, FORMATS, startsOf, stories, wordsFor } from '@storelit/films'
 import { type Asset, parseProduct, type Shape, shapeOf } from '@storelit/schema'
 import { describe, expect, it, vi } from 'vitest'
-import { clashesOf } from './clash'
+import { clashesOf, outliner } from './clash'
 import { layOut, sheetOf } from './words'
 
 vi.mock('./surfaces', async (original) => {
@@ -162,13 +162,51 @@ describe.each(stories.map((s) => [s.id, s] as const))('film %s', (_, film) => {
       expect(shown.filter((slot, i) => slot !== shown[i - 1])).toEqual(there)
     }
   })
-  it('stands in the middle where no capture has words, and beside them otherwise', () => {
-    const sides = (given: Given) =>
-      planned(film, given).film.shots.flatMap((s) =>
-        FORMAT_IDS.map((f) => viewFor(s.from, FORMATS[f].width / FORMATS[f].height).shift.join()),
+  it('stands in the middle where it has nothing to say, and beside its words otherwise', () => {
+    /** How far the middle of what is seen of a device is from the picture's, at rest in each scene about a capture. */
+    const off = (given: Given) => {
+      const { film: made, aspects } = planned(film, given)
+      const devices = outliner(made, aspects)
+      const starts = startsOf(made)
+      const all = FORMAT_IDS.flatMap((format) =>
+        made.shots.flatMap((shot, i) => {
+          if (!shot.id || shot.id === 'end') return []
+          const tall = FORMATS[format].height / FORMATS[format].width
+          return devices.at(format, starts[i]! + shot.seconds * 0.97, shot.hide).map(({ outline }) => {
+            const middle = (values: number[], size: number) => {
+              const [low, high] = [Math.max(0, Math.min(...values)), Math.min(size, Math.max(...values))]
+              return Math.abs((low + high) / 2 / size - 0.5)
+            }
+            return {
+              where: `${format} ${shot.id}`,
+              words: !!shot.words,
+              close: isClose(shot),
+              far: Math.max(
+                middle(
+                  outline.map((p) => p[0]),
+                  1,
+                ),
+                middle(
+                  outline.map((p) => p[1]),
+                  tall,
+                ),
+              ),
+            }
+          })
+        }),
       )
-    expect(new Set(sides({ headline: () => undefined, line: () => undefined }))).toEqual(new Set(['0,0']))
-    expect(new Set(sides({ headline: (n) => (n === 2 ? 'One' : undefined), line: () => undefined })).size).not.toBe(1)
+      devices.clear()
+      return all
+    }
+    const silent = off({ headline: () => undefined, line: () => undefined })
+    expect(silent.length).toBeGreaterThan(10)
+    // Close to a laptop's screen, the screen is in the middle and its keys hang below.
+    for (const { where, far, close } of silent) expect(far, where).toBeLessThan(close ? 0.15 : 0.1)
+    // One capture has words, so there is a place for them in every scene, unless each scene begins anew.
+    const one = off({ headline: (n) => (n === 2 ? 'One' : undefined), line: () => undefined })
+    const anew = film.shots.some((s) => s.enter?.by === 'sweep')
+    for (const { where, words, far } of one) if (anew && !words) expect(far, where).toBeLessThan(0.1)
+    expect(Math.max(...one.filter((s) => s.words).map((s) => s.far))).toBeGreaterThan(0.1)
   })
   it('stays long enough to be read, and never drags', () => {
     for (const [, given] of all)

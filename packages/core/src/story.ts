@@ -78,13 +78,27 @@ function timed(shot: Shot, said: Said): Shot {
   return { ...shot, seconds, words: { ...shot.words, after: (after * seconds) / shot.seconds } }
 }
 /** The shot with what it shows in the middle, for one that has nothing to say beside it. */
-function centred(shot: Shot): Shot {
-  const at = (v: View): View => ({
-    ...v,
-    shift: [0, 0],
-    ...(v.square ? { square: { ...v.square, shift: [0, 0] } } : {}),
-    ...(v.tall ? { tall: { ...v.tall, shift: [0, 0] } } : {}),
-  })
+function centred(shot: Shot, wide: boolean): Shot {
+  const middle = (v: Pick<View, 'fill' | 'focus'>, close: boolean) => {
+    // A close look stays one, and so does a wide screen that a narrow picture passes along.
+    const large = v.fill > 1.1 && (close || wide)
+    return {
+      // Anything else is seen whole. A larger one stays larger, so that a slow zoom is still one.
+      fill: large ? v.fill : Math.min(v.fill, 0.85 + (v.fill - 0.85) * 0.2),
+      focus: [large ? v.focus[0] : 0, large && !wide ? v.focus[1] : 0] as [number, number],
+      shift: [0, 0] as [number, number],
+    }
+  }
+  const at = (v: View): View => {
+    const close = v.on.endsWith('/screen')
+    const other = (own: View['square']) => ({ ...own, ...middle({ fill: v.fill, focus: v.focus, ...own }, close) })
+    return {
+      ...v,
+      ...middle(v, close),
+      ...(v.square ? { square: other(v.square) } : {}),
+      ...(v.tall ? { tall: other(v.tall) } : {}),
+    }
+  }
   return { ...shot, from: at(shot.from), ...(shot.to ? { to: at(shot.to) } : {}) }
 }
 const shownIn = (film: Film, shot: Shot) => film.devices.filter((d) => !shot.hide.includes(d.id))
@@ -120,6 +134,7 @@ export function slotIn(film: Film, shot: Shot): string | undefined {
   const [device] = shownIn(film, shot)
   return device && (shot.slots[device.id] ?? device.slot)
 }
+const isWide = (film: Film, shot: Shot) => shownIn(film, shot).some((d) => shapeOf(d.device) === 'desktop')
 /** Whether a scene ends close to a screen, where only a part of it is seen. */
 export const isClose = (shot: Shot) => (shot.to ?? shot.from).on.endsWith('/screen')
 
@@ -147,6 +162,7 @@ export function toldFor(
   const hasLogo = product.assets.some((a) => a.id === product.brand.logoAssetId)
   const shots: Shot[] = []
   const wordless: string[] = []
+  const alone = new Set<string>()
   /** Whether any capture has words. The name and the logo at the end stand by themselves. */
   let silent = true
   const scenes = packed(film, (slot) => !!media[slot])
@@ -182,6 +198,8 @@ export function toldFor(
     if ((said.title || said.line) && [shot.words?.title, shot.words?.line].includes('headline')) silent = false
     if (!said.title && !said.line && !said.logo) next = { ...next, words: undefined }
     if (point) next = { ...next, tap: [point.x, point.y] }
+    // Behind a sweep the camera starts anew, so such a scene can be framed by itself.
+    if (shown.length && !next.words && next.enter?.by === 'sweep') alone.add(next.id)
     shots.push(next)
   }
   if (wordless.length)
@@ -200,7 +218,7 @@ export function toldFor(
     film: {
       ...film,
       // Beside words that nobody wrote, a device would stand next to nothing.
-      shots: silent ? shots.map(centred) : shots,
+      shots: shots.map((s) => (silent || alone.has(s.id) ? centred(s, isWide(film, s)) : s)),
       // A device has the shape of its own capture, so that is the first one it shows.
       devices: film.devices.map((d) => ({ ...d, slot: first(d.id) ?? d.slot })),
     },

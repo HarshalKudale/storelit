@@ -71,15 +71,41 @@ function edges(hull: readonly THREE.Vector3[]) {
   return [...kept]
 }
 
+/** The outline of every device that is shown at a moment, from the upper left corner, both ways as a part of the picture's width. */
+export function outliner(film: Film, aspects: Aspects) {
+  const nothing = new THREE.Texture()
+  const sets = createSets(() => nothing, 1)
+  const outer = new WeakMap<object, THREE.Vector3[]>()
+  const p = new THREE.Vector3()
+  return {
+    clear: () => sets.clear(),
+    at(format: FormatId, time: number, hide: readonly string[]): { device: string; outline: Point[] }[] {
+      const ratio = FORMATS[format].width / FORMATS[format].height
+      const { set, camera } = sets.pose(film, aspects, time, ratio, {})
+      camera.updateMatrixWorld(true)
+      return set.devices
+        .filter(({ spec }) => !hide.includes(spec.id))
+        .map(({ spec, group, hull }) => {
+          group.updateMatrixWorld()
+          const corners = outer.get(hull) ?? edges(hull)
+          outer.set(hull, corners)
+          const seen = corners.flatMap((corner): Point[] => {
+            p.copy(corner).applyMatrix4(group.matrixWorld).project(camera)
+            // What is behind the eye would be thrown to the other side.
+            return p.z > 1 ? [] : [[(p.x + 1) / 2, (1 - p.y) / 2 / ratio]]
+          })
+          return { device: spec.id, outline: seen.length > 2 ? around(seen) : [] }
+        })
+    },
+  }
+}
+
 /** What must stay free round words, as a fraction of the picture's width. */
 const MARGIN = 0.012
 /** Every time a device comes into the area of words that are there, or close to it, `every` so many seconds. */
 export function clashesOf(film: Film, aspects: Aspects, formats: readonly FormatId[], every = 0.1): Clash[] {
-  const nothing = new THREE.Texture()
-  const sets = createSets(() => nothing, 1)
+  const devices = outliner(film, aspects)
   const found = new Map<string, Clash>()
-  const p = new THREE.Vector3()
-  const outer = new WeakMap<object, THREE.Vector3[]>()
   try {
     for (const format of formats) {
       const { width, height } = FORMATS[format]
@@ -94,26 +120,15 @@ export function clashesOf(film: Film, aspects: Aspects, formats: readonly Format
           [x + w + MARGIN, (y + h) / ratio + MARGIN],
           [x - MARGIN, (y + h) / ratio + MARGIN],
         ]
-        const { set, camera } = sets.pose(film, aspects, time, ratio, {})
-        camera.updateMatrixWorld(true)
-        for (const { spec, group, hull } of set.devices) {
-          if (shot.hide.includes(spec.id)) continue
-          group.updateMatrixWorld()
-          const corners = outer.get(hull) ?? edges(hull)
-          outer.set(hull, corners)
-          const seen = corners.flatMap((corner): Point[] => {
-            p.copy(corner).applyMatrix4(group.matrixWorld).project(camera)
-            // What is behind the eye would be thrown to the other side.
-            return p.z > 1 ? [] : [[(p.x + 1) / 2, (1 - p.y) / 2 / ratio]]
-          })
-          const deep = seen.length > 2 ? overlap(around(seen), area) : 0
-          const key = `${format} ${shot.id} ${spec.id}`
+        for (const { device, outline } of devices.at(format, time, shot.hide)) {
+          const deep = outline.length ? overlap(outline, area) : 0
+          const key = `${format} ${shot.id} ${device}`
           const known = found.get(key)
           if (deep > 0.002)
             found.set(key, {
               format,
               shot: shot.id,
-              device: spec.id,
+              device,
               at: known?.at ?? Math.round(time * 100) / 100,
               deep: Math.max(known?.deep ?? 0, Math.round(deep * 1000) / 1000),
             })
@@ -122,6 +137,6 @@ export function clashesOf(film: Film, aspects: Aspects, formats: readonly Format
     }
     return [...found.values()]
   } finally {
-    sets.clear()
+    devices.clear()
   }
 }

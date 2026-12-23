@@ -1,7 +1,7 @@
 import { type Film, stories } from '@storelit/films'
 import type { Rgb } from '@storelit/schema'
 import { describe, expect, it } from 'vitest'
-import { inksOn, lostOn, plateFor, wordsAt } from './words'
+import { boundsOf, inksOn, lostOn, plateFor, wordsAt } from './words'
 
 const orange: Rgb = [255, 106, 43]
 const navy: Rgb = [31, 42, 68]
@@ -18,6 +18,25 @@ describe('a logo without a ground of its own', () => {
     expect(lostOn(pencil, '#1f2a44')).toBe(0.5)
     expect(plateFor(pencil, '#1f2a44')).toBe('#ffffff')
     expect(plateFor([[255, 255, 255]], '#ffffff')).toBe('#16161a')
+  })
+})
+
+describe('a logo with empty margins', () => {
+  it('is cut to what is seen of it', () => {
+    const [w, h] = [6, 5]
+    const alpha = new Uint8Array(w * h)
+    for (const [x, y] of [
+      [2, 1],
+      [3, 1],
+      [2, 2],
+      [4, 3],
+    ] as const)
+      alpha[y * w + x] = 255
+    // A shadow that nobody sees does not count.
+    alpha[0] = 9
+    expect(boundsOf(alpha, w, h)).toEqual({ x: 2, y: 1, w: 3, h: 3 })
+    expect(boundsOf(new Uint8Array(w * h).fill(255), w, h)).toEqual({ x: 0, y: 0, w, h })
+    expect(boundsOf(new Uint8Array(w * h), w, h)).toEqual({ x: 0, y: 0, w, h })
   })
 })
 

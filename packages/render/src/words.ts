@@ -110,7 +110,7 @@ export function layOut(
   film: Film,
   words: Words,
   said: Said,
-  logo: ImageBitmap | undefined,
+  logo: { width: number; height: number } | undefined,
   aspect: number,
 ): Layout {
   const { width: W, height: H } = sheetOf(aspect)
@@ -204,8 +204,43 @@ function write(ctx: Ctx, block: Block, color: string, come: Words['come'], t: nu
   return n
 }
 
+/** Where the see-through margins of a picture end, from its alpha values row by row. All of it where nothing is to be seen. */
+export function boundsOf(alpha: ArrayLike<number>, width: number, height: number) {
+  let [left, top, right, bottom] = [width, height, -1, -1]
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      if (alpha[y * width + x]! < 16) continue
+      left = Math.min(left, x)
+      right = Math.max(right, x)
+      top = Math.min(top, y)
+      bottom = y
+    }
+  return right < 0 ? { x: 0, y: 0, w: width, h: height } : { x: left, y: top, w: right - left + 1, h: bottom - top + 1 }
+}
+type Mark = OffscreenCanvas
+const trimmed = new WeakMap<ImageBitmap, Mark>()
+/** A logo without the empty margins many files have: icons for shops and tiles are half empty, and would look small. */
+export function trim(image: ImageBitmap): Mark {
+  const known = trimmed.get(image)
+  if (known) return known
+  const { width, height } = image
+  const whole = new OffscreenCanvas(width, height)
+  const ctx = whole.getContext('2d', { willReadFrequently: true })!
+  ctx.drawImage(image, 0, 0)
+  const { data } = ctx.getImageData(0, 0, width, height)
+  const { x, y, w, h } = boundsOf(
+    Uint8Array.from({ length: width * height }, (_, i) => data[i * 4 + 3]!),
+    width,
+    height,
+  )
+  const mark = new OffscreenCanvas(w, h)
+  mark.getContext('2d')!.drawImage(image, -x, -y)
+  trimmed.set(image, mark)
+  return mark
+}
+
 /** The colours of a logo where it is not see-through, a few hundred of them. */
-function coloursOf(image: ImageBitmap): Rgb[] {
+function coloursOf(image: Mark): Rgb[] {
   const n = 24
   const ctx = new OffscreenCanvas(n, n).getContext('2d', { willReadFrequently: true })!
   ctx.imageSmoothingQuality = 'high'
@@ -225,9 +260,9 @@ export function plateFor(colours: readonly Rgb[], ground: string): string | unde
   const best = ['#ffffff', '#16161a', '#e4e4e7'].reduce((a, b) => (lostOn(colours, b) < lostOn(colours, a) ? b : a))
   return lostOn(colours, best) < lost ? best : undefined
 }
-const marks = new WeakMap<ImageBitmap, { ground: boolean; colours: Rgb[] }>()
+const marks = new WeakMap<Mark, { ground: boolean; colours: Rgb[] }>()
 
-function stamp(ctx: Ctx, image: ImageBitmap, at: Area, ground: string, t: number, out: number) {
+function stamp(ctx: Ctx, image: Mark, at: Area, ground: string, t: number, out: number) {
   const known = marks.get(image) ?? { ground: hasGround(image), colours: coloursOf(image) }
   marks.set(image, known)
   const e = softer(t / 0.6)
@@ -280,7 +315,8 @@ export function wordsAt(film: Film, time: number) {
 }
 
 /** Draws what lies over the picture at a moment, onto a canvas that already holds the rest. */
-export function overlay(ctx: Ctx, film: Film, say: Record<string, Said>, logo: ImageBitmap | undefined, time: number) {
+export function overlay(ctx: Ctx, film: Film, say: Record<string, Said>, image: ImageBitmap | undefined, time: number) {
+  const logo = image && trim(image)
   const { width, height } = ctx.canvas
   const { width: W, height: H } = sheetOf(width / height)
   const starts = startsOf(film)
