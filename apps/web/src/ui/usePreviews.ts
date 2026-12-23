@@ -10,6 +10,8 @@ export interface Wanted {
   width: number
 }
 
+const TRIES = 10
+
 /** All that a job draws, as text. Kept with the job, as the same one is asked about after every picture. */
 const written = new WeakMap<SceneJob, string>()
 function signatureOf({ job, width }: Wanted) {
@@ -72,16 +74,19 @@ export function usePreviews(wanted: Wanted[]) {
           failed.current.set(next.key, bad)
           // A short absence is not worth a word.
           if (tries === 2) useStore.getState().fail(e)
-          if (tries < 10)
+          if (tries < TRIES)
             setTimeout(() => {
               bad.rest = false
               wake((n) => n + 1)
             }, 2000)
+          else wake((n) => n + 1)
         }
       }
       if (started) setLastMs(Math.round(performance.now() - started))
       running.current = false
     })()
   })
-  return { drawn, lastMs, busy: now.some((w) => done.current.get(w.key) !== w.signature) }
+  /** Not drawn yet, and not given up. */
+  const waits = (key: string) => !drawn[key] && (failed.current.get(key)?.tries ?? 0) < TRIES
+  return { drawn, waits, lastMs, busy: now.some((w) => done.current.get(w.key) !== w.signature) }
 }

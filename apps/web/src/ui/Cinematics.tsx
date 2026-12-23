@@ -1,17 +1,7 @@
 import { filmOf, inFilm, isVideo, listFilms, planFilm, slotsOf } from '@assetkit/core'
-import {
-  type Film,
-  FORMAT_IDS,
-  FORMATS,
-  type FormatId,
-  FPS,
-  films,
-  framesOf,
-  LOOK_NAMES,
-  type LookId,
-} from '@assetkit/films'
+import { type Film, FORMAT_IDS, FORMATS, type FormatId, FPS, framesOf, LOOK_NAMES, type LookId } from '@assetkit/films'
 import { DEVICES, type DeviceId, type FilmDocument, familyOf } from '@assetkit/schema'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ACCEPT } from '../files'
 import { useStore } from '../store'
 import { canTrace, filmWorker, supplyFilm } from '../worker/film'
@@ -19,7 +9,7 @@ import { ErrorBar } from './App'
 import { label } from './Assets'
 import { exportFilm, exportStill } from './exportFilm'
 import type { Exported } from './exportKit'
-import { Picture } from './Frame'
+import { Picture, Spinner } from './Frame'
 import { KeepFilm } from './Keep'
 import { Player } from './Player'
 import { ExportResult, type Place, Rail, Section, type Tab, TopBar, useUndoKeys } from './parts'
@@ -40,38 +30,71 @@ function left(part: number, began: number) {
   return seconds < 90 ? `, ${Math.ceil(seconds / 10) * 10} s left` : `, ${Math.round(seconds / 60)} min left`
 }
 
-/** The last picture of every film with this product on it. Drawn one after another, and only while the player rests. */
-function useCards(document: FilmDocument, held: boolean) {
+interface Card {
+  signature: string
+  /** Missing when it could not be drawn. */
+  bitmap?: ImageBitmap
+}
+/** Outlives the page, so that coming back shows the list at once. Of one product only. */
+const kept = { product: '', cards: new Map<string, Card>() }
+
+/**
+ * The last picture of every film with this product on it, drawn one after another from the top. A film without one
+ * does not wait for the player, which may play for as long as it likes. One that only looks different now does.
+ */
+function useCards(list: Film[], document: FilmDocument, held: boolean, playing: boolean) {
   const product = useStore((s) => s.product)!
-  const mine = useStore((s) => s.myFilms)
-  const [cards, setCards] = useState<Record<string, ImageBitmap>>({})
-  const done = useRef(new Map<string, string>())
+  const [cards, setCards] = useState(() => {
+    if (kept.product !== product.id) kept.cards.clear()
+    kept.product = product.id
+    // What failed is tried again on each visit.
+    for (const [id, card] of kept.cards) if (!card.bitmap) kept.cards.delete(id)
+    return new Map(kept.cards)
+  })
+  const latest = useRef({ product, list, document, held, playing })
+  latest.current = { product, list, document, held, playing }
+  const running = useRef(false)
+  const left = useRef(false)
   useEffect(() => {
-    if (held) return
-    let gone = false
+    left.current = false
+    return () => {
+      left.current = true
+    }
+  }, [])
+  // Runs after every change. While one run is under way it picks changes up by itself.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: read through `latest`
+  useEffect(() => {
+    if (running.current) return
+    running.current = true
     void (async () => {
-      for (const film of [...films, ...mine]) {
-        const planned = planFilm(product, film, document)
-        const signature = JSON.stringify(planned.job)
-        if (gone || done.current.get(film.id) === signature) continue
+      while (!left.current && !latest.current.held) {
+        const now = latest.current
+        const all = now.list.map((film) => {
+          const planned = planFilm(now.product, film, now.document)
+          return { film, planned, signature: JSON.stringify(planned.job) }
+        })
+        const next =
+          all.find(({ film }) => !kept.cards.has(film.id)) ??
+          (now.playing ? undefined : all.find((f) => kept.cards.get(f.film.id)!.signature !== f.signature))
+        if (!next) break
+        const { film, planned, signature } = next
+        const card: Card = { signature }
         try {
-          await supplyFilm(product, planned)
-          if (gone) return
+          await supplyFilm(now.product, planned)
           const width = CARD * Math.min(2, Math.ceil(devicePixelRatio))
           const height = Math.round((width * FORMATS.wide.height) / FORMATS.wide.width)
-          const bitmap = await filmWorker().card(planned.job, (framesOf(film) - 1) / FPS, width, height)
-          if (gone) return bitmap.close()
-          setCards((c) => ({ ...c, [film.id]: bitmap }))
+          card.bitmap = await filmWorker().card(planned.job, (framesOf(film) - 1) / FPS, width, height)
         } catch (e) {
-          useStore.getState().fail(e)
+          if (!left.current) useStore.getState().fail(e)
         }
-        done.current.set(film.id, signature)
+        // Another product may have been opened meanwhile.
+        if (kept.product !== now.product.id) break
+        kept.cards.set(film.id, card)
+        setCards(new Map(kept.cards))
       }
+      running.current = false
     })()
-    return () => {
-      gone = true
-    }
-  }, [product, document, held, mine])
+  }, [product, list, document, held, playing])
   return cards
 }
 
@@ -82,7 +105,7 @@ export function Cinematics({ tab, go }: { tab: Tab; go(place: Place, tab: Tab): 
   useUndoKeys()
   const doc = product.cinematics
   const mine = useStore((s) => s.myFilms)
-  const listed = listFilms(product, mine)
+  const listed = useMemo(() => listFilms(product, mine), [product, mine])
   const film = filmOf(product, mine)
   const planned = planFilm(product, film, doc)
   const [format, setFormat] = useState<FormatId>('wide')
@@ -110,7 +133,14 @@ export function Cinematics({ tab, go }: { tab: Tab; go(place: Place, tab: Tab): 
   const [drawing, setDrawing] = useState(false)
   const at = useRef(0)
   const [saving, setSaving] = useState(false)
-  const cards = useCards(doc, exporting || drawing || tab !== 'templates')
+  const shown = useMemo(
+    () => [...listed.filter(({ film: f }) => mine.includes(f)), ...listed.filter(({ film: f }) => !mine.includes(f))],
+    [listed, mine],
+  )
+  const list = useMemo(() => shown.map(({ film: f }) => f), [shown])
+  const cards = useCards(list, doc, exporting || tab !== 'templates', drawing)
+  // The best light on one picture takes longer than the whole list.
+  const listDrawn = tab !== 'templates' || list.every((f) => cards.has(f.id))
 
   const change = (patch: (d: FilmDocument) => FilmDocument, merge?: string) =>
     update((p) => ({ ...p, cinematics: patch({ ...p.cinematics, filmId: film.id }) }), merge)
@@ -163,12 +193,9 @@ export function Cinematics({ tab, go }: { tab: Tab; go(place: Place, tab: Tab): 
         {f.name}
         <span className="font-normal text-dim">{(framesOf(f) / FPS).toFixed(1)} s</span>
       </b>
-      <span className="block min-h-[115px]">
-        {cards[f.id] ? (
-          <Picture bitmap={cards[f.id]!} width={CARD} />
-        ) : (
-          <span className="block h-[115px] animate-pulse rounded-sm bg-control" />
-        )}
+      <span className="relative block min-h-[115px] rounded-sm bg-control">
+        {cards.get(f.id)?.bitmap && <Picture bitmap={cards.get(f.id)!.bitmap!} width={CARD} />}
+        {!cards.has(f.id) && <Spinner />}
       </span>
       {missing && <span className="mt-1 block text-[11px] text-dim">{missing}</span>}
     </button>
@@ -207,9 +234,9 @@ export function Cinematics({ tab, go }: { tab: Tab; go(place: Place, tab: Tab): 
                 <KeepFilm film={film} doc={doc} own={mine.includes(film)} change={change} />
               </fieldset>
               {mine.length > 0 && (
-                <Section title="My films">{listed.filter(({ film: f }) => mine.includes(f)).map(card)}</Section>
+                <Section title="My films">{shown.filter(({ film: f }) => mine.includes(f)).map(card)}</Section>
               )}
-              <Section title="Cinematics">{listed.filter(({ film: f }) => !mine.includes(f)).map(card)}</Section>
+              <Section title="Cinematics">{shown.filter(({ film: f }) => !mine.includes(f)).map(card)}</Section>
             </>
           ) : (
             <Section title="Assets">
@@ -275,7 +302,7 @@ export function Cinematics({ tab, go }: { tab: Tab; go(place: Place, tab: Tab): 
             run={run}
             onBusy={setDrawing}
             at={at}
-            traced={!!able && doc.quality === 'traced' && planned.job.film.stage.look !== 'flat'}
+            traced={!!able && listDrawn && doc.quality === 'traced' && planned.job.film.stage.look !== 'flat'}
           />
         </div>
         <aside className="w-68 shrink-0 overflow-auto border-l border-edge bg-panel">

@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { api } from '../api'
 import { useStore } from '../store'
 import { type Exported, exportKit } from './exportKit'
-import { Picture } from './Frame'
+import { Picture, Spinner } from './Frame'
 import { Issues, useUndoKeys, when } from './parts'
 import { usePreviews } from './usePreviews'
 
@@ -78,7 +78,7 @@ export function Kits() {
     [product, mine],
   )
   const ratio = Math.min(2, devicePixelRatio)
-  const { drawn } = usePreviews(
+  const { drawn, waits } = usePreviews(
     cards.flatMap(({ kit, now }) =>
       (now?.shown ?? []).map(({ job }) => ({
         key: `${kit.id}/${job.key}`,
@@ -147,7 +147,11 @@ export function Kits() {
           return (
             <section key={kit.id} aria-label={kit.name} className="card flex flex-col gap-3 p-5">
               <h2 className="text-lg font-bold">{kit.name}</h2>
-              <div aria-hidden="true" className="flex gap-1 overflow-hidden rounded" style={{ height: HIGH }}>
+              <div
+                aria-hidden="true"
+                className={`relative flex gap-1 overflow-hidden rounded ${now?.shown.length ? 'w-fit max-w-full' : ''}`}
+                style={{ height: HIGH }}
+              >
                 {now?.shown.flatMap(({ job, frames }) =>
                   frames.map((f) => {
                     const bitmap = drawn[`${kit.id}/${job.key}`]?.frames[f.index]
@@ -159,6 +163,7 @@ export function Kits() {
                     )
                   }),
                 )}
+                {now?.shown.some(({ job }) => waits(`${kit.id}/${job.key}`)) && <Spinner />}
                 {!now?.shown.length && (
                   <span className="flex w-full items-center justify-center bg-edge text-xs text-dim">
                     Pictures appear once there are screenshots

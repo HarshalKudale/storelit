@@ -12,6 +12,16 @@ export function Picture({ bitmap, width }: { bitmap: ImageBitmap; width: number 
   return <canvas ref={ref} className="block" style={{ width, height: (width * bitmap.height) / bitmap.width }} />
 }
 
+/** In the middle of a picture that is still being drawn. Its place needs `relative`. */
+export const Spinner = ({ size = 20 }: { size?: number }) => (
+  <span data-testid="loading" aria-hidden="true" className="absolute inset-0 flex items-center justify-center">
+    <span
+      className="animate-spin rounded-full border-[#c4c4c4] border-t-transparent"
+      style={{ width: size, height: size, borderWidth: size / 9 }}
+    />
+  </span>
+)
+
 /** The top layer under a point, allowing for rotation. */
 export function hit(layers: LayerBox[], x: number, y: number) {
   for (let i = layers.length - 1; i >= 0; i--) {

@@ -25,7 +25,7 @@ import { label } from './Assets'
 import { Canvas, type Selected } from './Canvas'
 import { Cinematics } from './Cinematics'
 import { type Exported, exportKit } from './exportKit'
-import { Picture } from './Frame'
+import { Picture, Spinner } from './Frame'
 import { KeepTemplate } from './Keep'
 import { LayerOptions } from './LayerOptions'
 import { ExportResult, type Place, Rail, Section, type Tab, TopBar, useUndoKeys } from './parts'
@@ -145,7 +145,7 @@ function Workspace({ kitId, tab, go }: { kitId: string; tab: Tab; go(place: Plac
       })),
     ),
   ]
-  const { drawn, lastMs, busy: drawing } = usePreviews(wanted)
+  const { drawn, waits, lastMs, busy: drawing } = usePreviews(wanted)
 
   if (!kit || !template || !doc || !planned)
     return (
@@ -262,17 +262,21 @@ function Workspace({ kitId, tab, go }: { kitId: string; tab: Tab; go(place: Plac
       className="block w-full cursor-pointer rounded bg-head p-2 text-left aria-pressed:bg-[#4a4a4a]"
     >
       <b className="mb-1.5 block text-xs">{t.name}</b>
-      <span className="flex flex-wrap gap-0.5">
+      <span className="relative flex flex-wrap gap-0.5">
+        {sample(p).some((s) => waits(`thumb/${t.id}/${s.job.key}`)) && <Spinner />}
         {sample(p).flatMap((s) =>
           s.frames.map((frame) => {
             const bitmap = drawn[`thumb/${t.id}/${s.job.key}`]?.frames[frame.index]
+            const width = isMockups ? 204 : s.job.frame.width > s.job.frame.height ? 100 : 49
             return bitmap ? (
-              <Picture
+              <Picture key={frame.id} bitmap={bitmap} width={width} />
+            ) : (
+              <span
                 key={frame.id}
-                bitmap={bitmap}
-                width={isMockups ? 204 : s.job.frame.width > s.job.frame.height ? 100 : 49}
+                className="block bg-control"
+                style={{ width, height: (width * s.job.frame.height) / s.job.frame.width }}
               />
-            ) : null
+            )
           }),
         )}
       </span>
@@ -353,6 +357,7 @@ function Workspace({ kitId, tab, go }: { kitId: string; tab: Tab; go(place: Plac
         <Canvas
           artifacts={planned.artifacts}
           drawn={drawn}
+          waits={waits}
           busy={drawing}
           selected={selected}
           onSelect={setSelected}
