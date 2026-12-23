@@ -78,6 +78,17 @@ test('a store takes only the devices that belong in it, a mockup takes any', () 
   )
 })
 
+test('device frames can be switched off for a kit, not for mockups', () => {
+  const off = applyChange(product, { kits: { 'play-store': { devices: false } } })
+  const devices = planned(off, 'play-store').flatMap((a) =>
+    a.pictures.flatMap((p) => Object.values(p.screens).map((s) => s.device)),
+  )
+  expect(devices.length).toBeGreaterThan(3)
+  expect(devices.every((d) => d === null)).toBe(true)
+  expect(applyChange(off, { kits: { 'play-store': { devices: true } } }).documents['play-store']!.devices).toBe(true)
+  expect(() => applyChange(product, { kits: { mockups: { devices: false } } })).toThrow(/devices stay/)
+})
+
 test('a chosen device is drawn as one, also where the template draws the screen flat', () => {
   const all = (p: Product, id: string) =>
     planned(p, id).flatMap((a) => a.pictures.flatMap((x) => Object.entries(x.screens)))

@@ -32,6 +32,8 @@ export interface SceneJob {
   logo?: string
   /** Layers the user hid. */
   hidden: string[]
+  /** Only the screenshots, each where it is on its device. */
+  bare?: boolean
   /** Transparent margin around the artwork (icons). */
   inset: number
   /** Icons with no ground of their own keep the logo's transparency. */
@@ -69,6 +71,7 @@ export const emptyDocument = (templateId: string): KitDocument => ({
   disabled: [],
   slots: {},
   texts: {},
+  devices: true,
   layers: {},
   order: {},
 })
@@ -256,6 +259,7 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
         texts: {},
         screens: {},
         hidden,
+        ...(!doc.devices && artifact.role !== 'mockup' ? { bare: true } : {}),
         inset: artifact.iconPadding ?? 0,
         transparent: artifact.role === 'icon' && !scene.ground,
       }
@@ -333,13 +337,19 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
     }
     return { artifact, scenes }
   })
-  const drawn = artifacts.flatMap((a) =>
-    a.scenes.filter((s) => s.frames.some((f) => f.enabled)).map((s) => ({ id: a.artifact.id, job: s.job })),
+  const shown = artifacts.flatMap((a) =>
+    a.scenes
+      .filter((s) => s.frames.some((f) => f.enabled))
+      .map((s) => ({ on: a.artifact.id, devices: shownOn(s.job.scene.layers, s.job.hidden, s.job.bare) })),
   )
-  const apple = drawn.find(({ job }) => appleNote(shownOn(job.scene.layers, job.hidden), '').length)
-  if (apple)
-    for (const issue of appleNote(shownOn(apple.job.scene.layers, apple.job.hidden), 'these pictures'))
-      issues.push({ ...issue, artifactId: apple.id })
+  const first = shown.find((s) => s.devices.length)
+  if (first) {
+    const devices = shown.flatMap((s) => s.devices)
+    const said: Issue[] = kit.deviceNote
+      ? [{ level: 'warning', rule: 'device-frames', message: kit.deviceNote.text }]
+      : appleNote(devices, 'these pictures')
+    for (const issue of said) issues.push({ ...issue, artifactId: first.on })
+  }
   return { artifacts, issues, notes }
 }
 

@@ -115,15 +115,31 @@ describe('devices in a store', () => {
   it('an iPhone picture offers iPhones only', () => {
     expect(choicesFor(store, screen().layer).map((id) => shapeOf(id))).toEqual(['phone', 'phone', 'phone'])
   })
+  it('switched off, every screenshot stays where it is and no device is left', () => {
+    const doc = emptyDocument(clean.id)
+    const on = plan(ios, store, clean, doc)
+    const off = plan(ios, store, clean, { ...doc, devices: false })
+    const jobs = (p: typeof on) => p.artifacts.flatMap((a) => a.scenes.map((s) => s.job))
+    expect(jobs(off).map(({ bare, ...rest }) => rest)).toEqual(jobs(on))
+    expect(jobs(off).every((j) => j.bare)).toBe(true)
+    expect(off.issues.map((i) => i.rule)).not.toContain('device-frames')
+    const files = (p: typeof on) => p.artifacts.flatMap((a) => a.scenes.flatMap((s) => s.frames.map((f) => f.file)))
+    expect(files(off)).toEqual(files(on))
+  })
+  it('a mockup keeps its devices whatever its record says', () => {
+    const t = templatesFor(MOCKUPS.id)[0]!
+    const { artifacts } = plan(ios, MOCKUPS, t, { ...emptyDocument(t.id), devices: false })
+    expect(artifacts.some((a) => a.scenes.some((s) => s.job.bare))).toBe(false)
+  })
   it('says once what Apple asks for, and not where no device is drawn', () => {
     const notes = (id: string) => {
       const t = templatesFor(store.id).find((x) => x.id === id)!
-      return plan(ios, store, t, emptyDocument(id)).issues.filter((i) => i.rule === 'apple-style')
+      return plan(ios, store, t, emptyDocument(id)).issues.filter((i) => i.rule === 'device-frames')
     }
     expect(notes('clean')).toHaveLength(1)
     expect(notes('no-device')).toHaveLength(0)
     // An empty iPhone is on the canvas too.
     const none = { ...ios, assets: [] }
-    expect(plan(none, store, clean, emptyDocument(clean.id)).issues.map((i) => i.rule)).toContain('apple-style')
+    expect(plan(none, store, clean, emptyDocument(clean.id)).issues.map((i) => i.rule)).toContain('device-frames')
   })
 })

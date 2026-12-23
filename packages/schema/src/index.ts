@@ -68,6 +68,8 @@ export const KitDocument = z.strictObject({
   /** Slot id to asset id. null means left empty on purpose. Absent means filled automatically. */
   slots: z.record(z.string(), z.string().nullable()).default({}),
   texts: z.record(z.string(), z.string()).default({}),
+  /** Whether screenshots are on their devices. Without them each stays exactly where it is, only the device goes. */
+  devices: z.boolean().default(true),
   /** Template id, then artifact/scene/layer. Position edits belong to the template they were made on. */
   layers: z.record(z.string(), z.record(z.string(), LayerEdit)).default({}),
   /** Template id, then artifact/scene: layer ids from back to front, when the user moved one. */

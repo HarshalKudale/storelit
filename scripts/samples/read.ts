@@ -70,6 +70,7 @@ export function readSample(id: string) {
     disabled: [],
     slots: {},
     texts,
+    devices: true,
     layers: {},
     order: {},
   })

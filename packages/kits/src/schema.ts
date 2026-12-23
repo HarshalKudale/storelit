@@ -39,6 +39,8 @@ export const KitSchema = z.strictObject({
    * Our choice of look, not a store's rule (those are in `forbid`). Every device when absent.
    */
   devices: z.array(z.string()).min(1).optional(),
+  /** What the store says about devices in its pictures, shown while they are switched on. */
+  deviceNote: z.strictObject({ text: z.string(), source: z.url(), checkedOn: z.iso.date() }).optional(),
   artifacts: z.array(StoreArtifact).min(1),
 })
 export type StoreKit = z.infer<typeof KitSchema>

@@ -73,9 +73,13 @@ made solid the same way. A logo can become a tile too.
 
 Each kit offers the devices that belong in it: iPhones and iPads for the App Store, Macs for the Mac App Store, Android
 phones for Play, laptops, monitors and windows for extensions and the desktop stores. Launch kits, mockups and films
-follow the platform a screenshot came from. Apple's marketing guidelines ask for Apple's own device pictures and object
-to drawn or 3D ones, so the app says so wherever an Apple-style device is shown. The App Store template "No device" has
-none.
+follow the platform a screenshot came from.
+
+**Device frames** can be switched off for a whole kit, in the panel on the right. The same template then shows only the
+screenshots, each exactly where it was on its device: same place, size and angle. So one template makes both packs.
+Mockups and cinematics keep their devices. Google Play recommends screenshots without devices, and Apple's marketing
+guidelines object to drawn or 3D ones like ours, so the app says so while they are on. None of the pages we read says
+that a phone or desktop listing is rejected for them; each kit's file has the source.
 
 Background shapes move only once selected, so dragging a background moves the canvas. "Save as new template" keeps the
 layout, colours and font for every product, in `~/Assetkit/_templates/<kit>/`. Words and screenshots stay with the

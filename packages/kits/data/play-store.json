@@ -99,5 +99,10 @@
   "android-round",
   "android-square",
   "phone"
- ]
+ ],
+ "deviceNote": {
+  "text": "Google Play recommends screenshots without devices, since they age and may put some people off. It accepts them, but may promote the app less. Switch device frames off to follow the recommendation.",
+  "source": "https://support.google.com/googleplay/android-developer/answer/9866151",
+  "checkedOn": "2026-12-23"
+ }
 }

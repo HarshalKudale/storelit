@@ -12,6 +12,7 @@ export function LayerOptions({
   edited,
   canPose,
   devices,
+  bare,
   onPose,
   onColour,
   onWrite,
@@ -28,6 +29,8 @@ export function LayerOptions({
   canPose: boolean
   /** Devices that belong in this picture. */
   devices: readonly DeviceId[]
+  /** Device frames are switched off, so there is only an angle to choose. */
+  bare: boolean
   onPose(change: Pick<LayerEdit, 'pose' | 'device'>): void
   onColour(hex: string): void
   onWrite(): void
@@ -82,7 +85,7 @@ export function LayerOptions({
           </button>
         </>
       )}
-      {canPose && (
+      {canPose && !(bare && layer.type === 'screen') && (
         <select
           aria-label="Device"
           className="field w-40 py-0.5 text-xs"

@@ -1,5 +1,6 @@
 // Draws each template with the sample products into out/sheets/, to judge by eye, and lists what the checks found.
-// Run: node scripts/contact-sheets.ts [kit/template ...] [--awkward] [--shape=short|tall] [--brand=<sample>] [--swap] [--font=<id>] [--size=220] [--only=phone,feature] [--bytes] [--long] [--sample=loam] [--port=4197]
+// Run: node scripts/contact-sheets.ts [kit/template ...] [--awkward] [--shape=short|tall] [--brand=<sample>] [--swap] [--font=<id>] [--size=220] [--only=phone,feature] [--bytes] [--long] [--sample=loam] [--bare] [--still] [--port=4197]
+// --still draws nothing to look at: it measures that switching device frames off moves no screenshot.
 // Mockups (`mockups/<preset>`) are drawn with Loam's phones, Halfpace's tablets and Penmark's desktops, or one --sample.
 import { mkdirSync } from 'node:fs'
 import { chromium, type Page } from '@playwright/test'
@@ -70,8 +71,15 @@ const flat = (c: string, w: number, h: number) => `flat:${c}:${w}:${h}`
 const kindOf = (name: string) => name.split('-')[0] as 'phone' | 'tablet' | 'desktop'
 
 const logo = samples.find((s) => s.product.id === `sample-${brand}`)?.product.brand
-const folder = `out/sheets${awkward ? '-awkward' : ''}${args.includes('--long') ? '-long' : ''}${shape ? `-${shape}` : ''}${brand ? `-brand-${brand}` : ''}${swap ? '-swap' : ''}${font ? `-font-${font}` : ''}${option('sample') ? `-sample-${option('sample')}` : ''}`
-mkdirSync(folder, { recursive: true })
+const folder = `out/sheets${awkward ? '-awkward' : ''}${args.includes('--long') ? '-long' : ''}${shape ? `-${shape}` : ''}${brand ? `-brand-${brand}` : ''}${swap ? '-swap' : ''}${font ? `-font-${font}` : ''}${option('sample') ? `-sample-${option('sample')}` : ''}${args.includes('--bare') ? '-bare' : ''}`
+if (!args.includes('--still')) mkdirSync(folder, { recursive: true })
+interface Moved {
+  key: string
+  points: number
+  mean: number
+  lost: number
+}
+let far = 0
 let count = 0
 async function sheet(page: Page, { kit, id }: { kit: string; id: string }) {
   const only = option('sample')
@@ -132,6 +140,24 @@ async function sheet(page: Page, { kit, id }: { kit: string; id: string }) {
     size: Number(option('size') ?? 220),
     bytes: args.includes('--bytes'),
     only: option('only')?.split(',') ?? [],
+    bare: args.includes('--bare'),
+  }
+  if (args.includes('--still')) {
+    const moved = await page.evaluate(
+      (i) => (window as unknown as { still(i: SheetInput): Promise<Moved[]> }).still(i),
+      input,
+    )
+    count += moved.length
+    for (const m of moved) {
+      far = Math.max(far, m.mean)
+      // Round corners, where the device had a bar with corners of its own, take well under a thousandth.
+      if (m.points && m.mean < 0.5 && m.lost < 0.001) continue
+      process.exitCode = 1
+      console.log(
+        `${kit}/${id} ${m.key}: ${m.points} points, mean ${m.mean.toFixed(2)} px, lost ${(m.lost * 100).toFixed(3)}%`,
+      )
+    }
+    return
   }
   const problems = await page.evaluate(
     (i) => (window as unknown as { draw(i: SheetInput): Promise<string[]> }).draw(i),
@@ -148,6 +174,10 @@ await Promise.all(
     for (let next = queue.shift(); next; next = queue.shift()) await sheet(page, next)
   }),
 )
-console.log(`${count} sheets in ${folder}/`)
+console.log(
+  args.includes('--still')
+    ? `${count} pictures measured, moved ${far.toFixed(2)} px at most on average`
+    : `${count} sheets in ${folder}/`,
+)
 await browser.close()
 await vite.close()

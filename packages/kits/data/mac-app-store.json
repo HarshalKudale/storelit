@@ -35,5 +35,10 @@
   "macbook-pro",
   "macbook-air",
   "imac"
- ]
+ ],
+ "deviceNote": {
+  "text": "Apple’s review rules want screenshots that show the app in use, and say nothing about device frames. Its marketing guidelines do not permit drawn or 3D Apple devices like these, and do not say whether they cover store screenshots. Switch device frames off to be on the safe side.",
+  "source": "https://developer.apple.com/app-store/marketing/guidelines/",
+  "checkedOn": "2026-12-23"
+ }
 }

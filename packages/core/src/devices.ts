@@ -83,9 +83,11 @@ export function appleNote(devices: readonly DeviceId[], what: string): Issue[] {
     },
   ]
 }
-/** Devices that a picture really shows. A flat screen is no device. */
-export const shownOn = (layers: readonly Layer[], hidden: readonly string[] = []): DeviceId[] =>
-  layers.flatMap((l) =>
-    l.type === 'screen' && l.frame !== 'plain' && l.pose && !hidden.includes(l.id) ? [deviceIn(l)] : [],
-  )
+/** Devices that a picture really shows, solid or drawn flat. */
+export const shownOn = (layers: readonly Layer[], hidden: readonly string[] = [], bare = false): DeviceId[] =>
+  bare
+    ? []
+    : layers.flatMap((l) =>
+        l.type === 'screen' && l.frame !== 'plain' && !hidden.includes(l.id) ? [l.pose ? deviceIn(l) : l.frame] : [],
+      )
 export const mayShowDevice = (artifact: Pick<Artifact, 'forbid'>) => !artifact.forbid.includes('device')

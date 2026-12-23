@@ -55,6 +55,7 @@ or from standard input with `-`. Wrong names are refused, with the right ones li
       "template": "orbit",
       "theme": { "ground": "#10142c", "font": "space-grotesk" },
       "use": { "phone": "android-square" },
+      "devices": true,
       "words": { "head.1": "Know your soil", "sub.1": "One photo a week is enough" },
       "screens": { "gallery/s2/screen": "plants.png" },
       "layers": { "gallery/s1/screen": { "device": "android-square", "pose": { "yaw": -20, "pitch": 0, "spin": 0 } } },
@@ -80,6 +81,9 @@ or from standard input with `-`. Wrong names are refused, with the right ones li
   `devices` do it one by one. A layer with `"pose": null` is drawn flat, without a device; `check` then says `flat`. `assetkit list devices` shows them.
   Usually leave devices alone: each store kit starts with the ones that belong in it and refuses others, and launch kits,
   mockups and films follow the platform a capture came from.
+- `"devices": false` in a store or launch kit shows only the screenshots, each exactly where it was on its device. The
+  template stays the same, so one template makes a pack with devices and one without. Google Play recommends going
+  without. Mockups and films have no such switch.
 - `theme` has the colours `ground`, `ink`, `accent` and `alt`, and in kits also `font`, `textScale` (1 is usual), `radius`
   (corners of screens, 0 to 0.2) and `shadow` (0 to 1). What each colour paints differs by template: look at a preview.
 - `screens` takes a file name, `"auto"` to fill it automatically, or `null` to leave it empty.
@@ -139,12 +143,13 @@ words clear of devices and of the edges.
 
 App Store pictures start with iPhone and iPad styles, Mac App Store pictures with Macs, and iOS captures get them in
 launch kits, mockups and films too. We drew them. Apple's marketing guidelines ask for Apple's own device pictures and
-object to drawn or 3D ones, so `check` prints a note: pass it on to the user. If they would rather not use one, choose
-the App Store template `no-device`, or `"use": { "phone": "phone" }` (no maker) in launch kits, mockups and films.
+object to drawn or 3D ones, so `check` prints a note: pass it on to the user. If they would rather not use one, set
+`"devices": false` for the kit, or `"use": { "phone": "phone" }` (no maker) in launch kits, mockups and films.
 
 ## When something is wrong
 
 - `assetkit doctor` says which browser draws and what it can do. Drawing uses an installed Chrome, Chromium, Brave or
   Edge, hidden and on a throwaway profile. Set `ASSETKIT_BROWSER` to use another one.
-- "Changed in another window": the project is open in the editor too. Reload the editor.
+- "Changed in another window": something else saved the project at the same moment. Run the command again. An open editor
+  takes in your changes by itself.
 - `assetkit` with no command opens the editor, where the user can change everything by hand.

@@ -34,6 +34,8 @@ export interface Selected {
 interface Props {
   artifacts: PlannedArtifact[]
   drawn: Record<string, Drawn>
+  /** Something here is still to be drawn as it is now. */
+  busy: boolean
   selected: Selected
   onSelect(s: Selected): void
   editOf(key: string, layer: string): LayerEdit
@@ -432,6 +434,7 @@ export function Canvas(props: Props) {
           ref={area}
           tabIndex={-1}
           data-testid="canvas"
+          aria-busy={props.busy}
           className={`absolute inset-0 touch-none overflow-clip outline-none select-none ${grabbing ? 'cursor-grabbing' : space ? 'cursor-grab' : ''}`}
           style={{
             backgroundImage: 'radial-gradient(#3a3a3a 1px, transparent 1px)',

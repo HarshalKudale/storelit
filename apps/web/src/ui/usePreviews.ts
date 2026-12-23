@@ -10,18 +10,27 @@ export interface Wanted {
   width: number
 }
 
+/** All that a job draws, as text. Kept with the job, as the same one is asked about after every picture. */
+const written = new WeakMap<SceneJob, string>()
+function signatureOf({ job, width }: Wanted) {
+  const text = written.get(job) ?? JSON.stringify(job)
+  written.set(job, text)
+  return `${width} ${text}`
+}
+
 /** Draws only what changed. Each step reads the latest wishes, so a dragged slider never queues up. */
 export function usePreviews(wanted: Wanted[]) {
   const [drawn, setDrawn] = useState<Record<string, Drawn>>({})
   const [lastMs, setLastMs] = useState(0)
-  const latest = useRef(wanted)
+  const now = wanted.map((w) => ({ ...w, signature: signatureOf(w) }))
+  const latest = useRef(now)
   const done = useRef(new Map<string, string>())
   const running = useRef(false)
   const kept = useRef(new Map<string, Drawn>())
   /** What could not be drawn, such as while the local server is away. Tried again a few times. */
   const failed = useRef(new Map<string, { signature: string; tries: number; rest: boolean; said: string }>())
   const [, wake] = useState(0)
-  latest.current = wanted
+  latest.current = now
 
   useEffect(() => {
     if (running.current) return
@@ -29,12 +38,10 @@ export function usePreviews(wanted: Wanted[]) {
     void (async () => {
       let started = 0
       for (;;) {
-        const next = latest.current
-          .map((w) => ({ ...w, signature: JSON.stringify([w.job, w.width]) }))
-          .find((w) => {
-            const bad = failed.current.get(w.key)
-            return done.current.get(w.key) !== w.signature && !(bad?.rest && bad.signature === w.signature)
-          })
+        const next = latest.current.find((w) => {
+          const bad = failed.current.get(w.key)
+          return done.current.get(w.key) !== w.signature && !(bad?.rest && bad.signature === w.signature)
+        })
         if (!next) break
         started ||= performance.now()
         try {
@@ -68,5 +75,5 @@ export function usePreviews(wanted: Wanted[]) {
       running.current = false
     })()
   })
-  return { drawn, lastMs }
+  return { drawn, lastMs, busy: now.some((w) => done.current.get(w.key) !== w.signature) }
 }

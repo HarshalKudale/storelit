@@ -42,6 +42,8 @@ const KitChange = only({
   theme: z.record(z.string(), z.union([z.string(), z.number()])).optional(),
   /** One device for every screen of its kind. `layers` can still set others. */
   use: Devices.optional(),
+  /** false shows only the screenshots, each where it is on its device. Not for mockups, which are about the device. */
+  devices: z.boolean().optional(),
   words: z.record(z.string(), z.string()).optional(),
   /** `artifact/scene/layer` to a file name. */
   screens: z.record(z.string(), Choice).optional(),
@@ -157,6 +159,10 @@ function changeKit(
     const read = Theme.safeParse({ ...template.theme, ...own })
     if (!read.success) stop(`theme: ${said(read.error)}`)
     doc = { ...doc, theme: { ...doc.theme, [template.id]: own } }
+  }
+  if (change.devices !== undefined) {
+    if (kit.id === MOCKUPS.id) stop('A mockup is a picture of a device, so its devices stay. "devices" is for kits.')
+    doc = { ...doc, devices: change.devices }
   }
   if (change.words) {
     const keys = [...new Set([...layers.values()].flatMap(({ layer }) => (layer.type === 'text' ? [layer.text] : [])))]
@@ -342,7 +348,11 @@ export function describePlan(product: Product, planned: Plan) {
                   {
                     shows: nameOf(job.screens[l.id]),
                     device:
-                      l.frame === 'plain' ? null : l.pose ? ((l.device ?? l.frame) as DeviceId) : `flat ${l.frame}`,
+                      job.bare || l.frame === 'plain'
+                        ? null
+                        : l.pose
+                          ? ((l.device ?? l.frame) as DeviceId)
+                          : `flat ${l.frame}`,
                   },
                 ],
               ]
