@@ -103,7 +103,9 @@ export function cameraFor(view: View, points: readonly Vec[], aspect: number): C
     distance,
     lens: view.lens,
     shift: view.shift,
-    ...(view.blur === undefined ? {} : { blur: view.blur, sharp: view.sharp ?? [view.shift[0] * 2, view.shift[1] * 2] }),
+    ...(view.blur === undefined
+      ? {}
+      : { blur: view.blur, sharp: view.sharp ?? [view.shift[0] * 2, view.shift[1] * 2] }),
   }
 }
 

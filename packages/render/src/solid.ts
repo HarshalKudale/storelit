@@ -222,6 +222,8 @@ export function buildSolid(s: Solid, light: THREE.Texture, picture: (aspect: num
     device.add(mesh)
     made.push(g, m)
     if (!edge) return mesh
+    // One of the shapes that the device consists of, rather than something on them.
+    mesh.userData.solid = true
     mesh.updateMatrix()
     const p = g.getAttribute('position')
     for (let i = 0; i < p.count; i++) hull.push(new THREE.Vector3().fromBufferAttribute(p, i).applyMatrix4(mesh.matrix))
@@ -379,7 +381,8 @@ export function buildSolid(s: Solid, light: THREE.Texture, picture: (aspect: num
       for (const [n, part] of parts.entries()) {
         const width = (wide * part) / sum
         at.push([x + width / 2, y, width - gap, h - gap])
-        if (text[n]) printed.push({ text: text[n], x: x + width / 2, y, size: row * (text[n].length > 1 ? 0.13 : 0.27) })
+        if (text[n])
+          printed.push({ text: text[n], x: x + width / 2, y, size: row * (text[n].length > 1 ? 0.13 : 0.27) })
         x += width
       }
     }

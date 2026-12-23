@@ -1,5 +1,5 @@
 {
-  "id": "steps-stone",
+  "id": "stone-steps",
   "name": "Stone steps",
   "about": "A tablet leaning on steps of pale stone.",
   "kit": "studio",
@@ -14,26 +14,14 @@
     "look": "clean",
     "sky": "ground",
     "floor": "ground",
-    "light": [
-      -4,
-      6,
-      4
-    ]
+    "light": [-4, 6, 4]
   },
   "props": [
     {
       "id": "low",
       "shape": "box",
-      "size": [
-        4.6,
-        0.55,
-        2.6
-      ],
-      "at": [
-        0.3,
-        0,
-        0.3
-      ],
+      "size": [4.6, 0.55, 2.6],
+      "at": [0.3, 0, 0.3],
       "yaw": -16,
       "color": "alt",
       "surface": "stone"
@@ -41,16 +29,8 @@
     {
       "id": "high",
       "shape": "box",
-      "size": [
-        2.6,
-        1.9,
-        1.2
-      ],
-      "at": [
-        0.75,
-        0,
-        -0.9
-      ],
+      "size": [2.6, 1.9, 1.2],
+      "at": [0.75, 0, -0.9],
       "yaw": -16,
       "color": "alt",
       "surface": "stone"
@@ -79,10 +59,7 @@
         "pitch": 8,
         "fill": 0.72,
         "lens": 20,
-        "shift": [
-          0,
-          0.03
-        ],
+        "shift": [0, 0.03],
         "blur": 0.2,
         "square": {
           "fill": 0.76

@@ -14,26 +14,14 @@
     "look": "clean",
     "sky": "ground",
     "floor": "ground",
-    "light": [
-      4,
-      6,
-      4
-    ]
+    "light": [4, 6, 4]
   },
   "props": [
     {
       "id": "rock",
       "shape": "rock",
-      "size": [
-        5,
-        1.7,
-        3.9
-      ],
-      "at": [
-        -0.31,
-        0,
-        0.63
-      ],
+      "size": [5, 1.7, 3.9],
+      "at": [-0.31, 0, 0.63],
       "yaw": -14,
       "color": "alt"
     }
@@ -59,24 +47,15 @@
         "pitch": 5,
         "fill": 0.7,
         "lens": 20,
-        "shift": [
-          0,
-          0.14
-        ],
+        "shift": [0, 0.14],
         "blur": 0.22,
         "square": {
           "fill": 0.82,
-          "shift": [
-            0,
-            0.12
-          ]
+          "shift": [0, 0.12]
         },
         "tall": {
           "fill": 0.88,
-          "shift": [
-            0,
-            0.08
-          ]
+          "shift": [0, 0.08]
         }
       }
     }

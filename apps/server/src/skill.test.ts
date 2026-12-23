@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { applyChange } from '@storelit/core'
-import { films } from '@storelit/films'
+import { films, parseFilm, scenes } from '@storelit/films'
 import { kits } from '@storelit/kits'
 import { parseProduct, SCHEMA_VERSION } from '@storelit/schema'
 import { describe, expect, it } from 'vitest'
@@ -33,6 +33,11 @@ describe('the skill', () => {
   it('names every kit and film there is', () => {
     for (const { id } of kits) expect(guide).toContain(`\`${id}\``)
     for (const { id } of films) expect(read('films.md')).toContain(`\`${id}\``)
+    for (const { id } of scenes) expect(read('studio.md')).toContain(`\`${id}\``)
+  })
+  it('shows a studio scene that the app takes', () => {
+    const [, scene] = read('studio.md').match(/```json\n([\s\S]+?)```/) ?? []
+    expect(parseFilm(JSON.parse(scene!)).kit).toBe('studio')
   })
   it('shows a change that the app takes', () => {
     const [, change] = guide.match(/storelit set Loam '(\{\n[\s\S]+?\n\})'/) ?? []

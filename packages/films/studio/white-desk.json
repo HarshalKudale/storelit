@@ -1,5 +1,5 @@
 {
-  "id": "pair-white",
+  "id": "white-desk",
   "name": "White desk",
   "about": "A laptop and a phone side by side on white.",
   "kit": "studio",
@@ -14,11 +14,7 @@
     "look": "clean",
     "sky": "ground",
     "floor": "ground",
-    "light": [
-      -4,
-      6,
-      4
-    ]
+    "light": [-4, 6, 4]
   },
   "props": [],
   "devices": [
@@ -53,10 +49,7 @@
         "pitch": 9,
         "fill": 0.72,
         "lens": 22,
-        "shift": [
-          0,
-          0.02
-        ],
+        "shift": [0, 0.02],
         "blur": 0.2,
         "square": {
           "fill": 0.86

@@ -10,8 +10,8 @@ import {
   offsetAt,
   type Place,
   plus,
-  type SurfaceId,
   reach,
+  type SurfaceId,
   shotAt,
   type Vec,
 } from '@storelit/films'
@@ -57,6 +57,8 @@ export interface Built {
   look?: Look
   /** Not mirrored in the floor: the floor itself and what is behind everything. */
   ground: THREE.Object3D[]
+  /** The film's plain things, in its order. */
+  props: THREE.Mesh[]
   /** Where the backdrop stands, on z. */
   behind: number
   mirror?: ReturnType<typeof mirrorFloor>
@@ -249,6 +251,7 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
     }
     const { stage } = film
     const ground: THREE.Object3D[] = []
+    const props: THREE.Mesh[] = []
     let mirror: Built['mirror']
     let reach3 = 1
     for (const [x, y, z] of everything) reach3 = Math.max(reach3, Math.hypot(x, y, z))
@@ -294,7 +297,8 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
       const under = new THREE.Color(low)
       const above = new THREE.Color(stage.wall ? colourIn(film, stage.wall.color) : sky).multiplyScalar(look.back)
       // Traced light knows a screen by its having no colour at all, so no other large surface may be quite black.
-      if (!look.back) for (const c of [under, above]) c.setRGB(Math.max(c.r, 0.0022), Math.max(c.g, 0.0022), Math.max(c.b, 0.0022))
+      if (!look.back)
+        for (const c of [under, above]) c.setRGB(Math.max(c.r, 0.0022), Math.max(c.g, 0.0022), Math.max(c.b, 0.0022))
       if (stage.floor !== null) {
         const floor = paint(0.6)
         mirror = look.mirror ? mirrorFloor(floor, look) : undefined
@@ -386,6 +390,7 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
       mesh.castShadow = true
       mesh.receiveShadow = true
       scene.add(mesh)
+      props.push(mesh)
       made.push(g, m)
     }
 
@@ -412,7 +417,10 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
     for (const p of everything) box.expandByPoint(new THREE.Vector3(...p))
     const unit = box.getSize(new THREE.Vector3()).length() / 2
     const sun = look?.sun
-      ? { from: box.getCenter(new THREE.Vector3()).addScaledVector(from, unit * SUN), to: box.getCenter(new THREE.Vector3()) }
+      ? {
+          from: box.getCenter(new THREE.Vector3()).addScaledVector(from, unit * SUN),
+          to: box.getCenter(new THREE.Vector3()),
+        }
       : undefined
     if (look) {
       const middle = sun?.to ?? new THREE.Vector3(0, reach3 * 0.35, 0)
@@ -471,7 +479,7 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
       ground.push(mesh)
       made.push(g, m)
     }
-    return { scene, devices, look, ground, behind, mirror, sun, shadows, outlines, made }
+    return { scene, devices, look, ground, props, behind, mirror, sun, shadows, outlines, made }
   }
 
   function restOf(d: Standing, place: Place) {

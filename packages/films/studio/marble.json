@@ -15,11 +15,7 @@
     "sky": "ground",
     "floor": "alt",
     "surface": "marble",
-    "light": [
-      -5,
-      5,
-      2
-    ]
+    "light": [-5, 5, 2]
   },
   "props": [],
   "devices": [
@@ -43,10 +39,7 @@
         "pitch": 64,
         "fill": 0.8,
         "lens": 20,
-        "shift": [
-          0,
-          0
-        ],
+        "shift": [0, 0],
         "blur": 0.12,
         "square": {
           "fill": 0.8

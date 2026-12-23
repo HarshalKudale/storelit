@@ -6,6 +6,7 @@ import {
   type Light,
   type Media,
   makeFilm,
+  makePicture,
   makeStill,
   openMedia,
   Stopped,
@@ -80,6 +81,10 @@ const api = {
   /** The same for the list of films, once nothing else is asked for. */
   card: (job: FilmJob, time: number, width: number, height: number) =>
     inTurn(() => preview(cards, job, time, { width, height }), true),
+  /** A studio picture for a sheet, in the light it is exported with. */
+  picture: (job: FilmJob, width: number, height: number, light: Light, samples: number) =>
+    inTurn(() => preview(drawer, job, 0, { width, height, light, samples })),
+  faults: (job: FilmJob, formats: FormatId[]) => inTurn(async () => drawer.faults(job, formats)),
   /** With traced light, or null when `stop` came first. */
   traced: (job: FilmJob, time: number, width: number, height: number) => {
     const mine = ++wishes
@@ -97,6 +102,12 @@ const api = {
   still: (job: FilmJob, format: FormatId, time: number, light: Light) =>
     inTurn(async () => {
       const bytes = await makeStill(drawer, job, format, time, light)
+      return transfer(bytes, [bytes.buffer])
+    }),
+  /** A studio picture in full size, as a PNG. */
+  finished: (job: FilmJob, format: FormatId, light: Light) =>
+    inTurn(async () => {
+      const bytes = await makePicture(drawer, job, format, light)
       return transfer(bytes, [bytes.buffer])
     }),
   /** An MP4, or null when `step` stopped it. */

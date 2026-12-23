@@ -1,0 +1,93 @@
+# Studio pictures
+
+One finished picture of the product on a device, as if photographed: real light, shadows, focus, and real materials. For
+the top of a website, a press kit, a launch post, a case study or an advert. Each is made in three sizes: `wide`
+3840×2160, `square` 2880×2880 and `tall` 2400×3000. `mockups` are other pictures: quick, plain, in fixed sizes.
+
+```
+storelit list templates studio                            # every scene, what it shows and which captures it needs
+storelit preview Loam studio --all                        # all of them with the real captures
+storelit preview Loam studio --template leaf-shade        # one, in every size
+storelit export Loam studio --template leaf-shade         # the files, 10 to 25 seconds each
+```
+
+`preview` draws the light that `export` uses, so what you see is what they get. Lines that start with `LOOK` name what
+is wrong with a scene: a screen that is hidden, too small or cut off, a device that floats or stands inside something.
+
+## Which scene
+
+| They want                               | Take                                                                              |
+| --------------------------------------- | --------------------------------------------------------------------------------- |
+| Calm, bright, for any product           | `plinth` or `white-desk` (laptop; the second with a phone), `marble` (phone, from above) |
+| Dark, premium, dramatic                 | `night-edge` (phone), `night-screen` (close to a laptop), `boulder` (black laptop on a rock) |
+| Warm, natural, lifestyle                | `leaf-shade` (phone in the sun), `blinds` (monitor in evening light)              |
+| Colourful, playful                      | `clay-trio` (three phones). Its colour is the theme's `ground`                    |
+| A tablet                                | `stone-steps`                                                                     |
+
+If they do not say which: show one bright and one dark scene in the preview, then export the one that suits the product.
+
+- **Leave the colours of the neutral scenes alone.** Concrete, stone, marble and black work because nothing in them
+  competes with the screen. Only scenes that are one flat colour (`clay-trio`, `white-desk`) take the product's.
+- One picture shows one thing. Put the clearest screen in it, with large shapes and little text. A dark screen looks best in the
+  dark or on stone, a bright one almost anywhere.
+- In a project: `storelit set Loam '{ "studio": { "scene": "clay-trio", "theme": { "ground": "#2f6b4a" }, "screens": { "phone.1": "scan.png" } } }'`.
+  It takes `look`, `theme`, `formats`, `use`, `screens` and `devices` as `cinematics` does (`changes.md`).
+
+## A scene of your own
+
+When they describe a picture that none of these is. `storelit template show studio plinth > scene.json`: give it an `id`
+that starts with `my-`, change it, `storelit template save scene.json`, and look at it with
+`preview --template my-…`. Look again after every change; three or four rounds are normal.
+
+One unit is ten centimetres. The floor is at height 0, `x` runs to the right, `z` towards the camera. A phone is 0.74 wide and 1.6 tall, a
+tablet 1.7 by 2.3, a laptop 3.2 wide and 2.2 deep, a monitor 5.4 wide.
+
+```json
+{
+  "id": "my-loam-slate", "name": "Loam on slate", "about": "A phone leaning on dark slate.", "kit": "studio",
+  "theme": { "ground": "#d6d3ce", "ink": "#1d1e20", "accent": "#8a8780", "alt": "#4a4947" },
+  "stage": { "look": "clean", "sky": "ground", "floor": "ground", "light": [-4, 6, 4] },
+  "props": [
+    { "id": "slab", "shape": "box", "size": [2.6, 0.5, 1.8], "at": [0, 0, 0], "yaw": -14, "color": "alt", "surface": "stone" }
+  ],
+  "devices": [
+    { "id": "phone", "device": "android-round", "slot": "phone.1", "place": { "y": 0.5, "yaw": -14, "pitch": 12 } }
+  ],
+  "shots": [
+    { "id": "still", "seconds": 1, "from": { "pitch": 7, "fill": 0.75, "lens": 20, "shift": [0, 0.05], "blur": 0.2 } }
+  ]
+}
+```
+
+**Light** (`stage.look`)
+
+- `clean`: a bright studio without dark corners. `light` says from which side: `[-4, 6, 4]` left, `[4, 6, 4]` right.
+- `black`: nothing but the edges of the device. Use `"ground": "#000000"`, `"alt": "#040405"`, `"floor": "alt"`, and a dark `body`.
+- `sun`: sunlight on a wall and a table. Give it a `wall` 1.5 to 2 behind and a `surface` for both. `through` is what the sun falls
+  through: `window`, `blinds`, `leaves` or `nothing`. Keep `light` well to one side, such as `[-5, 5, 6]`; lower is later in the day.
+- `soft`, `dark` and `glow` are the looks of films.
+
+**Things and materials.** `props` are a `box`, `cylinder`, `sphere` or `rock` (flat on top), each with a `size` (width, height, depth) and the
+place `at` of its lowest point. `surface` for a prop, the floor (`stage.surface`) and the wall: `matte`, `gloss`, `plaster`, `concrete`, `stone`,
+`marble`, `wood`, `metal`. A material takes its `color`: greys and browns look real, bright colours do not, except with `matte`. One
+or two things are enough, and one material that is not plain.
+
+**Devices.** `yaw` turns the face to the right, `pitch` leans it back: a laptop sits flat at `20`, `90` lies on its back. A device stands with its lowest
+point at `y`, so on a block that is 1.5 high, `y` is 1.5. A laptop's keyboard reaches 2.2 forward from its `place`, so the
+block under it lies about 0.9 further forward. `"body": "ink"` gives a device that colour.
+
+**Camera** (`shots[0].from`)
+
+| For                       | Values                                                                                               |
+| ------------------------- | ---------------------------------------------------------------------------------------------------- |
+| A calm product shot       | `pitch` 4 to 8, `lens` 18 to 22, `fill` 0.7 to 0.8, the device turned by its own `yaw` of 15 to 30 |
+| Seen from above           | the device at `pitch` 90, the camera at `pitch` 60 to 75, `blur` 0.1                                 |
+| A close-up                | `on` the device, `fill` 2 to 3.5, `focus` on the corner to show, `yaw` 25 to 40, `roll` -4 to -8, `blur` 0.5 to 0.7 |
+
+- `blur` is how shallow the focus is: 0.1 to 0.3 for a whole device, more only for a close-up. `sharp` is the point of the picture that stays sharp:
+  `[0, 0]` the middle, `[1, 1]` the upper right corner. Put it on what matters on the screen.
+- `shift` moves the subject in the picture. Leave room on one side when they want to put words there.
+- `square` and `tall` hold other values for those shapes, usually only a larger `fill`.
+
+Things look wrong when: every device faces the camera straight on, the picture is full to its edges, there are more than three
+materials, or the screen is turned more than 60 degrees away.

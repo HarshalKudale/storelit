@@ -1,5 +1,5 @@
 import type { PlannedFilm } from '@storelit/core'
-import { type FormatId, FPS } from '@storelit/films'
+import { type FormatId, FPS, STUDIO } from '@storelit/films'
 import type { Light } from '@storelit/render/film'
 import type { Product } from '@storelit/schema'
 import { proxy } from 'comlink'
@@ -45,6 +45,40 @@ export async function exportFilm(
     // Stopped: what was written before stays, and is named.
     if (!bytes) return result.files.length ? result : null
     await api.writeExport(product.id, 'cinematics', name, new Blob([bytes], { type: 'video/mp4' }))
+    result.files.push(name)
+  }
+  return result
+}
+
+/** A studio picture in every chosen size. `step` hears the part done and stops it by returning false. */
+export async function exportScene(
+  product: Product,
+  planned: PlannedFilm,
+  light: Light,
+  step: (part: number) => boolean,
+  folder: string,
+): Promise<Exported | null> {
+  const { film } = planned.job
+  const result: Exported = {
+    folder: `${folder}/exports/${STUDIO}`,
+    files: [],
+    issues: planned.issues.map((i) => ({ ...i, where: film.name })),
+  }
+  if (planned.missing) {
+    result.issues.push({
+      level: 'warning',
+      rule: 'missing',
+      message: `Not exported: ${planned.missing}.`,
+      where: film.name,
+    })
+    return result
+  }
+  await supplyFilm(product, planned)
+  for (const [i, { format, name }] of planned.files.entries()) {
+    // Stopped: what was written before stays, and is named.
+    if (!step(i / planned.files.length)) return result.files.length ? result : null
+    const bytes = await filmWorker().finished(planned.job, format, light)
+    await api.writeExport(product.id, STUDIO, name, new Blob([bytes], { type: 'image/png' }))
     result.files.push(name)
   }
   return result

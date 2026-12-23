@@ -135,7 +135,10 @@ function stage(set: Built, film: Film): Staged {
       } else if (ground) {
         const floor = roughness < 0.7
         // Without light from all around, a backdrop that shines at all shows where it is.
-        to.setValues({ roughness: floor ? traced.floor : 1, specularIntensity: floor ? (traced.fill ? 1 : 0.45) : traced.fill ? 0.1 : 0 })
+        to.setValues({
+          roughness: floor ? traced.floor : 1,
+          specularIntensity: floor ? (traced.fill ? 1 : 0.45) : traced.fill ? 0.1 : 0,
+        })
       }
     } else if (m instanceof THREE.MeshBasicMaterial) to.setValues({ color: m.color, roughness: 0.15 })
     known.set(m, to)

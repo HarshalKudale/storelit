@@ -9,23 +9,44 @@ import {
   byName,
   describeFilm,
   describePlan,
+  describeScene,
   emptyDocument,
+  type Faults,
   filmOf,
   known,
   knownKit,
   listFilms,
+  listScenes,
   type Own,
   type PlannedFilm,
   plan,
   planFilm,
+  planScene,
   readFilm,
   readTemplate,
+  sceneOf,
   shapeOfAsset,
   templateOf,
   templatesOf,
   withAsset,
 } from '@storelit/core'
-import { CINEMATICS as FILMS, FORMAT_IDS, FORMATS, FPS, films, framesOf, LOOK_NAMES, secondsOf } from '@storelit/films'
+import {
+  FILM_LOOKS,
+  CINEMATICS as FILMS,
+  FORMAT_IDS,
+  FORMATS,
+  type FormatId,
+  FPS,
+  films,
+  framesOf,
+  LOOK_NAMES,
+  LookId,
+  PICTURES,
+  STUDIO,
+  STUDIO_LOOKS,
+  scenes,
+  secondsOf,
+} from '@storelit/films'
 import { type Issue, kits, kitsFor, MOCKUPS, productTypes } from '@storelit/kits'
 import { type Asset, AssetPlatform, DEVICES, FILE_NAMES, type Product, typeOfFile } from '@storelit/schema'
 import { FONTS } from '@storelit/templates'
@@ -52,18 +73,19 @@ Projects
 
 Making pictures and films
   check <project> <kit>...          What a kit will write, what is missing, and the names used in changes.
-  preview <project> <kit>...        A picture of everything in it, to look at. --all shows every template or film.
+  preview <project> <kit>...        A picture of everything in it, to look at. --all shows every template, scene or film.
                                     --picture <id> shows one kind of picture, larger (ids are in "check").
   export <project> <kit>...         Write the files.
-  <kit> is a kit's id, "mockups" or "cinematics".
-  --template <id>                   Another template for this run only.
+  <kit> is a kit's id, "mockups", "studio" or "cinematics".
+  --template <id>                   Another template or studio scene for this run only.
+  For studio: --format wide|square|tall, --quality traced|quick
   For cinematics: --film <id>, --format wide|square|tall, --quality traced|quick, --resolution 1080p|4k, --fps 30|60,
                   --still <second> for one picture
 
 What there is
   list projects|types|kits|templates <kit>|films|devices|fonts
-  template show <kit> <id>          A template's data, to write your own from. "cinematics" shows a film with its camera moves.
-  template save <file>              Add your own template or film: JSON, a JSON file, or -. Its id starts with "my-".
+  template show <kit> <id>          A template's data, to write your own from. "studio" shows a scene, "cinematics" a film with its camera moves.
+  template save <file>              Add your own template, scene or film: JSON, a JSON file, or -. Its id starts with "my-".
   doctor                            Which browser draws, and what it can do.
   skill [file]                      The guide for agents. --to <folder> saves all of it there.
   mcp                               Offers these commands as tools to an agent's program, which starts this by itself.
@@ -212,7 +234,7 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
         (f) =>
           `  ${f.name}  ${f.kind}${f.screen ? `, ${f.screen}` : ''}${f.platform ? `, ${f.platform}` : ''}  ${f.size}${f.headline ? `  ${JSON.stringify(f.headline)}` : ''}`,
       ),
-      `Kits: ${[...s.kits, MOCKUPS.id, FILMS].join(', ')}`,
+      `Kits: ${[...s.kits, MOCKUPS.id, STUDIO, FILMS].join(', ')}`,
     ].join('\n')
 
   /** The project as this run uses it: options stand in for its own settings without being saved. */
@@ -234,6 +256,7 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
         },
         own,
       )
+    if (o.format) product = applyChange(product, { studio: { formats: o.format } }, own)
     return { product, folder, own }
   }
   const kitRun = (product: Product, id: string, { templates: own }: Own) => {
@@ -246,9 +269,19 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
   }
   const filmRun = (product: Product, own: Own): PlannedFilm =>
     planFilm(product, filmOf(product, own.films), product.cinematics)
+  const sceneRun = (product: Product, own: Own): PlannedFilm =>
+    planScene(
+      product,
+      o.template
+        ? known('studio scene', o.template, [...scenes, ...own.scenes], (f) => f.id)
+        : sceneOf(product, own.scenes),
+    )
+  /** What is wrong with a scene, seen by the page that draws it. */
+  const faultsIn = async (product: Product, planned: PlannedFilm) =>
+    (await browser()).ask<Faults>({ do: 'faults', product, planned, formats: planned.files.map((f) => f.format) })
   const asked = (list: string[]) => {
-    if (!list.length) stop(`Name a kit, "${MOCKUPS.id}" or "${FILMS}". "storelit list kits" shows them.`)
-    for (const id of list) if (id !== FILMS) knownKit(id)
+    if (!list.length) stop(`Name a kit, "${MOCKUPS.id}", "${STUDIO}" or "${FILMS}". "storelit list kits" shows them.`)
+    for (const id of list) if (id !== FILMS && id !== STUDIO) knownKit(id)
     if (o.template && list.length > 1) stop('--template goes with one kit at a time.')
     return list
   }
@@ -393,7 +426,14 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
     case 'check': {
       const { product, own } = await forRun(rest[0])
       let bad = false
-      const out = asked(rest.slice(1)).map((id) => {
+      const look = async (id: string) => {
+        if (id === STUDIO) {
+          const planned = sceneRun(product, own)
+          const scene = describeScene(planned)
+          bad ||= !!scene.problem
+          const { seen, problems } = await faultsIn(product, planned)
+          return { kit: id, ...scene, seen, faults: problems }
+        }
         if (id === FILMS) {
           const film = describeFilm(filmRun(product, own))
           bad ||= !!film.problem
@@ -410,15 +450,18 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
           issues: planned.issues,
           pictures,
         }
-      })
+      }
+      const out: Awaited<ReturnType<typeof look>>[] = []
+      for (const id of asked(rest.slice(1))) out.push(await look(id))
       give(
         out,
         out
           .map((k) => {
-            if (!k.pictures || !k.issues)
+            if (!('pictures' in k) || !k.pictures)
               return [
                 `${k.kit}: ${k.id} (${k.look})`,
                 ...(k.problem ? [`  PROBLEM: ${k.problem}`] : []),
+                ...('faults' in k ? k.faults.map((f) => `  LOOK: ${f}`) : []),
                 ...Object.entries(k.screens).map(([s, n]) => `  ${s}: ${n ?? 'empty'}`),
                 ...k.files.map((f) => `  ${f}`),
               ].join('\n')
@@ -438,7 +481,7 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
             return [
               `${k.kit}: template ${k.template}`,
               ...lines,
-              ...(k.repeated ?? []).map((r) => `  Note: ${r}`),
+              ...k.repeated.map((r) => `  Note: ${r}`),
               ...issueLines(k.issues.map((i) => ({ ...i, where: i.artifactId }))),
             ].join('\n')
           })
@@ -450,9 +493,11 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
       const { product, folder, own } = await forRun(rest[0])
       const list = asked(rest.slice(1))
       const files: string[] = []
+      const faults: string[] = []
       let room = way.room ?? 0
       for (const [i, id] of list.entries()) {
-        const rows = id === FILMS ? filmRows(product, own) : kitRows(product, id, own)
+        const rows =
+          id === FILMS ? filmRows(product, own) : id === STUDIO ? sceneRows(product, own) : kitRows(product, id, own)
         const name = `${id}${o.all ? '-all' : ''}.png`
         step(`Drawing ${id}…`)
         const page = await browser()
@@ -462,8 +507,12 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
         for (const v of views) room -= v.length
         way.show?.(views)
         files.push(join(folder, 'exports', 'previews', name))
+        if (id === STUDIO && !o.all) faults.push(...(await faultsIn(product, sceneRun(product, own))).problems)
       }
-      give({ files }, files.join('\n'))
+      give(
+        { files, ...(list.includes(STUDIO) && !o.all ? { faults } : {}) },
+        [...files, ...faults.map((f) => `LOOK: ${f}`)].join('\n'),
+      )
       return 0
     }
     case 'export': {
@@ -474,6 +523,20 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
       const page = await browser()
       if (page.able.software) say('No graphics card can be used here, so the processor draws. That is slow for films.')
       for (const id of list) {
+        if (id === STUDIO) {
+          const planned = sceneRun(product, own)
+          const { film } = planned.job
+          if (planned.missing) stop(`${film.id} ${planned.missing}. Add one, or choose another scene.`)
+          const light = o.quality === 'quick' ? 'quick' : 'traced'
+          if (light === 'traced' && !page.able.trace)
+            stop(
+              `Traced light needs WebGPU on a graphics card, which ${page.browser} does not give here. Add --quality quick to export with the quick light.`,
+            )
+          step(`Making ${planned.files.map((f) => f.name).join(', ')} with ${light} light…`)
+          const made = await page.ask<Exported>({ do: 'scene', product, folder, planned, light })
+          results.push({ kit: id, light, ...made })
+          continue
+        }
         if (id !== FILMS) {
           step(`Exporting ${id}…`)
           const { planned } = kitRun(product, id, own)
@@ -555,9 +618,23 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
             for: 'any',
             pictures: MOCKUPS.artifacts.map((a) => `${a.id} ${a.size.width}×${a.size.height}`),
           },
+          {
+            id: STUDIO,
+            name: 'Studio',
+            for: 'any',
+            pictures: FORMAT_IDS.map((f) => `${f} ${PICTURES[f].width}×${PICTURES[f].height}`),
+          },
           { id: FILMS, name: 'Cinematics', for: 'any', pictures: ['MP4 films and stills'] },
         ],
         templates: async () => {
+          if (rest[1] === STUDIO)
+            return [...scenes, ...(await mine()).scenes].map((f) => ({
+              id: f.id,
+              name: f.name,
+              about: f.about ?? '',
+              look: f.stage.look,
+              devices: f.devices.map((d) => `${d.id}: ${d.device} shows ${d.slot}`),
+            }))
           const kit = knownKit(rest[1] ?? stop('Name a kit: "storelit list templates <kit>".'))
           const blank = { types: [], assets: [], documents: {}, brand: {} } as unknown as Product
           return templatesOf(blank, kit, (await mine()).templates).map((t) => ({
@@ -577,7 +654,12 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
           })),
         devices: () => Object.entries(DEVICES).map(([id, d]) => ({ id, name: d.name })),
         fonts: () => Object.entries(FONTS).map(([id, f]) => ({ id, name: f.name })),
-        looks: () => Object.entries(LOOK_NAMES).map(([id, name]) => ({ id, name })),
+        looks: () =>
+          LookId.options.map((id) => ({
+            id,
+            name: LOOK_NAMES[id],
+            for: [FILM_LOOKS.includes(id) && FILMS, STUDIO_LOOKS.includes(id) && STUDIO].filter(Boolean).join(', '),
+          })),
       }
       const what = one('list', rest[0] ?? '', Object.keys(lists))
       const found = await lists[what]!()
@@ -595,22 +677,29 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
     }
     case 'template': {
       if (rest[0] === 'show') {
-        const kit = rest[1] === FILMS ? undefined : knownKit(rest[1] ?? stop('Name a kit and a template.'))
+        const staged = rest[1] === FILMS || rest[1] === STUDIO
+        const kit = staged ? undefined : knownKit(rest[1] ?? stop('Name a kit and a template.'))
         const blank = { types: [], assets: [], documents: {}, brand: {} } as unknown as Product
-        const { templates, films: own } = await mine()
+        const { templates, films: own, scenes: ownScenes } = await mine()
         const found = kit
           ? known(`${kit.id} template`, rest[2] ?? '', templatesOf(blank, kit, templates), (t) => t.id)
-          : known('film', rest[2] ?? '', [...films, ...own], (f) => f.id)
+          : rest[1] === STUDIO
+            ? known('studio scene', rest[2] ?? '', [...scenes, ...ownScenes], (f) => f.id)
+            : known('film', rest[2] ?? '', [...films, ...own], (f) => f.id)
         give(found, JSON.stringify(found, null, 1))
         return 0
       }
       if (rest[0] !== 'save' || !rest[1]) return stop('Use "template show <kit> <id>" or "template save <file>".')
       const input = await data(rest[1], 'The template')
-      // Only a film has shots.
+      // Only films and studio scenes have shots.
       if (typeof input === 'object' && input && 'shots' in input) {
         const film = readFilm(input)
-        await store.saveTemplate(FILMS, film.id, film)
-        give({ saved: film.id, kit: FILMS }, `Saved ${film.id}. Choose it with "set" or --film.`)
+        const kit = film.kit ?? FILMS
+        await store.saveTemplate(kit, film.id, film)
+        give(
+          { saved: film.id, kit },
+          `Saved ${film.id}. Choose it with "set" or ${kit === STUDIO ? `--template, for the kit "${STUDIO}"` : '--film'}.`,
+        )
         return 0
       }
       const template = readTemplate(input)
@@ -684,6 +773,25 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
         artifacts.find((a) => a.artifact.role === 'screenshot' || a.artifact.role === 'mockup') ?? artifacts[0]!
       return { label: t.id, height: 340, scenes: shown.scenes.slice(0, 5) }
     })
+  }
+  function sceneRows(product: Product, own: Own) {
+    const named = ({ job: { film }, missing }: PlannedFilm) =>
+      `${film.id} · ${film.name}${missing ? ` · ${missing}` : ''}`
+    if (!o.all) {
+      const planned = sceneRun(product, own)
+      const scenes = planned.files.map(({ format }) => ({ planned, format, note: format }))
+      return [{ label: named(planned), height: 480, samples: 48, scenes3d: scenes }]
+    }
+    const all = listScenes(product, own.scenes).map(({ film }) => {
+      const planned = planScene(product, film)
+      return { planned, format: 'wide' as FormatId, note: named(planned) }
+    })
+    return Array.from({ length: Math.ceil(all.length / 3) }, (_, i) => ({
+      label: i ? '' : 'Studio scenes',
+      height: 290,
+      samples: 24,
+      scenes3d: all.slice(i * 3, i * 3 + 3),
+    }))
   }
   function filmRows(product: Product, own: Own) {
     const [format = 'wide'] = FORMAT_IDS.filter((f) => !product.cinematics.skip.includes(f))

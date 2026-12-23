@@ -2,7 +2,16 @@
 
 import { encodePng } from '../../packages/export/src/index.ts'
 import { openRecording } from '../../packages/export/src/video.ts'
-import { FORMATS, type FormatId, FPS, films, framesOf, LookId, parseFilm, secondsOf } from '../../packages/films/src/index.ts'
+import {
+  FORMATS,
+  type FormatId,
+  FPS,
+  films,
+  framesOf,
+  LookId,
+  parseFilm,
+  secondsOf,
+} from '../../packages/films/src/index.ts'
 import { filmDrawer, type Light, type Media, makeFilm, openMedia } from '../../packages/render/src/film.ts'
 
 const media = new Map<string, Media>()
@@ -89,7 +98,13 @@ Object.assign(window, {
     for (const url of new Set(Object.values(slots)))
       if (!media.has(url)) media.set(url, await openMedia(await (await fetch(url)).blob()))
     const started = performance.now()
-    const drawn = await drawer.draw({ film, slots }, 0, { width, height, fine: light === 'traced' ? 1 : 2, light, samples })
+    const drawn = await drawer.draw({ film, slots }, 0, {
+      width,
+      height,
+      fine: light === 'traced' ? 1 : 2,
+      light,
+      samples,
+    })
     const flat = new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true })!
     flat.imageSmoothingQuality = 'high'
     flat.drawImage(drawn, 0, 0, width, height)

@@ -1,5 +1,5 @@
 {
-  "id": "shade",
+  "id": "leaf-shade",
   "name": "Leaf shade",
   "about": "A phone on a wooden table, in sunlight that falls through leaves.",
   "kit": "studio",
@@ -21,11 +21,7 @@
       "surface": "plaster"
     },
     "through": "leaves",
-    "light": [
-      -5,
-      5,
-      6
-    ]
+    "light": [-5, 5, 6]
   },
   "props": [],
   "devices": [
@@ -47,10 +43,7 @@
         "pitch": 5,
         "fill": 0.74,
         "lens": 22,
-        "shift": [
-          0,
-          0.05
-        ],
+        "shift": [0, 0.05],
         "blur": 0.25,
         "square": {
           "fill": 0.78

@@ -171,7 +171,10 @@ const RECIPES: Record<Kind, Recipe> = {
         // A soft grey cloud lies along each strong vein.
         const dark = Math.min(
           1,
-          vein(s, 0.012 * t) * some * 0.75 + vein(s, 0.09) * some * 0.22 + vein(faint(a, b), 0.009 * t) * 0.32 + vein(fine(a, b), 0.008) * 0.1,
+          vein(s, 0.012 * t) * some * 0.75 +
+            vein(s, 0.09) * some * 0.22 +
+            vein(faint(a, b), 0.009 * t) * 0.32 +
+            vein(fine(a, b), 0.008) * 0.1,
         )
         const base = 0.95 + (cloudy(a, b) - 0.5) * 0.16
         return {
@@ -189,7 +192,12 @@ const RECIPES: Record<Kind, Recipe> = {
     edge: 0.03,
     make() {
       // The grain runs along u.
-      const [sway, rings, line, pore] = [slow(cloud(2, 3, 51, 4)), cloud(1, 14, 52, 4), cloud(5, 190, 53, 3), soft(34, 640, 54)]
+      const [sway, rings, line, pore] = [
+        slow(cloud(2, 3, 51, 4)),
+        cloud(1, 14, 52, 4),
+        cloud(5, 190, 53, 3),
+        soft(34, 640, 54),
+      ]
       return (u, v) => {
         const s = (sway(u, v) - 0.5) * 0.16
         const r = rings(u, v + s)
@@ -437,7 +445,13 @@ export function shade(kind: 'window' | 'blinds' | 'leaves'): THREE.Shape[] {
       const [x, y] = [mix(fx, tx, t), mix(fy, ty, t) + Math.sin(t * 3) * 0.12]
       const size = 0.5 - t * 0.18 + dice(i, twig, 7) * 0.14
       return [1, -1].map((side) =>
-        leaf(x, y, size, size * 0.19, turn + side * (0.75 + dice(i, twig + side, 8) * 0.35) + (dice(i, twig, 9) - 0.5) * 0.3),
+        leaf(
+          x,
+          y,
+          size,
+          size * 0.19,
+          turn + side * (0.75 + dice(i, twig + side, 8) * 0.35) + (dice(i, twig, 9) - 0.5) * 0.3,
+        ),
       )
     }).flat()
   })

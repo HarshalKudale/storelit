@@ -1,13 +1,14 @@
 /** The page nobody sees. It draws and exports for the command line with the same code as the editor. */
 import '@fontsource-variable/inter'
-import type { Plan, PlannedFilm, PlannedScene } from '@storelit/core'
+import type { Faults, Plan, PlannedFilm, PlannedScene } from '@storelit/core'
 import { encodePng } from '@storelit/export'
-import { FORMATS, type FormatId } from '@storelit/films'
+import { FORMATS, type FormatId, PICTURES } from '@storelit/films'
+import type { Light } from '@storelit/render/film'
 import type { Product } from '@storelit/schema'
 import { api, call } from './api'
 import { brandColours, inspect } from './ingest'
 import { svgRemark } from './svg'
-import { exportFilm, exportStill } from './ui/exportFilm'
+import { exportFilm, exportScene, exportStill } from './ui/exportFilm'
 import { exportKit } from './ui/exportKit'
 import { renderer, supply } from './worker/client'
 import { canTrace, filmWorker, supplyFilm } from './worker/film'
@@ -18,12 +19,18 @@ export interface SheetRow {
   height: number
   scenes?: PlannedScene[]
   film?: { planned: PlannedFilm; format: FormatId; times: number[] }
+  /** Studio scenes, in the light they are exported with. */
+  scenes3d?: { planned: PlannedFilm; format: FormatId; note: string }[]
+  /** Paths of light for each pixel of those. */
+  samples?: number
 }
 export type Task =
   | { do: 'able' }
   | { do: 'inspect'; file: string; name: string; mime: string; logo: boolean }
   | { do: 'kit'; product: Product; folder: string; kit: string; plan: Plan }
   | { do: 'film'; product: Product; folder: string; planned: PlannedFilm; still?: { format: FormatId; frame: number } }
+  | { do: 'scene'; product: Product; folder: string; planned: PlannedFilm; light: Light }
+  | { do: 'faults'; product: Product; planned: PlannedFilm; formats: FormatId[] }
   | { do: 'sheet'; product: Product; name: string; rows: SheetRow[]; most: number }
 
 const post = (path: string, body: unknown) => call(`agent/${path}`, { method: 'POST', body: JSON.stringify(body) })
@@ -123,6 +130,12 @@ async function sheet(product: Product, name: string, rows: SheetRow[], most: num
       for (const t of times)
         cells.push({ image: await filmWorker().card(planned.job, t, w, row.height), w, note: `${t.toFixed(1)} s` })
     }
+    for (const { planned, format, note } of row.scenes3d ?? []) {
+      await supplyFilm(product, planned)
+      const light = (await canTrace()) ? 'traced' : 'quick'
+      const w = Math.round((row.height * PICTURES[format].width) / PICTURES[format].height)
+      cells.push({ image: await filmWorker().picture(planned.job, w, row.height, light, row.samples ?? 32), w, note })
+    }
     drawn.push({ label: row.label, height: row.height, cells })
   }
   const widthOf = (cells: { w: number }[]) => cells.reduce((n, c) => n + c.w + GAP, GAP)
@@ -176,6 +189,11 @@ async function work(task: Task): Promise<unknown> {
   }
   if (task.do === 'kit') return exportKit(task.product, task.kit, task.plan, task.folder)
   if (task.do === 'sheet') return sheet(task.product, task.name, task.rows, task.most)
+  if (task.do === 'faults') {
+    await supplyFilm(task.product, task.planned)
+    return filmWorker().faults(task.planned.job, task.formats) satisfies Promise<Faults>
+  }
+  if (task.do === 'scene') return exportScene(task.product, task.planned, task.light, step, task.folder)
   const { product, planned, folder, still } = task
   if (still) return exportStill(product, planned, still.format, still.frame, folder)
   return exportFilm(product, planned, step, folder)

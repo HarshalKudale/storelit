@@ -13,6 +13,8 @@ const Slot = z.string().regex(/^(phone|tablet|desktop)\.[1-9]$/)
 
 /** Where films stand among the kits: in folders, in changes and on the command line. */
 export const CINEMATICS = 'cinematics'
+/** Where studio scenes stand: films of one shot that stands still, made to be pictures. */
+export const STUDIO = 'studio'
 
 export const FORMATS = {
   wide: { name: 'Wide', width: 1920, height: 1080 },
@@ -21,6 +23,12 @@ export const FORMATS = {
 } as const
 export type FormatId = keyof typeof FORMATS
 export const FORMAT_IDS = Object.keys(FORMATS) as [FormatId, ...FormatId[]]
+/** Sizes of a studio picture. Its tall one is the shape that social networks show whole. */
+export const PICTURES: Record<FormatId, { name: string; width: number; height: number }> = {
+  wide: { name: 'Wide', width: 3840, height: 2160 },
+  square: { name: 'Square', width: 2880, height: 2880 },
+  tall: { name: 'Tall', width: 2400, height: 3000 },
+}
 
 /** How a stage is lit. `flat` shows every colour exactly; the others are a studio, from bright to lit by the screens. */
 export const LookId = z.enum(['soft', 'dark', 'glow', 'flat', 'clean', 'black', 'sun'])
@@ -34,6 +42,10 @@ export const LOOK_NAMES: Record<LookId, string> = {
   black: 'Black studio',
   sun: 'Window light',
 }
+/** The last three are lamps for something that stands still. Flat colours have no light, which a studio picture is about. */
+export const FILM_LOOKS: readonly LookId[] = ['soft', 'dark', 'glow', 'flat']
+export const STUDIO_LOOKS: readonly LookId[] = ['clean', 'black', 'sun', 'soft', 'dark', 'glow']
+export const looksOf = (film: { kit?: 'studio' }) => (film.kit === STUDIO ? STUDIO_LOOKS : FILM_LOOKS)
 
 /** What a floor or a thing is made of. Each comes in any colour. */
 export const SurfaceId = z.enum(['matte', 'gloss', 'plaster', 'concrete', 'stone', 'marble', 'wood', 'metal'])
@@ -228,8 +240,13 @@ export const FilmSchema = Plain.superRefine((film, ctx) => {
     const [shot] = film.shots
     if (shot?.to || Object.keys(shot?.moves ?? {}).length || shot?.hide.length)
       say(['shots', 0], 'A studio scene stands still: its shot has only "from".')
-    if (film.stage.look === 'flat') say(['stage', 'look'], 'A studio scene is lit, so its look cannot be "flat".')
   }
+  const looks = looksOf(film)
+  if (!looks.includes(film.stage.look))
+    say(
+      ['stage', 'look'],
+      `${film.kit ? 'A studio scene' : 'A film'} cannot have the look "${film.stage.look}". These can be: ${looks.join(', ')}.`,
+    )
   if (film.stage.wall && film.stage.wall.z >= 0) say(['stage', 'wall', 'z'], 'A wall stands behind: z is below 0.')
   for (const [i, s] of film.shots.entries()) {
     for (const end of ['from', 'to'] as const)

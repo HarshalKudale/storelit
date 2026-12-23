@@ -1,5 +1,5 @@
 {
-  "id": "edge",
+  "id": "night-edge",
   "name": "Edge of night",
   "about": "A black phone in the dark, drawn by the light along its edges.",
   "kit": "studio",
@@ -37,10 +37,7 @@
         "pitch": 2,
         "fill": 0.78,
         "lens": 18,
-        "shift": [
-          0,
-          0.05
-        ],
+        "shift": [0, 0.05],
         "blur": 0.12,
         "square": {
           "fill": 0.8

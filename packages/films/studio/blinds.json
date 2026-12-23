@@ -21,26 +21,14 @@
       "surface": "plaster"
     },
     "through": "blinds",
-    "light": [
-      5,
-      3.6,
-      6
-    ]
+    "light": [5, 3.6, 6]
   },
   "props": [
     {
       "id": "cup",
       "shape": "cylinder",
-      "size": [
-        0.72,
-        0.8,
-        0.72
-      ],
-      "at": [
-        3.3,
-        0,
-        0.9
-      ],
+      "size": [0.72, 0.8, 0.72],
+      "at": [3.3, 0, 0.9],
       "yaw": 0,
       "color": "ink",
       "surface": "gloss"
@@ -48,16 +36,8 @@
     {
       "id": "book",
       "shape": "box",
-      "size": [
-        1.9,
-        0.22,
-        1.35
-      ],
-      "at": [
-        -3.4,
-        0,
-        0.7
-      ],
+      "size": [1.9, 0.22, 1.35],
+      "at": [-3.4, 0, 0.7],
       "yaw": 16,
       "color": "accent",
       "surface": "matte"
@@ -82,10 +62,7 @@
         "pitch": 5,
         "fill": 0.72,
         "lens": 22,
-        "shift": [
-          0,
-          0.05
-        ],
+        "shift": [0, 0.05],
         "blur": 0.25,
         "square": {
           "fill": 0.86

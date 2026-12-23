@@ -21,6 +21,7 @@ export * from './edit'
 export * from './film'
 export * from './merge'
 export * from './state'
+export * from './studio'
 export * from './words'
 
 export interface SceneJob {

@@ -33,7 +33,13 @@ const SETS: Record<string, Record<string, string[]>> = {
 }
 const captures = option('captures', 'dark')
 const kinds = SETS[captures === 'ios' ? 'dark' : captures]!
-const APPLE: Record<string, string> = { 'android-round': 'iphone-pro', 'android-square': 'iphone-pro', 'android-tablet': 'ipad', laptop: 'macbook-pro', 'laptop-dark': 'macbook-pro' }
+const APPLE: Record<string, string> = {
+  'android-round': 'iphone-pro',
+  'android-square': 'iphone-pro',
+  'android-tablet': 'ipad',
+  laptop: 'macbook-pro',
+  'laptop-dark': 'macbook-pro',
+}
 
 interface Scene {
   id: string
@@ -103,7 +109,8 @@ try {
         }),
       )
       const { data, ms } = await page.evaluate(
-        ([a, b, c, d, e]) => (window as unknown as { still(...a: unknown[]): Promise<{ data: string; ms: number }> }).still(a, b, c, d, e),
+        ([a, b, c, d, e]) =>
+          (window as unknown as { still(...a: unknown[]): Promise<{ data: string; ms: number }> }).still(a, b, c, d, e),
         [scene, slots, width, height, Number(option('samples', '64'))] as const,
       )
       const name = `out/studio/${scene.id}-${format}${captures === 'dark' ? '' : `-${captures}`}${quick ? '-quick' : ''}.png`
