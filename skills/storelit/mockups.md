@@ -1,20 +1,26 @@
-# Studio pictures
+# Mockups
 
-One finished picture of the product on a device, as if photographed: real light, shadows, focus, and real materials. For
-the top of a website, a press kit, a launch post, a case study or an advert. Each is made in three sizes: `wide`
-3840×2160, `square` 2880×2880 and `tall` 2400×3000. `mockups` are other pictures: quick, plain, in fixed sizes.
+One finished picture of the product on a device, for the top of a website, a press kit, a launch post, a case study or
+an advert. There are two kinds, in one list:
+
+- **Realistic**: as if photographed, with real light, shadows, focus and materials. `wide` 3840×2160, `square` 2880×2880
+  and `tall` 2400×3000. Take these unless something speaks against it.
+- **Simple**: a device on flat, colourful shapes, drawn in a moment. `wide` 2400×1350, `square` 2000×2000 and `tall`
+  1600×2000. For the product's bold colours, for several mockups in one style, or when real light cannot be drawn.
 
 ```
-storelit list templates studio                            # every scene, what it shows and which captures it needs
-storelit preview Loam studio --all                        # all of them with the real captures
-storelit preview Loam studio --template leaf-shade        # one, in every size
-storelit export Loam studio --template leaf-shade         # the files, 10 to 25 seconds each
+storelit list templates mockups                           # all of them, their kind, and what a realistic one needs
+storelit preview Loam mockups --all                       # all of them with the real captures
+storelit preview Loam mockups --template leaf-shade       # one, in every size
+storelit export Loam mockups --template leaf-shade        # the files; a realistic one takes 10 to 25 seconds each
 ```
+
+A project starts with a simple one, so name the one you want with `--template`, or choose it with `set`.
 
 `preview` draws the light that `export` uses, so what you see is what they get. Lines that start with `LOOK` name what
-is wrong with a scene: a screen that is hidden, too small or cut off, a device that floats or stands inside something.
+is wrong with a realistic one: a screen that is hidden, too small or cut off, a device that floats or stands inside something.
 
-## Which scene
+## Which one
 
 | They want                               | Take                                                                              |
 | --------------------------------------- | --------------------------------------------------------------------------------- |
@@ -23,21 +29,24 @@ is wrong with a scene: a screen that is hidden, too small or cut off, a device t
 | Warm, natural, lifestyle                | `leaf-shade` (phone in the sun), `blinds` (monitor in evening light)              |
 | Colourful, playful                      | `clay-trio` (three phones). Its colour is the theme's `ground`                    |
 | A tablet                                | `stone-steps`                                                                     |
+| Flat, graphic, in the brand's colours   | A simple one: `solo`, `duo`, `lineup`, `flat-lay` (phones), `laptop`, `monitor`, `window`, `two-windows`, `tablet`, `tablet-phone`, `laptop-phone`, `every-screen` |
 
-If they do not say which: show one bright and one dark scene in the preview, then export the one that suits the product.
+If they do not say which: show one bright and one dark one in the preview, then export the one that suits the product.
 
-- **Leave the colours of the neutral scenes alone.** Concrete, stone, marble and black work because nothing in them
-  competes with the screen. Only scenes that are one flat colour (`clay-trio`, `white-desk`) take the product's.
+- **Leave the colours of the neutral ones alone.** Concrete, stone, marble and black work because nothing in them
+  competes with the screen. Of the realistic ones, only those that are one flat colour (`clay-trio`, `white-desk`) take the product's.
 - One picture shows one thing. Put the clearest screen in it, with large shapes and little text. A dark screen looks best in the
   dark or on stone, a bright one almost anywhere.
-- In a project: `storelit set Loam '{ "studio": { "scene": "clay-trio", "theme": { "ground": "#2f6b4a" }, "screens": { "phone.1": "scan.png" } } }'`.
-  It takes `look`, `theme`, `formats`, `use`, `screens` and `devices` as `cinematics` does (`changes.md`).
+- In a project: `storelit set Loam '{ "kits": { "mockups": { "template": "clay-trio", "theme": { "ground": "#2f6b4a" }, "screens": { "phone.1": "scan.png" } } } }'`.
+  A realistic one takes `look`, `theme`, `formats`, `use`, `screens` and `devices` as `cinematics` does; a simple one takes
+  what every kit does, `layers` included (`changes.md`).
 
-## A scene of your own
+## A realistic one of your own
 
-When they describe a picture that none of these is. `storelit template show studio plinth > scene.json`: give it an `id`
+When they describe a picture that none of these is. `storelit template show mockups plinth > scene.json`: give it an `id`
 that starts with `my-`, change it, `storelit template save scene.json`, and look at it with
-`preview --template my-…`. Look again after every change; three or four rounds are normal.
+`preview --template my-…`. Look again after every change; three or four rounds are normal. `"kit": "studio"` marks it as a
+realistic mockup, so leave that in.
 
 One unit is ten centimetres. The floor is at height 0, `x` runs to the right, `z` towards the camera. A phone is 0.74 wide and 1.6 tall, a
 tablet 1.7 by 2.3, a laptop 3.2 wide and 2.2 deep, a monitor 5.4 wide.

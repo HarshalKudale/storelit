@@ -117,7 +117,7 @@ test('many pictures in one answer get lighter, and none is left out', async () =
   expect(long(all.pictures)).toBeLessThan(1_000_000)
   expect(wide(all.pictures[0])).toBeGreaterThan(800)
   // The last kit gets its share too.
-  const several = ['play-store', 'mockups', 'link-previews']
+  const several = ['play-store', 'product-hunt', 'link-previews']
   const { pictures } = await call('preview', { project: 'Loam', kits: several, all: true })
   expect(long(pictures)).toBeLessThan(1_000_000)
   expect(pictures.length).toBeGreaterThan(all.pictures.length)

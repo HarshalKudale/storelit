@@ -1,6 +1,6 @@
 ---
 name: storelit
-description: Makes finished store and launch media for the user's product with the Storelit app. It takes the screenshots and recordings from the running product, sets up a project, and exports App Store, Google Play, Chrome, Firefox, Edge, Microsoft, Mac and Snap store images, Product Hunt and Gumroad galleries, link previews, 3D device mockups, photo-real studio scenes, and cinematic 3D product films (MP4). Use when someone types /storelit, or asks for store screenshots, listing images, Play Store or App Store mockups, launch graphics, device mockups, 3D cinematics, or a promo or launch video for their app, extension, website or desktop app.
+description: Makes finished store and launch media for the user's product with the Storelit app. It takes the screenshots and recordings from the running product, sets up a project, and exports App Store, Google Play, Chrome, Firefox, Edge, Microsoft, Mac and Snap store images, Product Hunt and Gumroad galleries, link previews, device mockups from plain to photo-real, and cinematic 3D product films (MP4). Use when someone types /storelit, or asks for store screenshots, listing images, Play Store or App Store mockups, launch graphics, device mockups, 3D cinematics, or a promo or launch video for their app, extension, website or desktop app.
 ---
 
 # Storelit
@@ -13,8 +13,8 @@ Storelit is an app on the user's computer. It holds the store rules, sizes, temp
 lighting and rendering. Do not draw images or build 3D scenes yourself. It sends nothing anywhere.
 
 Four files beside this one hold the details. Read each when you get to it: `capture.md` (taking screenshots and
-recordings), `changes.md` (everything a project can change, and writing a template), `studio.md` (photo-real pictures),
-`films.md` (3D films).
+recordings), `changes.md` (everything a project can change, and writing a template), `mockups.md` (pictures of devices,
+from plain to photo-real), `films.md` (3D films).
 
 ## 1. The app is there
 
@@ -45,7 +45,7 @@ not made, and the message says what to do. No command asks a question. `storelit
 | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Screenshots, images or mockups for a store           | That store's kit: `play-store`, `app-store`, `mac-app-store`, `chrome-web-store`, `edge-addons`, `firefox-addons`, `microsoft-store`, `snap-store` |
 | Device mockups for a website, a post or a press kit  | `mockups`                                                                                                                                          |
-| A hero image, a product photo, a realistic or premium mockup | `studio`                                                                                                                                   |
+| A hero image, a product photo, a realistic or premium mockup | `mockups`, one of the realistic ones                                                                                                       |
 | 3D cinematics, a promo or launch video, an animation | `cinematics`                                                                                                                                       |
 | A Product Hunt or Gumroad launch                     | `product-hunt`, `gumroad`                                                                                                                          |
 | Link previews, social images                         | `link-previews`                                                                                                                                    |
@@ -98,7 +98,7 @@ both an Android and an iOS app needs `--platform android` or `--platform ios` fo
 ## 6. The look
 
 `storelit preview Loam play-store --all` draws every template with the real captures into one picture and prints its path. Open
-it and choose the one that suits the product. Do the same for `mockups`, `studio` and `cinematics`.
+it and choose the one that suits the product. Do the same for `mockups` and `cinematics`.
 
 Then give it the product's own colours. They are never taken over by themselves:
 
@@ -136,7 +136,7 @@ storelit set Loam '{ "captures": { "1-scan.png": { "headline": "Know your soil",
    without a capture is left out: `check` says which, and more captures fill them.
 2. `storelit check Loam play-store`. Lines that start with `PROBLEM` must be fixed. `Note` is worth a look. `Store rule` is not a
    fault that was found, but a rule for you to check.
-3. `storelit export Loam play-store`. Several at once: `storelit export Loam play-store mockups`. For films, read `films.md` first: they take minutes. For studio pictures, read `studio.md`.
+3. `storelit export Loam play-store`. Several at once: `storelit export Loam play-store mockups`. For films, read `films.md` first: they take minutes. For mockups, read `mockups.md`.
 
 The files are in `<project folder>/exports/<kit>/`.
 
@@ -154,7 +154,7 @@ Do not upload or publish anything anywhere, and do not copy the files into their
 ## Apple-style devices
 
 App Store pictures start with iPhone and iPad styles, Mac App Store pictures with Macs, and iOS captures get them in
-launch kits, mockups, studio pictures and films too. We drew them. Apple's marketing guidelines ask for Apple's own device pictures and
+launch kits, mockups and films too. We drew them. Apple's marketing guidelines ask for Apple's own device pictures and
 object to drawn or 3D ones, so `check` prints a note: pass it on to the user. If they would rather not use one, set
 `"devices": false` for the kit, or `"use": { "phone": "phone" }` (no maker) in launch kits, mockups and films.
 

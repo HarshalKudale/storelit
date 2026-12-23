@@ -1,7 +1,7 @@
 import { execFile, spawn } from 'node:child_process'
 import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
 import { chromium, expect, test } from '@playwright/test'
 import { decodePng } from '../../packages/export/src/png'
 
@@ -124,10 +124,10 @@ test('an agent writes a film with camera moves of its own', async () => {
   expect(wrong.err).toContain('There is no device "nobody"')
 })
 
-test('an agent makes a studio scene of its own, and hears what is wrong with it', async () => {
+test('an agent makes a realistic mockup of its own, and hears what is wrong with it', async () => {
   await json('create', 'Scenic', '--type', 'android')
   await json('add', 'Scenic', 'fixtures/samples/loam/phone-1-today.png')
-  const shown = JSON.parse((await storelit(['template', 'show', 'studio', 'night-edge'])).out)
+  const shown = JSON.parse((await storelit(['template', 'show', 'mockups', 'night-edge'])).out)
   const mine = { ...shown, id: 'my-dusk', name: 'Dusk' }
   const file = join(work, 'scene.json')
   const save = (scene: object) => {
@@ -137,18 +137,23 @@ test('an agent makes a studio scene of its own, and hears what is wrong with it'
   const [device] = shown.devices
   // Turned round and in the air.
   const wrong = { ...device, place: { ...device.place, yaw: 180, y: 1 } }
-  expect(await save({ ...mine, devices: [wrong] })).toEqual({ saved: 'my-dusk', kit: 'studio' })
-  await json('set', 'Scenic', '{"studio":{"scene":"my-dusk","look":"dark","formats":["square"]}}')
-  const [first] = await json('check', 'Scenic', 'studio')
-  expect(first).toMatchObject({ id: 'my-dusk', look: 'dark', files: ['my-dusk-square.png (2880×2880)'] })
+  expect(await save({ ...mine, devices: [wrong] })).toEqual({ saved: 'my-dusk', kit: 'mockups' })
+  await json('set', 'Scenic', '{"kits":{"mockups":{"template":"my-dusk","look":"dark","formats":["square"]}}}')
+  const [first] = await json('check', 'Scenic', 'mockups')
+  expect(first).toMatchObject({
+    kit: 'mockups',
+    id: 'my-dusk',
+    look: 'dark',
+    files: ['my-dusk-square.png (2880×2880)'],
+  })
   expect(first.faults.join()).toMatch(/shows its back.*hangs 1\.00 above/)
 
   await save(mine)
-  const preview = await json('preview', 'Scenic', 'studio')
+  const preview = await json('preview', 'Scenic', 'mockups')
   expect(preview.faults).toEqual([])
   expect(existsSync(preview.files[0])).toBe(true)
-  const { exports } = await json('export', 'Scenic', 'studio', '--quality', 'quick')
-  expect(exports[0]).toMatchObject({ kit: 'studio', light: 'quick' })
+  const { exports } = await json('export', 'Scenic', 'mockups', '--quality', 'quick')
+  expect(exports[0]).toMatchObject({ kit: 'mockups', light: 'quick' })
   const png = readFileSync(exports[0].files[0])
   expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([2880, 2880])
   // Colour type 2: no alpha.
@@ -159,8 +164,19 @@ test('an agent makes a studio scene of its own, and hears what is wrong with it'
   for (let i = 0; i < data.length; i += 4 * 997) reds.add(data[i]!)
   expect(reds.size).toBeGreaterThan(20)
 
-  // Its own place in the lists, and none among films.
-  expect((await json('list', 'templates', 'studio')).map((s: { id: string }) => s.id)).toContain('my-dusk')
+  // A simple one for one run, in one size, beside the other. The project keeps its choice.
+  const simple = await json('export', 'Scenic', 'mockups', '--template', 'solo', '--format', 'square')
+  expect(simple.exports[0].files.map((f: string) => basename(f))).toEqual(['solo-square.png'])
+  expect(readdirSync(dirname(simple.exports[0].files[0])).sort()).toEqual(['my-dusk-square.png', 'solo-square.png'])
+  expect((await json('check', 'Scenic', 'mockups'))[0].id).toBe('my-dusk')
+  const wrongId = await storelit(['preview', 'Scenic', 'mockups', '--template', 'nothing'])
+  expect(wrongId.err).toMatch(/no mockup "nothing".*plinth.*solo/)
+  expect((await storelit(['check', 'Scenic', 'studio'])).err).toContain('There is no kit "studio"')
+
+  // On one list with ours of both kinds, and none among films.
+  const listed: { id: string; kind: string }[] = await json('list', 'templates', 'mockups')
+  expect(listed.map((m) => m.id)).toEqual(expect.arrayContaining(['my-dusk', 'plinth', 'solo']))
+  expect(listed.filter((m) => m.kind === 'realistic')).toHaveLength(11)
   expect((await json('list', 'films')).map((f: { id: string }) => f.id)).not.toContain('my-dusk')
 })
 

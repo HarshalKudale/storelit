@@ -19,7 +19,7 @@ export interface SheetRow {
   height: number
   scenes?: PlannedScene[]
   film?: { planned: PlannedFilm; format: FormatId; times: number[] }
-  /** Studio scenes, in the light they are exported with. */
+  /** Realistic mockups, in the light they are exported with. */
   scenes3d?: { planned: PlannedFilm; format: FormatId; note: string }[]
   /** Paths of light for each pixel of those. */
   samples?: number

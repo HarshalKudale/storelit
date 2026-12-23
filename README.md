@@ -1,6 +1,6 @@
 # Storelit
 
-Ask your coding agent for store images, device mockups, studio pictures and 3D product films. It takes the screenshots from your app, and
+Ask your coding agent for store images, device mockups and 3D product films. It takes the screenshots from your app, and
 Storelit turns them into files you can upload.
 
 ## Install
@@ -47,8 +47,7 @@ Files land in `~/Storelit/<your app>/exports/`.
 | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Stores     | The images that Google Play, the App Store, the Mac App Store, Chrome, Firefox, Edge, Microsoft and Snap ask for, in their sizes and checked against their rules |
 | Launches   | Product Hunt and Gumroad galleries, link previews and social images                                                                                              |
-| Mockups    | Your screens on 3D phones, tablets, laptops and monitors                                                                                                         |
-| Studio     | Pictures that look photographed: a device on stone, wood or marble, in real light, up to 3840×2160                                                               |
+| Mockups    | Your screens on phones, tablets, laptops and monitors: flat and colourful, or as if photographed on stone, wood or marble, up to 3840×2160                       |
 | Cinematics | 3D films of your app as MP4, wide, square and tall                                                                                                               |
 
 **A browser extension on the Chrome Web Store**, in its own colours:
@@ -59,9 +58,9 @@ Files land in `~/Storelit/<your app>/exports/`.
 
 ![Three mockups: phones lying on a striped ground, a phone before a sunlit wall, and a laptop](docs/images/mockups.webp)
 
-**Studio pictures** for the top of a page or an advert:
+**Realistic mockups**, in real light, for the top of a page or an advert:
 
-![Four studio pictures: a laptop on a concrete block, a phone in the shade of leaves, a laptop close up in the dark, and three phones among terracotta blocks](docs/images/studio.webp)
+![Four realistic mockups: a laptop on a concrete block, a phone in the shade of leaves, a laptop close up in the dark, and three phones among terracotta blocks](docs/images/studio.webp)
 
 Apple-style devices are our own drawings. Apple's marketing guidelines ask for Apple's own device pictures, so the app says so
 wherever one is used. Store and launch kits can also be made without devices.
@@ -86,7 +85,7 @@ storelit add Loam ./captures                         # reads what each file is
 storelit preview Loam product-hunt --all             # one picture with every template
 storelit set Loam '{"kits":{"product-hunt":{"template":"orbit","words":{"head.1":"Know your soil"}}}}'
 storelit export Loam product-hunt mockups
-storelit export Loam studio --template leaf-shade     # a picture in real light, in three sizes
+storelit export Loam mockups --template leaf-shade    # a mockup in real light, in three sizes
 storelit export Loam cinematics --film turntable --format wide
 ```
 
@@ -123,7 +122,7 @@ node scripts/make-fixtures.ts    # redraw the sample files in fixtures/
 | `packages/schema`    | Product records, validation, migration               |
 | `packages/kits`      | Store rules as data, and the validator               |
 | `packages/templates` | Templates as data                                    |
-| `packages/films`     | Films and studio scenes as data, camera and timing   |
+| `packages/films`     | Films and realistic mockups as data, camera, timing  |
 | `packages/core`      | Which file goes where, and which frames are exported |
 | `packages/render`    | Canvas 2D renderer, 3D devices and the film stage    |
 | `packages/export`    | RGB PNG writer, reading recordings, writing MP4      |
@@ -132,8 +131,8 @@ node scripts/make-fixtures.ts    # redraw the sample files in fixtures/
 
 ## Status
 
-`PLAN.md` section 0 has every milestone. There are eleven kits with 8 to 18 templates each, twelve mockup presets, ten
-studio scenes, eleven films, and a command line with a skill and an MCP server for agents.
+`PLAN.md` section 0 has every milestone. There are eleven kits with 8 to 18 templates each, 22 mockups, ten of
+them realistic, eleven films, and a command line with a skill and an MCP server for agents.
 
 - Approved by eye: the mockups, traced light, and the styles Press, Cutout, Ledger, Signal, Toybox, Horizon, Arcade and
   Close Up.

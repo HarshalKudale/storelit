@@ -460,7 +460,7 @@ test('mockups fill themselves, take another device and are exported beside each 
   await expect(page.getByRole('status')).toHaveText('Saved')
   await page.reload()
   await section('mockups').click()
-  await expect(page.getByRole('region', { name: 'Current template' })).toContainText('Duo')
+  await expect(page.getByRole('region', { name: 'Current mockup' })).toContainText('Duo')
 })
 
 test('cinematics play a recording, and changes to a film are kept', async ({ page }) => {

@@ -368,7 +368,7 @@ export function createStore(home: string) {
       if (!KIT_NAME.test(kit) || !EXPORT_NAME.test(name)) throw new Fail(400, 'Bad file name.')
       await writeAtomic(await inside(await folderOf(id), ['exports', kit], name), data)
     },
-    /** Templates, studio scenes and films the user saved, shared by all projects. A file that cannot be read is named, not hidden. */
+    /** Templates, realistic mockups and films the user saved, shared by all projects. A file that cannot be read is named, not hidden. */
     async listTemplates() {
       const templates: Template[] = []
       const own: Film[] = []

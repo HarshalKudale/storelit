@@ -18,7 +18,7 @@ interface State {
   future: Product[]
   /** Templates the user saved. null until they are read. */
   mine: Template[] | null
-  /** Films and studio scenes. */
+  /** Films and realistic mockups. */
   myFilms: Film[]
   loadTemplates(): Promise<void>
   saveTemplate(t: Template): Promise<void>
