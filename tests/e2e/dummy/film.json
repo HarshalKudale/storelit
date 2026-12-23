@@ -3,7 +3,7 @@
   "name": "Dummy film",
   "order": 999,
   "theme": { "ground": "#dfe6ea", "ink": "#1c2430", "accent": "#d2643c", "alt": "#2f6b4a" },
-  "stage": { "sky": "ground" },
+  "stage": { "sky": "ground", "look": "flat" },
   "devices": [{ "id": "phone", "device": "phone", "slot": "phone.1", "place": {} }],
   "shots": [{ "id": "turn", "seconds": 0.3, "from": { "yaw": -30 }, "to": { "yaw": 0 } }]
 }
