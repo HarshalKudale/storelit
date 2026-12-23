@@ -25,7 +25,7 @@ export interface Tool {
   preface?(given: any): string
 }
 
-export const INSTRUCTIONS = `Storelit makes store images, device mockups, from plain to photo-real, and 3D product films from the user's own screenshots and recordings, on this computer. It holds the store rules, sizes, templates, devices and camera moves, so never draw images yourself.
+export const INSTRUCTIONS = `Storelit makes store images, device mockups, from plain to photo-real, promo films with words and logo, and 3D product films from the user's own screenshots and recordings, on this computer. It holds the store rules, sizes, templates, devices and camera moves, so never draw images yourself.
 Call "guide" before anything else: it says how to go from a request to finished files. In short: "list" projects or "create" one, "add" captures and a logo, "preview" with all to choose a template, "set" words and colours, "preview" again and look, "check", "export".
 Storelit itself sends nothing anywhere; you see the previews, and so does whatever runs you. The user can open the same project in the editor by running storelit, and sees your changes there.`
 

@@ -24,6 +24,8 @@ const WHITE: Rgb = [255, 255, 255]
 const LIGHT = '#fbfaf8'
 const DARK = '#16161a'
 
+const apart = (a: Rgb, b: Rgb) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
+
 /** A film's colours made from a brand's two. They are readable whatever the brand is. */
 export function brandColours(brand: Product['brand'], how: 'deep' | 'pale' | 'bold'): FilmTheme {
   const [main, second] = [hexToRgb(brand.primary), hexToRgb(brand.accent)]
@@ -48,12 +50,15 @@ export function brandColours(brand: Product['brand'], how: 'deep' | 'pale' | 'bo
       alt: rgbToHex(mix(WHITE, withLightness(main, 0.55), 0.3)),
     }
   }
+  // Colours that are hardly told apart would make a scene change nobody sees.
+  const other = (from: string[], than: string[]) =>
+    from.find((c) => than.every((t) => apart(hexToRgb(c), hexToRgb(t)) > 70)) ?? from[0]!
+  const alt = other([brand.accent, at(second, 0.86), at(second, 0.5)], [brand.primary])
   return {
     ground: brand.primary,
     ink: clearest(brand.primary, [LIGHT, DARK]),
-    accent: at(main, 0.14, 0.2),
-    // Two brand colours that are hardly told apart would make a scene change nobody sees.
-    alt: contrast(main, second) < 1.25 ? at(second, 0.86) : brand.accent,
+    accent: other([at(main, 0.14, 0.2), at(main, 0.92, 0.2), at(main, 0.55, 0.3)], [brand.primary, alt]),
+    alt,
   }
 }
 

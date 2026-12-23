@@ -90,8 +90,7 @@ themselves. MockRocket and craft could not be read.
 **What they have and Storelit does not**
 
 1. _A whole promo film, not one shot of a device._ Control has over 80 templates; StoreCut, AppLaunchFlow and ShipTeaser make nothing else. All build the
-   same row: an opening line, a few screens with a short line each, and an end card with icon and name. This is the largest gap: our films show a
-   device from all sides, and say nothing.
+   same row: an opening line, a few screens with a short line each, and an end card with icon and name. Built since, as L1: four promo films.
 2. _Words that move_ (Control, StoreCut, Shots, FlexClip, HyperFrames), and changes from one scene to the next.
 3. _Zooms into a part of the screen, and marks where someone taps_ (Screen Studio, Recordly, Cursorful, Screenhance). They find the place from the clicks.
    Our agent makes the recording itself with a script, so it knows every click already.

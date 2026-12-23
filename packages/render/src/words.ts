@@ -243,11 +243,10 @@ function stamp(ctx: Ctx, image: ImageBitmap, at: Area, ground: string, t: number
   if (known.ground || plate) {
     ctx.beginPath()
     ctx.roundRect(at.x, at.y, at.w, at.h, radius)
-    ctx.clip()
-  }
-  if (plate) {
-    ctx.fillStyle = plate
-    ctx.fillRect(at.x, at.y, at.w, at.h)
+    if (plate) {
+      ctx.fillStyle = plate
+      ctx.fill()
+    } else ctx.clip()
   }
   const m = plate ? 0.13 : 0
   ctx.imageSmoothingQuality = 'high'

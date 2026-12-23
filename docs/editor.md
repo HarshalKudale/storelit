@@ -86,8 +86,14 @@ These pictures are not checked against any store's rules, and no store kit uses 
 
 ## Cinematics
 
-**Cinematics**, the fourth button, plays your screen recordings and screenshots on 3D devices with a moving camera. Pick
-a film and it plays; recordings go on the screens first, then screenshots. You can change the light, the colours, the
+**Cinematics**, the fourth button, plays your screen recordings and screenshots on 3D devices with a moving camera.
+
+The first films on the list are **promo films**. They tell about your product: your tagline, your screens one after another with
+their headlines, and your logo and name at the end. They are ready as soon as there are captures. **Words** on the right
+changes a line in this film alone, and "Automatic" goes back to the project's own. "Leave out" takes a capture and its scene
+away. The colours follow your brand until you choose others. The films below them have no words.
+
+Pick a film and it plays; recordings go on the screens first, then screenshots. You can change the light, the colours, the
 devices, what is on each screen and where a recording starts. The preview shows every picture and waits for each, so on a slower
 computer it plays slower than the film, never with gaps. It is small while it moves and full size once it rests; the
 exported film always runs at full speed. **Save this moment as PNG** keeps the picture on show as a

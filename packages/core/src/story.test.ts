@@ -203,6 +203,24 @@ describe('colours', () => {
           expect(contrast(hexToRgb(ground), hexToRgb(ink)), `${how} ${primary} ${accent}`).toBeGreaterThan(4.2)
         }
   })
+  it('make three grounds that are told apart, also from two dark or two equal colours', () => {
+    const rgb = (c: string) => hexToRgb(c)
+    const brands = ['#ffffff', '#000000', '#808080', '#ffd95a', '#ff6a2b', '#1f2a44', '#4e2a1d', '#0000ff', '#7f1d1d']
+    for (const primary of brands)
+      for (const accent of brands) {
+        const { ground, accent: a, alt } = brandColours({ primary, accent }, 'bold')
+        for (const [x, y] of [
+          [ground, a],
+          [ground, alt],
+          [a, alt],
+        ] as const) {
+          const [p, q] = [rgb(x), rgb(y)]
+          expect(Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]), `${primary} ${accent}: ${x} ${y}`).toBeGreaterThan(
+            70,
+          )
+        }
+      }
+  })
   it('are named when they make words hard to read', () => {
     const p = set(product(three), { theme: { ink: '#1a1a1a' } })
     expect(planned(p).issues.map((i) => i.rule)).toEqual(['faint-words'])
