@@ -22,15 +22,15 @@ Open your agent in your app's folder and say what you want:
 /storelit create me Play Store mockups for our app
 ```
 
-![Four Google Play pictures of a tide app: its screens on 3D phones, with headlines, in the app's own colours](docs/images/play-store.png)
+![Four Google Play pictures of a tide app: its screens on 3D phones, with headlines, in the app's own colours](docs/images/play-store.webp)
 
 ```
 /storelit get me 3D cinematics for our app
 ```
 
-![A moment of a film: the same app on a phone in a dark teal studio](docs/images/cinematics.jpg)
+![A film: the camera glides round a phone that shows the same app in use, in a dark teal studio](docs/images/cinematics.webp)
 
-Both were made that way, for a small test app of ours.
+Both were made that way, for a small test app of ours. The film is an MP4 in 1920×1080 or 4K; this is a small copy.
 
 **The first request** reads your app's name, colours and font from its code, takes screenshots of the running app, and makes a
 project in Storelit with them and your logo. The agent picks a template, or writes one that suits your app, writes the headlines,
@@ -50,6 +50,14 @@ Files land in `~/Storelit/<your app>/exports/`.
 | Mockups    | Your screens on 3D phones, tablets, laptops and monitors                                                                                                         |
 | Cinematics | 3D films of your app as MP4, wide, square and tall                                                                                                               |
 
+**A browser extension on the Chrome Web Store**, in its own colours:
+
+![Four Chrome Web Store screenshots of a highlighting extension, on laptops, a window and a monitor](docs/images/chrome-web-store.webp)
+
+**Mockups** for a website, a post or a press kit:
+
+![Three mockups: phones lying on a striped ground, a phone before a sunlit wall, and a laptop](docs/images/mockups.webp)
+
 Apple-style devices are our own drawings. Apple's marketing guidelines ask for Apple's own device pictures, so the app says so
 wherever one is used. Store and launch kits can also be made without devices.
 
@@ -57,6 +65,8 @@ wherever one is used. Store and launch kits can also be made without devices.
 
 Type `storelit` and your projects open in the browser. Words, colours, devices and positions can all be changed there, and your
 agent sees the changes. See [the editor](docs/editor.md).
+
+![The editor: templates on the left, the whole Google Play kit on the canvas, colours and layers on the right](docs/images/editor.webp)
 
 Storelit runs only on your computer: no account, no upload, no analytics. The `skills` installer is a separate tool that counts
 installs anonymously; `DISABLE_TELEMETRY=1` in front of the command turns that off.
