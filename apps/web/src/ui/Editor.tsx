@@ -8,6 +8,7 @@ import {
   type PlannedScene,
   placeKey,
   plan,
+  sceneOf,
   templatesOf,
   themeFor,
   withScreen,
@@ -17,7 +18,7 @@ import {
 import { type Artifact, kitById, MOCKUPS } from '@storelit/kits'
 import { type KitDocument, type LayerEdit, NO_EDIT } from '@storelit/schema'
 import { FONT_IDS, FONTS, fontId, type Layer, type Template, templatesFor } from '@storelit/templates'
-import { useMemo, useState } from 'react'
+import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import { ACCEPT } from '../files'
 import { editDocument, useStore } from '../store'
 import { ErrorBar } from './App'
@@ -25,11 +26,11 @@ import { label } from './Assets'
 import { Canvas, type Selected } from './Canvas'
 import { Cinematics } from './Cinematics'
 import { type Exported, exportKit } from './exportKit'
-import { Picture, Spinner } from './Frame'
 import { KeepTemplate } from './Keep'
 import { LayerOptions } from './LayerOptions'
+import { TemplateCard, useMockupList } from './MockupList'
 import { ExportResult, type Place, Rail, Section, type Tab, TopBar, useUndoKeys } from './parts'
-import { Studio } from './Studio'
+import { Realistic } from './Realistic'
 import { Thumb } from './Thumb'
 import { useImport } from './useImport'
 import { usePreviews, type Wanted } from './usePreviews'
@@ -74,7 +75,7 @@ function Slider({
     </label>
   )
 }
-/** A kit and, one click away, the product's mockups, studio pictures and films. */
+/** A kit and, one click away, the product's mockups and films. */
 export function Editor({ kitId }: { kitId: string }) {
   const [place, setPlace] = useState<Place>('kit')
   const [tab, setTab] = useState<Tab>('templates')
@@ -83,12 +84,41 @@ export function Editor({ kitId }: { kitId: string }) {
     setTab(open)
   }
   if (place === 'cinematics') return <Cinematics tab={tab} go={go} />
-  if (place === 'studio') return <Studio tab={tab} go={go} />
-  const id = place === 'mockups' ? MOCKUPS.id : kitId
-  return <Workspace key={id} kitId={id} tab={tab} go={go} />
+  if (place === 'mockups') return <Mockups tab={tab} go={go} />
+  return <Workspace key={kitId} kitId={kitId} tab={tab} go={go} />
 }
 
-function Workspace({ kitId, tab, go }: { kitId: string; tab: Tab; go(place: Place, tab: Tab): void }) {
+/** The mockup on show: a scene in real light, or a simple one that can be taken apart. Both are on one list. */
+function Mockups({ tab, go }: { tab: Tab; go(place: Place, tab: Tab): void }) {
+  const product = useStore((s) => s.product)!
+  const all = useStore((s) => s.myFilms)
+  const mine = useMemo(() => all.filter((f) => f.kit), [all])
+  const scene = sceneOf(product, mine)
+  /** What is on show is being drawn or exported, so the list waits. */
+  const [busy, setBusy] = useState({ drawing: false, exporting: false })
+  const { list, drawn } = useMockupList({ tab, scene, mine, ...busy })
+  const parts = { tab, go, list, onBusy: setBusy }
+  return scene ? (
+    <Realistic {...parts} scene={scene} own={mine.includes(scene)} listDrawn={drawn} />
+  ) : (
+    <Workspace {...parts} key={MOCKUPS.id} kitId={MOCKUPS.id} />
+  )
+}
+
+function Workspace({
+  kitId,
+  tab,
+  go,
+  list,
+  onBusy,
+}: {
+  kitId: string
+  tab: Tab
+  go(place: Place, tab: Tab): void
+  /** Stands in for the kit's own list of templates. */
+  list?: ReactNode
+  onBusy?(busy: { drawing: boolean; exporting: boolean }): void
+}) {
   const isMockups = kitId === MOCKUPS.id
   const product = useStore((s) => s.product)!
   const { fail } = useStore.getState()
@@ -121,8 +151,9 @@ function Workspace({ kitId, tab, go }: { kitId: string; tab: Tab; go(place: Plac
     [product, kit, template, doc],
   )
   const thumbs = useMemo(
-    () => (tab === 'templates' && kit && doc ? templates.map((t) => ({ t, p: plan(product, kit, t, doc) })) : []),
-    [tab, product, kit, templates, doc],
+    () =>
+      tab === 'templates' && !list && kit && doc ? templates.map((t) => ({ t, p: plan(product, kit, t, doc) })) : [],
+    [tab, list, product, kit, templates, doc],
   )
   const ratio = Math.min(2, devicePixelRatio)
 
@@ -143,11 +174,12 @@ function Workspace({ kitId, tab, go }: { kitId: string; tab: Tab; go(place: Plac
       sample(p).map((s) => ({
         key: `thumb/${t.id}/${s.job.key}`,
         job: s.job,
-        width: Math.round((isMockups ? 216 : 96) * ratio),
+        width: Math.round(96 * ratio),
       })),
     ),
   ]
   const { drawn, waits, lastMs, busy: drawing } = usePreviews(wanted)
+  useEffect(() => onBusy?.({ drawing: false, exporting }), [onBusy, exporting])
 
   if (!kit || !template || !doc || !planned)
     return (
@@ -256,33 +288,16 @@ function Workspace({ kitId, tab, go }: { kitId: string; tab: Tab; go(place: Plac
   }
 
   const card = ({ t, p }: (typeof thumbs)[number]) => (
-    <button
+    <TemplateCard
       key={t.id}
-      type="button"
-      aria-pressed={t.id === template.id}
+      name={t.name}
+      scenes={sample(p)}
+      chosen={t.id === template.id}
+      drawn={(s) => drawn[`thumb/${t.id}/${s.job.key}`]}
+      waits={(s) => waits(`thumb/${t.id}/${s.job.key}`)}
+      widthOf={(s) => (s.job.frame.width > s.job.frame.height ? 100 : 49)}
       onClick={() => t.id !== template.id && change((d) => ({ ...d, templateId: t.id }))}
-      className="block w-full cursor-pointer rounded bg-head p-2 text-left aria-pressed:bg-[#4a4a4a]"
-    >
-      <b className="mb-1.5 block text-xs">{t.name}</b>
-      <span className="relative flex flex-wrap gap-0.5">
-        {sample(p).some((s) => waits(`thumb/${t.id}/${s.job.key}`)) && <Spinner />}
-        {sample(p).flatMap((s) =>
-          s.frames.map((frame) => {
-            const bitmap = drawn[`thumb/${t.id}/${s.job.key}`]?.frames[frame.index]
-            const width = isMockups ? 204 : s.job.frame.width > s.job.frame.height ? 100 : 49
-            return bitmap ? (
-              <Picture key={frame.id} bitmap={bitmap} width={width} />
-            ) : (
-              <span
-                key={frame.id}
-                className="block bg-control"
-                style={{ width, height: (width * s.job.frame.height) / s.job.frame.width }}
-              />
-            )
-          }),
-        )}
-      </span>
-    </button>
+    />
   )
 
   return (
@@ -305,12 +320,16 @@ function Workspace({ kitId, tab, go }: { kitId: string; tab: Tab; go(place: Plac
                 own={own.some((t) => t.id === template.id)}
                 change={change}
               />
-              {own.length > 0 && (
-                <Section title="My templates">{thumbs.filter(({ t }) => own.includes(t)).map(card)}</Section>
+              {list ?? (
+                <>
+                  {own.length > 0 && (
+                    <Section title="My templates">{thumbs.filter(({ t }) => own.includes(t)).map(card)}</Section>
+                  )}
+                  <Section title={`Templates · ${kit.name}`}>
+                    {thumbs.filter(({ t }) => !own.includes(t)).map(card)}
+                  </Section>
+                </>
               )}
-              <Section title={isMockups ? 'Mockups' : `Templates · ${kit.name}`}>
-                {thumbs.filter(({ t }) => !own.includes(t)).map(card)}
-              </Section>
             </>
           ) : (
             <Section title="Assets">

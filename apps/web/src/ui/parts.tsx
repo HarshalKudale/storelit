@@ -3,7 +3,7 @@ import { type ReactNode, useEffect } from 'react'
 import { useStore } from '../store'
 import type { Exported } from './exportKit'
 
-export type Place = 'kit' | 'mockups' | 'studio' | 'cinematics'
+export type Place = 'kit' | 'mockups' | 'cinematics'
 export type Tab = 'templates' | 'assets'
 
 export const when = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
@@ -80,10 +80,9 @@ const ICONS = {
   templates: 'M3 3h7v18H3zM14 3h7v18h-7z',
   assets: 'M3 4h18v16H3zM3 17l5-5 4 4 3-3 6 6',
   mockups: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9',
-  studio: 'M5 13h14v8H5zM12 3a4 4 0 0 1 0 8 4 4 0 0 1 0-8',
   cinematics: 'M3 5h12v14H3zM15 10l6-3v10l-6-3',
 }
-const PLACES = { templates: 'kit', mockups: 'mockups', studio: 'studio', cinematics: 'cinematics' } as const
+const PLACES = { templates: 'kit', mockups: 'mockups', cinematics: 'cinematics' } as const
 
 /** Assets belong to whichever place is open. */
 export function Rail({
@@ -103,7 +102,7 @@ export function Rail({
       aria-label="Sections"
       className="flex w-16 shrink-0 flex-col items-center gap-1 border-r border-edge bg-panel pt-2"
     >
-      {(['templates', 'assets', 'mockups', 'studio', 'cinematics'] as const).map((key) => (
+      {(['templates', 'assets', 'mockups', 'cinematics'] as const).map((key) => (
         <button
           key={key}
           type="button"
