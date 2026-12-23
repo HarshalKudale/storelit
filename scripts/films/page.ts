@@ -1,7 +1,17 @@
 // Draws films with the same code as the app: strips of frames to judge by eye, or whole files.
 
+import { encodePng } from '../../packages/export/src/index.ts'
 import { openRecording } from '../../packages/export/src/video.ts'
-import { FORMATS, type FormatId, FPS, films, framesOf, LookId, secondsOf } from '../../packages/films/src/index.ts'
+import {
+  FORMATS,
+  type FormatId,
+  FPS,
+  films,
+  framesOf,
+  LookId,
+  parseFilm,
+  secondsOf,
+} from '../../packages/films/src/index.ts'
 import { filmDrawer, type Light, type Media, makeFilm, openMedia } from '../../packages/render/src/film.ts'
 
 const media = new Map<string, Media>()
@@ -81,6 +91,27 @@ Object.assign(window, {
       ctx.fillText(t.toFixed(2), 4, 11)
       box.append(c)
     }
+  },
+  /** One moment of a film that is not on the list, as a PNG in base64. */
+  async still(data: unknown, slots: Record<string, string>, width: number, height: number, samples?: number) {
+    const film = parseFilm(data)
+    for (const url of new Set(Object.values(slots)))
+      if (!media.has(url)) media.set(url, await openMedia(await (await fetch(url)).blob()))
+    const started = performance.now()
+    const drawn = await drawer.draw({ film, slots }, 0, {
+      width,
+      height,
+      fine: light === 'traced' ? 1 : 2,
+      light,
+      samples,
+    })
+    const flat = new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true })!
+    flat.imageSmoothingQuality = 'high'
+    flat.drawImage(drawn, 0, 0, width, height)
+    const bytes = encodePng(flat.getImageData(0, 0, width, height).data, width, height, false)
+    let text = ''
+    for (let i = 0; i < bytes.length; i += 32768) text += String.fromCharCode(...bytes.subarray(i, i + 32768))
+    return { data: btoa(text), ms: Math.round(performance.now() - started) }
   },
   async make(id: string, slots: Record<string, string>, format: FormatId, width?: number) {
     const started = performance.now()

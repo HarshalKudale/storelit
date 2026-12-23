@@ -1,0 +1,264 @@
+/** The commands of the command line as tools: what each takes, and the command it stands for. Same names, same words. */
+import { isAbsolute } from 'node:path'
+import { Change, only } from '@storelit/core'
+import { CINEMATICS as FILMS, FORMAT_IDS, STUDIO } from '@storelit/films'
+import { kits, MOCKUPS, productTypes } from '@storelit/kits'
+import { AssetPlatform } from '@storelit/schema'
+import { z } from 'zod'
+import { SKILL } from './cli'
+
+export interface Tool {
+  name: string
+  title: string
+  description: string
+  input: z.ZodType<Record<string, unknown>>
+  /** `input` as JSON Schema, for the agent. */
+  schema: object
+  /** Changes nothing. */
+  reads?: boolean
+  /** Writes over something that was there. */
+  replaces?: boolean
+  // biome-ignore lint/suspicious/noExplicitAny: each tool's own input, which was checked before
+  command(given: any): string[]
+  /** Said before a text result. */
+  // biome-ignore lint/suspicious/noExplicitAny: as above
+  preface?(given: any): string
+}
+
+export const INSTRUCTIONS = `Storelit makes store images, device mockups, photo-real studio pictures and 3D product films from the user's own screenshots and recordings, on this computer. It holds the store rules, sizes, templates, devices and camera moves, so never draw images yourself.
+Call "guide" before anything else: it says how to go from a request to finished files. In short: "list" projects or "create" one, "add" captures and a logo, "preview" with all to choose a template, "set" words and colours, "preview" again and look, "check", "export".
+Storelit itself sends nothing anywhere; you see the previews, and so does whatever runs you. The user can open the same project in the editor by running storelit, and sees your changes there.`
+
+const PREFACE = `You reach Storelit through its tools, so step 1 of the guide, installing it, is done. Where the guide shows a command, call the tool of that name with the same options:
+- \`storelit preview Loam play-store --picture phone\` is "preview" with { "project": "Loam", "kits": ["play-store"], "picture": "phone" }. The pictures come back with the answer.
+- \`storelit set Loam '{…}'\` is "set" with { "project": "Loam", "change": {…} }.
+- \`storelit add Loam <files>\` is "add" with { "project": "Loam", "files": [full paths of files or folders] }.
+- \`storelit template show\` and \`template save\` are "template_show" and "template_save". They give and take the data itself, not a file.
+- \`capture.md\`, \`changes.md\`, \`studio.md\` and \`films.md\`: call "guide" with that file.
+Long work, such as a film with traced light, answers with a job. Call "job" with its id until the result is there.
+
+`
+
+const Project = z.string().min(1).describe('Name, id or folder of a project')
+const Path = z.string().refine(isAbsolute, 'Give the full path, from the root.')
+const KITS = [...kits.map((k) => k.id), MOCKUPS.id, STUDIO, FILMS] as string[] as [string, ...string[]]
+const Kits = z.array(z.enum(KITS)).min(1)
+/** For one run only: the project keeps its own. */
+const forRun = {
+  template: z.string().optional().describe('Another template or studio scene for this run only, with a single kit'),
+  film: z.string().optional().describe('Another film for this run only'),
+  format: z.array(z.enum(FORMAT_IDS)).min(1).optional().describe('Shapes of a studio picture or film'),
+}
+
+/** Options as the command line takes them. Written with "=", so that a value may begin with a dash. */
+const options = (given: Record<string, unknown>, ...names: string[]) =>
+  names.flatMap((name) => {
+    const value = given[name]
+    if (value === undefined || value === false) return []
+    if (value === true) return [`--${name}`]
+    return (Array.isArray(value) ? value : [value]).map((v) => `--${name}=${v}`)
+  })
+
+function tool<T extends z.ZodRawShape>(
+  shape: T,
+  rest: Omit<Tool, 'input' | 'schema' | 'command' | 'preface'> & {
+    command(given: z.output<z.ZodObject<T>>): string[]
+    preface?(given: z.output<z.ZodObject<T>>): string
+  },
+): Tool {
+  const input = only(shape)
+  const { $schema: _, ...schema } = z.toJSONSchema(input, { io: 'input' })
+  return { ...rest, input: input as unknown as Tool['input'], schema }
+}
+
+export const tools = (): Tool[] => [
+  tool(
+    { file: z.enum(Object.keys(SKILL) as [string, ...string[]]).optional() },
+    {
+      name: 'guide',
+      title: 'Read the guide',
+      description:
+        'How to work with Storelit, from a request to finished files. Read it first. Without a file it is the whole way in short; capture.md is about taking screenshots, changes.md about everything "set" can change and templates of your own, studio.md about photo-real pictures, films.md about 3D films.',
+      reads: true,
+      command: ({ file }) => ['skill', '--', ...(file ? [file] : [])],
+      preface: ({ file }) => (file && file !== 'SKILL.md' ? '' : PREFACE),
+    },
+  ),
+  tool(
+    {
+      what: z.enum(['projects', 'types', 'kits', 'templates', 'films', 'devices', 'fonts', 'looks']),
+      kit: z.enum(KITS).optional().describe('For templates: the kit they belong to'),
+    },
+    {
+      name: 'list',
+      title: 'List what there is',
+      description:
+        'The projects there are, or what can be chosen: product types, kits with their pictures and sizes, templates of a kit (for "studio" its scenes), films, devices, fonts, and looks of scenes and films.',
+      reads: true,
+      command: ({ what, kit }) => ['list', '--', what, ...(kit ? [kit] : [])],
+    },
+  ),
+  tool(
+    {
+      name: z.string().trim().min(1).describe('Name of the product, as its users see it'),
+      type: z
+        .array(z.enum(productTypes.map((t) => t.id) as [string, ...string[]]))
+        .min(1)
+        .describe('Everything it ships as'),
+      tagline: z.string().optional().describe('What it does, in one line'),
+      folder: Path.optional().describe('Where to keep it. Usually left out'),
+    },
+    {
+      name: 'create',
+      title: 'Make a project',
+      description:
+        'Makes a project for a product. One product has one project, for all its stores, mockups, studio pictures and films: look with "list" first.',
+      command: (g) => ['create', ...options(g, 'type', 'tagline', 'folder'), '--', g.name],
+    },
+  ),
+  tool(
+    {
+      project: Project,
+      files: z.array(Path).min(1).describe('Full paths of pictures, recordings, or folders of them'),
+      platform: AssetPlatform.optional().describe('For captures of a product with both an Android and an iOS app'),
+      as: z.enum(['logo', 'screenshot', 'recording']).optional().describe('What they are, when that was guessed wrong'),
+    },
+    {
+      name: 'add',
+      title: 'Bring in captures and a logo',
+      description:
+        "Copies screenshots, recordings and a logo into a project and finds out what each is. A file with the name of one that is there takes its place everywhere. The user's own files are not touched.",
+      command: (g) => ['add', ...options(g, 'platform', 'as'), '--', g.project, ...g.files],
+    },
+  ),
+  tool(
+    { project: Project },
+    {
+      name: 'show',
+      title: 'Show a project',
+      description: 'What is in a project: its colours, logo, captures with their headlines, and the kits it can make.',
+      reads: true,
+      command: ({ project }) => ['show', '--', project],
+    },
+  ),
+  tool(
+    { project: Project, change: Change },
+    {
+      name: 'set',
+      title: 'Change a project',
+      description:
+        'Changes a project: words, colours, templates, devices, layers, studio scenes, films. Give only what should change. A name that does not exist is refused and the right ones are listed. The guide changes.md explains every part.',
+      replaces: true,
+      command: ({ project, change }) => ['set', '--', project, JSON.stringify(change)],
+    },
+  ),
+  tool(
+    { project: Project, kits: Kits, ...forRun },
+    {
+      name: 'check',
+      title: 'Check before exporting',
+      description:
+        'What an export would write, what is missing, which store rules apply, and the names of every word, screen and layer for "set". For "studio" also how each screen is seen, and what is wrong with the scene.',
+      reads: true,
+      command: (g) => ['check', ...options(g, 'template', 'film', 'format'), '--', g.project, ...g.kits],
+    },
+  ),
+  tool(
+    {
+      project: Project,
+      kits: Kits,
+      all: z.boolean().optional().describe('Every template, scene or film, to choose from'),
+      picture: z.string().optional().describe('Id of one kind of picture, drawn larger. The ids are in "check"'),
+      ...forRun,
+    },
+    {
+      name: 'preview',
+      title: 'Look at the pictures',
+      description:
+        'Draws what an export would write and gives it back as pictures. Look at them before exporting, and after every change. One kit at a time is seen best: the more there is in one answer, the smaller it gets.',
+      command: (g) => [
+        'preview',
+        ...options(g, 'all', 'picture', 'template', 'film', 'format'),
+        '--',
+        g.project,
+        ...g.kits,
+      ],
+    },
+  ),
+  tool(
+    {
+      project: Project,
+      kits: Kits,
+      ...forRun,
+      quality: z
+        .enum(['traced', 'quick'])
+        .optional()
+        .describe('Light of a studio picture or film. Traced looks real; a film takes minutes with it'),
+      resolution: z.enum(['1080p', '4k']).optional(),
+      fps: z.union([z.literal(30), z.literal(60)]).optional(),
+      still: z.number().nonnegative().optional().describe('A second of the film, to get one picture of it and no film'),
+    },
+    {
+      name: 'export',
+      title: 'Write the files',
+      description:
+        "Writes the finished files into the project's folder, in the exact sizes, checked against the store's rules, and gives their paths. An export of a store kit replaces its last one.",
+      replaces: true,
+      command: (g) => [
+        'export',
+        ...options(g, 'template', 'film', 'format', 'quality', 'resolution', 'fps', 'still'),
+        '--',
+        g.project,
+        ...g.kits,
+      ],
+    },
+  ),
+  tool(
+    { kit: z.enum(KITS), id: z.string() },
+    {
+      name: 'template_show',
+      title: 'Show a template',
+      description:
+        'The data of a template, of a studio scene (kit "studio") or of a film with its camera moves (kit "cinematics"), to write your own from. Only when none of ours suits.',
+      reads: true,
+      command: ({ kit, id }) => ['template', '--', 'show', kit, id],
+    },
+  ),
+  tool(
+    {
+      template: z
+        .record(z.string(), z.unknown())
+        .describe('Like one from "template_show", with an id that begins with my-'),
+    },
+    {
+      name: 'template_save',
+      title: 'Save a template',
+      description:
+        "Keeps a template, studio scene or film of your own for all of the user's projects. One with the same id is replaced.",
+      replaces: true,
+      command: ({ template }) => ['template', '--', 'save', JSON.stringify(template)],
+    },
+  ),
+  tool(
+    {},
+    {
+      name: 'doctor',
+      title: 'See what draws here',
+      description:
+        'Which browser draws, hidden, and whether 3D, traced light and MP4 films work on this computer. For when drawing fails.',
+      reads: true,
+      command: () => ['doctor'],
+    },
+  ),
+  tool(
+    { id: z.string(), stop: z.boolean().optional().describe('Ends the work instead of waiting for it') },
+    {
+      name: 'job',
+      title: 'Wait for long work',
+      description:
+        'Waits for work that an earlier answer called a job, and gives its result or how far it is. Call it again until the result is there.',
+      // Not a command: the server answers it.
+      command: () => [],
+    },
+  ),
+]

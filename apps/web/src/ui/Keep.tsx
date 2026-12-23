@@ -38,7 +38,7 @@ function Keep({
   discard,
   remove,
 }: {
-  what: 'template' | 'film'
+  what: 'template' | 'film' | 'scene'
   name: string
   changed: boolean
   own: boolean
@@ -113,7 +113,7 @@ function Keep({
         >
           <input
             type="text"
-            aria-label={`${what === 'film' ? 'Film' : 'Template'} name`}
+            aria-label={`${what[0]!.toUpperCase()}${what.slice(1)} name`}
             className="field text-xs"
             maxLength={60}
             // biome-ignore lint/a11y/noAutofocus: the field appears because the user asked for it
@@ -198,7 +198,7 @@ export function KeepFilm({
   return (
     <Keep
       key={film.id}
-      what="film"
+      what={film.kit ? 'scene' : 'film'}
       name={film.name}
       changed={isFilmChanged(film, doc)}
       own={own}

@@ -29,6 +29,7 @@ import { Picture, Spinner } from './Frame'
 import { KeepTemplate } from './Keep'
 import { LayerOptions } from './LayerOptions'
 import { ExportResult, type Place, Rail, Section, type Tab, TopBar, useUndoKeys } from './parts'
+import { Studio } from './Studio'
 import { Thumb } from './Thumb'
 import { useImport } from './useImport'
 import { usePreviews, type Wanted } from './usePreviews'
@@ -73,7 +74,7 @@ function Slider({
     </label>
   )
 }
-/** A kit and, one click away, the product's mockups and films. */
+/** A kit and, one click away, the product's mockups, studio pictures and films. */
 export function Editor({ kitId }: { kitId: string }) {
   const [place, setPlace] = useState<Place>('kit')
   const [tab, setTab] = useState<Tab>('templates')
@@ -82,6 +83,7 @@ export function Editor({ kitId }: { kitId: string }) {
     setTab(open)
   }
   if (place === 'cinematics') return <Cinematics tab={tab} go={go} />
+  if (place === 'studio') return <Studio tab={tab} go={go} />
   const id = place === 'mockups' ? MOCKUPS.id : kitId
   return <Workspace key={id} kitId={id} tab={tab} go={go} />
 }

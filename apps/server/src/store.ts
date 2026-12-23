@@ -4,7 +4,7 @@ import { constants } from 'node:fs'
 import { copyFile, lstat, mkdir, readdir, readFile, realpath, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { basename, dirname, isAbsolute, join, resolve, sep } from 'node:path'
-import { CINEMATICS, type Film, FilmSchema } from '@storelit/films/schema'
+import { CINEMATICS, type Film, FilmSchema, STUDIO } from '@storelit/films/schema'
 import { type Product, parseProduct, SCHEMA_VERSION } from '@storelit/schema'
 import { type Template, TemplateSchema } from '@storelit/templates/schema'
 import { unzipSync } from 'fflate'
@@ -27,6 +27,8 @@ const KIT_NAME = /^[a-z0-9-]{1,40}$/
 const TEMPLATE_ID = /^my-[a-z0-9-]{1,80}$/
 /** A film's id is part of the names of the files it makes, so it is shorter. */
 const FILM_ID = /^my-[a-z0-9-]{1,57}$/
+const isStaged = (kit: string) => kit === CINEMATICS || kit === STUDIO
+const placeOf = (film: Film) => film.kit ?? CINEMATICS
 const TEMPLATES = '_templates'
 
 interface Entry {
@@ -350,21 +352,22 @@ export function createStore(home: string) {
       if (!KIT_NAME.test(kit) || !EXPORT_NAME.test(name)) throw new Fail(400, 'Bad file name.')
       await writeAtomic(await inside(await folderOf(id), ['exports', kit], name), data)
     },
-    /** Templates and films the user saved, shared by all projects. A file that cannot be read is named, not hidden. */
+    /** Templates, studio scenes and films the user saved, shared by all projects. A file that cannot be read is named, not hidden. */
     async listTemplates() {
       const templates: Template[] = []
       const own: Film[] = []
+      const scenes: Film[] = []
       const problems: string[] = []
       for (const kit of (await contents(join(home, TEMPLATES))).filter((k) => KIT_NAME.test(k)))
         for (const name of (await contents(join(home, TEMPLATES, kit))).filter((n) => /^[^.].*\.json$/.test(n)))
           try {
             const path = await inside(home, [TEMPLATES, kit], name)
             const data = JSON.parse(await readFile(path, 'utf8'))
-            if (kit === CINEMATICS) {
+            if (isStaged(kit)) {
               const film = FilmSchema.parse(data)
-              if (`${film.id}.json` !== name || !FILM_ID.test(film.id))
+              if (`${film.id}.json` !== name || !FILM_ID.test(film.id) || placeOf(film) !== kit)
                 throw new Error('Its name and content disagree.')
-              own.push(film)
+              ;(kit === STUDIO ? scenes : own).push(film)
               continue
             }
             const template = TemplateSchema.parse(data)
@@ -374,13 +377,21 @@ export function createStore(home: string) {
           } catch {
             problems.push(`${TEMPLATES}/${kit}/${name}`)
           }
-      return { templates, films: own, problems }
+      return { templates, films: own, scenes, problems }
     },
     async saveTemplate(kit: string, id: string, body: unknown) {
-      if (kit === CINEMATICS) {
+      if (isStaged(kit)) {
         if (!FILM_ID.test(id)) throw new Fail(400, 'Bad film name.')
         const film = FilmSchema.safeParse(body)
-        if (!film.success || film.data.id !== id) throw new Fail(400, 'That is not a film.')
+        if (!film.success || film.data.id !== id || placeOf(film.data) !== kit)
+          throw new Fail(400, kit === STUDIO ? 'That is not a studio scene.' : 'That is not a film.')
+        // A project keeps the changes to both by their ids.
+        const other = kit === STUDIO ? CINEMATICS : STUDIO
+        if (await exists(join(home, TEMPLATES, other, `${id}.json`)))
+          throw new Fail(
+            409,
+            `There is a ${kit === STUDIO ? 'film' : 'studio scene'} with the id "${id}". Take another.`,
+          )
         await mkdir(home, { recursive: true })
         await writeAtomic(await inside(home, [TEMPLATES, kit], `${id}.json`), JSON.stringify(film.data, null, 1))
         return

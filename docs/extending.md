@@ -1,4 +1,4 @@
-# Kits, templates, films and fonts
+# Kits, templates, scenes, films and fonts
 
 All but the fonts are JSON files. No code changes are needed; rebuild and they appear.
 
@@ -11,6 +11,8 @@ All but the fonts are JSON files. No code changes are needed; rebuild and they a
 - **Film** (`packages/films/data/<name>.json`): colours, a stage and its light (`look`), plain props, devices with a place, and shots. A shot's
   camera is told by what it looks at and how much of the picture that fills, never by distances, so a film holds for every
   picture format, capture and device. `packages/films/src/schema.ts` lists every field.
+- **Studio scene** (`packages/films/studio/<name>.json`): a film of one shot that stands still, marked `"kit": "studio"`, with
+  real materials, focus and looks that films do not have. How to build one: `skills/storelit/studio.md`.
 - **Template** (`packages/templates/data/<kit>/<name>.json`): theme colours and headline font, and for every artifact of the kit a
   list of scenes made of `screen`, `text`, `logo` and `shape` layers. A scene with `span: 2` is one picture cut
   into two frames. `head.2` and `sub.2` are about the capture in `screen.2`, so keep them on one picture.
@@ -48,6 +50,19 @@ node scripts/films.ts hero --look=dark              # one film in another light
 STORELIT_BROWSER=/usr/bin/brave node scripts/films.ts   # with the graphics card, much quicker
 STORELIT_BROWSER=/usr/bin/brave node scripts/films.ts hero --traced   # with traced light, about a second a frame
 ```
+
+Studio scenes are drawn with traced light, which needs the graphics card:
+
+```sh
+STORELIT_BROWSER=/usr/bin/brave node scripts/studio.ts              # every scene, in out/studio/
+STORELIT_BROWSER=/usr/bin/brave node scripts/studio.ts plinth --format=wide,tall --captures=bright   # also dark, ios
+STORELIT_BROWSER=/usr/bin/brave node scripts/studio.ts --file=mine.json --width=3840 --samples=128   # as it is exported
+```
+
+Their materials are computed in `packages/render/src/surfaces.ts` from fixed seeds: no picture files. `kept.test.ts` there
+holds what films and mockups consist of, so that work on scenes never changes them. If you change a film or a device on
+purpose, run `pnpm vitest run packages/render/src/kept.test.ts -u`. Traced pictures of one scene differ very slightly from run to
+run, in noise that cannot be seen, so they cannot be compared byte by byte.
 
 Traced light follows real light round the set. It needs a graphics card with WebGPU. The app uses it for exported films,
 for stills and for a paused film where the browser offers WebGPU, and draws the quick way otherwise. On Linux Brave

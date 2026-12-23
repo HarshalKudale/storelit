@@ -1,0 +1,53 @@
+{
+  "id": "marble",
+  "name": "On marble",
+  "about": "A phone lying on white marble, seen from above.",
+  "kit": "studio",
+  "order": 6,
+  "theme": {
+    "ground": "#f2f0ec",
+    "ink": "#1d1e20",
+    "accent": "#8f8a82",
+    "alt": "#f2f0ec"
+  },
+  "stage": {
+    "look": "clean",
+    "sky": "ground",
+    "floor": "alt",
+    "surface": "marble",
+    "light": [-5, 5, 2]
+  },
+  "props": [],
+  "devices": [
+    {
+      "id": "phone",
+      "device": "android-round",
+      "slot": "phone.1",
+      "place": {
+        "yaw": -18,
+        "pitch": 90,
+        "spin": 0
+      }
+    }
+  ],
+  "shots": [
+    {
+      "id": "still",
+      "seconds": 1,
+      "from": {
+        "yaw": 0,
+        "pitch": 64,
+        "fill": 0.8,
+        "lens": 20,
+        "shift": [0, 0],
+        "blur": 0.12,
+        "square": {
+          "fill": 0.8
+        },
+        "tall": {
+          "fill": 0.82
+        }
+      }
+    }
+  ]
+}

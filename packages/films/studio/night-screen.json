@@ -1,0 +1,54 @@
+{
+  "id": "night-screen",
+  "name": "Close at night",
+  "about": "Close to a laptop's screen in the dark. Only a strip of it is sharp.",
+  "kit": "studio",
+  "order": 4,
+  "theme": {
+    "ground": "#000000",
+    "ink": "#141517",
+    "accent": "#8b8d92",
+    "alt": "#040405"
+  },
+  "stage": {
+    "look": "black",
+    "sky": "ground",
+    "floor": "alt"
+  },
+  "props": [],
+  "devices": [
+    {
+      "id": "laptop",
+      "device": "laptop-dark",
+      "slot": "desktop.1",
+      "place": {
+        "pitch": 20
+      }
+    }
+  ],
+  "shots": [
+    {
+      "id": "still",
+      "seconds": 1,
+      "from": {
+        "on": "laptop",
+        "yaw": -36,
+        "pitch": 14,
+        "roll": -5,
+        "fill": 2.5,
+        "focus": [-0.2, 0.42],
+        "lens": 26,
+        "blur": 0.62,
+        "sharp": [-0.2, 0.0],
+        "square": {
+          "fill": 3.2,
+          "focus": [-0.28, 0.42]
+        },
+        "tall": {
+          "fill": 3.6,
+          "focus": [-0.3, 0.36]
+        }
+      }
+    }
+  ]
+}

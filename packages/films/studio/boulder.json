@@ -1,0 +1,63 @@
+{
+  "id": "boulder",
+  "name": "Dark boulder",
+  "about": "A black laptop on a dark rock against a pale backdrop.",
+  "kit": "studio",
+  "order": 2,
+  "theme": {
+    "ground": "#cfcdca",
+    "ink": "#1c1d1f",
+    "accent": "#8a8780",
+    "alt": "#4a4947"
+  },
+  "stage": {
+    "look": "clean",
+    "sky": "ground",
+    "floor": "ground",
+    "light": [4, 6, 4]
+  },
+  "props": [
+    {
+      "id": "rock",
+      "shape": "rock",
+      "size": [5, 1.7, 3.9],
+      "at": [-0.31, 0, 0.63],
+      "yaw": -14,
+      "color": "alt"
+    }
+  ],
+  "devices": [
+    {
+      "id": "laptop",
+      "device": "laptop-dark",
+      "slot": "desktop.1",
+      "place": {
+        "y": 1.69,
+        "yaw": -26,
+        "pitch": 20
+      }
+    }
+  ],
+  "shots": [
+    {
+      "id": "still",
+      "seconds": 1,
+      "from": {
+        "yaw": 0,
+        "pitch": 5,
+        "fill": 0.7,
+        "lens": 20,
+        "shift": [0, 0.14],
+        "blur": 0.22,
+        "square": {
+          "fill": 0.82,
+          "shift": [0, 0.12]
+        },
+        "tall": {
+          "fill": 0.88,
+          "shift": [0, 0.08]
+        }
+      }
+    }
+  ]
+}

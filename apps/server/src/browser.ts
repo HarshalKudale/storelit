@@ -75,6 +75,10 @@ const ALWAYS = [
   '--metrics-recording-only',
   '--mute-audio',
   '--force-color-profile=srgb',
+  // The profile keeps no passwords. Without these, the browser asks the desktop's keyring for a key first, and while
+  // that is locked, as after a restart, no page opens.
+  '--password-store=basic',
+  '--use-mock-keychain',
   // Nothing but our own server can be reached, whatever the browser would like to look up.
   '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1',
   '--proxy-server=direct://',
@@ -103,7 +107,23 @@ export interface Hidden {
   ask<T>(task: object, step?: (part: number) => void): Promise<T>
   /** Keeps a file for the page and gives the name to ask for it by. */
   lend(data: Uint8Array): string
+  /** Whether it ended by itself, so that a new one is needed. */
+  readonly gone: boolean
+  /** Ends it, also in the middle of a task, which then fails. */
   close(): Promise<void>
+}
+
+const GROUPS = process.platform !== 'win32'
+/** Ends a browser with all of its helpers at once. Says whether there was anything left to end. */
+function endGroup(browser: ChildProcess): boolean {
+  if (!browser.pid) return false
+  // Windows has no groups. There the helpers end with the browser.
+  if (!GROUPS) return browser.kill('SIGKILL')
+  try {
+    return process.kill(-browser.pid, 'SIGKILL')
+  } catch {
+    return false
+  }
 }
 
 export async function openHidden(store: Store): Promise<Hidden> {
@@ -133,8 +153,10 @@ export async function openHidden(store: Store): Promise<Hidden> {
       else task?.reject(new Error(error))
     },
   }
+  let ended = false
   const ask = <T>(task: object, step?: (part: number) => void) =>
     new Promise<T>((resolve, reject) => {
+      if (ended) return reject(new Error('The hidden browser stopped.'))
       current = { resolve: resolve as (v: unknown) => void, reject, step }
       if (waiting) waiting(task)
       else queued = task
@@ -155,29 +177,38 @@ export async function openHidden(store: Store): Promise<Hidden> {
   const stop = async () => {
     const old = child
     child = undefined
-    if (!old || old.exitCode !== null || old.signalCode !== null) return
-    await new Promise<void>((done) => {
-      const force = setTimeout(() => old.kill('SIGKILL'), 3000)
-      old.once('exit', () => {
-        clearTimeout(force)
-        done()
+    if (!old?.pid) return
+    if (old.exitCode === null && old.signalCode === null)
+      await new Promise<void>((done) => {
+        const force = setTimeout(() => old.kill('SIGKILL'), 3000)
+        old.once('exit', () => {
+          clearTimeout(force)
+          done()
+        })
+        old.kill()
       })
-      old.kill()
-    })
+    // Its helpers live a moment longer, and one of them would write its cache into the profile that is taken away.
+    for (let n = 0; n < 100 && endGroup(old); n++) await new Promise((done) => setTimeout(done, 10))
   }
   const clean = () => {
-    child?.kill('SIGKILL')
+    if (child) endGroup(child)
     rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
   }
   // Also when the command is cut short.
   process.once('exit', clean)
-  const cut = (signal: NodeJS.Signals) => process.exit(signal === 'SIGINT' ? 130 : 143)
-  process.once('SIGINT', cut).once('SIGTERM', cut)
+  const cut = (signal: NodeJS.Signals) => process.exit({ SIGINT: 130, SIGHUP: 129 }[signal as string] ?? 143)
+  // The browser does not hear these itself, not even a terminal that is closed.
+  const CUTS = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const
+  for (const signal of CUTS) process.once(signal, cut)
   const close = async () => {
+    ended = true
+    current?.reject(new Error('Stopped.'))
+    current = undefined
     await stop()
     server.closeAllConnections()
     server.close()
-    process.off('exit', clean).off('SIGINT', cut).off('SIGTERM', cut)
+    process.off('exit', clean)
+    for (const signal of CUTS) process.off(signal, cut)
     clean()
   }
 
@@ -188,6 +219,8 @@ export async function openHidden(store: Store): Promise<Hidden> {
       [...ALWAYS, ...flags, `--user-data-dir=${profile}`, `http://127.0.0.1:${port}/hidden.html`],
       {
         stdio: ['ignore', 'ignore', 'pipe'],
+        // A group of its own, so that it can be ended as a whole.
+        detached: GROUPS,
       },
     )
     child = own
@@ -196,6 +229,7 @@ export async function openHidden(store: Store): Promise<Hidden> {
     })
     const gone = (why: string) => {
       if (child !== own) return
+      ended = true
       current?.reject(new Error(`${why}\n${said.trim()}`.trim()))
       current = undefined
     }
@@ -229,6 +263,9 @@ export async function openHidden(store: Store): Promise<Hidden> {
         files.clear()
         files.set(String(++n), data)
         return String(n)
+      },
+      get gone() {
+        return ended
       },
       close,
     }

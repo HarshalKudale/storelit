@@ -1,0 +1,96 @@
+{
+  "id": "clay-trio",
+  "name": "Clay trio",
+  "about": "Three phones among round and square blocks, all in one warm colour.",
+  "kit": "studio",
+  "order": 10,
+  "theme": {
+    "ground": "#c97b5a",
+    "ink": "#2a1c16",
+    "accent": "#e6b79c",
+    "alt": "#c97b5a"
+  },
+  "stage": {
+    "look": "clean",
+    "sky": "ground",
+    "floor": "ground",
+    "light": [-4, 6, 4]
+  },
+  "props": [
+    {
+      "id": "disc",
+      "shape": "cylinder",
+      "size": [2.6, 0.7, 2.6],
+      "at": [-1.35, 0, -0.5],
+      "yaw": 0,
+      "color": "ground",
+      "surface": "matte"
+    },
+    {
+      "id": "cube",
+      "shape": "box",
+      "size": [1.7, 1.25, 1.7],
+      "at": [1.45, 0, -0.75],
+      "yaw": 24,
+      "color": "ground",
+      "surface": "matte"
+    }
+  ],
+  "devices": [
+    {
+      "id": "middle",
+      "device": "android-round",
+      "slot": "phone.1",
+      "place": {
+        "x": 0.1,
+        "z": 0.9,
+        "yaw": -6
+      },
+      "body": "ink"
+    },
+    {
+      "id": "left",
+      "device": "android-round",
+      "slot": "phone.2",
+      "place": {
+        "x": -1.35,
+        "y": 0.7,
+        "z": -0.45,
+        "yaw": 14
+      },
+      "body": "ink"
+    },
+    {
+      "id": "right",
+      "device": "android-round",
+      "slot": "phone.3",
+      "place": {
+        "x": 1.45,
+        "y": 1.25,
+        "z": -0.7,
+        "yaw": -20
+      },
+      "body": "ink"
+    }
+  ],
+  "shots": [
+    {
+      "id": "still",
+      "seconds": 1,
+      "from": {
+        "yaw": 0,
+        "pitch": 7,
+        "fill": 0.74,
+        "lens": 20,
+        "shift": [0, 0.03],
+        "blur": 0.22,
+        "square": {
+          "fill": 0.84
+        },
+        "tall": {
+          "fill": 0.88
+        }
+      }
+    }
+  ]
+}

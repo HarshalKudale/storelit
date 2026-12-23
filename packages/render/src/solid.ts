@@ -8,6 +8,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { type DeviceSpec, SPECS } from './devices'
 import type { Rect } from './geometry'
+import { type Legend, legends, PAD, ROWS } from './legends'
 import { pixelReader } from './pixels'
 
 /** Everything in pixels of the picture being drawn, measured on the device seen from the front. */
@@ -31,6 +32,8 @@ export interface Solid {
   bare?: boolean
   /** For a lit stage: the edge round the screen is real glass, and the back has cameras. */
   whole?: boolean
+  /** For pictures that come close: letters on the keys, and ports. */
+  detail?: boolean
 }
 /** A picture of the solid and where it goes, measured from the middle of the device seen from the front. */
 export interface DrawnSolid {
@@ -219,6 +222,8 @@ export function buildSolid(s: Solid, light: THREE.Texture, picture: (aspect: num
     device.add(mesh)
     made.push(g, m)
     if (!edge) return mesh
+    // One of the shapes that the device consists of, rather than something on them.
+    mesh.userData.solid = true
     mesh.updateMatrix()
     const p = g.getAttribute('position')
     for (let i = 0; i < p.count; i++) hull.push(new THREE.Vector3().fromBufferAttribute(p, i).applyMatrix4(mesh.matrix))
@@ -318,6 +323,20 @@ export function buildSolid(s: Solid, light: THREE.Texture, picture: (aspect: num
     }
   }
 
+  if (s.detail && spec.form === 'slab' && s.kind !== 'window') {
+    // The lower edge of a phone or tablet: a port, and holes for sound on both sides of it.
+    const dark = lit('#050506', 0)
+    const under = (g: THREE.BufferGeometry, x: number) =>
+      add(g, dark, (o) => {
+        o.rotation.x = Math.PI / 2
+        o.position.set(x, -s.h / 2 - step * 2.5, 0)
+      })
+    const tall = Math.min(depth * 0.36, short * 0.034)
+    under(face(tall * 3, tall, tall / 2), 0)
+    for (const side of [-1, 1])
+      for (let n = 0; n < 5; n++) under(new THREE.CircleGeometry(tall * 0.24, 20), side * tall * (3.4 + n * 0.85))
+  }
+
   if (spec.form === 'laptop' && spec.keys) {
     const { keys } = spec
     // The lower half, opened so far that the keys show a little when the screen faces the viewer.
@@ -354,13 +373,16 @@ export function buildSolid(s: Solid, light: THREE.Texture, picture: (aspect: num
           on(o, side * (kw / 2 + s.w * 0.052), ky, top + lift),
         )
     const at: [x: number, y: number, w: number, h: number][] = []
+    const printed: Legend[] = []
     const main = keys.numbers ? kw * 0.79 : kw
-    const line = (left: number, wide: number, y: number, h: number, parts: number[]) => {
+    const line = (left: number, wide: number, y: number, h: number, parts: number[], text: readonly string[]) => {
       const sum = parts.reduce((a, b) => a + b, 0)
       let x = left
-      for (const part of parts) {
+      for (const [n, part] of parts.entries()) {
         const width = (wide * part) / sum
         at.push([x + width / 2, y, width - gap, h - gap])
+        if (text[n])
+          printed.push({ text: text[n], x: x + width / 2, y, size: row * (text[n].length > 1 ? 0.13 : 0.27) })
         x += width
       }
     }
@@ -376,8 +398,8 @@ export function buildSolid(s: Solid, light: THREE.Texture, picture: (aspect: num
     let y = ky + kh / 2
     rows.forEach((parts, i) => {
       const h = i === 0 ? row * 0.6 : row
-      line(-kw / 2, main, y - h / 2, h, parts)
-      if (keys.numbers) line(-kw / 2 + main + kw * 0.02, kw * 0.19, y - h / 2, h, some(4))
+      line(-kw / 2, main, y - h / 2, h, parts, ROWS[i]!)
+      if (keys.numbers) line(-kw / 2 + main + kw * 0.02, kw * 0.19, y - h / 2, h, some(4), PAD[i]!)
       y -= h
     })
     const cap = slab(1, 1, 1, 0.12, 0.01)
@@ -390,6 +412,23 @@ export function buildSolid(s: Solid, light: THREE.Texture, picture: (aspect: num
     on(grid, 0, 0, 0)
     device.add(grid)
     made.push(cap, grid.material as THREE.Material, grid)
+    if (s.detail) {
+      const key = new THREE.Color(keys.color)
+      const print = lit(key.r + key.g + key.b > 1.2 ? '#17181a' : '#d9dadc', 0)
+      add(legends(printed), print, (o) => on(o, 0, 0, top + thick * 0.13 + step * 0.6))
+      const dark = lit('#050506', 0)
+      const tall = thick * 0.27
+      const port = (side: 1 | -1, y: number, long: number) => {
+        const g = face(long, tall, tall / 2)
+        g.rotateZ(Math.PI / 2)
+        g.rotateY((side * Math.PI) / 2)
+        add(g, dark, (o) => on(o, side * (s.w / 2 + step * 2), y, 0))
+      }
+      port(-1, long * 0.34, tall * 3)
+      port(-1, long * 0.25, tall * 3)
+      port(1, long * 0.34, tall * 3)
+      port(1, long * 0.27, tall)
+    }
     const pad = new THREE.Color(s.body).multiplyScalar(0.84)
     const px = keys.numbers ? -kw * 0.105 : 0
     const ph = long * 0.34

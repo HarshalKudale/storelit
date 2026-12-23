@@ -52,6 +52,9 @@ export interface Camera {
   /** Angle of view of the shorter side, in degrees. */
   lens: number
   shift: readonly [number, number]
+  /** Set when the view says so, and then `sharp` as well. */
+  blur?: number
+  sharp?: readonly [number, number]
 }
 const rad = Math.PI / 180
 const dot = (a: Vec, b: Vec) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
@@ -92,7 +95,18 @@ export function cameraFor(view: View, points: readonly Vec[], aspect: number): C
     right[1] * x + up[1] * y + back[1] * cz,
     right[2] * x + up[2] * y + back[2] * cz,
   ]
-  return { target, yaw: view.yaw, pitch: view.pitch, roll: view.roll, distance, lens: view.lens, shift: view.shift }
+  return {
+    target,
+    yaw: view.yaw,
+    pitch: view.pitch,
+    roll: view.roll,
+    distance,
+    lens: view.lens,
+    shift: view.shift,
+    ...(view.blur === undefined
+      ? {}
+      : { blur: view.blur, sharp: view.sharp ?? [view.shift[0] * 2, view.shift[1] * 2] }),
+  }
 }
 
 /** A camera between two. Distance changes by ratio, so a zoom feels even. */
@@ -106,6 +120,9 @@ export function between(a: Camera, b: Camera, t: number): Camera {
     distance: a.distance * (b.distance / a.distance) ** t,
     lens: mix(a.lens, b.lens),
     shift: [mix(a.shift[0], b.shift[0]), mix(a.shift[1], b.shift[1])],
+    ...(a.blur === undefined || b.blur === undefined
+      ? {}
+      : { blur: mix(a.blur, b.blur), sharp: [mix(a.sharp![0], b.sharp![0]), mix(a.sharp![1], b.sharp![1])] as const }),
   }
 }
 /** A view as it is in a picture of this width / height. */

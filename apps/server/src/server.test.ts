@@ -251,4 +251,26 @@ describe('saved templates', () => {
     await call('DELETE', 'templates/cinematics/my-film')
     expect((await call('GET', 'templates')).data.films).toEqual([])
   })
+  it('keeps studio scenes apart from films, with no id in both', async () => {
+    const scene = {
+      id: 'my-still',
+      name: 'Still',
+      kit: 'studio',
+      theme,
+      stage: { look: 'clean' },
+      devices: [{ id: 'one', device: 'phone', slot: 'phone.1', place: {} }],
+      shots: [{ id: 'still', seconds: 1, from: {} }],
+    }
+    const { kit: _, ...rest } = scene
+    const film = { ...rest, stage: {} }
+    const put = async (kit: string, body: { id: string }) =>
+      (await call('PUT', `templates/${kit}/${body.id}`, body)).status
+    expect(await put('cinematics', scene)).toBe(400)
+    expect(await put('studio', film)).toBe(400)
+    expect(await put('studio', scene)).toBe(200)
+    expect(await put('cinematics', film)).toBe(409)
+    expect((await call('GET', 'templates')).data).toMatchObject({ scenes: [{ id: 'my-still' }], films: [] })
+    await call('DELETE', 'templates/studio/my-still')
+    expect(await put('cinematics', film)).toBe(200)
+  })
 })

@@ -1,0 +1,64 @@
+{
+  "id": "plinth",
+  "name": "Concrete plinth",
+  "about": "A laptop on a block of raw concrete in a bright, plain studio.",
+  "kit": "studio",
+  "order": 1,
+  "theme": {
+    "ground": "#dedcd8",
+    "ink": "#2b2c2e",
+    "accent": "#b9b5ad",
+    "alt": "#b4b0a8"
+  },
+  "stage": {
+    "look": "clean",
+    "sky": "ground",
+    "floor": "ground",
+    "light": [-4, 6, 4]
+  },
+  "props": [
+    {
+      "id": "block",
+      "shape": "box",
+      "size": [3.9, 1.5, 2.9],
+      "at": [0.4, 0, 0.75],
+      "yaw": 28,
+      "color": "alt",
+      "surface": "concrete"
+    }
+  ],
+  "devices": [
+    {
+      "id": "laptop",
+      "device": "laptop",
+      "slot": "desktop.1",
+      "place": {
+        "y": 1.5,
+        "yaw": 28,
+        "pitch": 20
+      }
+    }
+  ],
+  "shots": [
+    {
+      "id": "still",
+      "seconds": 1,
+      "from": {
+        "yaw": 0,
+        "pitch": 7,
+        "fill": 0.74,
+        "lens": 20,
+        "shift": [0, 0.13],
+        "blur": 0.22,
+        "square": {
+          "fill": 0.86,
+          "shift": [0, 0.1]
+        },
+        "tall": {
+          "fill": 0.9,
+          "shift": [0, 0.06]
+        }
+      }
+    }
+  ]
+}

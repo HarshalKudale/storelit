@@ -1,6 +1,6 @@
 # Storelit
 
-Ask your coding agent for store images, device mockups and 3D product films. It takes the screenshots from your app, and
+Ask your coding agent for store images, device mockups, studio pictures and 3D product films. It takes the screenshots from your app, and
 Storelit turns them into files you can upload.
 
 ## Install
@@ -48,6 +48,7 @@ Files land in `~/Storelit/<your app>/exports/`.
 | Stores     | The images that Google Play, the App Store, the Mac App Store, Chrome, Firefox, Edge, Microsoft and Snap ask for, in their sizes and checked against their rules |
 | Launches   | Product Hunt and Gumroad galleries, link previews and social images                                                                                              |
 | Mockups    | Your screens on 3D phones, tablets, laptops and monitors                                                                                                         |
+| Studio     | Pictures that look photographed: a device on stone, wood or marble, in real light, up to 3840×2160                                                               |
 | Cinematics | 3D films of your app as MP4, wide, square and tall                                                                                                               |
 
 **A browser extension on the Chrome Web Store**, in its own colours:
@@ -57,6 +58,10 @@ Files land in `~/Storelit/<your app>/exports/`.
 **Mockups** for a website, a post or a press kit:
 
 ![Three mockups: phones lying on a striped ground, a phone before a sunlit wall, and a laptop](docs/images/mockups.webp)
+
+**Studio pictures** for the top of a page or an advert:
+
+![Four studio pictures: a laptop on a concrete block, a phone in the shade of leaves, a laptop close up in the dark, and three phones among terracotta blocks](docs/images/studio.webp)
 
 Apple-style devices are our own drawings. Apple's marketing guidelines ask for Apple's own device pictures, so the app says so
 wherever one is used. Store and launch kits can also be made without devices.
@@ -81,11 +86,14 @@ storelit add Loam ./captures                         # reads what each file is
 storelit preview Loam product-hunt --all             # one picture with every template
 storelit set Loam '{"kits":{"product-hunt":{"template":"orbit","words":{"head.1":"Know your soil"}}}}'
 storelit export Loam product-hunt mockups
+storelit export Loam studio --template leaf-shade     # a picture in real light, in three sizes
 storelit export Loam cinematics --film turntable --format wide
 ```
 
 `storelit help` lists everything. `--json` gives results for programs, and the exit code is 1 when something asked for
 was not made. In this repository, run `node apps/server/dist/main.js <command>` after `pnpm build`.
+
+For agents without a terminal the same commands are tools: `storelit mcp` is an MCP server, see [docs/mcp.md](docs/mcp.md).
 
 It draws with an installed Chrome, Chromium, Brave or Edge, hidden, on a throwaway profile that can reach only this
 computer. `STORELIT_BROWSER` names another one, and `storelit doctor` says what it can do. Tested on Linux with Brave and
@@ -102,7 +110,7 @@ pnpm pack:app     # writes out/storelit-<version>.tgz, the file that the skill i
 
 A release is that file on GitHub, under the tag `v<version>`. The version is in `package.json` and in `skills/storelit/SKILL.md`; a
 test keeps them equal. Publish the release first and push to `main` after it: `npx skills` reads `main`, and the skill
-there asks for the release it names. How to add kits, templates, films and fonts: [docs/extending.md](docs/extending.md).
+there asks for the release it names. How to add kits, templates, scenes, films and fonts: [docs/extending.md](docs/extending.md).
 
 ```sh
 pnpm check                       # lint, types, unit tests, build, browser tests
@@ -115,7 +123,7 @@ node scripts/make-fixtures.ts    # redraw the sample files in fixtures/
 | `packages/schema`    | Product records, validation, migration               |
 | `packages/kits`      | Store rules as data, and the validator               |
 | `packages/templates` | Templates as data                                    |
-| `packages/films`     | Films as data, and their camera and timing           |
+| `packages/films`     | Films and studio scenes as data, camera and timing   |
 | `packages/core`      | Which file goes where, and which frames are exported |
 | `packages/render`    | Canvas 2D renderer, 3D devices and the film stage    |
 | `packages/export`    | RGB PNG writer, reading recordings, writing MP4      |
@@ -124,13 +132,13 @@ node scripts/make-fixtures.ts    # redraw the sample files in fixtures/
 
 ## Status
 
-`PLAN.md` section 0 has every milestone. There are eleven kits with 8 to 18 templates each, twelve mockup presets, eleven
-films, and a command line with a skill for agents.
+`PLAN.md` section 0 has every milestone. There are eleven kits with 8 to 18 templates each, twelve mockup presets, ten
+studio scenes, eleven films, and a command line with a skill and an MCP server for agents.
 
 - Approved by eye: the mockups, traced light, and the styles Press, Cutout, Ledger, Signal, Toybox, Horizon, Arcade and
   Close Up.
 - Waiting for approval by eye: the styles Billboard, Blueprint, Gumdrop, Groove and Ticket, the new fonts in Cutout,
-  Ledger, Arcade and Field Notes, the seven newer kits, the films, the command line, the work on projects,
+  Ledger, Arcade and Field Notes, the seven newer kits, the films, the command line, the MCP server, the work on projects,
   assets and presets, headlines on screenshots, the tablet pictures of Google Play, and SVG logos.
 
 - Not built: stills from recordings, sound and titles in films, WebM where a browser cannot write MP4.

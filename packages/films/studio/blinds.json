@@ -1,0 +1,76 @@
+{
+  "id": "blinds",
+  "name": "Behind blinds",
+  "about": "A large monitor on a wooden desk, in the evening light of a window with blinds.",
+  "kit": "studio",
+  "order": 8,
+  "theme": {
+    "ground": "#cfc3b3",
+    "ink": "#26221e",
+    "accent": "#a5532c",
+    "alt": "#6b4c36"
+  },
+  "stage": {
+    "look": "sun",
+    "sky": "ground",
+    "floor": "alt",
+    "surface": "wood",
+    "wall": {
+      "z": -1.9,
+      "color": "ground",
+      "surface": "plaster"
+    },
+    "through": "blinds",
+    "light": [5, 3.6, 6]
+  },
+  "props": [
+    {
+      "id": "cup",
+      "shape": "cylinder",
+      "size": [0.62, 0.66, 0.62],
+      "at": [1.95, 0, 1.25],
+      "yaw": 0,
+      "color": "ink",
+      "surface": "gloss"
+    },
+    {
+      "id": "book",
+      "shape": "box",
+      "size": [1.7, 0.2, 1.2],
+      "at": [-1.85, 0, 1.2],
+      "yaw": 14,
+      "color": "accent",
+      "surface": "matte"
+    }
+  ],
+  "devices": [
+    {
+      "id": "monitor",
+      "device": "monitor",
+      "slot": "desktop.1",
+      "place": {
+        "yaw": -12
+      }
+    }
+  ],
+  "shots": [
+    {
+      "id": "still",
+      "seconds": 1,
+      "from": {
+        "yaw": 0,
+        "pitch": 5,
+        "fill": 0.72,
+        "lens": 22,
+        "shift": [0, 0.05],
+        "blur": 0.25,
+        "square": {
+          "fill": 0.86
+        },
+        "tall": {
+          "fill": 0.9
+        }
+      }
+    }
+  ]
+}

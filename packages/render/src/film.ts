@@ -1,7 +1,8 @@
 /** Draws and writes films. The interface, scripts and later the command line all come through here. */
 import { encodePng } from '@storelit/export'
 import { openRecording, type Recording, writeFilm } from '@storelit/export/video'
-import { type Film, FORMATS, type FormatId, FPS, framesOf, shotAt } from '@storelit/films'
+import { type Film, FORMATS, type FormatId, FPS, framesOf, PICTURES, shotAt } from '@storelit/films'
+import { faultsOf } from './faults'
 import type { ScreenPicture } from './sets'
 import { createStage } from './stage'
 import type { Tracer, TracerOptions } from './trace'
@@ -30,6 +31,8 @@ export interface FrameSize {
   /** Pixels drawn for each one asked for, along one side. Traced light has smooth edges without. */
   fine?: number
   light?: Light
+  /** Paths of light followed for each pixel, where not the usual number. */
+  samples?: number
   /** Asked while light is traced. True ends the drawing with `Stopped`. */
   stop?: () => boolean
 }
@@ -41,6 +44,20 @@ export function filmDrawer(media: (key: string) => Media | undefined, tracing?: 
   let tracer: Tracer | undefined
   let sheet: OffscreenCanvas | undefined
   return {
+    /** What is wrong with a studio picture in these shapes. */
+    faults({ film, slots }: FilmJob, formats: readonly FormatId[]) {
+      const aspects: Record<string, number> = {}
+      for (const { id, slot } of film.devices) {
+        const found = slots[slot] === undefined ? undefined : media(slots[slot])
+        const size = found && sizeOf(found)
+        aspects[id] = size ? size.width / size.height : EMPTY[slot.split('.')[0] as keyof typeof EMPTY]
+      }
+      return faultsOf(
+        film,
+        aspects,
+        formats.map((format) => ({ format, ratio: PICTURES[format].width / PICTURES[format].height })),
+      )
+    },
     /** The canvas is reused by the next call. */
     async draw({ film, slots, starts = {} }: FilmJob, time: number, size: FrameSize) {
       const { shot } = shotAt(film, time)
@@ -138,6 +155,16 @@ export async function makeStill(
 ) {
   const [width, height] = [FORMATS[format].width * 2, FORMATS[format].height * 2]
   const drawn = await drawer.draw(job, time, { width, height, fine: 1, light })
+  const { data } = drawn.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, width, height)
+  return encodePng(data, width, height, false)
+}
+
+/** Paths of light for each pixel of a finished studio picture: what is out of focus needs more than a film does. */
+const FINISHED = 128
+/** A studio picture as a PNG, in its full size. */
+export async function makePicture(drawer: FilmDrawer, job: FilmJob, format: FormatId, light: Light) {
+  const { width, height } = PICTURES[format]
+  const drawn = await drawer.draw(job, 0, { width, height, fine: 1, light, samples: FINISHED })
   const { data } = drawn.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, width, height)
   return encodePng(data, width, height, false)
 }

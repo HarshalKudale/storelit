@@ -89,3 +89,49 @@ test('a changed film is kept, renamed, updated and offered to every product', as
   await expect(page.getByRole('button', { name: /^Night/ })).toHaveCount(0)
   expect(named('cinematics', 'Night')).toEqual([])
 })
+
+test('a studio scene is changed, kept for every product and exported, apart from films', async ({ page }) => {
+  await create(page, 'Studied')
+  const place = (name: string) =>
+    page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name, exact: true })
+  await place('studio').click()
+  // Scenes that this product has no capture for say so.
+  await expect(page.getByRole('button', { name: /^Concrete plinth/ })).toContainText('needs a desktop screenshot')
+  await page.getByRole('button', { name: /^Edge of night/ }).click()
+  await expect(page.getByTestId('scene')).toHaveAttribute('aria-label', 'Edge of night, Wide')
+  await expect(page.getByTestId('scene')).toHaveAttribute('data-light', /quick|traced/)
+  const light = page.getByRole('combobox', { name: 'Light' })
+  await expect(light.locator('option')).toHaveCount(6)
+  await light.selectOption('glow')
+  await page.getByRole('combobox', { name: 'Device phone' }).selectOption('android-square')
+  const current = page.getByRole('region', { name: 'Current scene' })
+  await expect(current).toContainText('Edge of night · changed')
+  await page.getByRole('button', { name: 'Save as new scene…' }).click()
+  await page.getByRole('textbox', { name: 'Scene name' }).fill('Neon')
+  await page.getByRole('button', { name: 'Save scene' }).click()
+  await expect(current).toContainText('Neon · yours')
+  const [file] = named('studio', 'Neon')
+  expect(JSON.parse(readFileSync(join(own('studio'), file!), 'utf8'))).toMatchObject({
+    kit: 'studio',
+    stage: { look: 'glow' },
+    devices: [{ device: 'android-square' }],
+  })
+
+  for (const size of ['Wide', 'Tall']) await page.getByRole('checkbox', { name: size }).uncheck()
+  await page.getByRole('button', { name: 'Export 1 picture' }).click()
+  await expect(page.getByRole('dialog', { name: 'Export result' })).toContainText('1 file written', {
+    timeout: 120_000,
+  })
+  expect(readdirSync('test-results-app/home/Studied/exports/studio')).toEqual([file!.replace('.json', '-square.png')])
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
+
+  // The choice is kept, and the films know nothing of it.
+  await expect(page.getByRole('status').filter({ hasText: /^Saved$/ })).toBeVisible()
+  await page.reload()
+  await place('cinematics').click()
+  await expect(page.getByRole('button', { name: /^Turntable/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Neon/ })).toHaveCount(0)
+  await expect(page.getByRole('combobox', { name: 'Light' }).locator('option')).toHaveCount(4)
+  await place('studio').click()
+  await expect(page.getByRole('button', { name: /^Neon/ })).toHaveAttribute('aria-pressed', 'true')
+})

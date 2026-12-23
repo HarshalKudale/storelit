@@ -1,5 +1,15 @@
 /** What a product's film is made of: the preset with the user's changes, and what plays on each screen. */
-import { type Film, type FilmDevice, type FilmTheme, FORMAT_IDS, type FormatId, films, LookId } from '@storelit/films'
+import {
+  type Film,
+  type FilmDevice,
+  type FilmTheme,
+  FORMAT_IDS,
+  type FormatId,
+  films,
+  LookId,
+  looksOf,
+  STUDIO,
+} from '@storelit/films'
 import type { Issue } from '@storelit/kits'
 import { type Asset, type FilmDocument, familyOf, type Product, type Shape } from '@storelit/schema'
 import { appleNote, asItComes } from './devices'
@@ -27,18 +37,22 @@ export const slotsOf = (film: Film) => [
 ]
 const shapeIn = (slot: string) => slot.split('.')[0] as Shape
 
-/** What can be on a screen of this slot: recordings first, since a film is there to show movement. */
-export function filmCandidates(product: Product, slot: string): Asset[] {
+/**
+ * What can be on a screen of this slot: recordings first, since a film is there to show movement. In a picture that
+ * stands `still` they come last.
+ */
+export function filmCandidates(product: Product, slot: string, still = false): Asset[] {
   const fits = product.assets.filter((a) => a.kind !== 'logo' && shapeOfAsset(product, a) === shapeIn(slot))
   // A GIF stands still in a film, so it is only used when chosen.
-  return [...fits.filter(isVideo), ...fits.filter((a) => a.kind === 'screenshot')]
+  const [moving, shots] = [fits.filter(isVideo), fits.filter((a) => a.kind === 'screenshot')]
+  return still ? [...shots, ...moving] : [...moving, ...shots]
 }
 function mediaFor(product: Product, film: Film, doc: FilmDocument, slot: string): Asset | undefined {
   const chosen = doc.slots[inFilm(film, slot)]
   if (chosen === null) return undefined
   const asset = chosen && product.assets.find((a) => a.id === chosen)
   if (asset) return asset
-  const fits = filmCandidates(product, slot)
+  const fits = filmCandidates(product, slot, film.kit === STUDIO)
   return fits[(Number(slot.split('.')[1]) - 1) % fits.length]
 }
 
@@ -54,7 +68,7 @@ export function savedFilm(film: Film, doc: FilmDocument, as: { id: string; name:
     ...film,
     id: as.id,
     name: as.name,
-    stage: { ...film.stage, ...(look.success ? { look: look.data } : {}) },
+    stage: { ...film.stage, ...(look.success && looksOf(film).includes(look.data) ? { look: look.data } : {}) },
     theme: { ...film.theme, ...(doc.theme[film.id] as Partial<FilmTheme>) },
     devices: film.devices.map((d) => {
       const device = chosenDevice(film, doc, d)
@@ -122,18 +136,21 @@ export function planFilm(product: Product, film: Film, doc: FilmDocument): Plann
   }
   const empty = slotsOf(film).find((s) => !media[s])
   const made = filmWith(product, film, doc, media)
+  const still = film.kit === STUDIO
   return {
     job: { film: made, slots, starts },
     media,
-    ...(empty ? { missing: `needs a ${shapeIn(empty)} recording or screenshot` } : {}),
+    ...(empty ? { missing: `needs a ${shapeIn(empty)} ${still ? '' : 'recording or '}screenshot` } : {}),
     issues: appleNote(
       made.devices.map((d) => d.device),
-      'this film',
+      still ? 'this picture' : 'this film',
     ),
     files: FORMAT_IDS.filter((f) => !doc.skip.includes(f)).map((format) => ({
       format,
       // Each size and speed has its own file, so one never replaces another.
-      name: `${film.id}-${format}${doc.resolution === '4k' ? '-4k' : ''}${doc.fps === 60 ? '-60fps' : ''}.mp4`,
+      name: still
+        ? `${film.id}-${format}.png`
+        : `${film.id}-${format}${doc.resolution === '4k' ? '-4k' : ''}${doc.fps === 60 ? '-60fps' : ''}.mp4`,
     })),
   }
 }

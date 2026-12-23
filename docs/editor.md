@@ -72,9 +72,21 @@ changed on the canvas like anything else, and "Save as new template" keeps the r
 
 These pictures are not checked against any store's rules, and no store kit uses them.
 
+## Studio
+
+**Studio**, the fourth button, makes pictures that look photographed: your screenshots on devices among concrete, stone, wood
+or marble, with real light, shadows and focus. Pick a scene. It shows at once in a simpler light, and a few seconds later in the
+light it is exported with. You can change the light, the colours, the devices and what each screen shows.
+
+**Export** writes PNG files in 3840×2160, 2880×2880 and 2400×3000 to `exports/studio/`. Each takes 10 to 25 seconds on a fast graphics
+card. Real light needs WebGPU; without it pictures are made with the simpler light, and the editor says so.
+
+"Save as new scene" keeps a scene for every product, in `~/Storelit/_templates/studio/`. You or an agent can also write new ones:
+see `skills/storelit/studio.md`.
+
 ## Cinematics
 
-**Cinematics**, the fourth button, plays your screen recordings and screenshots on 3D devices with a moving camera. Pick
+**Cinematics**, the fifth button, plays your screen recordings and screenshots on 3D devices with a moving camera. Pick
 a film and it plays; recordings go on the screens first, then screenshots. You can change the light, the colours, the
 devices, what is on each screen and where a recording starts. The preview shows every picture and waits for each, so on a slower
 computer it plays slower than the film, never with gaps. It is small while it moves and full size once it rests; the

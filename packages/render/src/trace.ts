@@ -12,7 +12,7 @@ import { createAuxImageTarget } from 'three-gpu-pathtracer/src/webgpu/compute/ta
 import { UnpackAuxKernel } from 'three-gpu-pathtracer/src/webgpu/compute/UnpackAuxKernel.js'
 import { type OIDNDenoiser, WebGPUPathTracer } from 'three-gpu-pathtracer/webgpu'
 import { develop } from './develop'
-import { type Lamp, TRACED, type Traced } from './lamps'
+import { type Lamp, lensOf, TRACED, type Traced } from './lamps'
 import { type Aspects, type Built, colourIn, createSets, type Posed, type ScreenPicture } from './sets'
 import { Stopped } from './stopped'
 
@@ -22,7 +22,7 @@ export interface Tracer {
     film: Film,
     aspects: Aspects,
     time: number,
-    size: { width: number; height: number; stop?: () => boolean },
+    size: { width: number; height: number; stop?: () => boolean; samples?: number },
     screens: Record<string, ScreenPicture>,
   ): Promise<ImageData>
   lost(): boolean
@@ -76,10 +76,18 @@ interface Staged {
   made: { dispose(): void }[]
 }
 
-function lampOf({ at, to, power, size, cone = 30, tint = 0 }: Lamp, film: Film, mid: THREE.Vector3, unit: number) {
+const UP = new THREE.Vector3(0, 1, 0)
+/** `turn` goes round the set, in radians. */
+function lampOf(
+  { at, to, power, size, cone = 30, tint = 0 }: Lamp,
+  film: Film,
+  mid: THREE.Vector3,
+  unit: number,
+  turn: number,
+) {
   const side = film.stage.light[0] < 0 ? -1 : 1
   const place = ([x, y, z]: readonly [number, number, number]) =>
-    new THREE.Vector3(x * side, y, z).multiplyScalar(unit).add(mid)
+    new THREE.Vector3(x * side, y, z).applyAxisAngle(UP, turn).multiplyScalar(unit).add(mid)
   const [a, b] = [place(at), place(to)]
   const colour = new THREE.Color('#ffffff').lerp(new THREE.Color(film.theme.accent), tint)
   if (typeof size !== 'number') {
@@ -119,9 +127,18 @@ function stage(set: Built, film: Film): Staged {
       to.setValues({ color, roughness, metalness, vertexColors })
       if (m instanceof THREE.MeshPhysicalMaterial)
         to.setValues({ clearcoat: m.clearcoat, clearcoatRoughness: m.clearcoatRoughness })
-      if (ground) {
+      const { surface } = m.userData
+      if (surface) {
+        const { map, roughnessMap, bumpMap, bumpScale } = m
+        if (map) to.setValues({ map, roughnessMap, bumpScale, ...(bumpMap ? { bumpMap } : {}) })
+        to.setValues({ specularIntensity: surface === 'matte' ? 0.3 : 1 })
+      } else if (ground) {
         const floor = roughness < 0.7
-        to.setValues({ roughness: floor ? traced.floor : 1, specularIntensity: floor ? 1 : 0.1 })
+        // Without light from all around, a backdrop that shines at all shows where it is.
+        to.setValues({
+          roughness: floor ? traced.floor : 1,
+          specularIntensity: floor ? (traced.fill ? 1 : 0.45) : traced.fill ? 0.1 : 0,
+        })
       }
     } else if (m instanceof THREE.MeshBasicMaterial) to.setValues({ color: m.color, roughness: 0.15 })
     known.set(m, to)
@@ -146,14 +163,24 @@ function stage(set: Built, film: Film): Staged {
   for (const p of set.outlines.get('all')!) box.expandByPoint(new THREE.Vector3(...p))
   const mid = box.getCenter(new THREE.Vector3())
   const unit = box.getSize(new THREE.Vector3()).length() / 2
+  const turn = traced.follows ? (film.shots[0]!.from.yaw * Math.PI) / 180 : 0
   for (const lamp of traced.lamps) {
-    const light = lampOf(lamp, film, mid, unit)
+    const light = lampOf(lamp, film, mid, unit, turn)
     scene.add(light)
     if (light instanceof THREE.SpotLight) scene.add(light.target)
   }
   // The backdrop's own lamp hangs near it, behind everything that stands. It is as strong as the colour needs, so that
   // a pale backdrop does not burn out and a dark one does not vanish.
-  const { halo } = traced
+  const { halo, sun } = traced
+  if (sun && set.sun) {
+    const { from, to } = set.sun
+    const light = new THREE.SpotLight(sun.colour, sun.power * from.distanceToSquared(to), 0, 0.4, 0.25, 2)
+    light.position.copy(from)
+    light.target.position.copy(to)
+    light.radius = (sun.size * unit) / 2
+    light.visibleToCameraRays = false
+    scene.add(light, light.target)
+  }
   const wall = new THREE.Color(colourIn(film, film.stage.wall?.color ?? film.stage.sky))
   // By its strongest part as well: a bright blue looks dark to the usual sum, and would be lit until it is lavender.
   const sum = wall.r * 0.2126 + wall.g * 0.7152 + wall.b * 0.0722
@@ -164,7 +191,7 @@ function stage(set: Built, film: Film): Staged {
   const glow = new THREE.SpotLight(
     new THREE.Color('#ffffff').lerp(new THREE.Color(film.theme.accent), halo.tint),
     // A surface sends back its colour times what falls on it, divided by pi.
-    Math.min(14, (halo.light * Math.PI) / pale) * from.distanceToSquared(target),
+    Math.min(halo.most ?? 14, (halo.light * Math.PI) / pale) * from.distanceToSquared(target),
     0,
     (halo.cone * Math.PI) / 180,
     1,
@@ -184,7 +211,9 @@ function stage(set: Built, film: Film): Staged {
       scene.add(to)
       glows.push({ from: lamp, to })
     }
-  scene.background = new THREE.Color(colourIn(film, film.stage.sky)).multiplyScalar(traced.fill)
+  scene.background = new THREE.Color(colourIn(film, film.stage.sky))
+    .lerp(new THREE.Color('#ffffff'), traced.white ?? 0)
+    .multiplyScalar(traced.fill)
   scene.environment = null
   return { set, scene, pairs, screens, glows, traced, made }
 }
@@ -307,10 +336,11 @@ export async function createTracer({ weights, samples = SAMPLES }: TracerOptions
 
   return {
     lost: () => gone && !closed,
-    async draw(film, aspects, time, { width, height, stop }, screens) {
+    async draw(film, aspects, time, { width, height, stop, samples: asked = samples }, screens) {
+      tracer.maxSamples = asked
       const posed = sets.pose(film, aspects, time, width / height, screens)
       const { lens } = TRACED[film.stage.look as keyof typeof TRACED]
-      aim(posed, width, height, lens)
+      aim(posed, width, height, posed.blur === undefined ? lens : lensOf(posed.blur))
       if (staged?.set !== posed.set) {
         for (const m of staged?.made ?? []) m.dispose()
         staged = stage(posed.set, film)

@@ -1,5 +1,17 @@
 /** Changes to a project written as plain data, for the command line. Every name in one is checked against what exists. */
-import { CINEMATICS, type Film, FilmSchema, FORMAT_IDS, FORMATS, films, LookId } from '@storelit/films'
+import {
+  CINEMATICS,
+  type Film,
+  FilmSchema,
+  FORMAT_IDS,
+  FORMATS,
+  films,
+  LookId,
+  looksOf,
+  PICTURES,
+  STUDIO,
+  scenes,
+} from '@storelit/films'
 import { type Artifact, type Kit, kitById, kits, MOCKUPS, productTypes } from '@storelit/kits'
 import {
   type Asset,
@@ -20,6 +32,7 @@ import { withAssetAt, withLogo, withoutAsset } from './assets'
 import { deviceIn, devicesFor } from './devices'
 import { filmOf, inFilm, isVideo, type PlannedFilm, planFilm, slotsOf } from './film'
 import { emptyDocument, type Plan, placeKey, plan, templateOf, templatesOf, withScreen } from './index'
+import { sceneOf, studioDocument, withStudioDocument } from './studio'
 import { withCaption, withWords } from './words'
 
 const Color = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Give a colour as #rrggbb.')
@@ -27,7 +40,7 @@ const Color = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Give a colour as #rrggbb.')
 const Choice = z.string().nullable()
 
 /** An object with only these keys. A wrong one is answered with the right ones. */
-const only = <T extends z.ZodRawShape>(shape: T) =>
+export const only = <T extends z.ZodRawShape>(shape: T) =>
   z.strictObject(shape, {
     error: (e) =>
       e.code === 'unrecognized_keys'
@@ -55,8 +68,8 @@ const KitChange = only({
   /** Frame ids that are not exported. Replaces the list. */
   off: z.array(z.string()).optional(),
 })
-const FilmChange = only({
-  film: z.string().optional(),
+/** What can change in a film and in a studio scene alike. */
+const Staged = {
   look: LookId.optional(),
   theme: only({
     ground: Color.optional(),
@@ -65,15 +78,20 @@ const FilmChange = only({
     alt: Color.optional(),
   }).optional(),
   formats: z.array(z.enum(FORMAT_IDS)).min(1).optional(),
-  quality: z.enum(['traced', 'quick']).optional(),
-  resolution: z.enum(['1080p', '4k']).optional(),
-  fps: z.union([z.literal(30), z.literal(60)]).optional(),
   use: Devices.optional(),
   /** Slot to a file name. */
   screens: z.record(z.string(), Choice).optional(),
   /** Slot to the second its recording starts at. */
   starts: z.record(z.string(), z.number().nonnegative()).optional(),
   devices: z.record(z.string(), only({ device: Device.optional(), body: Color.optional() })).optional(),
+}
+const StudioChange = only({ scene: z.string().optional(), ...Staged })
+const FilmChange = only({
+  film: z.string().optional(),
+  ...Staged,
+  quality: z.enum(['traced', 'quick']).optional(),
+  resolution: z.enum(['1080p', '4k']).optional(),
+  fps: z.union([z.literal(30), z.literal(60)]).optional(),
 })
 export const Change = only({
   name: z.string().trim().min(1).optional(),
@@ -91,15 +109,17 @@ export const Change = only({
     .record(z.string(), only({ headline: z.string().nullable().optional(), subline: z.string().nullable().optional() }))
     .optional(),
   kits: z.record(z.string(), KitChange).optional(),
+  studio: StudioChange.optional(),
   cinematics: FilmChange.optional(),
 })
 export type Change = z.infer<typeof Change>
+/** What went wrong in reading data, a line for each. */
+export const problemsOf = (e: z.ZodError) =>
+  e.issues.map((i) => (i.path.length ? `${i.path.join('.')}: ${i.message}` : i.message)).join('\n')
 
 const stop = (message: string): never => {
   throw new Error(message)
 }
-const said = (e: z.ZodError) =>
-  e.issues.map((i) => (i.path.length ? `${i.path.join('.')}: ${i.message}` : i.message)).join('\n')
 /** The thing called `id`, or an error that says what there is. */
 export function known<T>(what: string, id: string, all: readonly T[], idOf: (t: T) => string): T {
   return (
@@ -109,7 +129,7 @@ export function known<T>(what: string, id: string, all: readonly T[], idOf: (t: 
 }
 export const knownKit = (id: string): Kit =>
   kitById(id) ??
-  stop(`There is no kit "${id}". There are: ${[...kits.map((k) => k.id), MOCKUPS.id, CINEMATICS].join(', ')}.`)
+  stop(`There is no kit "${id}". There are: ${[...kits.map((k) => k.id), MOCKUPS.id, STUDIO, CINEMATICS].join(', ')}.`)
 
 export function assetNamed(product: Product, name: string): Asset {
   const byId = product.assets.find((a) => a.id === name)
@@ -166,7 +186,7 @@ function changeKit(
     for (const key of Object.keys(change.theme)) known('theme value', key, Object.keys(template.theme), (k) => k)
     const own = { ...doc.theme[template.id], ...change.theme }
     const read = Theme.safeParse({ ...template.theme, ...own })
-    if (!read.success) stop(`theme: ${said(read.error)}`)
+    if (!read.success) stop(`theme: ${problemsOf(read.error)}`)
     doc = { ...doc, theme: { ...doc.theme, [template.id]: own } }
   }
   if (change.devices !== undefined) {
@@ -228,7 +248,7 @@ function changeKit(
         stop(`"${key}" keeps its shape. Use "scale".`)
       // Checked together with the earlier changes: on its own, every value left out would become its default.
       const read = LayerEdit.safeParse({ ...NO_EDIT, ...edits[key], ...edit })
-      if (!read.success) return stop(`${key}: ${said(read.error)}`)
+      if (!read.success) return stop(`${key}: ${problemsOf(read.error)}`)
       if (edit.device || edit.pose) {
         if (layer.type !== 'screen' && !(layer.type === 'logo' && !edit.device)) stop(`"${key}" cannot be a device.`)
         if (layer.type === 'screen' && artifact.forbid.includes('device'))
@@ -259,11 +279,28 @@ function changeKit(
 
 function changeFilm(product: Product, change: z.infer<typeof FilmChange>, mine: readonly Film[]): FilmDocument {
   const film = change.film ? known('film', change.film, [...films, ...mine], (f) => f.id) : filmOf(product, mine)
-  const doc: FilmDocument = { ...product.cinematics, filmId: film.id }
+  const doc = changeStaged(product, film, product.cinematics, change)
   if (change.quality) doc.quality = change.quality
   if (change.resolution) doc.resolution = change.resolution
   if (change.fps) doc.fps = change.fps
-  if (change.look) doc.looks = { ...doc.looks, [film.id]: change.look }
+  return doc
+}
+function changeStudio(product: Product, change: z.infer<typeof StudioChange>, mine: readonly Film[]): Product {
+  const all = [...scenes, ...mine]
+  const scene = change.scene ? known('studio scene', change.scene, all, (f) => f.id) : sceneOf(product, mine)
+  return withStudioDocument(product, changeStaged(product, scene, studioDocument(product), change))
+}
+function changeStaged(
+  product: Product,
+  film: Film,
+  was: FilmDocument,
+  change: Omit<z.infer<typeof StudioChange>, 'scene'>,
+): FilmDocument {
+  const doc: FilmDocument = { ...was, filmId: film.id }
+  if (change.look) {
+    known(`look for ${film.id}`, change.look, looksOf(film), (l) => l)
+    doc.looks = { ...doc.looks, [film.id]: change.look }
+  }
   if (change.formats) doc.skip = FORMAT_IDS.filter((f) => !change.formats?.includes(f))
   if (change.theme) doc.theme = { ...doc.theme, [film.id]: { ...film.theme, ...doc.theme[film.id], ...change.theme } }
   const slots = slotsOf(film)
@@ -299,13 +336,14 @@ function changeFilm(product: Product, change: z.infer<typeof FilmChange>, mine: 
 export interface Own {
   templates: readonly Template[]
   films: readonly Film[]
+  scenes: readonly Film[]
 }
 
 /** The product with a change made, or an error that names what is wrong and what would be right. */
 export function applyChange(product: Product, input: unknown, mine: Partial<Own> = {}): Product {
   const read = Change.safeParse(input)
-  if (!read.success) return stop(said(read.error))
-  const { name, tagline, types, brand, logo, remove, order, captures, kits: inKits, cinematics } = read.data
+  if (!read.success) return stop(problemsOf(read.error))
+  const { name, tagline, types, brand, logo, remove, order, captures, kits: inKits, studio, cinematics } = read.data
   for (const t of types ?? []) known('product type', t, productTypes, (p) => p.id)
   let next: Product = {
     ...product,
@@ -328,6 +366,7 @@ export function applyChange(product: Product, input: unknown, mine: Partial<Own>
     const kit = knownKit(id)
     next = { ...next, documents: { ...next.documents, [id]: changeKit(next, kit, change, mine.templates ?? []) } }
   }
+  if (studio) next = changeStudio(next, studio, mine.scenes ?? [])
   if (cinematics) next = { ...next, cinematics: changeFilm(next, cinematics, mine.films ?? []) }
   return next
 }
@@ -381,23 +420,31 @@ export const describeFilm = (planned: PlannedFilm) => ({
   shots: planned.job.film.shots.map((s) => `${s.id} ${s.seconds} s`),
   files: planned.files.map((f) => `${f.name} (${FORMATS[f.format].width}×${FORMATS[f.format].height})`),
 })
+export const describeScene = (planned: PlannedFilm) => {
+  const { shots: _, files: __, ...rest } = describeFilm(planned)
+  return {
+    ...rest,
+    theme: planned.job.film.theme,
+    files: planned.files.map((f) => `${f.name} (${PICTURES[f.format].width}×${PICTURES[f.format].height})`),
+  }
+}
 
 function ownId(id: string, most: number) {
   if (!id.startsWith('my-') || id === 'my-')
     stop(`Its id must start with "my-", which keeps it apart from ours. Now it is "${id}".`)
   if (id.length > most) stop(`Its id may have ${most} characters. "${id}" has ${id.length}.`)
 }
-/** A film written by hand or by an agent. Its id is part of the names of its files, which have a limit. */
+/** A film or studio scene written by hand or by an agent. Its id is part of the names of its files, which have a limit. */
 export function readFilm(input: unknown): Film {
   const read = FilmSchema.safeParse(input)
-  if (!read.success) return stop(said(read.error))
+  if (!read.success) return stop(problemsOf(read.error))
   ownId(read.data.id, 60)
   return read.data
 }
 /** A template written by hand or by an agent, read and held to its kit's rules. */
 export function readTemplate(input: unknown): Template {
   const read = TemplateSchema.safeParse(input)
-  if (!read.success) return stop(said(read.error))
+  if (!read.success) return stop(problemsOf(read.error))
   const template = read.data
   const kit = knownKit(template.kit)
   ownId(template.id, 80)
