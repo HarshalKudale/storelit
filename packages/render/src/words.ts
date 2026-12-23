@@ -239,31 +239,49 @@ export function trim(image: ImageBitmap): Mark {
   return mark
 }
 
-/** The colours of a logo where it is not see-through, a few hundred of them. */
-function coloursOf(image: Mark): Rgb[] {
+/** The colours of a logo where it is not see-through, a few hundred of them, and those along its edge. */
+function coloursOf(image: Mark) {
   const n = 24
   const ctx = new OffscreenCanvas(n, n).getContext('2d', { willReadFrequently: true })!
   ctx.imageSmoothingQuality = 'high'
   ctx.drawImage(image, 0, 0, n, n)
   const { data } = ctx.getImageData(0, 0, n, n)
-  return Array.from({ length: n * n }, (_, i) => [...data.subarray(i * 4, i * 4 + 4)])
-    .filter((c) => c[3]! > 127)
-    .map(([r, g, b]) => [r!, g!, b!])
+  const [all, edge]: [Rgb[], Rgb[]] = [[], []]
+  for (let i = 0; i < n * n; i++) {
+    const [r, g, b, a] = data.subarray(i * 4, i * 4 + 4)
+    if (a! < 128) continue
+    all.push([r!, g!, b!])
+    if ([i % n, Math.floor(i / n)].some((at) => at < 2 || at > n - 3)) edge.push([r!, g!, b!])
+  }
+  return { all, edge }
 }
-/** How much of a logo cannot be told from what is behind it. */
-export const lostOn = (colours: readonly Rgb[], ground: string) =>
-  colours.filter((c) => contrast(c, hexToRgb(ground)) < 1.5).length / (colours.length || 1)
-/** What to lay behind a logo without a ground of its own, so that all of it is seen. Nothing where it is seen anyway. */
-export function plateFor(colours: readonly Rgb[], ground: string): string | undefined {
+/** How much of a logo cannot be told from what is behind it: neither by its brightness nor by its colour. */
+export function lostOn(colours: readonly Rgb[], ground: string) {
+  const behind = hexToRgb(ground)
+  const lost = colours.filter((c) => contrast(c, behind) < 1.5 && Math.hypot(...c.map((v, i) => v - behind[i]!)) < 110)
+  return lost.length / (colours.length || 1)
+}
+/**
+ * What to lay behind a logo, so that all of it is seen. Nothing where it is seen anyway. One that fills its square has an
+ * `edge`: where all of that goes over into the ground, the logo stands on the ground as if it were its own.
+ */
+export function plateFor(colours: readonly Rgb[], ground: string, edge?: readonly Rgb[]): string | undefined {
   const lost = lostOn(colours, ground)
-  if (lost < 0.08) return undefined
+  const open = edge ? lostOn(edge, ground) : lost
+  if (open < 0.08 || (edge && open > 0.92)) return undefined
   const best = ['#ffffff', '#16161a', '#e4e4e7'].reduce((a, b) => (lostOn(colours, b) < lostOn(colours, a) ? b : a))
   return lostOn(colours, best) < lost ? best : undefined
 }
-const marks = new WeakMap<Mark, { ground: boolean; colours: Rgb[] }>()
+/** A plate is a square like an app's icon, unless the logo is a long one. */
+export function plateRound({ x, y, w, h }: Area): Area {
+  const side = Math.max(w, h)
+  if (side > Math.min(w, h) * 1.7) return { x, y, w, h }
+  return { x: x - (side - w) / 2, y: y - (side - h) / 2, w: side, h: side }
+}
+const marks = new WeakMap<Mark, { ground: boolean } & ReturnType<typeof coloursOf>>()
 
 function stamp(ctx: Ctx, image: Mark, at: Area, ground: string, t: number, out: number) {
-  const known = marks.get(image) ?? { ground: hasGround(image), colours: coloursOf(image) }
+  const known = marks.get(image) ?? { ground: hasGround(image), ...coloursOf(image) }
   marks.set(image, known)
   const e = softer(t / 0.6)
   if (e <= 0) return
@@ -273,17 +291,17 @@ function stamp(ctx: Ctx, image: Mark, at: Area, ground: string, t: number, out: 
   ctx.translate(cx, cy)
   ctx.scale(0.72 + 0.28 * e, 0.72 + 0.28 * e)
   ctx.translate(-cx, -cy)
-  const radius = Math.min(at.w, at.h) * 0.22
-  const plate = known.ground ? undefined : plateFor(known.colours, ground)
+  const plate = plateFor(known.all, ground, known.ground ? known.edge : undefined)
   if (known.ground || plate) {
+    const { x, y, w, h } = plate ? plateRound(at) : at
     ctx.beginPath()
-    ctx.roundRect(at.x, at.y, at.w, at.h, radius)
+    ctx.roundRect(x, y, w, h, Math.min(w, h) * 0.22)
     if (plate) {
       ctx.fillStyle = plate
       ctx.fill()
     } else ctx.clip()
   }
-  const m = plate ? 0.13 : 0
+  const m = plate ? 0.15 : 0
   ctx.imageSmoothingQuality = 'high'
   ctx.drawImage(image, at.x + at.w * m, at.y + at.h * m, at.w * (1 - m * 2), at.h * (1 - m * 2))
   ctx.restore()

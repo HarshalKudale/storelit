@@ -53,11 +53,14 @@ export function brandColours(brand: Product['brand'], how: 'deep' | 'pale' | 'bo
   // Colours that are hardly told apart would make a scene change nobody sees.
   const other = (from: string[], than: string[]) =>
     from.find((c) => than.every((t) => apart(hexToRgb(c), hexToRgb(t)) > 70)) ?? from[0]!
+  // A dark yellow is olive, which no yellow brand would call its own. So it is nearly brown.
+  const [r, g, b] = main
+  const muddy = r > b * 1.3 && g > b * 1.3 && g > r * 0.68
   const alt = other([brand.accent, at(second, 0.86), at(second, 0.5)], [brand.primary])
   return {
     ground: brand.primary,
     ink: clearest(brand.primary, [LIGHT, DARK]),
-    accent: other([at(main, 0.14, 0.2), at(main, 0.92, 0.2), at(main, 0.55, 0.3)], [brand.primary, alt]),
+    accent: other([at(main, 0.14, muddy ? 0.72 : 0.2), at(main, 0.92, 0.2), at(main, 0.55, 0.3)], [brand.primary, alt]),
     alt,
   }
 }
