@@ -27,6 +27,8 @@ export interface Solid {
   image?: ImageBitmap
   /** Quicker and a little softer, for the screen. */
   draft?: boolean
+  /** Only the capture, exactly where it is on the device. */
+  bare?: boolean
   /** For a lit stage: the edge round the screen is real glass, and the back has cameras. */
   whole?: boolean
 }
@@ -223,7 +225,7 @@ export function buildSolid(s: Solid, light: THREE.Texture, picture: (aspect: num
     return mesh
   }
   const radius = spec.radius ? spec.radius * short : s.radius
-  add(slab(s.w, s.h, depth, radius, spec.round), body, undefined, true)
+  if (!s.bare) add(slab(s.w, s.h, depth, radius, spec.round), body, undefined, true)
   const front = depth / 2
   // Layers on the front, far enough apart not to flicker and too close to be seen.
   const step = Math.min(s.w, s.h) * 0.0005
@@ -233,6 +235,20 @@ export function buildSolid(s: Solid, light: THREE.Texture, picture: (aspect: num
   const w = s.w - edge * 2
   const h = s.h - edge * 2 - s.bar - s.chin
   const middle = (s.chin - s.bar) / 2
+  if (s.bare) {
+    // No device to fill up with bars, so it takes the capture's own shape in the same place.
+    const own = s.image ? s.image.width / s.image.height : w / h
+    const [cw, ch] = Math.abs(own / (w / h) - 1) > 0.02 ? [Math.min(w, h * own), Math.min(h, w / own)] : [w, h]
+    // The corners that the device gave it, or on a square screen those of the theme.
+    const corner = spec.form === 'slab' && s.kind !== 'window' ? Math.max(0, radius - edge) : s.radius
+    const screen = add(
+      face(cw, ch, Math.min(corner, Math.min(cw, ch) * 0.2)),
+      picture(cw / ch),
+      (o) => o.position.set(0, middle, front + 4 * step),
+      true,
+    )
+    return { device, made, hull, back: -depth / 2, screen }
+  }
   if (s.kind === 'imac') {
     // The coloured part below the screen belongs to the body, the pale edge only to the screen.
     const top = s.h - bevel * 2 - s.chin + edge * 0.6

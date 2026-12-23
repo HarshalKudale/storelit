@@ -10,6 +10,20 @@ export const Id = z.string().regex(/^[a-z0-9][a-z0-9._-]{0,63}$/i)
 export const AssetPlatform = z.enum(['android', 'ios'])
 export type AssetPlatform = z.infer<typeof AssetPlatform>
 
+/** Files a project takes, by the end of their name. Some systems do not say what a file is, but the name does. */
+export const FILE_TYPES: Record<string, string> = {
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  webp: 'image/webp',
+  gif: 'image/gif',
+  mp4: 'video/mp4',
+  webm: 'video/webm',
+  mov: 'video/quicktime',
+}
+export const typeOfFile = (name: string): string | undefined =>
+  FILE_TYPES[/\.([a-z0-9]+)$/i.exec(name)?.[1]?.toLowerCase() ?? '']
+
 export const Asset = z.strictObject({
   id: Id,
   kind: z.enum(['logo', 'screenshot', 'recording']),
@@ -68,6 +82,8 @@ export const KitDocument = z.strictObject({
   /** Slot id to asset id. null means left empty on purpose. Absent means filled automatically. */
   slots: z.record(z.string(), z.string().nullable()).default({}),
   texts: z.record(z.string(), z.string()).default({}),
+  /** Whether screenshots are on their devices. Without them each stays exactly where it is, only the device goes. */
+  devices: z.boolean().default(true),
   /** Template id, then artifact/scene/layer. Position edits belong to the template they were made on. */
   layers: z.record(z.string(), z.record(z.string(), LayerEdit)).default({}),
   /** Template id, then artifact/scene: layer ids from back to front, when the user moved one. */

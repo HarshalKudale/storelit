@@ -27,6 +27,8 @@ not made, and the message says what to do. No command asks a question. `assetkit
 
    `add` reads what each file is. If it is wrong, add that file again with `--as logo`, `--as screenshot` or
    `--as recording`. The brand colours come from the logo.
+   `assetkit copy Loam` makes a second project to try something on, and `assetkit open <folder>` takes in a project
+   folder from elsewhere.
    A product with both an Android and an iOS app needs `--platform android` or `--platform ios` for its captures.
 5. **Choose a look.** `assetkit preview Loam product-hunt --all` draws every template with the real captures into one
    picture. Open the picture and choose.
@@ -50,11 +52,13 @@ or from standard input with `-`. Wrong names are refused, with the right ones li
   "brand": { "primary": "#2f6b4a", "accent": "#e9b44c" },
   "logo": "logo.png",
   "remove": ["old.png"],
+  "order": ["scan.png", "plants.png"],
   "kits": {
     "product-hunt": {
       "template": "orbit",
       "theme": { "ground": "#10142c", "font": "space-grotesk" },
       "use": { "phone": "android-square" },
+      "devices": true,
       "words": { "head.1": "Know your soil", "sub.1": "One photo a week is enough" },
       "screens": { "gallery/s2/screen": "plants.png" },
       "layers": { "gallery/s1/screen": { "device": "android-square", "pose": { "yaw": -20, "pitch": 0, "spin": 0 } } },
@@ -77,14 +81,19 @@ or from standard input with `-`. Wrong names are refused, with the right ones li
 - `words`, `theme` and `layers` belong to the template chosen in the same change, or else the current one. Words keep
   their place when the template changes. A template without subheadings has no `sub` words.
 - `use` puts one device on every screen of its kind (`phone`, `tablet`, `desktop`) in that kit or film. `layers` and
-  `devices` do it one by one. A layer with `"pose": null` is drawn flat, without a device; `check` then says `flat`. `assetkit list devices` shows them. Templates start with Android phones: for an iOS app
-  use `phone`, which has no maker, or an Apple-style one if the user agrees (below).
+  `devices` do it one by one. A layer with `"pose": null` is drawn flat, without a device; `check` then says `flat`. `assetkit list devices` shows them.
+  Usually leave devices alone: each store kit starts with the ones that belong in it and refuses others, and launch kits,
+  mockups and films follow the platform a capture came from.
+- `"devices": false` in a store or launch kit shows only the screenshots, each exactly where it was on its device. The
+  template stays the same, so one template makes a pack with devices and one without. Google Play recommends going
+  without. Mockups and films have no such switch.
 - `theme` has the colours `ground`, `ink`, `accent` and `alt`, and in kits also `font`, `textScale` (1 is usual), `radius`
   (corners of screens, 0 to 0.2) and `shadow` (0 to 1). What each colour paints differs by template: look at a preview.
 - `screens` takes a file name, `"auto"` to fill it automatically, or `null` to leave it empty.
 - A layer can also have `dx`, `dy` (fractions of the picture), `scale`, `rotation`, `hidden`, and for texts
   and shapes `color`. `null` in place
   of a layer undoes all of its changes.
+- `order` names files that come first. The first screenshot fills the first picture, and so on.
 - `off` replaces the whole list of pictures that are left out.
 - To replace a capture with a newer version, `add` a file with the same name and shape. Every picture and film that
   showed it then shows the new one.
@@ -125,23 +134,39 @@ assetkit export Loam cinematics --film turntable --still 2.5                    
 - A still is named after its picture number, 30 for each second.
 - Films have no sound and no titles. They suit websites, posts and YouTube. They cannot be App Store previews: Apple
   wants plain footage of the app there.
-- You can change a film's colours, look, devices and screens. You cannot add a film or a camera move yet.
+- You can change a film's colours, look, devices and screens in the project. For camera moves of your own, write a film.
 
-## Your own templates
+## Your own templates and films
 
 `assetkit template show product-hunt orbit > mine.json` prints a template. Give it an `id` that starts with `my-`,
 change it, and `assetkit template save mine.json`. It must have scenes for every picture its kit lists. Positions and
 sizes are fractions of the picture; `ground`, `ink`, `accent` and `alt` are the theme's colours. Preview it, and keep
 words clear of devices and of the edges.
 
+Films work the same way: `assetkit template show cinematics hero > film.json`, give it an `id` that starts with `my-`,
+change it, `assetkit template save film.json`, and choose it with `--film` or in `set`. A film has:
+
+- `devices`: each with an `id`, a `device`, the `slot` it shows (`phone.1`, `desktop.2`) and its `place`. One unit is ten
+  centimetres, the floor is at height 0, and `yaw` turns its face to the right.
+- `shots`, one after another, each with `seconds` and a view `from` and `to`. A view says what it looks at (`on`: a
+  device's id, or `all`), from where (`yaw` from the right, `pitch` from above) and how much of the picture that fills
+  (`fill`: 1 touches the edges). The distance follows. `square` and `tall` hold other values for those formats.
+- In a shot, `moves` moves devices, `slots` changes what one shows and `hide` leaves some out.
+
+Keep `yaw` within 75 degrees of a screen's front and the whole film between 5 and 15 seconds. A slip in a name is
+refused with the names there are. Look at `assetkit preview Loam cinematics --film my-film` in every `--format`.
+
 ## Apple-style devices
 
-Apple objects to 3D imitations of its products. No template starts with one, and store kits for phones refuse them. In
-mockups and films they are allowed: use one only when the user wants it, and tell them about Apple's guidelines.
+App Store pictures start with iPhone and iPad styles, Mac App Store pictures with Macs, and iOS captures get them in
+launch kits, mockups and films too. We drew them. Apple's marketing guidelines ask for Apple's own device pictures and
+object to drawn or 3D ones, so `check` prints a note: pass it on to the user. If they would rather not use one, set
+`"devices": false` for the kit, or `"use": { "phone": "phone" }` (no maker) in launch kits, mockups and films.
 
 ## When something is wrong
 
 - `assetkit doctor` says which browser draws and what it can do. Drawing uses an installed Chrome, Chromium, Brave or
   Edge, hidden and on a throwaway profile. Set `ASSETKIT_BROWSER` to use another one.
-- "Changed in another window": the project is open in the editor too. Reload the editor.
+- "Changed in another window": something else saved the project at the same moment. Run the command again. An open editor
+  takes in your changes by itself.
 - `assetkit` with no command opens the editor, where the user can change everything by hand.

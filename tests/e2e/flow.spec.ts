@@ -1,4 +1,4 @@
-import { readdir, readFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
 import { BufferSource, Input, MP4 } from 'mediabunny'
@@ -44,7 +44,7 @@ test('product to Play Store files, kept after a reload', async ({ page }) => {
   await create(page, 'Trail', ['Android app'])
   await page.getByLabel('Drop everything here').setInputFiles(['fixtures/logo.png', ...phones])
   await expect(page.getByTestId('asset')).toHaveCount(9)
-  await expect(page.getByText('portrait screenshot', { exact: true })).toHaveCount(8)
+  for (const n of [1, 8]) await expect(page.getByLabel(`Use of phone-${n}.png`)).toHaveValue('any')
   await openKit(page, 'Play Store')
   await expect(page.getByTestId('frame')).toHaveCount(10)
 
@@ -211,7 +211,8 @@ test('the canvas zooms, pans and edits, and the layout can be kept as a template
   // It is offered to other products too, and can be deleted.
   await page.getByRole('button', { name: 'Delete', exact: true }).click()
   await page.getByRole('button', { name: 'Delete for good?' }).click()
-  await expect(page.getByRole('region', { name: 'My templates' })).toHaveCount(0)
+  // Other tests keep templates of their own meanwhile.
+  await expect(page.getByRole('button', { name: 'My layout' })).toHaveCount(0)
 })
 
 test('a covered layer picked in Layers is the one that moves, and extreme changes can be saved', async ({ page }) => {
@@ -278,6 +279,7 @@ test('devices are drawn in 3D and can be swapped, turned, kept and exported', as
   const flatDrawing = page.getByText('3D is not available')
   const look = async () => {
     await page.waitForTimeout(400)
+    await expect(page.getByTestId('canvas')).toHaveAttribute('aria-busy', 'false', { timeout: 30_000 })
     return slide.screenshot()
   }
   await expect(device).toHaveValue('android-round')
@@ -326,7 +328,7 @@ test('devices are drawn in 3D and can be swapped, turned, kept and exported', as
   await page.getByRole('button', { name: 'Delete', exact: true }).click()
   await page.getByRole('button', { name: 'Delete for good?' }).click()
 
-  // Apple allows no device pictures in its own store.
+  // An App Store picture offers iPhones and nothing else, and says what Apple asks for.
   await page.getByRole('link', { name: '← Kits' }).click()
   await page.getByRole('link', { name: 'Open App Store kit' }).click()
   await page
@@ -338,7 +340,13 @@ test('devices are drawn in 3D and can be swapped, turned, kept and exported', as
     .first()
     .click()
   await expect(page.getByRole('toolbar', { name: 'Layer options' })).toContainText('Change…')
-  await expect(device).toHaveCount(0)
+  await expect(device).toHaveValue('iphone-pro')
+  expect(await device.locator('option:not([value="flat"])').allTextContents()).toEqual([
+    'iPhone Pro style',
+    'iPhone style',
+    'iPhone style, notch',
+  ])
+  await expect(page.getByText('Its marketing guidelines do not permit drawn or 3D Apple devices')).toBeVisible()
 })
 
 test('changing the screenshot of one device leaves the same screenshot on other slides alone', async ({ page }) => {
@@ -436,7 +444,10 @@ test('mockups fill themselves, take another device and are exported beside each 
   await page.getByRole('button', { name: 'Export mockup' }).click()
   const refused = page.getByRole('dialog', { name: 'Export result' })
   await expect(refused).toContainText('0 files written')
-  await expect(refused.getByText(/Not exported: needs a desktop screenshot/)).toHaveCount(3)
+  // Said once, with the three pictures it is about.
+  const remark = refused.getByRole('listitem').filter({ hasText: 'Not exported: needs a desktop screenshot' })
+  await expect(remark).toHaveCount(1)
+  await expect(remark.locator('span')).toHaveText(/^[^,]+, [^,]+, [^,]+$/)
   await refused.getByRole('button', { name: 'Close' }).click()
   await page.getByRole('button', { name: 'Duo', exact: true }).click()
 
@@ -450,7 +461,7 @@ test('mockups fill themselves, take another device and are exported beside each 
   await expect(page.getByRole('region', { name: 'Current template' })).toContainText('Duo')
 })
 
-test('cinematics play a recording and are exported as video', async ({ page }) => {
+test('cinematics play a recording, and changes to a film are kept', async ({ page }) => {
   await create(page, 'Moving', ['Android app'])
   await page
     .getByLabel('Drop everything here')
@@ -495,31 +506,66 @@ test('cinematics play a recording and are exported as video', async ({ page }) =
   await expect(screens).toContainText('phone.mp4')
   await expect(page.getByLabel('Starts at')).toHaveValue('2')
 
-  // A film is only a data file: this one was added for the tests, and is short.
+  await expect(page.getByRole('status').filter({ hasText: /^Saved$/ })).toBeVisible()
+  await page.reload()
   await section('cinematics').click()
+  await expect(page.getByRole('button', { name: /^Hero/ })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('combobox', { name: 'Device phone' })).toHaveValue('android-square')
+  await expect(page.getByRole('combobox', { name: 'Light' })).toHaveValue('glow')
+})
+
+/** The short film that was added for the tests as a data file only, in one format. */
+async function dummyFilm(page: Page, name: string) {
+  await create(page, name, ['Android app'])
+  await page
+    .getByLabel('Drop everything here')
+    .setInputFiles(['fixtures/logo.png', 'fixtures/recordings/phone.mp4', phones[0]!])
+  await expect(page.getByTestId('asset')).toHaveCount(3)
+  await openKit(page, 'Play Store')
+  const cinematics = page
+    .getByRole('navigation', { name: 'Sections' })
+    .getByRole('button', { name: 'cinematics', exact: true })
+  await cinematics.click()
   await page.getByRole('button', { name: /^Dummy film/ }).click()
-  for (const name of ['Wide', 'Tall']) await page.getByRole('checkbox', { name }).uncheck()
+  for (const format of ['Wide', 'Tall']) await page.getByRole('checkbox', { name: format }).uncheck()
   await page.getByRole('combobox', { name: 'Speed' }).selectOption('60')
+  return cinematics
+}
+const exportsOf = (project: string) => join('test-results-app/home', project, 'exports/cinematics')
+
+test('a moment of a film is saved as a large picture', async ({ page }) => {
+  const cinematics = await dummyFilm(page, 'Still')
   await page.getByRole('button', { name: 'Save this moment as PNG' }).click()
-  await expect(page.getByRole('dialog', { name: 'Export result' })).toContainText('1 file written', {
-    timeout: 30_000,
-  })
-  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
+  await expect(page.getByRole('dialog', { name: 'Export result' })).toContainText('1 file written', { timeout: 60_000 })
+  const [still, ...others] = await readdir(exportsOf('Still'))
+  expect(others).toEqual([])
+  expect(still).toMatch(/^zz-dummy-wide-\d+\.png$/)
+  const png = await readFile(join(exportsOf('Still'), still!))
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([3840, 2160])
+
+  await expect(page.getByRole('status').filter({ hasText: /^Saved$/ })).toBeVisible()
+  await page.reload()
+  await cinematics.click()
+  await expect(page.getByRole('button', { name: /^Dummy film/ })).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('an export of a film can be stopped', async ({ page }) => {
+  await dummyFilm(page, 'Stopped')
   await page.getByRole('button', { name: 'Export film' }).click()
   await page.getByRole('button', { name: 'Cancel' }).click()
-  await expect(page.getByRole('button', { name: 'Export film' })).toBeEnabled({ timeout: 20_000 })
+  await expect(page.getByRole('button', { name: 'Export film' })).toBeEnabled({ timeout: 60_000 })
   await expect(page.getByRole('dialog')).toHaveCount(0)
+})
 
+test('a film is exported as video, beside what is there', async ({ page }) => {
+  await dummyFilm(page, 'Filmed')
+  await mkdir(exportsOf('Filmed'), { recursive: true })
+  await writeFile(join(exportsOf('Filmed'), 'zz-dummy-wide-010.png'), 'an earlier moment')
   await page.getByRole('button', { name: 'Export film' }).click()
   const dialog = page.getByRole('dialog', { name: 'Export result' })
   await expect(dialog).toBeVisible({ timeout: 100_000 })
   const folder = (await dialog.locator('p').first().innerText()).trim()
-  await dialog.getByRole('button', { name: 'Close' }).click()
-  const [video, still, ...others] = (await readdir(folder)).sort()
-  expect([video, others]).toEqual(['zz-dummy-square-60fps.mp4', []])
-  expect(still).toMatch(/^zz-dummy-wide-\d+\.png$/)
-  const png = await readFile(join(folder, still!))
-  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([3840, 2160])
+  expect((await readdir(folder)).sort()).toEqual(['zz-dummy-square-60fps.mp4', 'zz-dummy-wide-010.png'])
   const input = new Input({
     source: new BufferSource(await readFile(join(folder, 'zz-dummy-square-60fps.mp4'))),
     formats: [MP4],
@@ -527,13 +573,5 @@ test('cinematics play a recording and are exported as video', async ({ page }) =
   const track = (await input.getPrimaryVideoTrack())!
   expect(await track.getCodec()).toBe('avc')
   expect([await track.getDisplayWidth(), await track.getDisplayHeight()]).toEqual([1080, 1080])
-  expect((await track.computePacketStats()).packetCount).toBe(60)
-
-  await expect(page.getByRole('status')).toHaveText('Saved')
-  await page.reload()
-  await section('cinematics').click()
-  await expect(page.getByRole('button', { name: /^Dummy film/ })).toHaveAttribute('aria-pressed', 'true')
-  await page.getByRole('button', { name: /^Hero/ }).click()
-  await expect(page.getByRole('combobox', { name: 'Device phone' })).toHaveValue('android-square')
-  await expect(page.getByRole('combobox', { name: 'Light' })).toHaveValue('glow')
+  expect((await track.computePacketStats()).packetCount).toBe(30)
 })

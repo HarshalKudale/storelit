@@ -11,7 +11,8 @@ export function LayerOptions({
   asset,
   edited,
   canPose,
-  apple,
+  devices,
+  bare,
   onPose,
   onColour,
   onWrite,
@@ -26,8 +27,10 @@ export function LayerOptions({
   edited: boolean
   /** Whether the store lets this picture show it as a solid thing. */
   canPose: boolean
-  /** Whether Apple's devices are offered. An Android listing shows Android ones. */
-  apple: boolean
+  /** Devices that belong in this picture. */
+  devices: readonly DeviceId[]
+  /** Device frames are switched off, so there is only an angle to choose. */
+  bare: boolean
   onPose(change: Pick<LayerEdit, 'pose' | 'device'>): void
   onColour(hex: string): void
   onWrite(): void
@@ -82,7 +85,7 @@ export function LayerOptions({
           </button>
         </>
       )}
-      {canPose && (
+      {canPose && !(bare && layer.type === 'screen') && (
         <select
           aria-label="Device"
           className="field w-40 py-0.5 text-xs"
@@ -93,13 +96,11 @@ export function LayerOptions({
           {layer.type === 'logo' ? (
             <option value="tile">3D tile</option>
           ) : (
-            Object.entries(DEVICES)
-              .filter(([, { of }]) => apple || of !== 'apple')
-              .map(([id, { name }]) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))
+            devices.map((id) => (
+              <option key={id} value={id}>
+                {DEVICES[id].name}
+              </option>
+            ))
           )}
         </select>
       )}

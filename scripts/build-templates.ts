@@ -24,6 +24,16 @@ const contrast = (a: string, b: string) => {
 }
 type Loose = Record<string, unknown> & { type: Layer['type']; x: number; y: number; w: number }
 
+/** The Mac kit shows Macs: always solid, and seen as things on a desk are. */
+function onMac(stand: Style['stands'][number]): NonNullable<Style['stands'][number]> {
+  if (!stand) return { device: 'macbook-pro', pose: { yaw: 0, pitch: -12, spin: 0 } }
+  const { yaw, pitch = 0, spin = 0 } = stand.pose
+  if (stand.device === 'monitor') return { device: 'imac', pose: stand.pose }
+  if (stand.device !== 'window') return { device: 'macbook-pro', pose: stand.pose }
+  // What lies on its back turned by `spin` elsewhere is turned to that side here.
+  return { device: 'macbook-air', pose: { yaw: pitch > 30 ? -spin : yaw, pitch: -14, spin: 0 } }
+}
+
 function build(style: Style, kit: StoreKit) {
   const { theme } = style
   /** The words' colour that reads best here, and two colours for shapes. */
@@ -88,16 +98,19 @@ function build(style: Style, kit: StoreKit) {
     artifact: Artifact,
     slot: number,
     box: { x: number; y: number; w: number; h: number },
-    stand: Style['stands'][number],
-  ): Loose => ({
-    id: 'screen',
-    type: 'screen',
-    slot: `screen.${slot}`,
-    ...box,
-    ...(artifact.forbid.includes('device')
-      ? { frame: 'plain', round: 0.7 }
-      : { frame: 'window', ...(stand ? { device: stand.device, pose: stand.pose } : {}) }),
-  })
+    given: Style['stands'][number],
+  ): Loose => {
+    const stand = kit.id === 'mac-app-store' ? onMac(given) : given
+    return {
+      id: 'screen',
+      type: 'screen',
+      slot: `screen.${slot}`,
+      ...box,
+      ...(artifact.forbid.includes('device')
+        ? { frame: 'plain', round: 0.7 }
+        : { frame: 'window', ...(stand ? { device: stand.device, pose: stand.pose } : {}) }),
+    }
+  }
   /** The logo on a plate of its own, since many logos have no ground. `d` is a fraction of the width. */
   const badge = (a: number, cx: number, cy: number, d: number): Loose[] => [
     {

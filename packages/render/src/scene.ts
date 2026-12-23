@@ -213,8 +213,9 @@ function aspectOf(layer: ScreenLayer, image: Size) {
   return 1 / ((1 - bezel * 2) * screen + bezel * 2 + bar + chin)
 }
 
+/** Paints with a shadow, or without one where the theme has none. */
 function shadowed(ctx: Ctx, theme: Theme, width: number, paint: () => void) {
-  if (theme.shadow <= 0) return
+  if (theme.shadow <= 0) return paint()
   ctx.save()
   ctx.shadowColor = `rgba(0,0,0,${theme.shadow})`
   ctx.shadowBlur = width * 0.06
@@ -309,7 +310,8 @@ export function renderScene(
     if (layer.type === 'shape') {
       drawShape(ctx, theme, layer, local, W)
     } else if (layer.type === 'screen') {
-      if (layer.frame !== 'plain') report.hasDevice = true
+      const bare = !!job.bare && layer.frame !== 'plain'
+      if (layer.frame !== 'plain' && !bare) report.hasDevice = true
       const radius = theme.radius * layer.round * Math.min(local.w, local.h)
       const line = W * 0.009
       const edge = trim(layer, image)
@@ -343,9 +345,13 @@ export function renderScene(
             body: tint,
             dots: over(dots, tint),
             image,
+            bare,
           },
           layer.shadow,
         )
+      // What stands for the whole thing: the device, or without it the capture.
+      const all = bare ? body : local
+      const corner = bare ? Math.max(0, radius - bezel) : radius
       if (posed) {
         // Drawn above.
       } else if (layer.block) {
@@ -354,8 +360,8 @@ export function renderScene(
         ctx.fillStyle = colour(theme, layer.block)
         rounded(
           ctx,
-          { x: local.x + by - grow, y: local.y + by - grow, w: local.w + grow * 2, h: local.h + grow * 2 },
-          radius + grow,
+          { x: all.x + by - grow, y: all.y + by - grow, w: all.w + grow * 2, h: all.h + grow * 2 },
+          corner + grow,
         )
         ctx.fill()
       }
@@ -378,12 +384,12 @@ export function renderScene(
             // Under a bar the screen's upper corners are square, as the bar has the round ones.
             c.beginPath()
             const round = Math.max(0, Math.min(radius - bezel, body.w / 2, body.h / 2))
-            c.roundRect(body.x, body.y, body.w, body.h, bar ? [0, 0, round, round] : round)
+            c.roundRect(body.x, body.y, body.w, body.h, bar && !bare ? [0, 0, round, round] : round)
             c.fill()
           },
         )
         // Behind the screen from here on.
-        if (bar) {
+        if (bar && !bare) {
           flat.c.fillStyle = dots
           for (let i = 0; i < 3; i++) {
             flat.c.beginPath()
@@ -391,7 +397,7 @@ export function renderScene(
             flat.c.fill()
           }
         }
-        if (bezel || bar) {
+        if ((bezel || bar) && !bare) {
           flat.c.fillStyle = tint
           // Without an edge of its own only the bar, or its colour would show as a line down the screen's sides.
           const round = Math.max(0, Math.min(radius, local.w / 2, local.h / 2))
@@ -408,8 +414,8 @@ export function renderScene(
           const half = line / 2
           rounded(
             ctx,
-            { x: local.x - half, y: local.y - half, w: local.w + line, h: local.h + line },
-            radius ? radius + half : 0,
+            { x: all.x - half, y: all.y - half, w: all.w + line, h: all.h + line },
+            corner ? corner + half : 0,
           )
           ctx.stroke()
         }
@@ -442,7 +448,7 @@ export function renderScene(
             },
           )
           const paint = () => lay(ctx, cut)
-          if (layer.shadow && theme.shadow > 0) shadowed(ctx, theme, local.w, paint)
+          if (layer.shadow) shadowed(ctx, theme, local.w, paint)
           else paint()
         }
       } else if (options.placeholders) {

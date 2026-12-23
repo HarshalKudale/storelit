@@ -2,7 +2,6 @@
 import { type Artifact, type Issue, type Kit, MOCKUPS, validateCount } from '@assetkit/kits'
 import {
   type Asset,
-  type DeviceId,
   type KitDocument,
   type LayerEdit,
   type Product,
@@ -10,12 +9,17 @@ import {
   shapeOf,
   stands,
 } from '@assetkit/schema'
-import { type Layer, type Scene, type Template, type Theme, templatesFor } from '@assetkit/templates'
+import { type Scene, type Template, type Theme, templatesFor } from '@assetkit/templates'
+import { appleNote, belonging, deviceIn, handheldFor, type ScreenLayer, shownOn } from './devices'
 import { editedScene } from './edit'
 
+export * from './assets'
 export * from './change'
+export * from './devices'
 export * from './edit'
 export * from './film'
+export * from './merge'
+export * from './state'
 
 export interface SceneJob {
   /** artifact id / scene id */
@@ -30,6 +34,8 @@ export interface SceneJob {
   logo?: string
   /** Layers the user hid. */
   hidden: string[]
+  /** Only the screenshots, each where it is on its device. */
+  bare?: boolean
   /** Transparent margin around the artwork (icons). */
   inset: number
   /** Icons with no ground of their own keep the logo's transparency. */
@@ -67,6 +73,7 @@ export const emptyDocument = (templateId: string): KitDocument => ({
   disabled: [],
   slots: {},
   texts: {},
+  devices: true,
   layers: {},
   order: {},
 })
@@ -177,14 +184,13 @@ export function assetForSlot(
   return candidates(kit, product, artifact)[n - 1]
 }
 
-type ScreenLayer = Extract<Layer, { type: 'screen' }>
-/** The device a screenshot layer stands for, also while it is drawn flat. */
-const deviceIn = (layer: ScreenLayer): DeviceId => layer.device ?? (layer.frame === 'phone' ? 'phone' : 'window')
-
 /** The kind of screen a capture came from, judged by its proportions and what the product runs on. */
 export function shapeOfAsset(product: Pick<Product, 'types'>, asset: Asset): Shape {
   const long = Math.max(asset.width, asset.height) / Math.min(asset.width, asset.height)
   const mobile = (t: string) => t === 'android' || t === 'ios'
+  // An extension's popup and a narrow window are upright too, but no phone ever showed them.
+  const onDesk = (t: string) => t === 'desktop' || t === 'chrome-extension' || t === 'firefox-addon'
+  if (!asset.platform && product.types.length > 0 && product.types.every(onDesk)) return 'desktop'
   // Tablets reach 16:10, phones start at 16:9.
   const handheld = long < 1.7 ? 'tablet' : 'phone'
   if (asset.height > asset.width || asset.platform) return handheld
@@ -225,7 +231,7 @@ function suited(product: Product, layer: ScreenLayer, asset: Asset, edit?: Layer
   const shape = shapeOfAsset(product, asset)
   if (edit?.device || layer.frame === 'plain' || shape === 'desktop' || shapeOf(deviceIn(layer)) !== 'desktop')
     return layer
-  const as: ScreenLayer = { ...layer, frame: 'phone', device: shape === 'phone' ? 'android-round' : 'android-tablet' }
+  const as: ScreenLayer = { ...layer, frame: 'phone', device: handheldFor(product, asset, shape) }
   // null is a choice too: made flat.
   if (edit?.pose !== undefined) return as
   // Laptops are seen from above, which would lay a phone on its back.
@@ -255,6 +261,7 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
         texts: {},
         screens: {},
         hidden,
+        ...(!doc.devices && artifact.role !== 'mockup' ? { bare: true } : {}),
         inset: artifact.iconPadding ?? 0,
         transparent: artifact.role === 'icon' && !scene.ground,
       }
@@ -271,14 +278,12 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
         } else if (layer.type === 'screen') {
           const key = placeKey(template, artifact, scene.id, layer.slot)
           const asset = assetForLayer(kit, product, artifact, doc, layer, key)
+          const edit = doc.layers[template.id]?.[`${job.key}/${layer.id}`]
+          const launch = kit.productTypes.includes('any') && artifact.role !== 'mockup'
+          const as = belonging(kit, product, launch && asset ? suited(product, layer, asset, edit) : layer, asset, edit)
+          if (as !== layer) job.scene = { ...job.scene, layers: job.scene.layers.map((l) => (l === layer ? as : l)) }
           if (asset) {
             job.screens[layer.id] = asset.hash
-            if (kit.productTypes.includes('any') && artifact.role !== 'mockup') {
-              const edit = doc.layers[template.id]?.[`${job.key}/${layer.id}`]
-              const as = suited(product, layer, asset, edit)
-              if (as !== layer)
-                job.scene = { ...job.scene, layers: job.scene.layers.map((l) => (l === layer ? as : l)) }
-            }
           } else
             missing =
               artifact.role === 'mockup' ? `needs a ${shapeOf(deviceIn(layer))} screenshot` : 'needs a screenshot'
@@ -334,6 +339,19 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
     }
     return { artifact, scenes }
   })
+  const shown = artifacts.flatMap((a) =>
+    a.scenes
+      .filter((s) => s.frames.some((f) => f.enabled))
+      .map((s) => ({ on: a.artifact.id, devices: shownOn(s.job.scene.layers, s.job.hidden, s.job.bare) })),
+  )
+  const first = shown.find((s) => s.devices.length)
+  if (first) {
+    const devices = shown.flatMap((s) => s.devices)
+    const said: Issue[] = kit.deviceNote
+      ? [{ level: 'warning', rule: 'device-frames', message: kit.deviceNote.text }]
+      : appleNote(devices, 'these pictures')
+    for (const issue of said) issues.push({ ...issue, artifactId: first.on })
+  }
   return { artifacts, issues, notes }
 }
 

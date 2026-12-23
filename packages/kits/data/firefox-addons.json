@@ -78,5 +78,11 @@
  ],
  "productTypes": [
   "firefox-addon"
+ ],
+ "devices": [
+  "laptop",
+  "laptop-dark",
+  "monitor",
+  "window"
  ]
 }

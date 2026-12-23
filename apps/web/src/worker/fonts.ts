@@ -49,6 +49,8 @@ function load(id: FontId) {
       }),
     )
   loading.set(id, found)
+  // Asked for again next time, rather than missing until the page is loaded anew.
+  found.catch(() => loading.delete(id))
   return found
 }
 

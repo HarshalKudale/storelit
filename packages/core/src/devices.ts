@@ -1,0 +1,93 @@
+/** Which device a screenshot is shown on: what suits the kit, the capture and the product. The user's choice comes first. */
+import type { Artifact, Issue, Kit } from '@assetkit/kits'
+import {
+  type Asset,
+  DEVICE_IDS,
+  DEVICES,
+  type DeviceId,
+  familyOf,
+  type LayerEdit,
+  type Product,
+  type Shape,
+  shapeOf,
+  stands,
+} from '@assetkit/schema'
+import type { Layer } from '@assetkit/templates'
+
+export type ScreenLayer = Extract<Layer, { type: 'screen' }>
+/** The device a screenshot layer stands for, also while it is drawn flat. */
+export const deviceIn = (layer: ScreenLayer): DeviceId => layer.device ?? (layer.frame === 'phone' ? 'phone' : 'window')
+
+/** Devices a kit's pictures may show, best first. With a kind of screen, only those made for it. */
+export function devicesFor(kit: Pick<Kit, 'devices'>, shape?: Shape): DeviceId[] {
+  const all = (kit.devices as DeviceId[] | undefined) ?? DEVICE_IDS
+  return shape ? all.filter((id) => shapeOf(id) === shape) : all
+}
+/** Devices the user can choose for one layer. A store's own list keeps to the layer's kind of screen. */
+export function choicesFor(kit: Pick<Kit, 'devices'>, layer: ScreenLayer): DeviceId[] {
+  const same = kit.devices ? devicesFor(kit, shapeOf(deviceIn(layer))) : []
+  return same.length ? same : devicesFor(kit)
+}
+
+const isApple = (id: DeviceId) => DEVICES[id].of === 'apple'
+/** The phone or tablet of the platform a capture came from: an iPhone's never lands on an Android phone by itself. */
+export function handheldFor(product: Pick<Product, 'types'>, asset: Asset | undefined, shape: 'phone' | 'tablet') {
+  const ios = asset?.platform
+    ? asset.platform === 'ios'
+    : product.types.includes('ios') && !product.types.includes('android')
+  if (shape === 'phone') return ios ? 'iphone-pro' : 'android-round'
+  return ios ? 'ipad' : 'android-tablet'
+}
+/** The device as it comes, before any choice: Android ones make way for Apple-style ones where the capture is from iOS. */
+export function asItComes(product: Pick<Product, 'types'>, asset: Asset | undefined, device: DeviceId): DeviceId {
+  const shape = shapeOf(device)
+  if (shape === 'desktop' || DEVICES[device].of !== 'android') return device
+  const own = handheldFor(product, asset, shape)
+  return isApple(own) ? own : device
+}
+
+/** A layer on a device that belongs in its kit. */
+export function belonging(
+  kit: Kit,
+  product: Product,
+  layer: ScreenLayer,
+  asset: Asset | undefined,
+  edit?: LayerEdit,
+): ScreenLayer {
+  if (layer.frame === 'plain' || (!layer.device && !layer.pose)) return layer
+  const now = deviceIn(layer)
+  if (!kit.devices) {
+    const device = edit?.device ? now : asItComes(product, asset, now)
+    return device === now ? layer : { ...layer, device }
+  }
+  const all = devicesFor(kit)
+  if (all.includes(now)) return layer
+  const device =
+    all.find((id) => familyOf(id) === familyOf(now)) ?? all.find((id) => shapeOf(id) === shapeOf(now)) ?? all[0]!
+  // Things on a desk are seen from above, which would lay anything else on its back, and the other way round.
+  const pose =
+    layer.pose && stands(device) !== stands(now)
+      ? { yaw: layer.pose.yaw, spin: 0, pitch: stands(device) ? -14 : 0 }
+      : layer.pose
+  return { ...layer, device, ...(pose ? { pose } : {}) }
+}
+
+/** What to know before publishing pictures or films with a device drawn after Apple's. */
+export function appleNote(devices: readonly DeviceId[], what: string): Issue[] {
+  if (!devices.some(isApple)) return []
+  return [
+    {
+      level: 'warning',
+      rule: 'apple-style',
+      message: `Shows an Apple-style device that we drew. Apple’s marketing guidelines ask for Apple’s own device pictures and object to drawn or 3D ones, so check them before publishing ${what}.`,
+    },
+  ]
+}
+/** Devices that a picture really shows, solid or drawn flat. */
+export const shownOn = (layers: readonly Layer[], hidden: readonly string[] = [], bare = false): DeviceId[] =>
+  bare
+    ? []
+    : layers.flatMap((l) =>
+        l.type === 'screen' && l.frame !== 'plain' && !hidden.includes(l.id) ? [l.pose ? deviceIn(l) : l.frame] : [],
+      )
+export const mayShowDevice = (artifact: Pick<Artifact, 'forbid'>) => !artifact.forbid.includes('device')

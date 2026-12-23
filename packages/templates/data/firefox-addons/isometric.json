@@ -51,7 +51,7 @@
        "pitch": 50,
        "spin": -24
       },
-      "device": "android-tablet",
+      "device": "window",
       "frame": "window"
      }
     ]
@@ -94,7 +94,7 @@
        "pitch": 50,
        "spin": 24
       },
-      "device": "android-tablet",
+      "device": "window",
       "body": "#ddd8cd",
       "frame": "window"
      }
@@ -130,9 +130,9 @@
       "id": "screen",
       "type": "screen",
       "slot": "screen.3",
-      "x": 0.29,
-      "y": 0.05,
-      "w": 0.46,
+      "x": 0.31,
+      "y": 0.1,
+      "w": 0.4,
       "pose": {
        "yaw": -38,
        "pitch": -36,

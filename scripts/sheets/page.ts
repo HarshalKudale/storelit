@@ -51,6 +51,8 @@ export interface SheetInput {
   only: string[]
   /** Also writes every picture as a PNG at full size and holds it to the store's limit. */
   bytes?: boolean
+  /** Device frames switched off. */
+  bare?: boolean
 }
 
 async function draw(input: SheetInput) {
@@ -59,6 +61,7 @@ async function draw(input: SheetInput) {
   const doc: KitDocument = {
     ...emptyDocument(template.id),
     texts: input.texts,
+    devices: !input.bare,
     theme: { [template.id]: input.colours },
   }
   const sheet = document.getElementById('sheet')!
@@ -119,4 +122,90 @@ async function draw(input: SheetInput) {
   return problems
 }
 
-Object.assign(window, { draw, list: templates.map((t) => ({ kit: t.kit, id: t.id })) })
+/** A capture whose red and green say how far across and down each point is. Blue marks what belongs to it. */
+function ruler(width: number, height: number, blue: number) {
+  const canvas = new OffscreenCanvas(width, height)
+  const ctx = canvas.getContext('2d')!
+  const data = ctx.createImageData(width, height)
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++)
+      data.data.set([(x / (width - 1)) * 255, (y / (height - 1)) * 255, blue, 255], (y * width + x) * 4)
+  ctx.putImageData(data, 0, 0)
+  return canvas.transferToImageBitmap()
+}
+const rulers = new Map<string, ImageBitmap>()
+const rulerFor = (w: number, h: number, blue: number) => {
+  // Small, but in the capture's own shape.
+  const by = 512 / Math.max(w, h)
+  const [width, height] = [Math.round(w * by), Math.round(h * by)]
+  const key = `${width}/${height}/${blue}`
+  const found = rulers.get(key) ?? ruler(width, height, blue)
+  rulers.set(key, found)
+  return found
+}
+
+/** How far the screenshots of each picture move when device frames are switched off, in pixels of the file. */
+async function still(input: SheetInput) {
+  const kit = kitById(input.kit)!
+  const template = templates.find((t) => t.kit === input.kit && t.id === input.template)!
+  const moved: { key: string; points: number; mean: number; lost: number }[] = []
+  // Shadows of what lies in front differ on purpose, and would be read as a place.
+  const doc: KitDocument = {
+    ...emptyDocument(template.id),
+    texts: input.texts,
+    theme: { [template.id]: { ...input.colours, shadow: 0 } },
+  }
+  const scale = 0.35
+  for (const { artifact, scenes } of plan(input.product, kit, template, doc).artifacts) {
+    if (input.only.length && !input.only.includes(artifact.id)) continue
+    for (const { job } of scenes) {
+      const framed = job.scene.layers.filter(
+        (l) => l.type === 'screen' && l.frame !== 'plain' && job.screens[l.id] && !job.hidden.includes(l.id),
+      )
+      if (!framed.length) continue
+      await fontReady(fontId(job.theme.font))
+      const logo = job.logo ? await load(input.urls[job.logo]!) : undefined
+      const pixels = (blue: number, bare: boolean) => {
+        const screens = Object.fromEntries(
+          Object.entries(job.screens).map(([layer, hash]) => {
+            const asset = input.product.assets.find((a) => a.hash === hash)!
+            return [layer, rulerFor(asset.width, asset.height, blue)]
+          }),
+        )
+        const { canvas } = renderScene({ ...job, bare }, { screens, logo }, scale, { solid })
+        const ctx = canvas.getContext('2d', { willReadFrequently: true })!
+        return { width: canvas.width, data: ctx.getImageData(0, 0, canvas.width, canvas.height).data }
+      }
+      const [on, onBlue, off, offBlue] = [pixels(0, false), pixels(255, false), pixels(0, true), pixels(255, true)]
+      const ours = (a: Uint8ClampedArray, b: Uint8ClampedArray, i: number) => b[i + 2]! - a[i + 2]! > 252
+      let points = 0
+      let across = 0
+      let down = 0
+      let lost = 0
+      const row = on.width * 4
+      const seen = (i: number) => i >= 0 && i < on.data.length && ours(on.data, onBlue.data, i)
+      for (let i = 0; i < on.data.length; i += 4) {
+        if (!ours(on.data, onBlue.data, i)) continue
+        points++
+        const dx = off.data[i]! - on.data[i]!
+        const dy = off.data[i + 1]! - on.data[i + 1]!
+        // Something else is there now: what is behind it, or another screenshot seen past a rounder corner.
+        // Up to three steps of colour are rounding, in the ruler and in smoothing the picture.
+        if (!ours(off.data, offBlue.data, i) || Math.max(Math.abs(dx), Math.abs(dy)) > 3) {
+          // At its edge a point is mixed with what is behind. Further in, the screenshot has lost something.
+          if ([i - 8, i + 8, i - row * 2, i + row * 2].every(seen)) lost++
+          continue
+        }
+        across += dx
+        down += dy
+      }
+      // One step of colour is 1/255 of the capture. No screenshot is drawn larger than the longer side of its picture.
+      const size = Math.max(job.frame.width, job.frame.height) / 255
+      const mean = points ? (Math.max(Math.abs(across), Math.abs(down)) / points) * size : Number.NaN
+      moved.push({ key: job.key, points, mean, lost: points ? lost / points : 1 })
+    }
+  }
+  return moved
+}
+
+Object.assign(window, { draw, still, list: templates.map((t) => ({ kit: t.kit, id: t.id })) })

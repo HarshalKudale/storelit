@@ -1,11 +1,15 @@
 /** Talks to the local server. Nothing else in the UI reaches disk. */
+
+import type { Film } from '@assetkit/films'
 import type { Asset, Product } from '@assetkit/schema'
 import type { Template } from '@assetkit/templates'
 
-const token = document.querySelector<HTMLMetaElement>('meta[name=assetkit-token]')?.content ?? ''
+const tokenIn = (page: Document) => page.querySelector<HTMLMetaElement>('meta[name=assetkit-token]')?.content ?? ''
+let token = tokenIn(document)
 
 export class ApiError extends Error {
   constructor(
+    /** 0 when there was no answer at all. */
     public status: number,
     message: string,
   ) {
@@ -13,8 +17,26 @@ export class ApiError extends Error {
   }
 }
 
+const send = (path: string, init: RequestInit) =>
+  fetch(`/api/${path}`, { ...init, headers: { 'x-assetkit-token': token } }).catch(() => {
+    throw new ApiError(0, 'The local server does not answer. Start assetkit again to go on.')
+  })
+
+/** The server makes a new key every time it starts. An open page fetches it, so that a restart costs no work. */
+async function renewed() {
+  const page = await fetch('/').then(
+    async (r) => new DOMParser().parseFromString(await r.text(), 'text/html'),
+    () => null,
+  )
+  const next = page ? tokenIn(page) : ''
+  if (!next || next === token) return false
+  token = next
+  return true
+}
+
 export async function call(path: string, init: RequestInit = {}) {
-  const res = await fetch(`/api/${path}`, { ...init, headers: { 'x-assetkit-token': token } })
+  let res = await send(path, init)
+  if (res.status === 401 && (await renewed())) res = await send(path, init)
   if (!res.ok) {
     const { error } = (await res.json().catch(() => ({}))) as { error?: string }
     throw new ApiError(res.status, error ?? `The local server answered ${res.status}.`)
@@ -27,7 +49,13 @@ export interface ProjectEntry {
   id: string
   name: string
   folder: string
+  /** The folder is not where it was. */
   missing: boolean
+  /** Why it cannot be opened, when the folder is there. */
+  problem?: string
+  tagline?: string
+  changed?: string
+  cover?: Pick<Asset, 'file' | 'mime'>[]
 }
 export interface Opened {
   product: Product
@@ -41,17 +69,27 @@ export const api = {
   open: (id: string) => json<Opened>(`projects/${id}`),
   save: (product: Product) =>
     json<{ revision: number }>(`projects/${product.id}`, { method: 'PUT', body: JSON.stringify(product) }),
+  revision: async (id: string) => (await json<{ revision: number }>(`projects/${id}/revision`)).revision,
+  adopt: (folder: string) =>
+    json<Opened & { copied: boolean }>('projects/adopt', { method: 'POST', body: JSON.stringify({ folder }) }),
+  relocate: (id: string, folder: string) =>
+    json(`projects/${id}/folder`, { method: 'PUT', body: JSON.stringify({ folder }) }),
+  copy: (id: string) => json<{ id: string; folder: string }>(`projects/${id}/copy`, { method: 'POST' }),
   forget: (id: string) => json(`projects/${id}`, { method: 'DELETE' }),
   addAsset: (id: string, extension: string, data: Blob) =>
     json<{ hash: string; file: string }>(`projects/${id}/assets?ext=${extension}`, { method: 'POST', body: data }),
   asset: async (id: string, asset: Pick<Asset, 'file' | 'mime'>) =>
     new Blob([await (await call(`projects/${id}/assets/${asset.file}`)).blob()], { type: asset.mime }),
-  clearExports: (id: string, kit: string) =>
-    json<{ folder: string }>(`projects/${id}/exports/${kit}`, { method: 'DELETE' }),
+  exported: (id: string) => json<Record<string, { files: number; at: string }>>(`projects/${id}/exports`),
+  /** Takes away what earlier exports of the kit wrote and this one did not. */
+  finishExport: (id: string, kit: string, files: string[]) =>
+    json<{ folder: string }>(`projects/${id}/exports/${kit}`, { method: 'POST', body: JSON.stringify({ files }) }),
   writeExport: (id: string, kit: string, name: string, data: Blob) =>
     json(`projects/${id}/exports/${kit}/${name}`, { method: 'PUT', body: data }),
-  templates: () => json<{ templates: Template[]; problems: string[] }>('templates'),
+  templates: () => json<{ templates: Template[]; films: Film[]; problems: string[] }>('templates'),
   saveTemplate: (t: Template) => json(`templates/${t.kit}/${t.id}`, { method: 'PUT', body: JSON.stringify(t) }),
+  saveFilm: (f: Film) => json(`templates/cinematics/${f.id}`, { method: 'PUT', body: JSON.stringify(f) }),
+  deleteFilm: (f: Film) => json(`templates/cinematics/${f.id}`, { method: 'DELETE' }),
   deleteTemplate: (t: Template) => json(`templates/${t.kit}/${t.id}`, { method: 'DELETE' }),
   importBackup: (file: Blob) => json<{ id: string }>('import', { method: 'POST', body: file }),
 }

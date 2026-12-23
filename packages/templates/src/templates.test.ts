@@ -20,6 +20,15 @@ it('every kit has a template and every template a kit', () => {
   for (const t of templates) expect(kits.map((k) => k.id)).toContain(t.kit)
 })
 
+it('lists only devices that exist, and offers the App Store a way without one', () => {
+  for (const kit of stores) for (const id of kit.devices ?? []) expect(Object.keys(DEVICES), kit.id).toContain(id)
+  const screens = (id: string) =>
+    Object.values(templatesFor('app-store').find((t) => t.id === id)!.artifacts).flatMap((scenes) =>
+      scenes.flatMap((s) => s.layers.filter((l) => l.type === 'screen')),
+    )
+  expect(screens('no-device').every((l) => l.frame === 'plain' && !l.pose && !l.device)).toBe(true)
+})
+
 describe.each(templates.map((t) => [`${t.kit}/${t.id}`, t] as const))('%s', (_, template) => {
   const kit = kits.find((k) => k.id === template.kit)!
   it('covers every artifact of its kit and no other', () =>
@@ -69,8 +78,15 @@ describe.each(templates.map((t) => [`${t.kit}/${t.id}`, t] as const))('%s', (_, 
       const layers = template.artifacts[artifact.id]!.flatMap((s) => s.layers)
       if (artifact.forbid.includes('device'))
         expect(layers.filter((l) => l.type === 'screen' && (l.frame !== 'plain' || l.pose || l.device))).toEqual([])
-      // Apple-style devices are only ever the user's choice.
-      for (const l of layers) if (l.type === 'screen' && l.device) expect(DEVICES[l.device].of).not.toBe('apple')
+      for (const l of layers) {
+        if (l.type !== 'screen' || l.frame === 'plain' || (!l.device && !l.pose)) continue
+        const device = l.device ?? (l.frame === 'phone' ? 'phone' : 'window')
+        // A kit without a list of its own serves every platform: there the capture decides, starting from plain devices.
+        if (kit.devices) expect(kit.devices, `${artifact.id}/${l.id}`).toContain(device)
+        else expect(DEVICES[device].of, `${artifact.id}/${l.id}`).not.toBe('apple')
+        // Apple objects most to its products lying down or seen from the side.
+        if (kit.id === 'app-store') expect(l.pose, `${artifact.id}/${l.id}`).toEqual({ yaw: 0, pitch: 0, spin: 0 })
+      }
       if (artifact.textPolicy === 'avoid') expect(layers.filter((l) => l.type === 'text')).toEqual([])
     }
   })

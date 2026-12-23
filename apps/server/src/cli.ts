@@ -13,19 +13,21 @@ import {
   known,
   knownKit,
   listFilms,
+  type Own,
   type PlannedFilm,
   plan,
   planFilm,
+  readFilm,
   readTemplate,
   shapeOfAsset,
   templateOf,
   templatesOf,
   withAsset,
 } from '@assetkit/core'
-import { FORMAT_IDS, FORMATS, FPS, films, framesOf, LOOK_NAMES, secondsOf } from '@assetkit/films'
+import { CINEMATICS as FILMS, FORMAT_IDS, FORMATS, FPS, films, framesOf, LOOK_NAMES, secondsOf } from '@assetkit/films'
 import { type Issue, kits, kitsFor, MOCKUPS, productTypes } from '@assetkit/kits'
-import { type Asset, AssetPlatform, DEVICES, type Product } from '@assetkit/schema'
-import { FONTS, type Template } from '@assetkit/templates'
+import { type Asset, AssetPlatform, DEVICES, type Product, typeOfFile } from '@assetkit/schema'
+import { FONTS } from '@assetkit/templates'
 import SKILL from '../../../skill/SKILL.md?raw'
 import { type Hidden, openHidden } from './browser'
 import { createStore, Fail } from './store'
@@ -35,6 +37,8 @@ const HELP = `assetkit                            Open the editor.
 Projects
   create <name> --type <id>...      Make a project. --tagline <words>, --folder <path>
   add <project> <file|folder>...    Bring in captures, recordings and a logo. --platform android|ios, --as logo|screenshot|recording
+  open <folder>                     Put a project folder from elsewhere on the list.
+  copy <project>                    A second project beside it, with the same files and settings.
   show <project>                    What is in it and what it can make.
   set <project> <change>            Change its data. <change> is JSON, a JSON file, or - for standard input.
 
@@ -50,8 +54,8 @@ Making pictures and films
 
 What there is
   list projects|types|kits|templates <kit>|films|devices|fonts
-  template show <kit> <id>          A template's data, to write your own from.
-  template save <file>              Add your own. Its id starts with "my-".
+  template show <kit> <id>          A template's data, to write your own from. "cinematics" shows a film with its camera moves.
+  template save <file>              Add your own template or film. Its id starts with "my-".
   doctor                            Which browser draws, and what it can do.
   skill                             The guide for agents. --to <folder> saves it there.
 
@@ -77,17 +81,6 @@ const OPTIONS = {
   to: { type: 'string' },
 } as const
 
-const FILMS = 'cinematics'
-const TYPES: Record<string, string> = {
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.webp': 'image/webp',
-  '.gif': 'image/gif',
-  '.mp4': 'video/mp4',
-  '.webm': 'video/webm',
-  '.mov': 'video/quicktime',
-}
 const stop = (message: string): never => {
   throw new Error(message)
 }
@@ -144,7 +137,7 @@ export async function run(argv: string[], home: string): Promise<number> {
         }
       }
     }
-    const mine = async (): Promise<Template[]> => (await store.listTemplates()).templates
+    const mine = (): Promise<Own> => store.listTemplates()
 
     const summary = (product: Product, folder: string) => ({
       id: product.id,
@@ -181,18 +174,22 @@ export async function run(argv: string[], home: string): Promise<number> {
       let { product } = await store.open(id)
       const own = await mine()
       if (o.film || o.format || o.quality || o.resolution || o.fps)
-        product = applyChange(product, {
-          cinematics: {
-            film: o.film,
-            formats: o.format,
-            quality: o.quality,
-            resolution: o.resolution,
-            fps: o.fps === undefined ? undefined : Number(o.fps),
+        product = applyChange(
+          product,
+          {
+            cinematics: {
+              film: o.film,
+              formats: o.format,
+              quality: o.quality,
+              resolution: o.resolution,
+              fps: o.fps === undefined ? undefined : Number(o.fps),
+            },
           },
-        })
+          own,
+        )
       return { product, folder, own }
     }
-    const kitRun = (product: Product, id: string, own: Template[]) => {
+    const kitRun = (product: Product, id: string, { templates: own }: Own) => {
       const kit = knownKit(id)
       const template = o.template
         ? known(`${kit.id} template`, o.template, templatesOf(product, kit, own), (t) => t.id)
@@ -200,7 +197,8 @@ export async function run(argv: string[], home: string): Promise<number> {
       const doc = { ...(product.documents[kit.id] ?? emptyDocument(template.id)), templateId: template.id }
       return { kit, template, doc, planned: plan(product, kit, template, doc) }
     }
-    const filmRun = (product: Product): PlannedFilm => planFilm(product, filmOf(product), product.cinematics)
+    const filmRun = (product: Product, own: Own): PlannedFilm =>
+      planFilm(product, filmOf(product, own.films), product.cinematics)
     const asked = (list: string[]) => {
       if (!list.length) stop(`Name a kit, "${MOCKUPS.id}" or "${FILMS}". "assetkit list kits" shows them.`)
       for (const id of list) if (id !== FILMS) knownKit(id)
@@ -242,6 +240,17 @@ export async function run(argv: string[], home: string): Promise<number> {
         give(s, `${made.existing ? 'Opened' : 'Made'} ${inWords(s)}`)
         return 0
       }
+      case 'open': {
+        const made = await store.adopt(resolve(rest[0] ?? stop('Name the folder of a project.')))
+        const s = summary(made.product, made.folder)
+        give({ ...s, copied: made.copied }, `Opened ${inWords(s)}`)
+        return 0
+      }
+      case 'copy': {
+        const made = await store.copy((await find(rest[0])).id)
+        give(made, `Copied to ${made.folder}. Name it by that folder.`)
+        return 0
+      }
       case 'add': {
         const { id, folder } = await find(rest[0])
         const platform = o.platform === undefined ? undefined : one('platform', o.platform, AssetPlatform.options)
@@ -251,9 +260,7 @@ export async function run(argv: string[], home: string): Promise<number> {
           const path = resolve(given)
           const info = await stat(path).catch(() => stop(`There is no file ${path}.`))
           if (!info.isDirectory()) paths.push(path)
-          else
-            for (const n of await readdir(path))
-              if (TYPES[extname(n).toLowerCase()] && !n.startsWith('.')) paths.push(join(path, n))
+          else for (const n of await readdir(path)) if (typeOfFile(n) && !n.startsWith('.')) paths.push(join(path, n))
         }
         if (!paths.length) stop('Name files or folders to add. PNG, JPEG, WebP, GIF, MP4, WebM and MOV are read.')
         paths.sort((a, b) => basename(a).localeCompare(basename(b), 'en', { numeric: true }))
@@ -264,9 +271,7 @@ export async function run(argv: string[], home: string): Promise<number> {
         for (const path of paths) {
           const name = basename(path)
           try {
-            const mime =
-              TYPES[extname(name).toLowerCase()] ??
-              stop('Not a supported file. Use PNG, JPEG, WebP, GIF, MP4, WebM or MOV.')
+            const mime = typeOfFile(name) ?? stop('Not a supported file. Use PNG, JPEG, WebP, GIF, MP4, WebM or MOV.')
             const data = await readFile(path)
             type Seen = Pick<Asset, 'kind' | 'orientation' | 'width' | 'height'> & {
               colours?: { primary: string; accent: string } | null
@@ -346,7 +351,7 @@ export async function run(argv: string[], home: string): Promise<number> {
         let bad = false
         const out = asked(rest.slice(1)).map((id) => {
           if (id === FILMS) {
-            const film = describeFilm(filmRun(product))
+            const film = describeFilm(filmRun(product, own))
             bad ||= !!film.problem
             return { kit: id, ...film }
           }
@@ -402,7 +407,7 @@ export async function run(argv: string[], home: string): Promise<number> {
         const list = asked(rest.slice(1))
         const files: string[] = []
         for (const id of list) {
-          const rows = id === FILMS ? filmRows(product) : kitRows(product, id, own)
+          const rows = id === FILMS ? filmRows(product, own) : kitRows(product, id, own)
           const name = `${id}${o.all ? '-all' : ''}.png`
           say(`Drawing ${id}…`)
           await (await browser()).ask({ do: 'sheet', product, name, rows })
@@ -428,7 +433,7 @@ export async function run(argv: string[], home: string): Promise<number> {
             results.push({ kit: id, ...made })
             continue
           }
-          const planned = filmRun(product)
+          const planned = filmRun(product, own)
           const { film } = planned.job
           if (planned.missing) stop(`${film.id} ${planned.missing}. Add one, or choose another film.`)
           const traced = product.cinematics.quality === 'traced' && film.stage.look !== 'flat'
@@ -479,7 +484,14 @@ export async function run(argv: string[], home: string): Promise<number> {
       }
       case 'list': {
         const lists: Record<string, () => Promise<Record<string, unknown>[]> | Record<string, unknown>[]> = {
-          projects: () => store.list(),
+          projects: async () =>
+            (await store.list()).map(({ id, name, folder, changed, missing, problem }) => ({
+              id,
+              name,
+              folder,
+              ...(changed ? { changed } : {}),
+              ...(missing ? { missing: 'folder not found' } : problem ? { problem } : {}),
+            })),
           types: () => productTypes.map(({ id, label }) => ({ id, name: label })),
           kits: () => [
             ...kits.map((k) => ({
@@ -501,15 +513,15 @@ export async function run(argv: string[], home: string): Promise<number> {
           templates: async () => {
             const kit = knownKit(rest[1] ?? stop('Name a kit: "assetkit list templates <kit>".'))
             const blank = { types: [], assets: [], documents: {}, brand: {} } as unknown as Product
-            return templatesOf(blank, kit, await mine()).map((t) => ({
+            return templatesOf(blank, kit, (await mine()).templates).map((t) => ({
               id: t.id,
               name: t.name,
               font: t.theme.font,
               colours: `ground ${t.theme.ground}, ink ${t.theme.ink}, accent ${t.theme.accent}, alt ${t.theme.alt}`,
             }))
           },
-          films: () =>
-            films.map((f) => ({
+          films: async () =>
+            [...films, ...(await mine()).films].map((f) => ({
               id: f.id,
               name: f.name,
               seconds: Number(secondsOf(f).toFixed(1)),
@@ -535,12 +547,28 @@ export async function run(argv: string[], home: string): Promise<number> {
         return 0
       }
       case 'template': {
+        if (rest[0] === 'show' && rest[1] === FILMS) {
+          const all = [...films, ...(await mine()).films]
+          console.log(
+            JSON.stringify(
+              known('film', rest[2] ?? '', all, (f) => f.id),
+              null,
+              1,
+            ),
+          )
+          return 0
+        }
         if (rest[0] === 'show') {
           const kit = knownKit(rest[1] ?? stop('Name a kit and a template.'))
           const blank = { types: [], assets: [], documents: {}, brand: {} } as unknown as Product
           console.log(
             JSON.stringify(
-              known(`${kit.id} template`, rest[2] ?? '', templatesOf(blank, kit, await mine()), (t) => t.id),
+              known(
+                `${kit.id} template`,
+                rest[2] ?? '',
+                templatesOf(blank, kit, (await mine()).templates),
+                (t) => t.id,
+              ),
               null,
               1,
             ),
@@ -548,7 +576,15 @@ export async function run(argv: string[], home: string): Promise<number> {
           return 0
         }
         if (rest[0] !== 'save' || !rest[1]) return stop('Use "template show <kit> <id>" or "template save <file>".')
-        const template = readTemplate(parse(await readFile(resolve(rest[1]), 'utf8'), 'The template'))
+        const input = parse(await readFile(resolve(rest[1]), 'utf8'), 'The template')
+        // Only a film has shots.
+        if (typeof input === 'object' && input && 'shots' in input) {
+          const film = readFilm(input)
+          await store.saveTemplate(FILMS, film.id, film)
+          give({ saved: film.id, kit: FILMS }, `Saved ${film.id}. Choose it with "set" or --film.`)
+          return 0
+        }
+        const template = readTemplate(input)
         await store.saveTemplate(template.kit, template.id, template)
         give(
           { saved: template.id, kit: template.kit },
@@ -584,7 +620,7 @@ export async function run(argv: string[], home: string): Promise<number> {
         return stop(`There is no command "${command}". "assetkit help" shows them.`)
     }
 
-    function kitRows(product: Product, id: string, own: Template[]) {
+    function kitRows(product: Product, id: string, own: Own) {
       if (!o.all) {
         const { kit, template, planned } = kitRun(product, id, own)
         if (o.picture)
@@ -612,7 +648,7 @@ export async function run(argv: string[], home: string): Promise<number> {
           })
       }
       const kit = knownKit(id)
-      return templatesOf(product, kit, own).map((t) => {
+      return templatesOf(product, kit, own.templates).map((t) => {
         const doc = { ...(product.documents[kit.id] ?? emptyDocument(t.id)), templateId: t.id }
         const { artifacts } = plan(product, kit, t, doc)
         const shown =
@@ -620,7 +656,7 @@ export async function run(argv: string[], home: string): Promise<number> {
         return { label: t.id, height: 340, scenes: shown.scenes.slice(0, 5) }
       })
     }
-    function filmRows(product: Product) {
+    function filmRows(product: Product, own: Own) {
       const [format = 'wide'] = FORMAT_IDS.filter((f) => !product.cinematics.skip.includes(f))
       const rows = (planned: PlannedFilm, parts: number[], height: number) => {
         let start = 0
@@ -636,8 +672,10 @@ export async function run(argv: string[], home: string): Promise<number> {
           film: { planned, format, times: some },
         }))
       }
-      if (!o.all) return rows(filmRun(product), [0.1, 0.5, 0.9], 360)
-      return listFilms(product).flatMap(({ film }) => rows(planFilm(product, film, product.cinematics), [0.5], 200))
+      if (!o.all) return rows(filmRun(product, own), [0.1, 0.5, 0.9], 360)
+      return listFilms(product, own.films).flatMap(({ film }) =>
+        rows(planFilm(product, film, product.cinematics), [0.5], 200),
+      )
     }
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e)

@@ -68,7 +68,13 @@
       "x": 0.122,
       "y": 0.2836,
       "w": 0.756,
-      "frame": "plain"
+      "frame": "phone",
+      "device": "iphone-pro",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
      },
      {
       "id": "headline",
@@ -154,7 +160,13 @@
       "y": 0.7434,
       "w": 0.7224,
       "anchor": "bottom",
-      "frame": "plain"
+      "frame": "phone",
+      "device": "iphone-pro",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
      },
      {
       "id": "headline",
@@ -243,7 +255,13 @@
       "x": 0.2,
       "y": 0.2836,
       "w": 0.84,
-      "frame": "plain"
+      "frame": "phone",
+      "device": "iphone-pro",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
      },
      {
       "id": "headline",
@@ -328,7 +346,13 @@
       "x": 0.2,
       "y": 0.3501,
       "w": 0.6,
-      "frame": "plain"
+      "frame": "phone",
+      "device": "iphone-pro",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
      },
      {
       "id": "headline",
@@ -416,7 +440,13 @@
       "x": 0.45,
       "y": 0.3386,
       "w": 0.52,
-      "frame": "plain"
+      "frame": "phone",
+      "device": "iphone-pro",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
      },
      {
       "id": "screen",
@@ -425,7 +455,13 @@
       "x": 0.03,
       "y": 0.2586,
       "w": 0.52,
-      "frame": "plain"
+      "frame": "phone",
+      "device": "iphone-pro",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
      },
      {
       "id": "headline",
@@ -515,7 +551,13 @@
       "x": 0.14,
       "y": 0.2836,
       "w": 0.6,
-      "frame": "plain"
+      "frame": "phone",
+      "device": "iphone-pro",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
      },
      {
       "id": "screen2",
@@ -524,7 +566,13 @@
       "x": 1.26,
       "y": 0.2836,
       "w": 0.6,
-      "frame": "plain"
+      "frame": "phone",
+      "device": "iphone-pro",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
      },
      {
       "id": "headline",
@@ -643,7 +691,13 @@
       "x": 0.15,
       "y": 0.2786,
       "w": 0.7,
-      "frame": "plain"
+      "frame": "phone",
+      "device": "iphone-pro",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
      },
      {
       "id": "headline",
@@ -733,7 +787,13 @@
       "x": 0.122,
       "y": 0.2836,
       "w": 0.756,
-      "frame": "plain"
+      "frame": "phone",
+      "device": "iphone-pro",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
      },
      {
       "id": "headline",
@@ -819,7 +879,13 @@
       "y": 0.7434,
       "w": 0.7224,
       "anchor": "bottom",
-      "frame": "plain"
+      "frame": "phone",
+      "device": "iphone-pro",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
      },
      {
       "id": "headline",
@@ -908,7 +974,13 @@
       "x": 0.2,
       "y": 0.2836,
       "w": 0.84,
-      "frame": "plain"
+      "frame": "phone",
+      "device": "iphone-pro",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
      },
      {
       "id": "headline",
@@ -993,7 +1065,13 @@
       "x": 0.2,
       "y": 0.3501,
       "w": 0.6,
-      "frame": "plain"
+      "frame": "phone",
+      "device": "iphone-pro",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
      },
      {
       "id": "headline",
@@ -1081,7 +1159,13 @@
       "x": 0.45,
       "y": 0.3386,
       "w": 0.52,
-      "frame": "plain"
+      "frame": "phone",
+      "device": "iphone-pro",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
      },
      {
       "id": "screen",
@@ -1090,7 +1174,13 @@
       "x": 0.03,
       "y": 0.2586,
       "w": 0.52,
-      "frame": "plain"
+      "frame": "phone",
+      "device": "iphone-pro",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
      },
      {
       "id": "headline",
@@ -1180,7 +1270,13 @@
       "x": 0.14,
       "y": 0.2836,
       "w": 0.6,
-      "frame": "plain"
+      "frame": "phone",
+      "device": "iphone-pro",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
      },
      {
       "id": "screen2",
@@ -1189,7 +1285,13 @@
       "x": 1.26,
       "y": 0.2836,
       "w": 0.6,
-      "frame": "plain"
+      "frame": "phone",
+      "device": "iphone-pro",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
      },
      {
       "id": "headline",
@@ -1308,7 +1410,13 @@
       "x": 0.15,
       "y": 0.2786,
       "w": 0.7,
-      "frame": "plain"
+      "frame": "phone",
+      "device": "iphone-pro",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
      },
      {
       "id": "headline",
@@ -1398,7 +1506,13 @@
       "x": 0.14,
       "y": 0.304,
       "w": 0.72,
-      "frame": "plain"
+      "frame": "phone",
+      "device": "ipad",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
      },
      {
       "id": "headline",
@@ -1484,7 +1598,13 @@
       "y": 0.723,
       "w": 0.688,
       "anchor": "bottom",
-      "frame": "plain"
+      "frame": "phone",
+      "device": "ipad",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
      },
      {
       "id": "headline",
@@ -1573,7 +1693,13 @@
       "x": 0.2,
       "y": 0.304,
       "w": 0.8,
-      "frame": "plain"
+      "frame": "phone",
+      "device": "ipad",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
      },
      {
       "id": "headline",
@@ -1658,7 +1784,13 @@
       "x": 0.2,
       "y": 0.3774,
       "w": 0.6,
-      "frame": "plain"
+      "frame": "phone",
+      "device": "ipad",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
      },
      {
       "id": "headline",
@@ -1746,7 +1878,13 @@
       "x": 0.45,
       "y": 0.359,
       "w": 0.52,
-      "frame": "plain"
+      "frame": "phone",
+      "device": "ipad",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
      },
      {
       "id": "screen",
@@ -1755,7 +1893,13 @@
       "x": 0.03,
       "y": 0.279,
       "w": 0.52,
-      "frame": "plain"
+      "frame": "phone",
+      "device": "ipad",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
      },
      {
       "id": "headline",

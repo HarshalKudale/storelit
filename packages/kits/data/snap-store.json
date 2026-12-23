@@ -76,5 +76,11 @@
    "checkedOn": "2026-12-22",
    "maxBytes": 256000
   }
+ ],
+ "devices": [
+  "laptop",
+  "laptop-dark",
+  "monitor",
+  "window"
  ]
 }

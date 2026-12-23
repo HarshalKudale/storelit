@@ -6,6 +6,8 @@ import type { Exported } from './exportKit'
 export type Place = 'kit' | 'mockups' | 'cinematics'
 export type Tab = 'templates' | 'assets'
 
+export const when = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+
 export const Section = ({ title, children }: { title: string; children: ReactNode }) => (
   <section aria-label={title}>
     <h2 className="bar">{title}</h2>
@@ -34,12 +36,25 @@ export function useUndoKeys() {
   }, [undo, redo])
 }
 
-export function TopBar({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
-  const product = useStore((s) => s.product)!
-  const status = useStore((s) => (s.pending ? 'Saving…' : s.unsaved ? 'Not saved' : 'Saved'))
+export function UndoButtons() {
   const canUndo = useStore((s) => s.past.length > 0)
   const canRedo = useStore((s) => s.future.length > 0)
   const { undo, redo } = useStore.getState()
+  return (
+    <>
+      <button type="button" className="btn" disabled={!canUndo} onClick={undo}>
+        Undo
+      </button>
+      <button type="button" className="btn" disabled={!canRedo} onClick={redo}>
+        Redo
+      </button>
+    </>
+  )
+}
+
+export function TopBar({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
+  const product = useStore((s) => s.product)!
+  const status = useStore((s) => (s.pending ? 'Saving…' : s.unsaved ? 'Not saved' : 'Saved'))
   return (
     <header className="flex h-10 shrink-0 items-center gap-3 border-b border-edge bg-panel px-3 text-xs">
       <a href={`#/p/${product.id}/kits`}>← Kits</a>
@@ -53,12 +68,8 @@ export function TopBar({ title, note, children }: { title: string; note?: string
         {note}
       </span>
       <div className="ml-auto flex items-center gap-1.5">
-        <button type="button" className="btn" disabled={!canUndo} onClick={undo}>
-          Undo
-        </button>
-        <button type="button" className="btn mr-3" disabled={!canRedo} onClick={redo}>
-          Redo
-        </button>
+        <UndoButtons />
+        <span className="w-1.5" />
         {children}
       </div>
     </header>
@@ -118,6 +129,30 @@ export function Rail({
   )
 }
 
+/** Every remark once, with the pictures it is about. */
+export function Issues({ issues }: { issues: Exported['issues'] }) {
+  const said = new Map<string, { level: string; message: string; where: string[] }>()
+  for (const { level, message, where } of issues) {
+    const key = `${level}${message}`
+    const one = said.get(key) ?? { level, message, where: [] }
+    if (!one.where.includes(where)) one.where.push(where)
+    said.set(key, one)
+  }
+  return (
+    <ul className="space-y-1 text-xs">
+      {[...said].map(([key, { level, message, where }]) => (
+        <li key={key} className={level === 'error' ? 'text-bad' : level === 'warning' ? 'text-warn' : 'text-dim'}>
+          <b className="capitalize">{level}</b> ·{' '}
+          <span title={where.join('\n')}>
+            {where.length > 3 ? `${where.slice(0, 2).join(', ')} and ${where.length - 2} more` : where.join(', ')}
+          </span>
+          : {message}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 export function ExportResult({ result, onClose }: { result: Exported; onClose(): void }) {
   return (
     <div className="fixed inset-0 flex items-center justify-center bg-black/60">
@@ -126,16 +161,7 @@ export function ExportResult({ result, onClose }: { result: Exported; onClose():
           {result.files.length} {result.files.length === 1 ? 'file' : 'files'} written
         </h2>
         <p className="text-xs break-all text-dim">{result.folder}</p>
-        <ul className="space-y-1 text-xs">
-          {[...new Map(result.issues.map((i) => [`${i.level}${i.where}${i.message}`, i])).values()].map((i) => (
-            <li
-              key={`${i.level}${i.where}${i.message}`}
-              className={i.level === 'error' ? 'text-bad' : i.level === 'warning' ? 'text-warn' : 'text-dim'}
-            >
-              <b className="capitalize">{i.level}</b> · {i.where}: {i.message}
-            </li>
-          ))}
-        </ul>
+        <Issues issues={result.issues} />
         <button type="button" className="btn btn-go" onClick={onClose}>
           Close
         </button>

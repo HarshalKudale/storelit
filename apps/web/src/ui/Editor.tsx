@@ -1,6 +1,7 @@
 import {
   allowedOn,
   assetForLayer,
+  choicesFor,
   emptyDocument,
   type Plan,
   type PlannedScene,
@@ -11,11 +12,10 @@ import {
   withScreen,
 } from '@assetkit/core'
 import { type Artifact, kitById, MOCKUPS } from '@assetkit/kits'
-import { deviceOf } from '@assetkit/render'
-import { DEVICES, type KitDocument, type LayerEdit, NO_EDIT } from '@assetkit/schema'
-import { FONT_IDS, FONTS, fontId, type Layer, templatesFor } from '@assetkit/templates'
-import { useState } from 'react'
-import { ACCEPT } from '../ingest'
+import { type KitDocument, type LayerEdit, NO_EDIT } from '@assetkit/schema'
+import { FONT_IDS, FONTS, fontId, type Layer, type Template, templatesFor } from '@assetkit/templates'
+import { useMemo, useState } from 'react'
+import { ACCEPT } from '../files'
 import { editDocument, useStore } from '../store'
 import { ErrorBar } from './App'
 import { label } from './Assets'
@@ -23,8 +23,8 @@ import { Canvas, type Selected } from './Canvas'
 import { Cinematics } from './Cinematics'
 import { type Exported, exportKit } from './exportKit'
 import { Picture } from './Frame'
+import { KeepTemplate } from './Keep'
 import { LayerOptions } from './LayerOptions'
-import { MyTemplates } from './MyTemplates'
 import { ExportResult, type Place, Rail, Section, type Tab, TopBar, useUndoKeys } from './parts'
 import { Thumb } from './Thumb'
 import { useImport } from './useImport'
@@ -38,11 +38,7 @@ const sample = (p: Plan) =>
 const layerName = (l: Layer) =>
   l.type === 'text' ? 'Text' : l.type === 'screen' ? 'Screenshot' : l.type === 'logo' ? 'Logo' : 'Shape'
 
-const usesApple = (l: Layer) => {
-  const device = deviceOf(l)
-  return !!device && DEVICES[device].of === 'apple'
-}
-
+const NO_TEMPLATES: Template[] = []
 function Slider({
   name,
   value,
@@ -108,14 +104,21 @@ function Workspace({ kitId, tab, go }: { kitId: string; tab: Tab; go(place: Plac
   useUndoKeys()
 
   const kit = kitById(kitId)
-  const mine = useStore((s) => s.mine) ?? []
+  const mine = useStore((s) => s.mine) ?? NO_TEMPLATES
   const own = kit ? templatesFor(kit.id, mine) : []
   const stored = product.documents[kitId]
-  const templates = kit ? templatesOf(product, kit, mine) : []
+  // Kept between renders: every finished picture renders this again, and planning all templates each time is slow.
+  const templates = useMemo(() => (kit ? templatesOf(product, kit, mine) : []), [product, kit, mine])
   const template = templates.find((t) => t.id === stored?.templateId) ?? templates[0]
-  const doc = stored ?? (template ? emptyDocument(template.id) : undefined)
-  const planned = kit && template && doc ? plan(product, kit, template, doc) : null
-  const thumbs = tab === 'templates' && kit && doc ? templates.map((t) => ({ t, p: plan(product, kit, t, doc) })) : []
+  const doc = useMemo(() => stored ?? (template ? emptyDocument(template.id) : undefined), [stored, template])
+  const planned = useMemo(
+    () => (kit && template && doc ? plan(product, kit, template, doc) : null),
+    [product, kit, template, doc],
+  )
+  const thumbs = useMemo(
+    () => (tab === 'templates' && kit && doc ? templates.map((t) => ({ t, p: plan(product, kit, t, doc) })) : []),
+    [tab, product, kit, templates, doc],
+  )
   const ratio = Math.min(2, devicePixelRatio)
 
   const wanted: Wanted[] = [
@@ -139,7 +142,7 @@ function Workspace({ kitId, tab, go }: { kitId: string; tab: Tab; go(place: Plac
       })),
     ),
   ]
-  const { drawn, lastMs } = usePreviews(wanted)
+  const { drawn, lastMs, busy: drawing } = usePreviews(wanted)
 
   if (!kit || !template || !doc || !planned)
     return (
@@ -156,6 +159,8 @@ function Workspace({ kitId, tab, go }: { kitId: string; tab: Tab; go(place: Plac
   const current: (PlannedScene & { artifact: Artifact }) | undefined =
     all.find((s) => s.job.key === selected.key) ?? all[0]
   const layers = current?.job.scene.layers ?? []
+  /** Whether this template has devices to switch off. */
+  const framed = all.some((s) => s.job.scene.layers.some((l) => l.type === 'screen' && l.frame !== 'plain'))
   const layer = layers.find((l) => l.id === selected.layer)
 
   const change = (patch: (d: KitDocument) => KitDocument, merge?: string) =>
@@ -273,7 +278,7 @@ function Workspace({ kitId, tab, go }: { kitId: string; tab: Tab; go(place: Plac
         <aside className="w-60 shrink-0 overflow-auto border-r border-edge bg-panel">
           {tab === 'templates' ? (
             <>
-              <MyTemplates
+              <KeepTemplate
                 kit={kit}
                 template={template}
                 doc={doc}
@@ -316,14 +321,16 @@ function Workspace({ kitId, tab, go }: { kitId: string; tab: Tab; go(place: Plac
                   multiple
                   accept={ACCEPT}
                   className="sr-only"
-                  onChange={(e) =>
-                    add(
+                  onChange={(e) => {
+                    void add(
                       [...(e.target.files ?? [])],
                       kit.screenshots && product.types.includes('android') && product.types.includes('ios')
                         ? kit.screenshots
                         : undefined,
                     )
-                  }
+                    // Or choosing the same file again would do nothing.
+                    e.target.value = ''
+                  }}
                 />
               </label>
             </Section>
@@ -332,6 +339,7 @@ function Workspace({ kitId, tab, go }: { kitId: string; tab: Tab; go(place: Plac
         <Canvas
           artifacts={planned.artifacts}
           drawn={drawn}
+          busy={drawing}
           selected={selected}
           onSelect={setSelected}
           editOf={(key, id) => doc.layers[template.id]?.[`${key}/${id}`] ?? NO_EDIT}
@@ -353,7 +361,8 @@ function Workspace({ kitId, tab, go }: { kitId: string; tab: Tab; go(place: Plac
                     ? current.artifact.role !== 'icon'
                     : layer.type === 'screen' && layer.frame !== 'plain' && !current.artifact.forbid.includes('device')
                 }
-                apple={kit.screenshots !== 'android'}
+                devices={layer.type === 'screen' ? choicesFor(kit, layer) : []}
+                bare={!!current.job.bare}
                 onPose={pose}
                 onColour={(color) =>
                   editLayer(`${current.job.key}/${layer.id}`, { color }, `${current.job.key}/${layer.id}-color`)
@@ -453,11 +462,38 @@ function Workspace({ kitId, tab, go }: { kitId: string; tab: Tab; go(place: Plac
               </button>
             </div>
           </Section>
-          {isMockups && all.some((s) => s.job.scene.layers.some(usesApple)) && (
-            <p className="px-2.5 py-2 text-[11px] text-warn">
-              Apple’s marketing guidelines object to 3D imitations of its products. Check them before publishing a
-              mockup with an Apple-style device.
-            </p>
+          {(isMockups || framed) && (
+            <Section title="Devices">
+              {!isMockups && (
+                <>
+                  <label className="flex cursor-pointer items-center gap-2 text-xs">
+                    <input
+                      type="checkbox"
+                      checked={doc.devices}
+                      onChange={(e) => change((d) => ({ ...d, devices: e.target.checked }))}
+                    />
+                    Device frames
+                  </label>
+                  <p className="text-[11px] text-dim">
+                    {doc.devices
+                      ? 'Switched off, only the screenshots stay, each exactly where it is now.'
+                      : 'Only the screenshots, each exactly where it is on its device.'}
+                  </p>
+                </>
+              )}
+              {planned.issues
+                .filter((i) => i.rule === 'apple-style' || i.rule === 'device-frames')
+                .map((i) => (
+                  <p key={i.rule} className="text-[11px] text-warn">
+                    {i.message}
+                    {i.rule === 'device-frames' && kit.deviceNote && (
+                      <span className="block text-dim">
+                        Read on {new URL(kit.deviceNote.source).host}, {kit.deviceNote.checkedOn}.
+                      </span>
+                    )}
+                  </p>
+                ))}
+            </Section>
           )}
           {current && (
             <>
@@ -520,6 +556,7 @@ function Workspace({ kitId, tab, go }: { kitId: string; tab: Tab; go(place: Plac
                             setWriting({ key: current.job.key, layer: l.id, index: selected.index })
                           }
                           onKeyDown={(e) => {
+                            if (e.key === 'Delete' || e.key === 'Backspace') return editLayer(id, { hidden: true })
                             const by = e.altKey ? { ArrowUp: 1, ArrowDown: -1 }[e.key] : undefined
                             if (!by) return
                             e.preventDefault()

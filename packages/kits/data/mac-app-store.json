@@ -21,9 +21,7 @@
    "alpha": false,
    "file": "mac-{n}.png",
    "textPolicy": "allowed",
-   "forbid": [
-    "device"
-   ],
+   "forbid": [],
    "advice": [],
    "reminders": [
     "Show the app in use, not only a title or login page.",
@@ -32,5 +30,15 @@
    "source": "https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/",
    "checkedOn": "2026-12-22"
   }
- ]
+ ],
+ "devices": [
+  "macbook-pro",
+  "macbook-air",
+  "imac"
+ ],
+ "deviceNote": {
+  "text": "Apple’s review rules want screenshots that show the app in use, and say nothing about device frames. Its marketing guidelines do not permit drawn or 3D Apple devices like these, and do not say whether they cover store screenshots. Switch device frames off to be on the safe side.",
+  "source": "https://developer.apple.com/app-store/marketing/guidelines/",
+  "checkedOn": "2026-12-23"
+ }
 }

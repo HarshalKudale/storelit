@@ -1,7 +1,8 @@
-import { withAsset } from '@assetkit/core'
-import type { AssetPlatform } from '@assetkit/schema'
+import { withAsset, withFile, withLogo } from '@assetkit/core'
+import type { Asset, AssetPlatform } from '@assetkit/schema'
 import { useState } from 'react'
 import { api } from '../api'
+import { dropped } from '../files'
 import { brandColours, importFile } from '../ingest'
 import { useStore } from '../store'
 
@@ -10,19 +11,23 @@ export async function setLogo(assetId: string) {
   const asset = product?.assets.find((a) => a.id === assetId)
   if (!product || !asset) return
   const colours = await brandColours(await api.asset(product.id, asset))
-  update((p) => ({
-    ...p,
-    brand: { ...p.brand, ...colours, logoAssetId: assetId },
-    assets: p.assets.map((a) => (a.id === assetId ? { ...a, kind: 'logo' as const, platform: undefined } : a)),
-  }))
+  update((p) => {
+    const next = withLogo(p, assetId)
+    return { ...next, brand: { ...next.brand, ...colours } }
+  })
 }
 
 export function useImport() {
   const [busy, setBusy] = useState(false)
-  async function add(files: File[], platform?: AssetPlatform) {
+  async function add(from: File[] | DataTransfer, platform?: AssetPlatform) {
     const { product, update, fail } = useStore.getState()
     if (!product) return
+    const reading = Array.isArray(from) ? { files: from, others: 0 } : dropped(from)
     setBusy(true)
+    const { files, others } = await Promise.resolve(reading).catch((e) => {
+      fail(e)
+      return { files: [], others: 0 }
+    })
     const problems: string[] = []
     let replaced = 0
     for (const file of [...files].sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }))) {
@@ -36,12 +41,27 @@ export function useImport() {
         problems.push(`${file.name}: ${e instanceof Error ? e.message : e}`)
       }
     }
-    if (replaced)
-      useStore.setState({
-        notice: `${replaced === 1 ? 'One file was' : `${replaced} files were`} replaced by the new version with the same name. Undo brings the old back.`,
-      })
+    const said = [
+      replaced &&
+        `${replaced === 1 ? 'One file was' : `${replaced} files were`} replaced by the new version with the same name. Undo brings the old back.`,
+      others && `${others === 1 ? 'One file' : `${others} files`} in the folder left out: no picture or recording.`,
+    ].filter(Boolean)
+    if (said.length) useStore.setState({ notice: said.join(' ') })
     if (problems.length) fail(problems.join(' '))
     setBusy(false)
   }
-  return { busy, add }
+  /** Another file in the place of one, wherever it is shown. */
+  async function replace(old: Asset, file: File) {
+    const { product, update, fail } = useStore.getState()
+    if (!product) return
+    setBusy(true)
+    try {
+      const asset = await importFile(file, product.id)
+      update((p) => (p.id === product.id ? withFile(p, old.id, asset) : p))
+    } catch (e) {
+      fail(e)
+    }
+    setBusy(false)
+  }
+  return { busy, add, replace }
 }

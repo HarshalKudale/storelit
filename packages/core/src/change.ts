@@ -1,10 +1,9 @@
 /** Changes to a project written as plain data, for the command line. Every name in one is checked against what exists. */
-import { FORMAT_IDS, FORMATS, films, LookId } from '@assetkit/films'
+import { CINEMATICS, type Film, FilmSchema, FORMAT_IDS, FORMATS, films, LookId } from '@assetkit/films'
 import { type Artifact, type Kit, kitById, kits, MOCKUPS, productTypes } from '@assetkit/kits'
 import {
   type Asset,
   DEVICE_IDS,
-  DEVICES,
   type DeviceId,
   type FilmDocument,
   familyOf,
@@ -17,6 +16,8 @@ import {
 } from '@assetkit/schema'
 import { type Layer, type Scene, type Template, TemplateSchema, Theme } from '@assetkit/templates'
 import { z } from 'zod'
+import { withAssetAt, withLogo, withoutAsset } from './assets'
+import { deviceIn, devicesFor } from './devices'
 import { filmOf, inFilm, isVideo, type PlannedFilm, planFilm, slotsOf } from './film'
 import { emptyDocument, type Plan, placeKey, plan, templateOf, templatesOf, withScreen } from './index'
 
@@ -42,6 +43,8 @@ const KitChange = only({
   theme: z.record(z.string(), z.union([z.string(), z.number()])).optional(),
   /** One device for every screen of its kind. `layers` can still set others. */
   use: Devices.optional(),
+  /** false shows only the screenshots, each where it is on its device. Not for mockups, which are about the device. */
+  devices: z.boolean().optional(),
   words: z.record(z.string(), z.string()).optional(),
   /** `artifact/scene/layer` to a file name. */
   screens: z.record(z.string(), Choice).optional(),
@@ -79,6 +82,8 @@ export const Change = only({
   logo: z.string().optional(),
   /** File names taken out of the project. The files stay in its folder. */
   remove: z.array(z.string()).optional(),
+  /** File names that come first, in this order. The Nth screenshot fills the Nth place. */
+  order: z.array(z.string()).optional(),
   kits: z.record(z.string(), KitChange).optional(),
   cinematics: FilmChange.optional(),
 })
@@ -98,7 +103,7 @@ export function known<T>(what: string, id: string, all: readonly T[], idOf: (t: 
 }
 export const knownKit = (id: string): Kit =>
   kitById(id) ??
-  stop(`There is no kit "${id}". There are: ${[...kits.map((k) => k.id), MOCKUPS.id, 'cinematics'].join(', ')}.`)
+  stop(`There is no kit "${id}". There are: ${[...kits.map((k) => k.id), MOCKUPS.id, CINEMATICS].join(', ')}.`)
 
 export function assetNamed(product: Product, name: string): Asset {
   const byId = product.assets.find((a) => a.id === name)
@@ -124,8 +129,11 @@ const layersOf = (kit: Kit, template: Template): Map<string, Found> =>
       ),
     ),
   )
-/** Whether a kit's pictures may show a device drawn after Apple's. A phone store's may not. */
-export const appleIn = (kit: Kit) => !kit.screenshots
+/** Refuses a device that would look wrong in a kit's pictures. */
+function belongs(kit: Kit, device: DeviceId, at: string) {
+  const all = devicesFor(kit)
+  if (!all.includes(device)) stop(`${at}: "${device}" does not belong in ${kit.name} pictures. Use ${all.join(', ')}.`)
+}
 
 function changeKit(
   product: Product,
@@ -154,6 +162,10 @@ function changeKit(
     const read = Theme.safeParse({ ...template.theme, ...own })
     if (!read.success) stop(`theme: ${said(read.error)}`)
     doc = { ...doc, theme: { ...doc.theme, [template.id]: own } }
+  }
+  if (change.devices !== undefined) {
+    if (kit.id === MOCKUPS.id) stop('A mockup is a picture of a device, so its devices stay. "devices" is for kits.')
+    doc = { ...doc, devices: change.devices }
   }
   if (change.words) {
     const keys = [...new Set([...layers.values()].flatMap(({ layer }) => (layer.type === 'text' ? [layer.text] : [])))]
@@ -186,7 +198,7 @@ function changeKit(
     for (const [key, l] of drawn) {
       const { artifact } = find(key)
       if (l.type !== 'screen' || l.frame === 'plain' || artifact.forbid.includes('device')) continue
-      const device = change.use[shapeOf(l.device ?? (l.frame === 'phone' ? 'phone' : 'window'))]
+      const device = change.use[shapeOf(deviceIn(l))]
       if (device && given[key] !== null) given[key] = { device, ...given[key] }
     }
   }
@@ -215,8 +227,7 @@ function changeKit(
         if (layer.type === 'screen' && artifact.forbid.includes('device'))
           stop(`${kit.name} does not allow devices in "${artifact.id}".`)
       }
-      if (edit.device !== undefined && DEVICES[read.data.device as DeviceId].of === 'apple' && !appleIn(kit))
-        stop(`${kit.name} pictures cannot use an Apple-style device. Mockups and cinematics can.`)
+      if (edit.device !== undefined) belongs(kit, read.data.device as DeviceId, key)
       const now = drawn.get(key)
       if (edit.device && read.data.pose === undefined && now?.type === 'screen') {
         // Without an angle it would be drawn flat, which is no device at all. Lying down suits only laptops.
@@ -239,8 +250,8 @@ function changeKit(
   return doc
 }
 
-function changeFilm(product: Product, change: z.infer<typeof FilmChange>): FilmDocument {
-  const film = change.film ? known('film', change.film, films, (f) => f.id) : filmOf(product)
+function changeFilm(product: Product, change: z.infer<typeof FilmChange>, mine: readonly Film[]): FilmDocument {
+  const film = change.film ? known('film', change.film, [...films, ...mine], (f) => f.id) : filmOf(product, mine)
   const doc: FilmDocument = { ...product.cinematics, filmId: film.id }
   if (change.quality) doc.quality = change.quality
   if (change.resolution) doc.resolution = change.resolution
@@ -277,11 +288,17 @@ function changeFilm(product: Product, change: z.infer<typeof FilmChange>): FilmD
   return doc
 }
 
+/** What the user added to ours, for every project. */
+export interface Own {
+  templates: readonly Template[]
+  films: readonly Film[]
+}
+
 /** The product with a change made, or an error that names what is wrong and what would be right. */
-export function applyChange(product: Product, input: unknown, mine: readonly Template[] = []): Product {
+export function applyChange(product: Product, input: unknown, mine: Partial<Own> = {}): Product {
   const read = Change.safeParse(input)
   if (!read.success) return stop(said(read.error))
-  const { name, tagline, types, brand, logo, remove, kits: inKits, cinematics } = read.data
+  const { name, tagline, types, brand, logo, remove, order, kits: inKits, cinematics } = read.data
   for (const t of types ?? []) known('product type', t, productTypes, (p) => p.id)
   let next: Product = {
     ...product,
@@ -290,28 +307,15 @@ export function applyChange(product: Product, input: unknown, mine: readonly Tem
     ...(types ? { types } : {}),
     brand: { ...product.brand, ...brand },
   }
-  for (const file of remove ?? []) {
-    const { id } = assetNamed(next, file)
-    const { logoAssetId, ...rest } = next.brand
-    next = {
-      ...next,
-      assets: next.assets.filter((a) => a.id !== id),
-      brand: logoAssetId && logoAssetId !== id ? { ...rest, logoAssetId } : rest,
-    }
-  }
-  if (logo) {
-    const { id } = assetNamed(next, logo)
-    next = {
-      ...next,
-      brand: { ...next.brand, logoAssetId: id },
-      assets: next.assets.map((a) => (a.id === id ? { ...a, kind: 'logo' as const, platform: undefined } : a)),
-    }
-  }
+  for (const file of remove ?? []) next = withoutAsset(next, assetNamed(next, file).id)
+  // The first one named ends up first.
+  for (const file of [...(order ?? [])].reverse()) next = withAssetAt(next, assetNamed(next, file).id, 0)
+  if (logo) next = withLogo(next, assetNamed(next, logo).id)
   for (const [id, change] of Object.entries(inKits ?? {})) {
     const kit = knownKit(id)
-    next = { ...next, documents: { ...next.documents, [id]: changeKit(next, kit, change, mine) } }
+    next = { ...next, documents: { ...next.documents, [id]: changeKit(next, kit, change, mine.templates ?? []) } }
   }
-  if (cinematics) next = { ...next, cinematics: changeFilm(next, cinematics) }
+  if (cinematics) next = { ...next, cinematics: changeFilm(next, cinematics, mine.films ?? []) }
   return next
 }
 
@@ -340,7 +344,11 @@ export function describePlan(product: Product, planned: Plan) {
                   {
                     shows: nameOf(job.screens[l.id]),
                     device:
-                      l.frame === 'plain' ? null : l.pose ? ((l.device ?? l.frame) as DeviceId) : `flat ${l.frame}`,
+                      job.bare || l.frame === 'plain'
+                        ? null
+                        : l.pose
+                          ? ((l.device ?? l.frame) as DeviceId)
+                          : `flat ${l.frame}`,
                   },
                 ],
               ]
@@ -361,14 +369,25 @@ export const describeFilm = (planned: PlannedFilm) => ({
   files: planned.files.map((f) => `${f.name} (${FORMATS[f.format].width}×${FORMATS[f.format].height})`),
 })
 
+function ownId(id: string, most: number) {
+  if (!id.startsWith('my-') || id === 'my-')
+    stop(`Its id must start with "my-", which keeps it apart from ours. Now it is "${id}".`)
+  if (id.length > most) stop(`Its id may have ${most} characters. "${id}" has ${id.length}.`)
+}
+/** A film written by hand or by an agent. Its id is part of the names of its files, which have a limit. */
+export function readFilm(input: unknown): Film {
+  const read = FilmSchema.safeParse(input)
+  if (!read.success) return stop(said(read.error))
+  ownId(read.data.id, 60)
+  return read.data
+}
 /** A template written by hand or by an agent, read and held to its kit's rules. */
 export function readTemplate(input: unknown): Template {
   const read = TemplateSchema.safeParse(input)
   if (!read.success) return stop(said(read.error))
   const template = read.data
   const kit = knownKit(template.kit)
-  if (!template.id.startsWith('my-'))
-    stop(`Its id must start with "my-", which keeps it apart from ours. Now it is "${template.id}".`)
+  ownId(template.id, 80)
   for (const id of Object.keys(template.artifacts)) known(`picture in ${kit.id}`, id, kit.artifacts, (a) => a.id)
   for (const artifact of kit.artifacts) {
     const scenes = template.artifacts[artifact.id]
@@ -385,8 +404,7 @@ export function readTemplate(input: unknown): Template {
         if (l.type !== 'screen') continue
         if (artifact.forbid.includes('device') && (l.frame !== 'plain' || l.pose || l.device))
           stop(`${at}/${l.id}: ${kit.name} does not allow devices here. Use "frame": "plain".`)
-        if (l.device && DEVICES[l.device].of === 'apple' && !appleIn(kit))
-          stop(`${at}/${l.id}: ${kit.name} pictures cannot use an Apple-style device.`)
+        if (l.device) belongs(kit, l.device, `${at}/${l.id}`)
       }
     }
   }

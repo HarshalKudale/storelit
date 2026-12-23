@@ -23,6 +23,11 @@ assets/             your original files
 exports/<kit>/      the finished store images
 ```
 
+You can move, rename or copy that folder like any other. The first page lists your products with the last changed one on
+top; "Find" tells it where a moved folder is now, "Open a folder…" takes one from another computer, and "Copy" makes a
+second product to try something on. Name, description and kind are under **Project**. **Kits** shows how far each kit is
+and when it was exported, and **Export all kits** writes every one that has its screenshots.
+
 ## Give it to someone
 
 ```sh
@@ -69,13 +74,21 @@ Chromium, also without a display; not yet on macOS or Windows.
 
 Screenshots in the 3D templates sit on solid devices. Pick another device or angle in the bar above the canvas, or drag
 the round cube handle to turn it freely (Shift moves in steps of 15°). Any phone or window in the other templates can be
-made solid the same way. Templates start with plain devices; Apple-style ones are in the menu, and Apple's marketing
-guidelines object to 3D imitations of its products, so check them before publishing one. A logo can become a tile too.
-The App Store kit has no devices, because Apple does not allow pictures of them there.
+made solid the same way. A logo can become a tile too.
+
+Each kit offers the devices that belong in it: iPhones and iPads for the App Store, Macs for the Mac App Store, Android
+phones for Play, laptops, monitors and windows for extensions and the desktop stores. Launch kits, mockups and films
+follow the platform a screenshot came from.
+
+**Device frames** can be switched off for a whole kit, in the panel on the right. The same template then shows only the
+screenshots, each exactly where it was on its device: same place, size and angle. So one template makes both packs.
+Mockups and cinematics keep their devices. Google Play recommends screenshots without devices, and Apple's marketing
+guidelines object to drawn or 3D ones like ours, so the app says so while they are on. None of the pages we read says
+that a phone or desktop listing is rejected for them. The kits for Google Play and the App Stores name the pages.
 
 Background shapes move only once selected, so dragging a background moves the canvas. "Save as new template" keeps the
 layout, colours and font for every product, in `~/Assetkit/_templates/<kit>/`. Words and screenshots stay with the
-product.
+product. Your own templates can be updated, renamed and deleted beside their name on the left.
 
 ## Mockups
 
@@ -96,6 +109,10 @@ computer it plays slower than the film, never with gaps. It is small while it mo
 exported film always runs at full speed. **Save this moment as PNG** keeps the picture on show as a
 still, twice the size. **Export film** writes MP4 files (H.264, 30 frames a second, no sound) in
 1920×1080, 1080×1080 and 1080×1920 to `exports/cinematics/`, beside the films you exported before.
+
+"Save as new film" keeps a film with your light, colours and devices for every product, in
+`~/Assetkit/_templates/cinematics/`. The file also holds the camera moves, so you or an agent can write new ones: see
+`skill/SKILL.md`.
 
 They are for YouTube, which Play and Chrome Web Store listings link to, and for websites and posts. They are not App
 Store previews: Apple wants only footage of the app itself there. A GIF does not move in a film.
@@ -205,16 +222,17 @@ node scripts/make-fixtures.ts    # redraw the sample files in fixtures/
 
 ## Status
 
-`PLAN.md` section 0. Milestone D1, the mockups section, is done and approved. D2, 3D cinematics, is built and waits for
-approval by eye. Of ten kits there are four: Play
-Store (18 templates), Chrome Web Store and Firefox Add-ons (17 each) and App Store (14). Thirteen styles run through all
-four, and three 3D styles through all but the App Store. Press, Cutout, Ledger, Signal, Toybox,
-Horizon, Arcade and Close Up are approved. Billboard, Blueprint, Gumdrop, Groove and Ticket, and the new fonts in
-Cutout, Ledger, Arcade and Field Notes, wait for approval by eye. Still to come: the
-other kits (B2), then a command line and a skill for agents (A1).
+`PLAN.md` section 0 has every milestone. There are eleven kits with 8 to 18 templates each, twelve mockup presets, eleven
+films, and a command line with a skill for agents.
+
+- Approved by eye: the mockups, traced light, and the styles Press, Cutout, Ledger, Signal, Toybox, Horizon, Arcade and
+  Close Up.
+- Waiting for approval by eye: the styles Billboard, Blueprint, Gumdrop, Groove and Ticket, the new fonts in Cutout,
+  Ledger, Arcade and Field Notes, the seven newer kits, the films, the command line, and the last round of work on
+  projects, assets and presets.
 
 - Not built: stills from recordings, SVG logos, sound and titles in films, WebM where a browser cannot write MP4.
 - The Apple and Firefox rules were confirmed through summaries of the official pages, not their exact text.
-  Apple's marketing guidelines page was not read again, although the specs carry that date.
+  What Google Play and Apple say about device frames was read on their pages on 2026-12-23.
 - Not tested: Safari, Windows, macOS, and installing as an app. CI has not run.
 - The licence will be MIT. It goes in with the name, which is not decided.

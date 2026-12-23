@@ -355,14 +355,19 @@ export const STYLES: Style[] = [
         [0.02, -0.43, 0.028],
         [-0.06, 0.44, 0.034],
       ]
-      return spots.map(([dx, dy, d], i): Shape => {
+      return spots.flatMap(([dx, dy, d], i): Shape[] => {
         const color = i % 3 === 1 ? p.quiet : p.loud
-        const at = circle(p.a, p.cx + dx! * (i % 2 === p.n % 2 ? 1 : 0.94), p.cy + dy!, d!)
+        const beside = Math.abs(dy!) < 0.2
+        // Words stand beside a device that is off the middle, so nothing goes between the two.
+        if (beside && p.a <= 4 && (p.cx - 0.5) * dx! < 0) return []
+        // Beside one in the middle, they keep clear of its wider body.
+        const out = beside && p.cx === 0.5 ? 1.4 : 1
+        const at = circle(p.a, p.cx + dx! * out * (i % 2 === p.n % 2 ? 1 : 0.94), p.cy + dy!, d!)
         const turn = ((i * 67 + p.n * 40) % 90) - 45
-        if (i % 4 === 0) return { shape: 'ellipse', ...at, color }
-        if (i % 4 === 1) return { shape: 'ellipse', ...at, color, stroke: 0.008 }
-        if (i % 4 === 2) return { shape: 'rect', ...at, h: at.h * 0.4, color, radius: 0.5, rotation: turn }
-        return { shape: 'path', d: 'M50 4L98 92H2Z', ...at, color, rotation: turn }
+        if (i % 4 === 0) return [{ shape: 'ellipse', ...at, color }]
+        if (i % 4 === 1) return [{ shape: 'ellipse', ...at, color, stroke: 0.008 }]
+        if (i % 4 === 2) return [{ shape: 'rect', ...at, h: at.h * 0.4, color, radius: 0.5, rotation: turn }]
+        return [{ shape: 'path', d: 'M50 4L98 92H2Z', ...at, color, rotation: turn }]
       })
     },
   },

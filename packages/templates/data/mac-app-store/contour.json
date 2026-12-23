@@ -141,8 +141,13 @@
       "y": 0.3,
       "w": 0.72,
       "h": 0.64,
-      "frame": "plain",
-      "round": 0.7
+      "frame": "window",
+      "device": "macbook-pro",
+      "pose": {
+       "yaw": 0,
+       "pitch": -12,
+       "spin": 0
+      }
      },
      {
       "id": "headline",
@@ -304,8 +309,13 @@
       "y": 0.1,
       "w": 0.54,
       "h": 0.8,
-      "frame": "plain",
-      "round": 0.7
+      "frame": "window",
+      "device": "macbook-pro",
+      "pose": {
+       "yaw": 0,
+       "pitch": -12,
+       "spin": 0
+      }
      },
      {
       "id": "headline",
@@ -465,8 +475,13 @@
       "y": 0.1,
       "w": 0.54,
       "h": 0.8,
-      "frame": "plain",
-      "round": 0.7
+      "frame": "window",
+      "device": "macbook-air",
+      "pose": {
+       "yaw": 24,
+       "pitch": -14,
+       "spin": 0
+      }
      },
      {
       "id": "headline",
@@ -625,8 +640,13 @@
       "y": 0.33,
       "w": 0.44,
       "h": 0.54,
-      "frame": "plain",
-      "round": 0.7
+      "frame": "window",
+      "device": "macbook-pro",
+      "pose": {
+       "yaw": 0,
+       "pitch": -12,
+       "spin": 0
+      }
      },
      {
       "id": "screen",
@@ -636,8 +656,13 @@
       "y": 0.33,
       "w": 0.44,
       "h": 0.54,
-      "frame": "plain",
-      "round": 0.7
+      "frame": "window",
+      "device": "macbook-pro",
+      "pose": {
+       "yaw": 0,
+       "pitch": -12,
+       "spin": 0
+      }
      },
      {
       "id": "headline",
@@ -799,8 +824,13 @@
       "y": 0.1,
       "w": 0.54,
       "h": 0.8,
-      "frame": "plain",
-      "round": 0.7
+      "frame": "window",
+      "device": "macbook-pro",
+      "pose": {
+       "yaw": -34,
+       "pitch": -20,
+       "spin": 0
+      }
      },
      {
       "id": "headline",

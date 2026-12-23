@@ -275,10 +275,10 @@
       "w": 0.44,
       "pose": {
        "yaw": -28,
-       "pitch": 0,
+       "pitch": -12,
        "spin": 0
       },
-      "device": "android-tablet",
+      "device": "laptop",
       "frame": "window"
      },
      {

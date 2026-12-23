@@ -5,5 +5,5 @@
   "theme": { "ground": "#dfe6ea", "ink": "#1c2430", "accent": "#d2643c", "alt": "#2f6b4a" },
   "stage": { "sky": "ground" },
   "devices": [{ "id": "phone", "device": "phone", "slot": "phone.1", "place": {} }],
-  "shots": [{ "id": "turn", "seconds": 1, "from": { "yaw": -30 }, "to": { "yaw": 0 } }]
+  "shots": [{ "id": "turn", "seconds": 0.5, "from": { "yaw": -30 }, "to": { "yaw": 0 } }]
 }

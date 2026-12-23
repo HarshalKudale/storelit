@@ -8,7 +8,7 @@
 - Store rules live only in packages/kits, each with a source URL and checkedOn date.
 - Never export screenshots through canvas.toBlob. Use the RGB PNG writer.
 - No brand logos, and no models or fonts without a clear licence.
-- Apple-style devices are allowed when drawn in our own code: no Apple logos or files. They are the user's choice only: never a template's default, and never offered in the App Store or Play kits.
+- Apple-style devices are allowed when drawn in our own code: no Apple logos or files. Each kit shows only devices that belong there, listed as `devices` in its data: App Store iPhones and iPads (upright, facing front), Mac App Store Macs, Play Android phones, Microsoft, Snap and browser extensions laptops, monitors and windows. Launch kits, mockups and films follow the platform the capture came from. Never an Android device in an Apple store. Show the note about Apple's marketing guidelines wherever an Apple-style device is drawn.
 - Do not copy code or designs from similar tools.
 - Ask before adding a dependency that is not in PLAN.md section 4.
 - If the plan turns out to be wrong, say so and propose a change to PLAN.md first.
