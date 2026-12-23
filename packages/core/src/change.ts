@@ -217,8 +217,9 @@ function changeKit(
         continue
       }
       for (const name of Object.keys(edit)) known('layer value', name, Object.keys(LayerEdit.shape), (k) => k)
-      if (edit.color !== undefined && layer.type !== 'text' && layer.type !== 'shape')
-        stop(`"${key}" has no colour of its own to change. Texts and shapes do.`)
+      const plated = layer.type === 'logo' && !!layer.plate
+      if (edit.color !== undefined && layer.type !== 'text' && layer.type !== 'shape' && !plated)
+        stop(`"${key}" has no colour of its own to change. Texts, shapes and the plate of a logo do.`)
       if (
         (edit.stretchX !== undefined || edit.stretchY !== undefined) &&
         layer.type !== 'text' &&

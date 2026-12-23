@@ -255,7 +255,7 @@ describe('a small logo', () => {
   }
   it('is named where a picture needs a larger one', () => {
     expect(icons(128, 'edge-addons').map((i) => i.artifactId)).toContain('logo')
-    expect(icons(128, 'edge-addons')[0]!.message).toContain('is only 128 px wide and is drawn 300 px wide')
+    expect(icons(128, 'edge-addons')[0]!.message).toContain('is only 128 px wide and its place here is 300 px')
     expect(icons(128, 'gumroad')).not.toEqual([])
   })
   it('is no matter where it is large enough', () => {

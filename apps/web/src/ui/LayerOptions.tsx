@@ -49,6 +49,7 @@ export function LayerOptions({
   onReset(): void
 }) {
   const hex = (c: string) => (c.startsWith('#') ? c : theme[c as 'ground' | 'ink' | 'accent' | 'alt'])
+  const ownColour = layer.type === 'logo' ? layer.plate : layer.type === 'screen' ? undefined : layer.color
   const pose = layer.type === 'screen' || layer.type === 'logo' ? layer.pose : undefined
   const device = deviceOf(layer)
   const angles = anglesFor(!!device && stands(device))
@@ -84,15 +85,15 @@ export function LayerOptions({
           Automatic
         </button>
       )}
-      {(layer.type === 'text' || layer.type === 'shape') && (
+      {ownColour && (
         <label className="flex items-center gap-1.5">
           <input
             type="color"
             className="h-5 w-6 border-0 bg-transparent p-0"
-            value={hex(layer.color)}
+            value={hex(ownColour)}
             onChange={(e) => onColour(e.target.value)}
           />
-          Colour
+          {layer.type === 'logo' ? 'Plate' : 'Colour'}
         </label>
       )}
       {layer.type === 'screen' && (

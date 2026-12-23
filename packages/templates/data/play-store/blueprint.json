@@ -1146,24 +1146,14 @@
       "color": "accent"
      },
      {
-      "id": "plate",
-      "type": "shape",
-      "shape": "rect",
+      "id": "logo",
+      "type": "logo",
       "x": 0.66,
       "y": 0.2952,
       "w": 0.2,
       "h": 0.4096,
-      "color": "ink",
-      "radius": 0.24
-     },
-     {
-      "id": "logo",
-      "type": "logo",
-      "x": 0.684,
-      "y": 0.3444,
-      "w": 0.152,
-      "h": 0.3113,
-      "radius": 0.22
+      "radius": 0.24,
+      "plate": "ink"
      },
      {
       "id": "name",

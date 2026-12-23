@@ -63,7 +63,7 @@ export const LayerEdit = z.strictObject({
   stretchY: z.number().default(1),
   rotation: z.number().default(0),
   hidden: z.boolean().default(false),
-  /** Replaces the colour of words or a shape. */
+  /** Replaces the colour of words, a shape or the plate of a logo. */
   color: z
     .string()
     .regex(/^#[0-9a-fA-F]{6}$/)

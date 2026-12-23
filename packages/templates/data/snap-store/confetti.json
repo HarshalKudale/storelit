@@ -681,24 +681,14 @@
       "frame": "window"
      },
      {
-      "id": "plate",
-      "type": "shape",
-      "shape": "rect",
+      "id": "logo",
+      "type": "logo",
       "x": 0.055,
       "y": 0.1264,
       "w": 0.0557,
       "h": 0.1672,
-      "color": "#ffffff",
-      "radius": 0.23
-     },
-     {
-      "id": "logo",
-      "type": "logo",
-      "x": 0.0617,
-      "y": 0.1465,
-      "w": 0.0424,
-      "h": 0.1271,
-      "radius": 0.12
+      "radius": 0.23,
+      "plate": "#ffffff"
      },
      {
       "id": "name",

@@ -240,6 +240,25 @@ export function boxOf(layer: Layer, image: Size | undefined, frame: Rect): Rect 
   return narrow ? contain(aspectOf(layer, image!), 1, box, 'center', 'center') : box
 }
 
+/** How much of its plate a logo takes up, along each side. */
+const ON_PLATE = 0.76
+
+/** Whether a logo is an app icon already: it fills its square, up to rounded corners. A plate would only frame it twice. */
+function hasGround(image: ImageBitmap) {
+  if (Math.abs(image.width / image.height - 1) > 0.1) return false
+  const n = 16
+  const ctx = new OffscreenCanvas(n, n).getContext('2d', { willReadFrequently: true })!
+  ctx.drawImage(image, 0, 0, n, n)
+  const { data } = ctx.getImageData(0, 0, n, n)
+  const solid = (x: number, y: number) => data[(y * n + x) * 4 + 3]! > 230
+  const [first, near, middle] = [0, 3, 7]
+  // The middle of every side, and near every corner: a cross or a star has the first, but not the second.
+  return (
+    [first, n - 1].every((e) => solid(e, middle) && solid(middle, e)) &&
+    [near, n - 1 - near].every((x) => [near, n - 1 - near].every((y) => solid(x, y)))
+  )
+}
+
 /** Paints with a shadow, or without one where the theme has none. */
 function shadowed(ctx: Ctx, theme: Theme, width: number, paint: () => void) {
   if (theme.shadow <= 0) return paint()
@@ -430,8 +449,17 @@ export function renderScene(
       }
     } else if (layer.type === 'logo') {
       const radius = layer.radius * Math.min(local.w, local.h)
+      const plate = layer.plate && !(image && hasGround(image)) ? colour(theme, layer.plate) : undefined
+      const m = plate ? (1 - ON_PLATE) / 2 : 0
+      const room = {
+        x: local.x + local.w * m,
+        y: local.y + local.h * m,
+        w: local.w * (1 - m * 2),
+        h: local.h * (1 - m * 2),
+      }
       if (image) {
-        const fitted = contain(image.width, image.height, local, 'center', 'center')
+        const fitted = contain(image.width, image.height, room, 'center', 'center')
+        const whole = plate ? local : fitted
         const tile: Solid | undefined = layer.pose && {
           kind: 'tile',
           w: fitted.w,
@@ -448,10 +476,16 @@ export function renderScene(
         if (!tile || !solid(tile, layer.shadow)) {
           const cut = masked(
             ctx,
-            fitted,
-            (c) => c.drawImage(image, fitted.x, fitted.y, fitted.w, fitted.h),
+            whole,
             (c) => {
-              rounded(c, fitted, radius)
+              if (plate) {
+                c.fillStyle = plate
+                c.fillRect(whole.x, whole.y, whole.w, whole.h)
+              }
+              c.drawImage(image, fitted.x, fitted.y, fitted.w, fitted.h)
+            },
+            (c) => {
+              rounded(c, whole, radius)
               c.fill()
             },
           )
@@ -460,8 +494,13 @@ export function renderScene(
           else paint()
         }
       } else if (options.placeholders) {
+        if (plate) {
+          ctx.fillStyle = plate
+          rounded(ctx, local, radius)
+          ctx.fill()
+        }
         ctx.fillStyle = '#c9cad0'
-        rounded(ctx, local, radius)
+        rounded(ctx, room, plate ? radius / 2 : radius)
         ctx.fill()
       }
     } else {

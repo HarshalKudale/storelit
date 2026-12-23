@@ -670,24 +670,14 @@
       "rotation": 14
      },
      {
-      "id": "plate",
-      "type": "shape",
-      "shape": "rect",
+      "id": "logo",
+      "type": "logo",
       "x": 0.35,
       "y": 0.13,
       "w": 0.3,
       "h": 0.3,
-      "color": "#ffffff",
-      "radius": 0.23
-     },
-     {
-      "id": "logo",
-      "type": "logo",
-      "x": 0.386,
-      "y": 0.166,
-      "w": 0.228,
-      "h": 0.228,
-      "radius": 0.12
+      "radius": 0.23,
+      "plate": "#ffffff"
      },
      {
       "id": "name",
@@ -802,24 +792,14 @@
       "rotation": -26
      },
      {
-      "id": "plate",
-      "type": "shape",
-      "shape": "rect",
+      "id": "logo",
+      "type": "logo",
       "x": 0.32,
       "y": 0.18,
       "w": 0.36,
       "h": 0.24,
-      "color": "#ffffff",
-      "radius": 0.23
-     },
-     {
-      "id": "logo",
-      "type": "logo",
-      "x": 0.3632,
-      "y": 0.2088,
-      "w": 0.2736,
-      "h": 0.1824,
-      "radius": 0.12
+      "radius": 0.23,
+      "plate": "#ffffff"
      },
      {
       "id": "name",

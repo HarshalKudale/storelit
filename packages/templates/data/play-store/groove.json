@@ -732,24 +732,14 @@
       "stroke": 0.04
      },
      {
-      "id": "plate",
-      "type": "shape",
-      "shape": "rect",
+      "id": "logo",
+      "type": "logo",
       "x": 0.7,
       "y": 0.53,
       "w": 0.16,
       "h": 0.3277,
-      "color": "#f7e3c0",
-      "radius": 0.24
-     },
-     {
-      "id": "logo",
-      "type": "logo",
-      "x": 0.7192,
-      "y": 0.5693,
-      "w": 0.1216,
-      "h": 0.249,
-      "radius": 0.22
+      "radius": 0.24,
+      "plate": "#f7e3c0"
      },
      {
       "id": "name",

@@ -363,7 +363,7 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
       issues.push({
         level: 'warning',
         rule: 'logo-size',
-        message: `${artifact.label}: the logo file is only ${logo.width} px wide and is drawn ${Math.ceil(largest * logo.width)} px wide, so it looks soft. Replace it with a larger one if you have it.`,
+        message: `${artifact.label}: the logo file is only ${logo.width} px wide and its place here is ${Math.round(largest * logo.width)} px, so it looks soft. Replace it with a larger one if you have it.`,
         artifactId: artifact.id,
       })
     if (artifact.textPolicy === 'avoid' && artifact.role === 'screenshot') {

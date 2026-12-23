@@ -32,6 +32,7 @@ function placedLayer(layer: Layer, edit: LayerEdit, artifact: Artifact): Layer {
   if (layer.type === 'text')
     return { ...layer, ...box, size: layer.size * edit.scale, color: edit.color ?? layer.color }
   if (layer.type === 'shape') return { ...layer, ...box, color: edit.color ?? layer.color }
+  if (layer.type === 'logo' && layer.plate) return { ...layer, ...box, plate: edit.color ?? layer.plate }
   return { ...layer, ...box }
 }
 

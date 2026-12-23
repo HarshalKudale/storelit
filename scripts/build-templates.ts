@@ -111,20 +111,9 @@ function build(style: Style, kit: StoreKit) {
         : { frame: 'window', ...(stand ? { device: stand.device, pose: stand.pose } : {}) }),
     }
   }
-  /** The logo on a plate of its own, since many logos have no ground. `d` is a fraction of the width. */
+  /** The logo on a plate, since many logos have no ground of their own. `d` is a fraction of the width. */
   const badge = (a: number, cx: number, cy: number, d: number): Loose[] => [
-    {
-      id: 'plate',
-      type: 'shape',
-      shape: 'rect',
-      x: cx - d / 2,
-      y: cy - (d * a) / 2,
-      w: d,
-      h: d * a,
-      color: '#ffffff',
-      radius: 0.23,
-    },
-    { id: 'logo', type: 'logo', x: cx - d * 0.38, y: cy - d * 0.38 * a, w: d * 0.76, h: d * 0.76 * a, radius: 0.12 },
+    { id: 'logo', type: 'logo', x: cx - d / 2, y: cy - (d * a) / 2, w: d, h: d * a, radius: 0.23, plate: '#ffffff' },
   ]
 
   /** One picture of a series, by its place in it. */

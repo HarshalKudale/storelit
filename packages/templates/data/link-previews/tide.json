@@ -69,24 +69,14 @@
       }
      },
      {
-      "id": "plate",
-      "type": "shape",
-      "shape": "rect",
+      "id": "logo",
+      "type": "logo",
       "x": 0.055,
       "y": 0.1264,
       "w": 0.0836,
       "h": 0.1672,
-      "color": "#ffffff",
-      "radius": 0.23
-     },
-     {
-      "id": "logo",
-      "type": "logo",
-      "x": 0.065,
-      "y": 0.1465,
-      "w": 0.0635,
-      "h": 0.1271,
-      "radius": 0.12
+      "radius": 0.23,
+      "plate": "#ffffff"
      },
      {
       "id": "name",
@@ -178,24 +168,14 @@
       }
      },
      {
-      "id": "plate",
-      "type": "shape",
-      "shape": "rect",
+      "id": "logo",
+      "type": "logo",
       "x": 0.055,
       "y": 0.1264,
       "w": 0.0878,
       "h": 0.1672,
-      "color": "#ffffff",
-      "radius": 0.23
-     },
-     {
-      "id": "logo",
-      "type": "logo",
-      "x": 0.0655,
-      "y": 0.1465,
-      "w": 0.0667,
-      "h": 0.1271,
-      "radius": 0.12
+      "radius": 0.23,
+      "plate": "#ffffff"
      },
      {
       "id": "name",
@@ -270,24 +250,14 @@
       "opacity": 0.9
      },
      {
-      "id": "plate",
-      "type": "shape",
-      "shape": "rect",
+      "id": "logo",
+      "type": "logo",
       "x": 0.08,
       "y": 0.071,
       "w": 0.11,
       "h": 0.088,
-      "color": "#ffffff",
-      "radius": 0.23
-     },
-     {
-      "id": "logo",
-      "type": "logo",
-      "x": 0.0932,
-      "y": 0.0816,
-      "w": 0.0836,
-      "h": 0.0669,
-      "radius": 0.12
+      "radius": 0.23,
+      "plate": "#ffffff"
      },
      {
       "id": "name",
@@ -378,24 +348,14 @@
       "opacity": 0.9
      },
      {
-      "id": "plate",
-      "type": "shape",
-      "shape": "rect",
+      "id": "logo",
+      "type": "logo",
       "x": 0.2575,
       "y": 0.2785,
       "w": 0.075,
       "h": 0.443,
-      "color": "#ffffff",
-      "radius": 0.23
-     },
-     {
-      "id": "logo",
-      "type": "logo",
-      "x": 0.2665,
-      "y": 0.3317,
-      "w": 0.057,
-      "h": 0.3367,
-      "radius": 0.12
+      "radius": 0.23,
+      "plate": "#ffffff"
      },
      {
       "id": "name",
