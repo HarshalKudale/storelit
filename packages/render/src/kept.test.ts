@@ -4,6 +4,7 @@ import { films, secondsOf } from '@storelit/films'
 import { DEVICES, type DeviceId, shapeOf } from '@storelit/schema'
 import * as THREE from 'three'
 import { expect, it, vi } from 'vitest'
+import { modelsFromDisk } from '../../../scripts/models/read'
 import { TRACED } from './lamps'
 import { LOOKS } from './looks'
 import { createSets } from './sets'
@@ -20,6 +21,8 @@ vi.stubGlobal(
     getContext = () => ({ createLinearGradient: () => ({ addColorStop() {} }), fillRect() {}, drawImage() {} })
   },
 )
+
+await modelsFromDisk()
 
 /** Every shape, place, material and lamp in a scene. Rounded, since computers differ in the last digits. */
 function told(scene: THREE.Object3D, more: unknown) {

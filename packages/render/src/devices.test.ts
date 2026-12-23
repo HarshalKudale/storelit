@@ -1,7 +1,9 @@
 import { DEVICE_IDS, DEVICES, screenOf, shapeOf } from '@storelit/schema'
 import { describe, expect, it } from 'vitest'
 import { faceOf, frontOf } from './devices'
+import { MODEL_IDS } from './models'
 import { boxOf } from './scene'
+import { SHAPES } from './shapes'
 import { wholeOn } from './whole'
 
 const real = DEVICE_IDS.filter((id) => id !== 'window')
@@ -26,12 +28,21 @@ describe('a device keeps its shape', () => {
       expect(Math.min(front.w, front.h)).toBeCloseTo(short)
       expect(front.bezel).toBeCloseTo(own.bezel)
       expect(front.radius).toBeCloseTo(own.radius)
-      // The screen inside the edges is the real one, upright or on its side.
+      // The screen inside the edges is the real one, upright or on its side. A model's edges differ by a millimetre
+      // between top and side, which counts for nothing when it lies down.
       const inside = (front.w - front.bezel * 2) / (front.h - front.bezel * 2 - front.bar - front.chin)
       const { screen } = DEVICES[id] as { screen: readonly [number, number] }
       const ratio = screen[0] / screen[1]
-      expect([ratio, 1 / ratio].some((r) => Math.abs(r - inside) < 1e-6)).toBe(true)
+      expect([ratio, 1 / ratio].some((r) => Math.abs(r / inside - 1) < 0.025)).toBe(true)
     }
+  })
+  it('and the models are made for those screens', () => {
+    for (const id of MODEL_IDS) {
+      const { size, edge } = SHAPES[id]
+      const ratio = (size[0] - edge[0] * 2) / (size[1] - edge[1] - edge[2])
+      expect(ratio / screenOf(id), id).toBeCloseTo(1, 2)
+    }
+    expect(real.filter((id) => !(id in SHAPES))).toEqual(['android-tablet'])
   })
   it('only a wide capture lays a phone or tablet on its side, and never a laptop', () => {
     for (const id of real) {

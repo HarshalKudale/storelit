@@ -25,6 +25,7 @@ from mathutils import Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+sys.dont_write_bytecode = True
 from recipes import RECIPES  # noqa: E402
 
 OUT = os.path.join(HERE, "../../packages/render/models")
@@ -331,7 +332,7 @@ def glb(path, meshes, places, extras):
         "scenes": [{"nodes": list(range(len(nodes))), "extras": extras}],
         "nodes": nodes,
         "meshes": out,
-        "materials": [{"name": n} for n in names],
+        "materials": [{"name": n, "doubleSided": True} for n in names],
         "accessors": accessors,
         "bufferViews": views,
         "buffers": [{"byteLength": len(data) + (-len(data)) % 4}],
@@ -353,6 +354,14 @@ def prepare(recipe, folder):
         # As a part's place in the file: from its lowest corner, in lengths of its longest side.
         hinge = turn @ np.array(at)
         upright(parts, 0, screen, hinge)
+    if "bezel" in recipe:
+        # One mesh for the whole lid: what lies flat in front goes round the screen, and is black like glass. It is
+        # found by its place, as the faces of some files point inwards.
+        part = next(q for q in parts if re.search(recipe["bezel"], q[4]))
+        faces, z = part[3].reshape(-1, 3, 3)[:, :, 2], part[2].reshape(-1, 3, 3)[:, :, 2]
+        flat = np.repeat((np.abs(faces).min(1) > 0.9) & (z.min(1) > (z.min() + z.max()) / 2), 3)
+        parts.append(["front", part[1], part[2][flat], part[3][flat], part[4] + "|front"])
+        part[2], part[3] = part[2][~flat], part[3][~flat]
     # The front of the body, without its buttons, at its real size. Files are often a hundredth or two off.
     lo, hi = box(parts, recipe["outer"])
     w, h, d = recipe["size"]
@@ -372,7 +381,7 @@ def prepare(recipe, folder):
     for part in parts:
         if hinge is not None and part[1] and recipe.get("opens"):
             # The base of a laptop, flat in its own measure: y towards the hinge, z out of the keys.
-            part[2] = ((part[2] - hinge) * k[0])[:, (0, 2, 1)] * (1, -1, 1)
+            part[2] = ((part[2] - hinge) * (k[0], k[0], k[1]))[:, (0, 2, 1)] * (1, -1, 1)
             part[3] = part[3][:, (0, 2, 1)] * (1, -1, 1)
         else:
             part[2] = (part[2] - off) * k
@@ -392,13 +401,18 @@ def prepare(recipe, folder):
     even = (w - h * ratio) / 2 / (1 - ratio)
     desk = recipe.get("opens") or "foot" in recipe
     if not desk and even > (w - wide) / 2 - 0.1:
-        side = above = below = even
+        side = max(even, recipe.get("edge", 0))
+        above = below = (h - (w - side * 2) / ratio) / 2
     else:
         wide = min(wide, tall * ratio)
         side = (w - wide) / 2
         above = h / 2 - (own[0][1] + own[1][1]) / 2 - wide / ratio / 2
         below = h - above - wide / ratio
     shape = {"size": [w, h, depth], "edge": [round(float(v), 2) for v in (side, above, below)]}
+    if desk:
+        # Our glass closes what the file's own opening leaves beside a screen of the right shape.
+        gap = (own[1] - own[0] - ((w - side * 2), h - above - below, 0)) / 2
+        shape["gap"] = [round(float(max(0, v)), 2) for v in gap[:2]]
     if desk and own[1][2] < -1:
         # Set back in its frame.
         shape["sunk"] = round(float(-own[1][2]), 2)
@@ -472,6 +486,8 @@ export interface DeviceShape {{
   rim?: number
   /** Where the front bends back at its sides: how far in, and how far back. */
   bend?: readonly (readonly [number, number])[]
+  /** How much wider and higher the hole for the screen is than the screen, on each side. */
+  gap?: readonly [number, number]
   /** How far the screen lies behind the front. */
   sunk?: number
 }}

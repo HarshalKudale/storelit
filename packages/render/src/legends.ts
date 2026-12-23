@@ -60,24 +60,6 @@ const GLYPHS: Record<string, string> = {
   '^': '2125 1425 3425',
   v: '2521 1221 3221',
 }
-/** Words that go on a key whole. */
-export const ROWS: readonly (readonly string[])[] = [
-  ['ESC', 'F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'F10', 'F11', 'F12', 'DEL'],
-  ['`', '1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '=', '<'],
-  ['TAB', 'Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P', '[', ']', '\\'],
-  ['CAPS', 'A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L', ';', "'", 'ENTER'],
-  ['SHIFT', 'Z', 'X', 'C', 'V', 'B', 'N', 'M', ',', '.', '/', 'SHIFT'],
-  ['FN', 'CTRL', '', 'ALT', '', 'ALT', 'CTRL', '<', 'v', '>'],
-]
-export const PAD: readonly (readonly string[])[] = [
-  ['', '', '', ''],
-  ['', '/', '*', '-'],
-  ['7', '8', '9', '+'],
-  ['4', '5', '6', ''],
-  ['1', '2', '3', ''],
-  ['0', '.', ',', '='],
-]
-
 function linesOf(glyph: string) {
   return glyph.split(' ').map((line) => {
     const points: [number, number][] = []

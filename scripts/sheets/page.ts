@@ -5,11 +5,13 @@ import { emptyDocument, plan } from '../../packages/core/src/index.ts'
 import { encodePng } from '../../packages/export/src/png.ts'
 import { kitById, validateFile } from '../../packages/kits/src/index.ts'
 import { renderScene } from '../../packages/render/src/index.ts'
+import { loadModels } from '../../packages/render/src/models.ts'
 import { solidDrawer } from '../../packages/render/src/solid.ts'
 import type { KitDocument, Product } from '../../packages/schema/src/index.ts'
 import { fontId, templates } from '../../packages/templates/src/index.ts'
 
 const solid = solidDrawer()
+await loadModels(async (id) => (await fetch(`/packages/render/models/${id}.glb`)).arrayBuffer())
 const images = new Map<string, Promise<ImageBitmap>>()
 async function make(url: string) {
   const [scheme, colour, w, h] = url.split(':')

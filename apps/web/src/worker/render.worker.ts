@@ -6,6 +6,7 @@ import { solidDrawer } from '@storelit/render/solid'
 import { fontId } from '@storelit/templates/fonts'
 import { expose, transfer } from 'comlink'
 import { fontReady } from './fonts'
+import { modelsReady } from './models'
 
 const solid = solidDrawer()
 const images = new Map<string, Promise<ImageBitmap>>()
@@ -47,7 +48,7 @@ const api = {
   },
   /** Screen only: no PNG encoding, at the size shown. */
   async preview(job: SceneJob, frameWidth: number): Promise<Drawn> {
-    await fontReady(fontId(job.theme.font))
+    await Promise.all([modelsReady(), fontReady(fontId(job.theme.font))])
     const started = performance.now()
     const { canvas, report } = renderScene(job, await imagesFor(job), Math.min(1, frameWidth / job.frame.width), {
       placeholders: true,
@@ -59,7 +60,7 @@ const api = {
   },
   /** Full size, encoded as it will ship, with the bytes checked. */
   async exportScene(job: SceneJob, artifact: Artifact) {
-    await fontReady(fontId(job.theme.font))
+    await Promise.all([modelsReady(), fontReady(fontId(job.theme.font))])
     const { canvas, report } = renderScene(job, await imagesFor(job), 1, { solid })
     return cut(canvas, job.scene.span).map((frame, i) => {
       const pixels = frame.getContext('2d')!.getImageData(0, 0, frame.width, frame.height).data

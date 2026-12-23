@@ -3,10 +3,11 @@ What becomes of each downloaded file. A part is named by its material and object
 pattern that fits says what it is made of here (see `made` in packages/render/src/solid.ts). None leaves it out.
 
 `size` is the real body in millimetres, without buttons and cameras, where 0 keeps the file's own proportion. `pixels` is
-the real screen. `logo` is where one is part of the body: what to drop there, and the back that it is cut into, whose hole is
-closed. `thin` draws faces within so many degrees of each other as one, then keeps that share of them. `painted` tells
-parts of one mesh apart by how dark the file's picture is. `pieces` are what a device stands on, `hinge` the screen that
-has to stand upright and a point on the line it turns about. Places are measured in the file's own axes from its lowest
+the real screen, and `edge` the least width beside it, where a file draws it to the very rim. `logo` is where one is part
+of the body: what to drop there, and the back that it is cut into, whose hole is closed. `thin` draws faces within so many
+degrees of each other as one, then keeps that share of them. `painted` tells parts of one mesh apart by how dark the
+file's picture is. `pieces` are what a device stands on, `hinge` the screen that has to stand upright and a point on the
+line it turns about, `bezel` a lid whose front is black. Places are measured in the file's own axes from its lowest
 corner, in lengths of its longest side.
 
 A recipe starts from a file that its author made, never from one that came from the device's maker: those have scrambled
@@ -77,6 +78,7 @@ RECIPES = [
         "pixels": (1170, 2532),
         "thin": [(r"^GrayGlossy\|", (12, 1))],
         "parts": [
+            (r"^Glass\|CameraModule", "back"),
             (r"^Logo|^Glass|\|FrontCamera|\|FrontMic", None),
             (r"^Wallpaper", "screen"),
             (r"^BodyFrame", "body"),
@@ -92,6 +94,7 @@ RECIPES = [
     },
     {
         "id": "phone",
+        "edge": 2.3,
         "uid": "cd962832be7744efb6b37fe0ee2027e7",
         "title": "Samsung Galaxy S21 Ultra",
         "author": "DatSketch",
@@ -241,7 +244,7 @@ RECIPES = [
         "title": "Laptop",
         "author": "Aullwen",
         "front": "-y",
-        "size": (312, 0, 0),
+        "size": (312, 223, 0),
         "outer": r"^ComputerScreen",
         "screen": r"\|screen$",
         "pixels": (2560, 1600),
@@ -269,7 +272,8 @@ RECIPES = [
         "author": "Yolala3D",
         "front": "-x",
         "size": (322.8, 0, 0),
-        "outer": r"\|Object_363$",
+        "outer": r"\|Object_363(\||$)",
+        "bezel": r"\|Object_363$",
         "screen": r"\|Object_450$",
         "pixels": (1920, 1080),
         "opens": True,

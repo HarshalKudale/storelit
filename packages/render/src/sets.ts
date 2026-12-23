@@ -169,7 +169,6 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
           body: spec.body ? colourIn(film, spec.body) : front.body,
           dots: '#b9b7c2',
           whole: !!look,
-          detail: film.kit === 'studio',
         },
         light,
         (a) => {

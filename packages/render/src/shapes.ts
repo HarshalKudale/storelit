@@ -10,6 +10,8 @@ export interface DeviceShape {
   rim?: number
   /** Where the front bends back at its sides: how far in, and how far back. */
   bend?: readonly (readonly [number, number])[]
+  /** How much wider and higher the hole for the screen is than the screen, on each side. */
+  gap?: readonly [number, number]
   /** How far the screen lies behind the front. */
   sunk?: number
 }
@@ -19,7 +21,7 @@ export const SHAPES = {
   'iphone-notch': { size: [71.5, 146.7, 7.4], edge: [3.45, 3.45, 3.45], corner: 11.58, rim: 1.0 },
   phone: {
     size: [75.6, 165.1, 9.24],
-    edge: [1.19, 1.19, 1.19],
+    edge: [2.3, 3.66, 3.66],
     corner: 7.54,
     bend: [
       [0.8, -0.55],
@@ -52,10 +54,10 @@ export const SHAPES = {
     rim: 0.35,
   },
   ipad: { size: [214.9, 280.6, 5.9], edge: [9.09, 9.09, 9.09], corner: 10.34, rim: 1.3 },
-  'macbook-pro': { size: [355.7, 249.1, 7.95], edge: [4.03, 3.07, 28.75] },
-  'macbook-air': { size: [304.1, 212.4, 9.63], edge: [8.55, 14.6, 18.43] },
-  laptop: { size: [312, 206.32, 10.31], edge: [16.42, 14.09, 17.76] },
-  'laptop-dark': { size: [322.8, 221.87, 3.46], edge: [5.19, 17.42, 28.71], sunk: 2.02 },
-  imac: { size: [547, 376.82, 8.39], edge: [14.31, 16.23, 69.01] },
-  monitor: { size: [614, 366, 26], edge: [9.14, 15.45, 15.45], sunk: 2.41 },
+  'macbook-pro': { size: [355.7, 249.1, 7.95], edge: [4.03, 3.07, 28.75], gap: [0.53, 0.0] },
+  'macbook-air': { size: [304.1, 212.4, 9.63], edge: [8.55, 14.6, 18.43], gap: [0.0, 0.31] },
+  laptop: { size: [312, 223, 10.31], edge: [5.14, 15.23, 19.2], gap: [0.01, 0.0] },
+  'laptop-dark': { size: [322.8, 221.87, 3.46], edge: [5.19, 17.42, 28.71], gap: [0.0, 3.18], sunk: 2.02 },
+  imac: { size: [547, 376.82, 8.39], edge: [14.31, 16.23, 69.01], gap: [0.71, 0.0] },
+  monitor: { size: [614, 366, 26], edge: [9.14, 15.45, 15.45], gap: [0.0, 4.97], sunk: 2.41 },
 } as const satisfies Record<string, DeviceShape>

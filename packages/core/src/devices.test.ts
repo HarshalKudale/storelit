@@ -146,20 +146,23 @@ describe('devices in a store', () => {
 
 describe('a capture that no such device could have made', () => {
   const square = eight({ width: 1000, height: 1000, orientation: 'square', platform: 'ios' })
-  const rules = (issues: { rule: string }[]) => issues.filter((i) => i.rule === 'screen-shape')
+  const rules = <T extends { rule: string }>(issues: T[]) => issues.filter((i) => i.rule === 'screen-shape')
   const film = films.find((f) => f.devices.some((d) => d.slot === 'phone.1'))!
   const chosen = (p: Product) => ({ ...p.cinematics, slots: { [inFilm(film, 'phone.1')]: 'a1' } })
   it('is told about in a film, with the size of the real screen', () => {
     const p = product(['ios'], square)
     const [said] = planFilm(p, film, chosen(p)).issues.filter((i) => i.rule === 'screen-shape')
     expect(said!.message).toContain('1000 × 1000')
-    expect(said!.message).toContain('1179 × 2556')
+    expect(said!.message).toContain('1290 × 2796')
   })
-  it('is told about once in a kit, and not on a laptop, which shows windows of any shape', () => {
+  it('is told about once for each picture of a kit, and not on a laptop, which shows windows of any shape', () => {
     // Too short for a phone, a square capture from iOS lands on iPads.
     const p = product(['ios'], square.slice(0, 1))
-    const said = templatesFor(MOCKUPS.id).map((t) => rules(plan(p, MOCKUPS, t, emptyDocument(t.id)).issues).length)
-    expect(Math.max(...said)).toBe(1)
+    const said = templatesFor(MOCKUPS.id).flatMap((t) =>
+      rules(plan(p, MOCKUPS, t, emptyDocument(t.id)).issues).map((i) => `${t.id} ${i.artifactId}`),
+    )
+    expect(said.length).toBeGreaterThan(0)
+    expect(new Set(said).size).toBe(said.length)
     const desk = product(['web'], eight({ width: 400, height: 900 }))
     const store = kit('chrome-web-store')
     for (const t of templatesFor(store.id)) expect(rules(plan(desk, store, t, emptyDocument(t.id)).issues)).toEqual([])

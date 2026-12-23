@@ -13,6 +13,7 @@ import {
 } from '@storelit/render/film'
 import weights from '@storelit/render/weights/rt_hdr_alb_nrm.tza?url'
 import { expose, transfer } from 'comlink'
+import { modelsReady } from './models'
 
 const media = new Map<string, Media>()
 /** For the small pictures in the list. Apart, so that they never take the film on show off its stage. */
@@ -31,7 +32,7 @@ const second: (() => Promise<void>)[] = []
 let working = false
 function inTurn<T>(work: () => Promise<T>, later = false): Promise<T> {
   return new Promise<T>((done, fail) => {
-    ;(later ? second : first).push(() => work().then(done, fail))
+    ;(later ? second : first).push(() => modelsReady().then(work).then(done, fail))
     if (working) return
     working = true
     void (async () => {

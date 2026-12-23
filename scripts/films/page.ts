@@ -13,8 +13,10 @@ import {
   secondsOf,
 } from '../../packages/films/src/index.ts'
 import { filmDrawer, type Light, type Media, makeFilm, openMedia } from '../../packages/render/src/film.ts'
+import { loadModels } from '../../packages/render/src/models.ts'
 
 const media = new Map<string, Media>()
+await loadModels(async (id) => (await fetch(`/packages/render/models/${id}.glb`)).arrayBuffer())
 const asked = new URLSearchParams(location.search)
 const light: Light = asked.get('light') === 'traced' ? 'traced' : 'quick'
 const drawer = filmDrawer(

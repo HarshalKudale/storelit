@@ -1,5 +1,6 @@
 /**
- * Solid devices and the logo tile. A device has its own shape, whatever is on its screen.
+ * Solid devices and the logo tile. Real devices are 3D models that keep their own shape, whatever is on their screen. The
+ * glass and the screen on them are ours, and so are the Android tablet, the browser window and the tile.
  * Kept apart from the package's index so that only the drawing thread loads three.js.
  */
 import type { DeviceId, Pose } from '@storelit/schema'
@@ -8,7 +9,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { type DeviceSpec, SPECS } from './devices'
 import type { Rect } from './geometry'
-import { type Legend, legends, PAD, ROWS } from './legends'
+import { type MadeOf, type ModelId, modelOf, shapeOfModel } from './models'
 import { pixelReader } from './pixels'
 import { paintWhole } from './whole'
 
@@ -31,10 +32,8 @@ export interface Solid {
   draft?: boolean
   /** Only the capture, exactly where it is on the device. */
   bare?: boolean
-  /** For a lit stage: the edge round the screen is real glass, and the back has cameras. */
+  /** For a lit stage: the edge round the screen is real glass. */
   whole?: boolean
-  /** For pictures that come close: letters on the keys, and ports. */
-  detail?: boolean
 }
 /** A picture of the solid and where it goes, measured from the middle of the device seen from the front. */
 export interface DrawnSolid {
@@ -45,10 +44,12 @@ export interface DrawnSolid {
 }
 export type DrawSolid = (solid: Solid) => DrawnSolid | undefined
 
-const TILE: DeviceSpec = { form: 'slab', depth: 0.2, round: 0.16, bezel: 0, body: '#ffffff', metal: 0 }
+const TILE: DeviceSpec = { form: 'slab', body: '#ffffff', metal: 0, drawn: { depth: 0.2, round: 0.16, bezel: 0 } }
 /** Distance of the eye, in lengths of the longer side. Closer exaggerates the perspective. */
 const EYE = 3.1
 const LARGEST = 4096
+/** Of what is never drawn. */
+const ROOM = new THREE.MeshBasicMaterial()
 const KEPT = 16
 
 function outline(w: number, h: number, radius: number) {
@@ -78,7 +79,43 @@ function face(w: number, h: number, radius: number) {
   return g
 }
 
-/** A strip rounded on one long side only: below for a notch, or for the foot of a front. */
+/** The same on a front that bends back at its sides. `at` gives how far back it is at a distance from the middle. */
+function bent(w: number, h: number, radius: number, knots: number[], at: (x: number) => number) {
+  const r = Math.max(0.01, Math.min(radius, w / 2, h / 2))
+  const half = w / 2
+  const right = Array.from({ length: 17 }, (_, i) => half - r + r * Math.sin((i / 16) * (Math.PI / 2)))
+  for (const x of knots) if (x > 0 && x < half) right.push(x)
+  right.sort((a, b) => a - b)
+  const xs = [...right.map((x) => -x).reverse(), ...right].filter((x, i, all) => !i || x - all[i - 1]! > w * 1e-6)
+  const place: number[] = []
+  const uv: number[] = []
+  const index: number[] = []
+  xs.forEach((x, i) => {
+    const in_ = Math.max(0, Math.abs(x) - (half - r))
+    const y = h / 2 - r + Math.sqrt(Math.max(0, r * r - in_ * in_))
+    for (const side of [y, -y]) {
+      place.push(x, side, at(Math.abs(x)))
+      uv.push(x / w + 0.5, 0.5 - side / h)
+    }
+    if (i) index.push(i * 2 - 2, i * 2 - 1, i * 2, i * 2, i * 2 - 1, i * 2 + 1)
+  })
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(place), 3))
+  g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uv), 2))
+  g.setIndex(index)
+  g.computeVertexNormals()
+  return g
+}
+/** Lays a flat shape on its side, its top to the left, with its picture still upright. */
+function laid(g: THREE.BufferGeometry, w: number, h: number) {
+  g.rotateZ(Math.PI / 2)
+  const p = g.getAttribute('position')
+  const uv = g.getAttribute('uv')
+  for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / w + 0.5, 0.5 - p.getY(i) / h)
+  return g
+}
+
+/** A strip rounded on one long side only, for a notch. */
 function chin(w: number, h: number, radius: number) {
   const r = Math.max(0.01, Math.min(radius, w / 2, h))
   const s = new THREE.Shape()
@@ -112,85 +149,18 @@ function slab(w: number, h: number, depth: number, radius: number, round: number
   return g
 }
 
-type Add = (g: THREE.BufferGeometry, m: THREE.Material, place?: (o: THREE.Mesh) => void, edge?: boolean) => THREE.Mesh
-/** The back of a phone or tablet: a panel, and cameras of our own drawing. */
-function backOf(
-  s: Solid,
-  short: number,
-  depth: number,
-  radius: number,
-  bevel: number,
-  body: THREE.MeshStandardMaterial,
-  light: THREE.Texture,
-  add: Add,
-) {
-  const tablet = s.kind === 'ipad' || s.kind === 'android-tablet'
-  const behind = -depth / 2
-  const turned = (x: number, y: number, z: number) => (o: THREE.Mesh) => {
-    o.rotation.y = Math.PI
-    o.position.set(x, y, z)
+/** How far the front of a model lies back at a distance from its middle, and where that changes. */
+function bendOf(bend: readonly (readonly [number, number])[], half: number) {
+  const at = (x: number) => {
+    const from = half - x
+    const next = bend.findIndex(([edge]) => edge > from)
+    if (next < 0) return 0
+    const [x1, z1] = bend[next]!
+    if (!next) return z1
+    const [x0, z0] = bend[next - 1]!
+    return z0 + ((z1 - z0) * (from - x0)) / (x1 - x0)
   }
-  const satin = new THREE.MeshPhysicalMaterial({
-    color: body.color,
-    roughness: 0.5,
-    metalness: 0.1,
-    clearcoat: 0.35,
-    clearcoatRoughness: 0.35,
-    envMap: light,
-    envMapIntensity: 0.45,
-  })
-  const edge = bevel + short * 0.004
-  add(face(s.w - edge * 2, s.h - edge * 2, radius - edge), satin, turned(0, 0, behind - short * 0.0006))
-  const ring = new THREE.MeshStandardMaterial({ color: body.color, roughness: 0.25, metalness: 0.9, envMap: light })
-  const lens = new THREE.MeshPhysicalMaterial({
-    color: '#07080c',
-    roughness: 0.05,
-    clearcoat: 1,
-    clearcoatRoughness: 0.02,
-    envMap: light,
-    envMapIntensity: 1.4,
-  })
-  const eye = (x: number, y: number, r: number, from: number) => {
-    const high = short * 0.018
-    const tube = new THREE.CylinderGeometry(r, r * 1.04, high, 64)
-    add(tube, ring, (o) => {
-      o.rotation.x = -Math.PI / 2
-      o.position.set(x, y, from - high / 2)
-    })
-    add(new THREE.CircleGeometry(r * 0.84, 64), lens, turned(x, y, from - high - short * 0.0008))
-    add(
-      new THREE.CircleGeometry(r * 0.34, 48),
-      new THREE.MeshStandardMaterial({ color: '#1b2233', roughness: 0.2, envMap: light }),
-      turned(x, y, from - high - short * 0.0014),
-    )
-  }
-  // Seen from the front, the back's left is on the right.
-  const right = s.w / 2
-  const top = s.h / 2
-  if (tablet) return eye(right - short * 0.075, top - short * 0.075, short * 0.028, behind)
-  if (s.kind === 'android-square') {
-    // A bar across the whole back.
-    const high = short * 0.03
-    add(slab(s.w * 0.86, short * 0.2, high, short * 0.1, 0.3), ring, (o) =>
-      o.position.set(0, top - short * 0.32, behind - high * 0.4),
-    )
-    for (const x of [0.26, 0.02]) eye(x * short, top - short * 0.32, short * 0.07, behind - high * 0.9)
-    return eye(-0.24 * short, top - short * 0.32, short * 0.04, behind - high * 0.9)
-  }
-  if (s.kind === 'iphone-pro' || s.kind === 'iphone' || s.kind === 'iphone-notch') {
-    const side = short * 0.44
-    const high = short * 0.022
-    const [cx, cy] = [right - short * 0.05 - side / 2, top - short * 0.05 - side / 2]
-    add(slab(side, side, high, side * 0.27, 0.3), satin, (o) => o.position.set(cx, cy, behind - high * 0.4))
-    const at = behind - high * 0.9
-    const d = side * 0.22
-    eye(cx + d, cy + d, side * 0.175, at)
-    eye(cx + (s.kind === 'iphone-pro' ? d : -d), cy - d, side * 0.175, at)
-    if (s.kind === 'iphone-pro') eye(cx - d, cy, side * 0.175, at)
-    return
-  }
-  for (const y of s.kind === 'phone' ? [0.16] : [0.16, 0.36, 0.56])
-    eye(right - short * 0.17, top - short * y, short * 0.075, behind)
+  return { at, knots: bend.map(([edge]) => half - edge) }
 }
 
 /** Builds the thing with its screen facing +z. `hull` finds its edges; `made` is thrown away after drawing. */
@@ -202,78 +172,212 @@ export function buildSolid(s: Solid, light: THREE.Texture, picture: (aspect: num
     s.whole
       ? new THREE.MeshStandardMaterial({ color, roughness: 0.12, metalness: 0, envMap: light, envMapIntensity: 1 })
       : new THREE.MeshBasicMaterial({ color, toneMapped: false })
-  const lit = (color: THREE.ColorRepresentation, metal: number) =>
+  const lit = (color: THREE.ColorRepresentation, metal: number, rough = 0.5 - metal * 0.2) =>
     new THREE.MeshStandardMaterial({
       color,
-      roughness: 0.5 - metal * 0.2,
+      roughness: rough,
       metalness: metal,
       envMap: light,
       envMapIntensity: 0.62 + metal * 0.25,
     })
+  /** Painted glass or enamel, as backs are. */
+  const satin = (color: THREE.ColorRepresentation) =>
+    new THREE.MeshPhysicalMaterial({
+      color,
+      roughness: 0.5,
+      metalness: 0.1,
+      clearcoat: 0.35,
+      clearcoatRoughness: 0.35,
+      envMap: light,
+      envMapIntensity: 0.45,
+    })
+  const lens = () =>
+    new THREE.MeshPhysicalMaterial({
+      color: '#07080c',
+      roughness: 0.05,
+      clearcoat: 1,
+      clearcoatRoughness: 0.02,
+      envMap: light,
+      envMapIntensity: 1.4,
+    })
 
   const spec = s.kind === 'tile' ? TILE : SPECS[s.kind]
+  const shape = shapeOfModel(s.kind)
   const short = Math.min(s.w, s.h)
-  const depth = spec.depth * short
-  const bevel = depth * spec.round
-  const body = lit(s.body, spec.metal)
-  made.push(body)
-  const add = (g: THREE.BufferGeometry, m: THREE.Material, place?: (o: THREE.Mesh) => void, edge = false) => {
+  const add = (g: THREE.BufferGeometry, m: THREE.Material, place?: (o: THREE.Mesh) => void) => {
     const mesh = new THREE.Mesh(g, m)
     place?.(mesh)
     device.add(mesh)
     made.push(g, m)
-    if (!edge) return mesh
-    // One of the shapes that the device consists of, rather than something on them.
+    return mesh
+  }
+  /** One of the shapes that the device consists of, rather than something on them. */
+  const solid = (g: THREE.BufferGeometry, m: THREE.Material, place?: (o: THREE.Mesh) => void) => {
+    const mesh = add(g, m, place)
     mesh.userData.solid = true
     mesh.updateMatrix()
     const p = g.getAttribute('position')
     for (let i = 0; i < p.count; i++) hull.push(new THREE.Vector3().fromBufferAttribute(p, i).applyMatrix4(mesh.matrix))
     return mesh
   }
-  const radius = spec.radius ? spec.radius * short : s.radius
-  if (!s.bare) add(slab(s.w, s.h, depth, radius, spec.round), body, undefined, true)
-  const front = depth / 2
   // Layers on the front, far enough apart not to flicker and too close to be seen.
-  const step = Math.min(s.w, s.h) * 0.0005
-  const put = (g: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, above: number) =>
-    add(g, m, (o) => o.position.set(x, y, front + above * step))
-  const edge = s.kind === 'tile' ? bevel : s.bezel
-  const w = s.w - edge * 2
-  const h = s.h - edge * 2 - s.bar - s.chin
-  const middle = (s.chin - s.bar) / 2
+  const step = short * 0.0005
+
+  let depth: number
+  /** The screen's middle and size, and the radius of its corners. */
+  let screenAt: { x: number; y: number; z: number; w: number; h: number; radius: number }
+  /** A flat shape on the front, as wide and high as the picture shows it. */
+  let plate = (w: number, h: number, radius: number): THREE.BufferGeometry => face(w, h, radius)
+  if (shape) {
+    // Held upright, whatever way the capture is turned.
+    const turned = spec.form === 'slab' && s.w > s.h
+    const [w, h, deep] = shape.size
+    const k = (turned ? s.h : s.w) / w
+    const [side, above, below] = shape.edge
+    depth = deep * k
+    const corner = shape.corner ?? 0
+    const screen = { w: (w - side * 2) * k, h: (h - above - below) * k, y: ((below - above) / 2) * k }
+    screenAt = {
+      ...(turned ? { x: -screen.y, y: 0, w: screen.h, h: screen.w } : { x: 0, y: screen.y, w: screen.w, h: screen.h }),
+      z: depth / 2 - (shape.sunk ?? 0) * k,
+      radius: Math.max(0, corner - side) * k,
+    }
+    const { at, knots } = bendOf(shape.bend ?? [], w / 2)
+    plate = (w, h, radius) => {
+      const [across, up] = turned ? [h, w] : [w, h]
+      const g = shape.bend
+        ? bent(
+            across,
+            up,
+            radius,
+            knots.map((x) => x * k),
+            (x) => at(x / k) * k,
+          )
+        : face(across, up, radius)
+      return turned ? laid(g, w, h) : g
+    }
+    if (!s.bare) {
+      const { parts, hulls } = modelOf(s.kind as ModelId)
+      const place = new THREE.Matrix4()
+        .makeRotationZ(turned ? Math.PI / 2 : 0)
+        .scale(new THREE.Vector3(k, k, k))
+        .setPosition(0, 0, depth / 2)
+      const tone = new THREE.Color(s.body)
+      const { r, g, b } = tone
+      const keys = new THREE.Color(spec.keys)
+      const looks: Record<MadeOf, () => THREE.Material> = {
+        body: () => lit(tone, spec.metal),
+        back: () => satin(tone),
+        // Strips for the aerials are a little lighter or darker than the metal.
+        seam: () => lit(tone.clone().lerp(new THREE.Color(r + g + b > 1 ? '#000000' : '#ffffff'), 0.16), 0, 0.6),
+        ring: () => lit(tone, 0.9, 0.25),
+        lens,
+        iris: () => lit('#17191f', 0.4, 0.4),
+        flash: () => lit('#efe8d6', 0, 0.4),
+        dark: () => lit('#0a0a0c', 0, 0.6),
+        chrome: () => lit('#c2c5ca', 1, 0.2),
+        front: () => flat(spec.glass ?? s.body),
+        key: () => lit(keys, 0),
+        print: () => lit(keys.r + keys.g + keys.b > 1.2 ? '#17181a' : '#d9dadc', 0),
+        well: () => lit(tone.clone().multiplyScalar(0.3), 0.1),
+      }
+      const materials = new Map<MadeOf, THREE.Material>()
+      for (const { of, geometry, matrix } of parts) {
+        const material = materials.get(of) ?? looks[of]()
+        // Some files have faces that look inwards.
+        material.side = THREE.DoubleSide
+        if (!materials.has(of)) made.push(material)
+        materials.set(of, material)
+        const mesh = new THREE.Mesh(geometry, material)
+        mesh.applyMatrix4(place.clone().multiply(matrix))
+        device.add(mesh)
+      }
+      for (const { geometry, points, matrix } of hulls) {
+        const at = place.clone().multiply(matrix)
+        for (const p of points) hull.push(p.clone().applyMatrix4(at))
+        // Stands for the piece where somebody asks what is in the way of what. Never drawn.
+        const room = new THREE.Mesh(geometry, ROOM)
+        room.applyMatrix4(at)
+        room.visible = false
+        room.userData.solid = true
+        device.add(room)
+      }
+      // Our own glass: over the whole front of a phone or tablet, hiding the file's own notch, or behind the screen.
+      const black = flat(spec.glass ?? s.body)
+      const rim = (shape.rim ?? 0) * 2 * k
+      const more = [0, 1].map((i) => ((shape.gap?.[i] ?? 0) + (shape.sunk ? 3 : 1)) * 2 * k)
+      if (spec.form === 'slab')
+        add(plate(s.w - rim, s.h - rim, corner * k - rim / 2), black, (o) => o.position.set(0, 0, depth / 2 + step))
+      else
+        add(face(screenAt.w + more[0]!, screenAt.h + more[1]!, 0), black, (o) =>
+          o.position.set(screenAt.x, screenAt.y, screenAt.z + step),
+        )
+    }
+  } else {
+    const { depth: deep, round, radius: own } = spec.drawn!
+    depth = deep * short
+    const bevel = depth * round
+    const radius = own ? own * short : s.radius
+    const edge = s.kind === 'tile' ? bevel : s.bezel
+    screenAt = {
+      x: 0,
+      y: (s.chin - s.bar) / 2,
+      z: depth / 2,
+      w: s.w - edge * 2,
+      h: s.h - edge * 2 - s.bar - s.chin,
+      // The corners that the device gave it, or on a square screen those of the theme.
+      radius: s.kind === 'window' ? (s.bare ? s.radius : 0) : Math.max(0, radius - edge),
+    }
+    if (!s.bare) {
+      const body = lit(s.body, spec.metal)
+      solid(slab(s.w, s.h, depth, radius, round), body)
+      if (s.kind !== 'tile')
+        add(face(s.w - bevel * 2, s.h - bevel * 2, radius - bevel), flat(spec.glass ?? s.body), (o) =>
+          o.position.set(0, 0, depth / 2 + step),
+        )
+      if (s.bar)
+        for (let i = 0; i < 3; i++)
+          add(new THREE.CircleGeometry(s.bar * 0.15, 32), flat(s.dots), (o) =>
+            o.position.set(-s.w / 2 + s.bar * (0.6 + i * 0.5), s.h / 2 - s.bar / 2, depth / 2 + 4 * step),
+          )
+      if (s.kind === 'android-tablet') {
+        // Its back: a panel with one camera.
+        const behind = -depth / 2
+        const turned = (x: number, y: number, z: number) => (o: THREE.Mesh) => {
+          o.rotation.y = Math.PI
+          o.position.set(x, y, z)
+        }
+        const edge = bevel + short * 0.004
+        const [x, y] = [s.w / 2 - short * 0.075, s.h / 2 - short * 0.075]
+        const r = short * 0.028
+        const high = short * 0.018
+        add(face(s.w - edge * 2, s.h - edge * 2, radius - edge), satin(s.body), turned(0, 0, behind - short * 0.0006))
+        add(new THREE.CylinderGeometry(r, r * 1.04, high, 64), lit(s.body, 0.9, 0.25), (o) => {
+          o.rotation.x = -Math.PI / 2
+          o.position.set(x, y, behind - high / 2)
+        })
+        add(new THREE.CircleGeometry(r * 0.84, 64), lens(), turned(x, y, behind - high - short * 0.0008))
+        add(
+          new THREE.CircleGeometry(r * 0.34, 48),
+          lit('#1b2233', 0, 0.2),
+          turned(x, y, behind - high - short * 0.0014),
+        )
+      }
+    }
+  }
+
+  const { x, y, z, w, h } = screenAt
+  const on = (above: number) => (o: THREE.Mesh) => o.position.set(x, y, z + above * step)
   if (s.bare) {
     // No device to fill up with bars, so it takes the capture's own shape in the same place.
     const own = s.image ? s.image.width / s.image.height : w / h
     const [cw, ch] = Math.abs(own / (w / h) - 1) > 0.02 ? [Math.min(w, h * own), Math.min(h, w / own)] : [w, h]
-    // The corners that the device gave it, or on a square screen those of the theme.
-    const corner = spec.form === 'slab' && s.kind !== 'window' ? Math.max(0, radius - edge) : s.radius
-    const screen = add(
-      face(cw, ch, Math.min(corner, Math.min(cw, ch) * 0.2)),
-      picture(cw / ch),
-      (o) => o.position.set(0, middle, front + 4 * step),
-      true,
-    )
+    // On a square screen the corners are the theme's.
+    const corner = Math.min(screenAt.radius || (spec.form === 'slab' ? 0 : s.radius), Math.min(cw, ch) * 0.2)
+    const screen = solid(face(cw, ch, corner), picture(cw / ch), on(4))
     return { device, made, hull, back: -depth / 2, screen }
   }
-  if (s.kind === 'imac') {
-    // The coloured part below the screen belongs to the body, the pale edge only to the screen.
-    const top = s.h - bevel * 2 - s.chin + edge * 0.6
-    put(face(s.w - bevel * 2, s.h - bevel * 2, radius - bevel), flat(spec.glass!), 0, 0, 1)
-    const low = s.h - bevel * 2 - top
-    put(chin(s.w - bevel * 2, low, radius - bevel), body, 0, -s.h / 2 + bevel + low / 2, 2)
-  } else if (s.kind !== 'tile')
-    put(face(s.w - bevel * 2, s.h - bevel * 2, radius - bevel), flat(spec.glass ?? s.body), 0, 0, 1)
-  const inner = s.kind === 'tile' || spec.form === 'slab' ? Math.max(0, radius - edge) : 0
-  const screen = put(face(w, h, inner), picture(w / h), 0, middle, 4)
-  if (s.bar)
-    for (let i = 0; i < 3; i++)
-      put(
-        new THREE.CircleGeometry(s.bar * 0.15, 32),
-        flat(s.dots),
-        -s.w / 2 + s.bar * (0.6 + i * 0.5),
-        s.h / 2 - s.bar / 2,
-        4,
-      )
+  const screen = add(plate(w, h, screenAt.radius), picture(w / h), on(4))
   if (s.whole && s.kind !== 'window') {
     // Glass over the picture: it adds what it reflects and takes nothing away.
     const glass = new THREE.MeshStandardMaterial({
@@ -294,170 +398,16 @@ export function buildSolid(s: Solid, light: THREE.Texture, picture: (aspect: num
         'outgoingLight = outgoingLight / (1.0 + outgoingLight / 0.014);\n#include <opaque_fragment>',
       )
     }
-    put(face(w, h, inner), glass, 0, middle, 7)
+    add(plate(w, h, screenAt.radius), glass, on(7))
   }
-  if (s.whole && spec.form === 'slab' && s.kind !== 'window') backOf(s, short, depth, radius, bevel, body, light, add)
   // Only an upright capture has a status bar with room for these.
   if (spec.cut && s.h > s.w * 1.5) {
-    const top = middle + h / 2
+    const top = y + h / 2
     const black = flat('#050506')
-    if (spec.cut === 'hole') put(new THREE.CircleGeometry(w * 0.024, 48), black, 0, top - w * 0.055, 5)
-    else if (spec.cut === 'island') put(face(w * 0.29, w * 0.083, w * 0.0415), black, 0, top - w * 0.07, 5)
-    else put(chin(w * 0.42, w * 0.075, w * 0.04), black, 0, top - w * 0.0375, 5)
-  }
-  if (spec.buttons) {
-    const thick = depth * 0.3
-    const button = (side: 1 | -1, from: number, long: number) => {
-      const out = short * 0.009
-      add(slab(out * 2, short * long, thick, thick * 0.2, 0.2), body, (o) =>
-        o.position.set((side * s.w) / 2, s.h / 2 - short * (from + long / 2), 0),
-      )
-    }
-    if (spec.buttons === 'both') {
-      button(1, 0.52, 0.2)
-      button(-1, 0.34, 0.07)
-      button(-1, 0.48, 0.13)
-      button(-1, 0.64, 0.13)
-    } else {
-      button(1, 0.36, 0.24)
-      button(1, 0.68, 0.13)
-    }
-  }
-
-  if (s.detail && spec.form === 'slab' && s.kind !== 'window') {
-    // The lower edge of a phone or tablet: a port, and holes for sound on both sides of it.
-    const dark = lit('#050506', 0)
-    const under = (g: THREE.BufferGeometry, x: number) =>
-      add(g, dark, (o) => {
-        o.rotation.x = Math.PI / 2
-        o.position.set(x, -s.h / 2 - step * 2.5, 0)
-      })
-    const tall = Math.min(depth * 0.36, short * 0.034)
-    under(face(tall * 3, tall, tall / 2), 0)
-    for (const side of [-1, 1])
-      for (let n = 0; n < 5; n++) under(new THREE.CircleGeometry(tall * 0.24, 20), side * tall * (3.4 + n * 0.85))
-  }
-
-  if (spec.form === 'laptop' && spec.keys) {
-    const { keys } = spec
-    // The lower half, opened so far that the keys show a little when the screen faces the viewer.
-    const long = Math.min(s.h, s.w * 0.68)
-    const thick = depth * 1.35
-    const low = new THREE.Object3D()
-    low.rotation.x = -(Math.PI / 180) * 70
-    const down = new THREE.Vector3(0, -1, 0).applyEuler(low.rotation)
-    const up = new THREE.Vector3(0, 0, 1).applyEuler(low.rotation)
-    low.position.set(0, -s.h / 2, 0).addScaledVector(down, long / 2 + depth * 0.4)
-    low.position.addScaledVector(up, -thick / 2)
-    low.updateMatrix()
-    const on = (o: THREE.Object3D, x: number, y: number, z: number) => {
-      o.position.set(x, y, z).applyMatrix4(low.matrix)
-      o.rotation.copy(low.rotation)
-    }
-    add(slab(s.w, long, thick, radius, 0.3), body, (o) => on(o, 0, 0, 0), true)
-    const top = thick / 2
-    const lift = step * 1.5
-    // The hinge between the halves.
-    add(slab(s.w * 0.8, depth * 0.9, depth * 0.9, depth * 0.2, 0.2), lit('#0d0e10', 0.2), (o) =>
-      o.position.set(0, -s.h / 2, 0),
-    )
-    const kw = s.w * (keys.numbers ? 0.92 : keys.speakers ? 0.8 : 0.86)
-    const kh = long * 0.45
-    const ky = long * 0.2
-    const gap = s.w * 0.0065
-    const row = kh / 5.6
-    if (keys.well)
-      add(face(kw + gap * 3, kh + gap * 3, gap * 1.5), lit(keys.well, 0.1), (o) => on(o, 0, ky, top + lift))
-    if (keys.speakers)
-      for (const side of [-1, 1])
-        add(face(s.w * 0.045, kh * 0.96, gap), lit(new THREE.Color(s.body).multiplyScalar(0.62), 0.3), (o) =>
-          on(o, side * (kw / 2 + s.w * 0.052), ky, top + lift),
-        )
-    const at: [x: number, y: number, w: number, h: number][] = []
-    const printed: Legend[] = []
-    const main = keys.numbers ? kw * 0.79 : kw
-    const line = (left: number, wide: number, y: number, h: number, parts: number[], text: readonly string[]) => {
-      const sum = parts.reduce((a, b) => a + b, 0)
-      let x = left
-      for (const [n, part] of parts.entries()) {
-        const width = (wide * part) / sum
-        at.push([x + width / 2, y, width - gap, h - gap])
-        if (text[n])
-          printed.push({ text: text[n], x: x + width / 2, y, size: row * (text[n].length > 1 ? 0.13 : 0.27) })
-        x += width
-      }
-    }
-    const some = (n: number) => Array.from({ length: n }, () => 1)
-    const rows = [
-      some(14),
-      [...some(13), 1.6],
-      [1.6, ...some(13)],
-      [1.9, ...some(11), 1.9],
-      [2.4, ...some(10), 2.4],
-      [1, 1, 1, 1.3, 5.4, 1.3, 1, 1, 1, 1],
-    ]
-    let y = ky + kh / 2
-    rows.forEach((parts, i) => {
-      const h = i === 0 ? row * 0.6 : row
-      line(-kw / 2, main, y - h / 2, h, parts, ROWS[i]!)
-      if (keys.numbers) line(-kw / 2 + main + kw * 0.02, kw * 0.19, y - h / 2, h, some(4), PAD[i]!)
-      y -= h
-    })
-    const cap = slab(1, 1, 1, 0.12, 0.01)
-    const grid = new THREE.InstancedMesh(cap, lit(keys.color, 0), at.length)
-    const m = new THREE.Matrix4()
-    at.forEach(([x, ky, width, height], i) => {
-      m.makeScale(width, height, thick * 0.14).setPosition(x, ky, top + thick * 0.06)
-      grid.setMatrixAt(i, m)
-    })
-    on(grid, 0, 0, 0)
-    device.add(grid)
-    made.push(cap, grid.material as THREE.Material, grid)
-    if (s.detail) {
-      const key = new THREE.Color(keys.color)
-      const print = lit(key.r + key.g + key.b > 1.2 ? '#17181a' : '#d9dadc', 0)
-      add(legends(printed), print, (o) => on(o, 0, 0, top + thick * 0.13 + step * 0.6))
-      const dark = lit('#050506', 0)
-      const tall = thick * 0.27
-      const port = (side: 1 | -1, y: number, long: number) => {
-        const g = face(long, tall, tall / 2)
-        g.rotateZ(Math.PI / 2)
-        g.rotateY((side * Math.PI) / 2)
-        add(g, dark, (o) => on(o, side * (s.w / 2 + step * 2), y, 0))
-      }
-      port(-1, long * 0.34, tall * 3)
-      port(-1, long * 0.25, tall * 3)
-      port(1, long * 0.34, tall * 3)
-      port(1, long * 0.27, tall)
-    }
-    const pad = new THREE.Color(s.body).multiplyScalar(0.84)
-    const px = keys.numbers ? -kw * 0.105 : 0
-    const ph = long * 0.34
-    add(face(s.w * keys.pad, ph, short * 0.018), lit(pad, spec.metal * 0.6), (o) =>
-      on(o, px, -long / 2 + ph / 2 + long * 0.045, top + lift),
-    )
-  }
-  if (spec.form === 'monitor') {
-    const all = s.kind === 'imac'
-    const drop = s.w * (all ? 0.1 : 0.13)
-    const neck = s.w * (all ? 0.22 : 0.14)
-    const foot = s.w * (all ? 0.24 : 0.3)
-    const behind = -depth / 2 - depth * 0.35
-    add(
-      slab(neck, s.h * 0.4 + drop, depth * 0.6, neck * 0.05, 0.2),
-      body,
-      (o) => o.position.set(0, -s.h * 0.3 - drop / 2, behind),
-      true,
-    )
-    add(
-      slab(foot, s.w * 0.18, s.w * 0.012, s.w * 0.012, 0.25),
-      body,
-      (o) => {
-        o.rotation.x = -Math.PI / 2
-        o.position.set(0, -s.h / 2 - drop, behind + s.w * (all ? 0.075 : 0.03))
-      },
-      true,
-    )
+    const over = (from: number) => (o: THREE.Mesh) => o.position.set(0, top - w * from, z + 5 * step)
+    if (spec.cut === 'hole') add(new THREE.CircleGeometry(w * 0.024, 48), black, over(0.055))
+    else if (spec.cut === 'island') add(face(w * 0.29, w * 0.083, w * 0.0415), black, over(0.07))
+    else add(chin(w * 0.42, w * 0.075, w * 0.04), black, over(0.0375))
   }
   // Seen from the front, the front face lies in the plane of the picture, at its own size.
   return { device, made, hull, back: -depth / 2, screen }
