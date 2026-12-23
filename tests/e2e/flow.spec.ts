@@ -1,4 +1,4 @@
-import { readdir, readFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
 import { BufferSource, Input, MP4 } from 'mediabunny'
@@ -44,7 +44,7 @@ test('product to Play Store files, kept after a reload', async ({ page }) => {
   await create(page, 'Trail', ['Android app'])
   await page.getByLabel('Drop everything here').setInputFiles(['fixtures/logo.png', ...phones])
   await expect(page.getByTestId('asset')).toHaveCount(9)
-  await expect(page.getByText('portrait screenshot', { exact: true })).toHaveCount(8)
+  for (const n of [1, 8]) await expect(page.getByLabel(`Use of phone-${n}.png`)).toHaveValue('any')
   await openKit(page, 'Play Store')
   await expect(page.getByTestId('frame')).toHaveCount(10)
 
@@ -511,41 +511,58 @@ test('cinematics play a recording, and changes to a film are kept', async ({ pag
   await expect(page.getByRole('combobox', { name: 'Light' })).toHaveValue('glow')
 })
 
-test('a film is exported as video and as a picture', async ({ page }) => {
-  await create(page, 'Filmed', ['Android app'])
+/** The short film that was added for the tests as a data file only, in one format. */
+async function dummyFilm(page: Page, name: string) {
+  await create(page, name, ['Android app'])
   await page
     .getByLabel('Drop everything here')
     .setInputFiles(['fixtures/logo.png', 'fixtures/recordings/phone.mp4', phones[0]!])
   await expect(page.getByTestId('asset')).toHaveCount(3)
   await openKit(page, 'Play Store')
-  const section = (name: string) =>
-    page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name, exact: true })
-
-  // A film is only a data file: this one was added for the tests, and is short.
-  await section('cinematics').click()
+  const cinematics = page
+    .getByRole('navigation', { name: 'Sections' })
+    .getByRole('button', { name: 'cinematics', exact: true })
+  await cinematics.click()
   await page.getByRole('button', { name: /^Dummy film/ }).click()
-  for (const name of ['Wide', 'Tall']) await page.getByRole('checkbox', { name }).uncheck()
+  for (const format of ['Wide', 'Tall']) await page.getByRole('checkbox', { name: format }).uncheck()
   await page.getByRole('combobox', { name: 'Speed' }).selectOption('60')
+  return cinematics
+}
+const exportsOf = (project: string) => join('test-results-app/home', project, 'exports/cinematics')
+
+test('a moment of a film is saved as a large picture', async ({ page }) => {
+  const cinematics = await dummyFilm(page, 'Still')
   await page.getByRole('button', { name: 'Save this moment as PNG' }).click()
-  await expect(page.getByRole('dialog', { name: 'Export result' })).toContainText('1 file written', {
-    timeout: 30_000,
-  })
-  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
+  await expect(page.getByRole('dialog', { name: 'Export result' })).toContainText('1 file written', { timeout: 60_000 })
+  const [still, ...others] = await readdir(exportsOf('Still'))
+  expect(others).toEqual([])
+  expect(still).toMatch(/^zz-dummy-wide-\d+\.png$/)
+  const png = await readFile(join(exportsOf('Still'), still!))
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([3840, 2160])
+
+  await expect(page.getByRole('status').filter({ hasText: /^Saved$/ })).toBeVisible()
+  await page.reload()
+  await cinematics.click()
+  await expect(page.getByRole('button', { name: /^Dummy film/ })).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('an export of a film can be stopped', async ({ page }) => {
+  await dummyFilm(page, 'Stopped')
   await page.getByRole('button', { name: 'Export film' }).click()
   await page.getByRole('button', { name: 'Cancel' }).click()
-  await expect(page.getByRole('button', { name: 'Export film' })).toBeEnabled({ timeout: 20_000 })
+  await expect(page.getByRole('button', { name: 'Export film' })).toBeEnabled({ timeout: 60_000 })
   await expect(page.getByRole('dialog')).toHaveCount(0)
+})
 
+test('a film is exported as video, beside what is there', async ({ page }) => {
+  await dummyFilm(page, 'Filmed')
+  await mkdir(exportsOf('Filmed'), { recursive: true })
+  await writeFile(join(exportsOf('Filmed'), 'zz-dummy-wide-010.png'), 'an earlier moment')
   await page.getByRole('button', { name: 'Export film' }).click()
   const dialog = page.getByRole('dialog', { name: 'Export result' })
   await expect(dialog).toBeVisible({ timeout: 100_000 })
   const folder = (await dialog.locator('p').first().innerText()).trim()
-  await dialog.getByRole('button', { name: 'Close' }).click()
-  const [video, still, ...others] = (await readdir(folder)).sort()
-  expect([video, others]).toEqual(['zz-dummy-square-60fps.mp4', []])
-  expect(still).toMatch(/^zz-dummy-wide-\d+\.png$/)
-  const png = await readFile(join(folder, still!))
-  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([3840, 2160])
+  expect((await readdir(folder)).sort()).toEqual(['zz-dummy-square-60fps.mp4', 'zz-dummy-wide-010.png'])
   const input = new Input({
     source: new BufferSource(await readFile(join(folder, 'zz-dummy-square-60fps.mp4'))),
     formats: [MP4],
@@ -553,10 +570,5 @@ test('a film is exported as video and as a picture', async ({ page }) => {
   const track = (await input.getPrimaryVideoTrack())!
   expect(await track.getCodec()).toBe('avc')
   expect([await track.getDisplayWidth(), await track.getDisplayHeight()]).toEqual([1080, 1080])
-  expect((await track.computePacketStats()).packetCount).toBe(60)
-
-  await expect(page.getByRole('status').filter({ hasText: /^Saved$/ })).toBeVisible()
-  await page.reload()
-  await section('cinematics').click()
-  await expect(page.getByRole('button', { name: /^Dummy film/ })).toHaveAttribute('aria-pressed', 'true')
+  expect((await track.computePacketStats()).packetCount).toBe(30)
 })

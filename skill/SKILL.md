@@ -50,6 +50,7 @@ or from standard input with `-`. Wrong names are refused, with the right ones li
   "brand": { "primary": "#2f6b4a", "accent": "#e9b44c" },
   "logo": "logo.png",
   "remove": ["old.png"],
+  "order": ["scan.png", "plants.png"],
   "kits": {
     "product-hunt": {
       "template": "orbit",
@@ -90,6 +91,7 @@ or from standard input with `-`. Wrong names are refused, with the right ones li
 - A layer can also have `dx`, `dy` (fractions of the picture), `scale`, `rotation`, `hidden`, and for texts
   and shapes `color`. `null` in place
   of a layer undoes all of its changes.
+- `order` names files that come first. The first screenshot fills the first picture, and so on.
 - `off` replaces the whole list of pictures that are left out.
 - To replace a capture with a newer version, `add` a file with the same name and shape. Every picture and film that
   showed it then shows the new one.

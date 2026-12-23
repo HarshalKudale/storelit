@@ -5,6 +5,7 @@ import { Assets } from './Assets'
 import { Editor } from './Editor'
 import { Home, NewProduct } from './Home'
 import { Kits } from './Kits'
+import { UndoButtons } from './parts'
 
 function useRoute() {
   const [hash, setHash] = useState(location.hash)
@@ -56,6 +57,20 @@ export function App() {
   const [first, id, screen = 'assets', kit] = useRoute()
   const { product, pending, unsaved, open, drop, mine, loadTemplates } = useStore()
   useEffect(() => void loadTemplates(), [loadTemplates])
+  // A file dropped beside its box would open in place of the app.
+  useEffect(() => {
+    const stop = (e: DragEvent) => {
+      if (e.defaultPrevented || !e.dataTransfer?.types.includes('Files')) return
+      e.preventDefault()
+      e.dataTransfer.dropEffect = 'none'
+    }
+    addEventListener('dragover', stop)
+    addEventListener('drop', stop)
+    return () => {
+      removeEventListener('dragover', stop)
+      removeEventListener('drop', stop)
+    }
+  }, [])
   const projectId = first === 'p' ? id : undefined
   /** Another project is wanted while this one has work that could not be saved. */
   const stuck = !!unsaved && !!product && product.id !== projectId
@@ -78,7 +93,10 @@ export function App() {
             <span role="status" className="text-xs text-dim">
               {pending ? 'Saving…' : unsaved ? 'Not saved' : 'Saved'}
             </span>
-            <nav className="ml-auto flex gap-1">
+            <div className="ml-auto flex gap-1.5">
+              <UndoButtons />
+            </div>
+            <nav className="flex gap-1">
               {[
                 ['assets', 'Assets'],
                 ['kits', 'Kits'],

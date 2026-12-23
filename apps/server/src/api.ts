@@ -74,7 +74,7 @@ export function createApi(store: Store, token: string, agent?: Agent) {
       if (method === 'GET' && b) return store.asset(project, b)
     } else if (a === 'exports' && b) {
       const file = url.pathname.split('/')[6]
-      if (method === 'DELETE') return store.clearExports(project, b)
+      if (method === 'POST') return store.finishExport(project, b, (await json(req)).files)
       if (method === 'PUT' && file) return store.writeExport(project, b, decodeURIComponent(file), await body(req))
     }
     throw new Fail(404, 'Not found.')

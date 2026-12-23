@@ -34,12 +34,25 @@ export function useUndoKeys() {
   }, [undo, redo])
 }
 
-export function TopBar({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
-  const product = useStore((s) => s.product)!
-  const status = useStore((s) => (s.pending ? 'Saving…' : s.unsaved ? 'Not saved' : 'Saved'))
+export function UndoButtons() {
   const canUndo = useStore((s) => s.past.length > 0)
   const canRedo = useStore((s) => s.future.length > 0)
   const { undo, redo } = useStore.getState()
+  return (
+    <>
+      <button type="button" className="btn" disabled={!canUndo} onClick={undo}>
+        Undo
+      </button>
+      <button type="button" className="btn" disabled={!canRedo} onClick={redo}>
+        Redo
+      </button>
+    </>
+  )
+}
+
+export function TopBar({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
+  const product = useStore((s) => s.product)!
+  const status = useStore((s) => (s.pending ? 'Saving…' : s.unsaved ? 'Not saved' : 'Saved'))
   return (
     <header className="flex h-10 shrink-0 items-center gap-3 border-b border-edge bg-panel px-3 text-xs">
       <a href={`#/p/${product.id}/kits`}>← Kits</a>
@@ -53,12 +66,8 @@ export function TopBar({ title, note, children }: { title: string; note?: string
         {note}
       </span>
       <div className="ml-auto flex items-center gap-1.5">
-        <button type="button" className="btn" disabled={!canUndo} onClick={undo}>
-          Undo
-        </button>
-        <button type="button" className="btn mr-3" disabled={!canRedo} onClick={redo}>
-          Redo
-        </button>
+        <UndoButtons />
+        <span className="w-1.5" />
         {children}
       </div>
     </header>

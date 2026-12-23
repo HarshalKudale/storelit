@@ -1,17 +1,7 @@
 /** Reads what a dropped file is from the file itself. The user fills in nothing. */
 import type { Asset, AssetPlatform } from '@assetkit/schema'
 import { api } from './api'
-
-const EXTENSIONS: Record<string, string> = {
-  'image/png': 'png',
-  'image/jpeg': 'jpg',
-  'image/webp': 'webp',
-  'image/gif': 'gif',
-  'video/mp4': 'mp4',
-  'video/webm': 'webm',
-  'video/quicktime': 'mov',
-}
-export const ACCEPT = Object.keys(EXTENSIONS).join(',')
+import { EXTENSIONS, typeOf } from './files'
 
 export function classify(f: {
   name: string
@@ -71,16 +61,18 @@ export async function inspect(file: Blob, name: string) {
 }
 
 export async function importFile(file: File, projectId: string, platform?: AssetPlatform): Promise<Asset> {
-  const extension = EXTENSIONS[file.type]
+  const mime = typeOf(file)
+  const extension = mime && EXTENSIONS[mime]
   if (!extension) throw new Error('Not a supported file. Use PNG, JPEG, WebP, GIF, MP4, WebM or MOV.')
-  const found = await inspect(file, file.name)
+  const data = file.type === mime ? file : new Blob([file], { type: mime })
+  const found = await inspect(data, file.name)
   return {
     id: crypto.randomUUID(),
     ...found,
     ...(platform && found.kind !== 'logo' ? { platform } : {}),
-    ...(await api.addAsset(projectId, extension, file)),
+    ...(await api.addAsset(projectId, extension, data)),
     name: file.name,
-    mime: file.type,
+    mime,
   }
 }
 

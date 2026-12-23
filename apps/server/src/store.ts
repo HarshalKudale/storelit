@@ -210,12 +210,15 @@ export function createStore(home: string) {
         throw new Fail(404, 'The file is missing from the project folder.')
       })
     },
-    /** Removes the files an earlier export of this kit wrote. */
-    async clearExports(id: string, kit: string) {
+    /** Ends an export: files of earlier ones that are not in this one go. `files` are on disk by now. */
+    async finishExport(id: string, kit: string, files: unknown) {
       if (!KIT_NAME.test(kit)) throw new Fail(400, 'Bad kit name.')
-      const folder = await folderOf(id)
-      const dir = dirname(await inside(folder, ['exports', kit], 'x.png'))
-      for (const name of await readdir(dir)) if (KIT_FILE.test(name)) await rm(join(dir, name), { force: true })
+      const dir = dirname(await inside(await folderOf(id), ['exports', kit], 'x.png'))
+      const there = await readdir(dir)
+      if (!Array.isArray(files) || !files.length || !files.every((f) => there.includes(f)))
+        throw new Fail(400, 'The new files are not all there, so the old ones stay.')
+      for (const name of there)
+        if (KIT_FILE.test(name) && !files.includes(name)) await rm(join(dir, name), { force: true })
       return { folder: dir }
     },
     async writeExport(id: string, kit: string, name: string, data: Uint8Array) {

@@ -1,9 +1,11 @@
 import { kitsFor } from '@assetkit/kits'
 import { templatesFor } from '@assetkit/templates'
 import { useStore } from '../store'
+import { useUndoKeys } from './parts'
 import { TypePicker } from './TypePicker'
 
 export function Kits() {
+  useUndoKeys()
   const product = useStore((s) => s.product)!
   const mine = useStore((s) => s.mine) ?? []
   return (

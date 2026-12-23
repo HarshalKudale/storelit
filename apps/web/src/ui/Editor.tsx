@@ -15,7 +15,7 @@ import { type Artifact, kitById, MOCKUPS } from '@assetkit/kits'
 import { type KitDocument, type LayerEdit, NO_EDIT } from '@assetkit/schema'
 import { FONT_IDS, FONTS, fontId, type Layer, type Template, templatesFor } from '@assetkit/templates'
 import { useMemo, useState } from 'react'
-import { ACCEPT } from '../ingest'
+import { ACCEPT } from '../files'
 import { editDocument, useStore } from '../store'
 import { ErrorBar } from './App'
 import { label } from './Assets'
@@ -321,14 +321,16 @@ function Workspace({ kitId, tab, go }: { kitId: string; tab: Tab; go(place: Plac
                   multiple
                   accept={ACCEPT}
                   className="sr-only"
-                  onChange={(e) =>
-                    add(
+                  onChange={(e) => {
+                    void add(
                       [...(e.target.files ?? [])],
                       kit.screenshots && product.types.includes('android') && product.types.includes('ios')
                         ? kit.screenshots
                         : undefined,
                     )
-                  }
+                    // Or choosing the same file again would do nothing.
+                    e.target.value = ''
+                  }}
                 />
               </label>
             </Section>

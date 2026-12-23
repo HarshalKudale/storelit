@@ -1,35 +1,17 @@
-import { candidates } from '@assetkit/core'
+import { kitState, withAssetAt, withoutAsset, withPlatform } from '@assetkit/core'
 import { kitsFor, productTypes } from '@assetkit/kits'
-import type { Asset, AssetPlatform, Product } from '@assetkit/schema'
+import type { Asset, AssetPlatform } from '@assetkit/schema'
 import { useState } from 'react'
-import { ACCEPT } from '../ingest'
+import { ACCEPT } from '../files'
 import { useStore } from '../store'
+import { useUndoKeys } from './parts'
 import { Thumb } from './Thumb'
 import { setLogo, useImport } from './useImport'
 
 export const label = (a: Asset) =>
   a.kind === 'screenshot' ? `${a.orientation} screenshot` : a.kind === 'logo' ? 'logo' : `${a.orientation} recording`
 
-function without(product: Product, id: string): Product {
-  const brand = { ...product.brand }
-  if (brand.logoAssetId === id) delete brand.logoAssetId
-  const { cinematics } = product
-  return {
-    ...product,
-    brand,
-    cinematics: {
-      ...cinematics,
-      slots: Object.fromEntries(Object.entries(cinematics.slots).filter(([, v]) => v !== id)),
-    },
-    assets: product.assets.filter((a) => a.id !== id),
-    documents: Object.fromEntries(
-      Object.entries(product.documents).map(([k, d]) => [
-        k,
-        { ...d, slots: Object.fromEntries(Object.entries(d.slots).filter(([, v]) => v !== id)) },
-      ]),
-    ),
-  }
-}
+type Add = ReturnType<typeof useImport>['add']
 
 function DropZone({
   title,
@@ -42,7 +24,7 @@ function DropZone({
   note: string
   platform?: AssetPlatform
   busy: boolean
-  add: (f: File[], p?: AssetPlatform) => void
+  add: Add
 }) {
   const [over, setOver] = useState(false)
   return (
@@ -55,7 +37,7 @@ function DropZone({
       onDrop={(e) => {
         e.preventDefault()
         setOver(false)
-        add([...e.dataTransfer.files], platform)
+        void add(e.dataTransfer, platform)
       }}
       className={`block cursor-pointer rounded-xl border-2 border-dashed p-6 text-center focus-within:border-pick ${over ? 'border-pick bg-panel' : 'border-line'}`}
     >
@@ -68,7 +50,7 @@ function DropZone({
         aria-label={title}
         className="sr-only"
         onChange={(e) => {
-          add([...(e.target.files ?? [])], platform)
+          void add([...(e.target.files ?? [])], platform)
           e.target.value = ''
         }}
       />
@@ -76,13 +58,44 @@ function DropZone({
   )
 }
 
+/** What a file was taken for, which can be put right. */
+function Use({ asset, both }: { asset: Asset; both: boolean }) {
+  const { update, fail } = useStore.getState()
+  const inUse = useStore((s) => s.product!.brand.logoAssetId === asset.id)
+  const noun = asset.kind === 'recording' ? 'recording' : 'screenshot'
+  const Noun = noun === 'recording' ? 'Recording' : 'Screenshot'
+  const apart = both || !!asset.platform
+  return (
+    <select
+      aria-label={`Use of ${asset.name}`}
+      className="field px-1.5 py-0.5 text-xs"
+      value={asset.kind === 'logo' ? (inUse ? 'logo' : 'spare') : (asset.platform ?? 'any')}
+      onChange={(e) => {
+        const to = e.target.value
+        if (to === 'logo') setLogo(asset.id).catch(fail)
+        else update((p) => withPlatform(p, asset.id, to === 'any' ? undefined : (to as AssetPlatform)))
+      }}
+    >
+      {asset.kind === 'logo' && !inUse && <option value="spare">Logo, not in use</option>}
+      {noun === 'screenshot' && <option value="logo">Logo</option>}
+      {apart && <option value="android">Android {noun}</option>}
+      {apart && <option value="ios">iOS {noun}</option>}
+      <option value="any">{apart ? `Other ${noun}` : Noun}</option>
+    </select>
+  )
+}
+
 export function Assets() {
   const product = useStore((s) => s.product)!
-  const { update, fail } = useStore.getState()
-  const { busy, add } = useImport()
+  const mine = useStore((s) => s.mine) ?? []
+  const { update } = useStore.getState()
+  const { busy, add, replace } = useImport()
+  const [dragged, setDragged] = useState('')
+  useUndoKeys()
   const both = product.types.includes('android') && product.types.includes('ios')
   const elsewhere = productTypes.some((t) => !t.platform && product.types.includes(t.id))
-  const note = 'Type and orientation are read from each file. There is nothing to fill in.'
+  const note = 'Files or whole folders. What each one is gets read from the file.'
+  const move = (id: string, index: number) => update((p) => withAssetAt(p, id, index))
 
   return (
     <div className="space-y-6">
@@ -115,56 +128,99 @@ export function Assets() {
         <DropZone title="Drop everything here" note={note} busy={busy} add={add} />
       )}
       <div className="grid items-start gap-6 md:grid-cols-[1fr_16rem]">
-        <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {product.assets.map((asset) => (
-            <li key={asset.id} className="card space-y-1 p-3" data-testid="asset">
-              <Thumb asset={asset} className="h-36 w-full rounded bg-edge" />
-              <p className="truncate text-xs font-semibold" title={asset.name}>
-                {asset.name}
-              </p>
-              <p className="text-xs text-dim">
-                {asset.width}×{asset.height}
-                {asset.platform && ` · ${asset.platform === 'ios' ? 'iOS' : 'Android'}`}
-              </p>
-              <p className="text-xs first-letter:uppercase">
-                {product.brand.logoAssetId === asset.id ? 'Logo in use' : label(asset)}
-              </p>
-              <div className="flex gap-1">
-                {asset.kind !== 'recording' && product.brand.logoAssetId !== asset.id && (
-                  <button type="button" className="btn" onClick={() => setLogo(asset.id).catch(fail)}>
-                    Use as logo
+        <div className="space-y-3">
+          {product.assets.length > 1 && (
+            <p className="text-xs text-dim">
+              The first screenshot goes on the first picture, and so on. Drag a file, or use its arrows, to change the
+              order.
+            </p>
+          )}
+          <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {product.assets.map((asset, i) => (
+              <li
+                key={asset.id}
+                className={`card cursor-grab space-y-1.5 p-3 ${dragged === asset.id ? 'opacity-40' : ''}`}
+                data-testid="asset"
+                draggable
+                onDragStart={(e) => {
+                  e.dataTransfer.effectAllowed = 'move'
+                  e.dataTransfer.setData('text/plain', asset.id)
+                  setDragged(asset.id)
+                }}
+                onDragOver={(e) => dragged && e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault()
+                  if (dragged && dragged !== asset.id) move(dragged, i)
+                }}
+                onDragEnd={() => setDragged('')}
+              >
+                <Thumb asset={asset} className="h-36 w-full rounded bg-edge" />
+                <div className="flex items-center gap-1">
+                  <p className="grow truncate text-xs font-semibold" title={asset.name}>
+                    {asset.name}
+                  </p>
+                  <button
+                    type="button"
+                    className="btn px-1.5 py-0"
+                    disabled={i === 0}
+                    aria-label={`Move ${asset.name} earlier`}
+                    onClick={() => move(asset.id, i - 1)}
+                  >
+                    ←
                   </button>
-                )}
-                <button
-                  type="button"
-                  className="btn"
-                  onClick={() => update((p) => without(p, asset.id))}
-                  aria-label={`Remove ${asset.name}`}
-                >
-                  Remove
-                </button>
-              </div>
-            </li>
-          ))}
-        </ul>
+                  <button
+                    type="button"
+                    className="btn px-1.5 py-0"
+                    disabled={i === product.assets.length - 1}
+                    aria-label={`Move ${asset.name} later`}
+                    onClick={() => move(asset.id, i + 1)}
+                  >
+                    →
+                  </button>
+                </div>
+                <p className="text-xs text-dim">
+                  {asset.width}×{asset.height} · {asset.orientation}
+                </p>
+                <Use asset={asset} both={both} />
+                <div className="flex gap-1">
+                  <label className="btn focus-within:border-pick">
+                    Replace…
+                    <input
+                      type="file"
+                      accept={ACCEPT}
+                      aria-label={`Replace ${asset.name}`}
+                      className="sr-only"
+                      onChange={(e) => {
+                        const [file] = e.target.files ?? []
+                        if (file) void replace(asset, file)
+                        e.target.value = ''
+                      }}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() => update((p) => withoutAsset(p, asset.id))}
+                    aria-label={`Remove ${asset.name}`}
+                  >
+                    Remove
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
         <aside className="card space-y-3">
           <h2 className="font-semibold">Ready for your kits?</h2>
           {kitsFor(product.types).map((kit) => {
-            const shots =
-              kit.artifacts.find((a) => a.role === 'screenshot' && a.required) ??
-              kit.artifacts.find((a) => a.role === 'screenshot')
-            const have = shots ? candidates(kit, product, shots).length : 0
-            const need = shots?.count.min ?? 0
-            const logo = !!product.brand.logoAssetId
+            const { ready, total, complete, waiting } = kitState(product, kit, mine)
             return (
               <p key={kit.id} className="text-xs">
                 <b className="block">
-                  {have >= Math.max(1, need) && logo ? '✓' : '!'} {kit.name}
+                  {complete ? '✓' : '!'} {kit.name}
                 </b>
                 <span className="text-dim">
-                  {have} screenshot{have === 1 ? '' : 's'}
-                  {need > 0 && `, needs ${need}`}
-                  {logo ? '' : ', no logo yet'}
+                  {ready} of {total} pictures{waiting.length > 0 && ` · ${waiting.join(', ')}`}
                 </span>
               </p>
             )

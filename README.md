@@ -79,7 +79,7 @@ follow the platform a screenshot came from.
 screenshots, each exactly where it was on its device: same place, size and angle. So one template makes both packs.
 Mockups and cinematics keep their devices. Google Play recommends screenshots without devices, and Apple's marketing
 guidelines object to drawn or 3D ones like ours, so the app says so while they are on. None of the pages we read says
-that a phone or desktop listing is rejected for them; each kit's file has the source.
+that a phone or desktop listing is rejected for them. The kits for Google Play and the App Stores name the pages.
 
 Background shapes move only once selected, so dragging a background moves the canvas. "Save as new template" keeps the
 layout, colours and font for every product, in `~/Assetkit/_templates/<kit>/`. Words and screenshots stay with the

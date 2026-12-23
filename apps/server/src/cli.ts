@@ -24,7 +24,7 @@ import {
 } from '@assetkit/core'
 import { FORMAT_IDS, FORMATS, FPS, films, framesOf, LOOK_NAMES, secondsOf } from '@assetkit/films'
 import { type Issue, kits, kitsFor, MOCKUPS, productTypes } from '@assetkit/kits'
-import { type Asset, AssetPlatform, DEVICES, type Product } from '@assetkit/schema'
+import { type Asset, AssetPlatform, DEVICES, type Product, typeOfFile } from '@assetkit/schema'
 import { FONTS, type Template } from '@assetkit/templates'
 import SKILL from '../../../skill/SKILL.md?raw'
 import { type Hidden, openHidden } from './browser'
@@ -78,16 +78,6 @@ const OPTIONS = {
 } as const
 
 const FILMS = 'cinematics'
-const TYPES: Record<string, string> = {
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.webp': 'image/webp',
-  '.gif': 'image/gif',
-  '.mp4': 'video/mp4',
-  '.webm': 'video/webm',
-  '.mov': 'video/quicktime',
-}
 const stop = (message: string): never => {
   throw new Error(message)
 }
@@ -251,9 +241,7 @@ export async function run(argv: string[], home: string): Promise<number> {
           const path = resolve(given)
           const info = await stat(path).catch(() => stop(`There is no file ${path}.`))
           if (!info.isDirectory()) paths.push(path)
-          else
-            for (const n of await readdir(path))
-              if (TYPES[extname(n).toLowerCase()] && !n.startsWith('.')) paths.push(join(path, n))
+          else for (const n of await readdir(path)) if (typeOfFile(n) && !n.startsWith('.')) paths.push(join(path, n))
         }
         if (!paths.length) stop('Name files or folders to add. PNG, JPEG, WebP, GIF, MP4, WebM and MOV are read.')
         paths.sort((a, b) => basename(a).localeCompare(basename(b), 'en', { numeric: true }))
@@ -264,9 +252,7 @@ export async function run(argv: string[], home: string): Promise<number> {
         for (const path of paths) {
           const name = basename(path)
           try {
-            const mime =
-              TYPES[extname(name).toLowerCase()] ??
-              stop('Not a supported file. Use PNG, JPEG, WebP, GIF, MP4, WebM or MOV.')
+            const mime = typeOfFile(name) ?? stop('Not a supported file. Use PNG, JPEG, WebP, GIF, MP4, WebM or MOV.')
             const data = await readFile(path)
             type Seen = Pick<Asset, 'kind' | 'orientation' | 'width' | 'height'> & {
               colours?: { primary: string; accent: string } | null

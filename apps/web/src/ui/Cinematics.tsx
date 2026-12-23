@@ -2,7 +2,7 @@ import { filmOf, inFilm, isVideo, listFilms, planFilm, slotsOf } from '@assetkit
 import { FORMAT_IDS, FORMATS, type FormatId, FPS, films, framesOf, LOOK_NAMES, type LookId } from '@assetkit/films'
 import { DEVICES, type DeviceId, type FilmDocument, familyOf } from '@assetkit/schema'
 import { useEffect, useRef, useState } from 'react'
-import { ACCEPT } from '../ingest'
+import { ACCEPT } from '../files'
 import { useStore } from '../store'
 import { canTrace, filmWorker, supplyFilm } from '../worker/film'
 import { ErrorBar } from './App'

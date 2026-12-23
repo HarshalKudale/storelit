@@ -13,11 +13,13 @@ import { type Scene, type Template, type Theme, templatesFor } from '@assetkit/t
 import { appleNote, belonging, deviceIn, handheldFor, type ScreenLayer, shownOn } from './devices'
 import { editedScene } from './edit'
 
+export * from './assets'
 export * from './change'
 export * from './devices'
 export * from './edit'
 export * from './film'
 export * from './merge'
+export * from './state'
 
 export interface SceneJob {
   /** artifact id / scene id */

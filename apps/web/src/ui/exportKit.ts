@@ -10,7 +10,10 @@ export interface Exported {
   issues: (Issue & { where: string })[]
 }
 
-/** Renders and checks everything first, then replaces the kit's export folder. Mockups join the ones exported before. */
+/**
+ * Renders and checks everything first, then writes it, and only then takes away what an earlier export left. Mockups
+ * join the ones exported before.
+ */
 export async function exportKit(product: Product, kitId: string, plan: Plan, projectFolder: string): Promise<Exported> {
   const issues: Exported['issues'] = plan.issues.map((i) => ({
     ...i,
@@ -49,9 +52,19 @@ export async function exportKit(product: Product, kitId: string, plan: Plan, pro
       })
     }
   }
+  const folder = `${projectFolder}/exports/${kitId}`
+  if (!output.length) {
+    issues.push({
+      level: 'warning',
+      rule: 'nothing',
+      message: 'There was nothing to write, so files of an earlier export stay as they are.',
+      where: 'This kit',
+    })
+    return { folder, files: [], issues }
+  }
   for (const note of plan.notes) output.push({ name: note.file, data: new Blob([note.text]) })
-  const folder =
-    kitId === MOCKUPS.id ? `${projectFolder}/exports/${kitId}` : (await api.clearExports(product.id, kitId)).folder
   for (const f of output) await api.writeExport(product.id, kitId, f.name, f.data)
-  return { folder, files: output.map((f) => f.name), issues }
+  const files = output.map((f) => f.name)
+  if (kitId !== MOCKUPS.id) await api.finishExport(product.id, kitId, files)
+  return { folder, files, issues }
 }

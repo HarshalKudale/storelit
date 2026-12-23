@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises'
+import { mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import { createServer, request } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -105,9 +105,14 @@ describe('projects on disk', () => {
     const { product, folder } = await create('Films')
     const at = `projects/${product.id}/exports/play-store`
     for (const name of ['old.png', 'promo.mp4']) await call('PUT', `${at}/${name}`, Buffer.from('x'))
-    expect((await call('DELETE', at)).status).toBe(200)
-    expect(await readFile(join(folder, 'exports', 'play-store', 'promo.mp4'), 'utf8')).toBe('x')
-    await expect(readFile(join(folder, 'exports', 'play-store', 'old.png'))).rejects.toThrow()
+    const left = async () => (await readdir(join(folder, 'exports', 'play-store'))).sort()
+    // Without new files on disk the old ones stay.
+    for (const files of [[], undefined, ['new.png'], '../x'])
+      expect((await call('POST', at, { files })).status).toBe(400)
+    expect(await left()).toEqual(['old.png', 'promo.mp4'])
+    await call('PUT', `${at}/new.png`, Buffer.from('y'))
+    expect((await call('POST', at, { files: ['new.png'] })).status).toBe(200)
+    expect(await left()).toEqual(['new.png', 'promo.mp4'])
   })
   it('stores an asset by its hash and reads it back', async () => {
     const { product } = await create('Four')

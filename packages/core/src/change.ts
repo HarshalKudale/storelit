@@ -16,6 +16,7 @@ import {
 } from '@assetkit/schema'
 import { type Layer, type Scene, type Template, TemplateSchema, Theme } from '@assetkit/templates'
 import { z } from 'zod'
+import { withAssetAt, withLogo, withoutAsset } from './assets'
 import { deviceIn, devicesFor } from './devices'
 import { filmOf, inFilm, isVideo, type PlannedFilm, planFilm, slotsOf } from './film'
 import { emptyDocument, type Plan, placeKey, plan, templateOf, templatesOf, withScreen } from './index'
@@ -81,6 +82,8 @@ export const Change = only({
   logo: z.string().optional(),
   /** File names taken out of the project. The files stay in its folder. */
   remove: z.array(z.string()).optional(),
+  /** File names that come first, in this order. The Nth screenshot fills the Nth place. */
+  order: z.array(z.string()).optional(),
   kits: z.record(z.string(), KitChange).optional(),
   cinematics: FilmChange.optional(),
 })
@@ -289,7 +292,7 @@ function changeFilm(product: Product, change: z.infer<typeof FilmChange>): FilmD
 export function applyChange(product: Product, input: unknown, mine: readonly Template[] = []): Product {
   const read = Change.safeParse(input)
   if (!read.success) return stop(said(read.error))
-  const { name, tagline, types, brand, logo, remove, kits: inKits, cinematics } = read.data
+  const { name, tagline, types, brand, logo, remove, order, kits: inKits, cinematics } = read.data
   for (const t of types ?? []) known('product type', t, productTypes, (p) => p.id)
   let next: Product = {
     ...product,
@@ -298,23 +301,10 @@ export function applyChange(product: Product, input: unknown, mine: readonly Tem
     ...(types ? { types } : {}),
     brand: { ...product.brand, ...brand },
   }
-  for (const file of remove ?? []) {
-    const { id } = assetNamed(next, file)
-    const { logoAssetId, ...rest } = next.brand
-    next = {
-      ...next,
-      assets: next.assets.filter((a) => a.id !== id),
-      brand: logoAssetId && logoAssetId !== id ? { ...rest, logoAssetId } : rest,
-    }
-  }
-  if (logo) {
-    const { id } = assetNamed(next, logo)
-    next = {
-      ...next,
-      brand: { ...next.brand, logoAssetId: id },
-      assets: next.assets.map((a) => (a.id === id ? { ...a, kind: 'logo' as const, platform: undefined } : a)),
-    }
-  }
+  for (const file of remove ?? []) next = withoutAsset(next, assetNamed(next, file).id)
+  // The first one named ends up first.
+  for (const file of [...(order ?? [])].reverse()) next = withAssetAt(next, assetNamed(next, file).id, 0)
+  if (logo) next = withLogo(next, assetNamed(next, logo).id)
   for (const [id, change] of Object.entries(inKits ?? {})) {
     const kit = knownKit(id)
     next = { ...next, documents: { ...next.documents, [id]: changeKit(next, kit, change, mine) } }
