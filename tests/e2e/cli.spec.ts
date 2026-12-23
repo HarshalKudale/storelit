@@ -151,12 +151,17 @@ test('the command line says what is wrong and never lowers quality in silence', 
     expect(film.err).toContain('--quality quick')
   }
 
-  // Cut short, it takes the browser and its profile with it.
-  const child = spawn('node', [main, 'export', 'Dark', 'cinematics', '--film', 'turntable', '--quality', 'quick'], {
-    env,
-  })
-  await new Promise<void>((go) => child.stderr.on('data', (d) => String(d).includes('Making') && go()))
-  child.kill('SIGINT')
-  expect(await new Promise((done) => child.on('exit', done))).toBe(130)
-  expect(profiles()).toEqual([])
+  // Cut short, or with its terminal closed, it takes the browser and its profile with it.
+  for (const [signal, code] of [
+    ['SIGINT', 130],
+    ['SIGHUP', 129],
+  ] as const) {
+    const child = spawn('node', [main, 'export', 'Dark', 'cinematics', '--film', 'turntable', '--quality', 'quick'], {
+      env,
+    })
+    await new Promise<void>((go) => child.stderr.on('data', (d) => String(d).includes('Making') && go()))
+    child.kill(signal)
+    expect(await new Promise((done) => child.on('exit', done))).toBe(code)
+    expect(profiles()).toEqual([])
+  }
 })

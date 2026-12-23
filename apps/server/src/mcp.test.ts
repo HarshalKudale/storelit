@@ -1,0 +1,219 @@
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { PassThrough } from 'node:stream'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { version } from '../../../package.json'
+import { SKILL } from './cli'
+import { serveMcp } from './mcp'
+import { tools } from './tools'
+
+let home: string
+beforeAll(async () => {
+  home = await mkdtemp(join(tmpdir(), 'storelit-mcp-test-'))
+})
+afterAll(() => rm(home, { recursive: true, force: true }))
+
+// biome-ignore lint/suspicious/noExplicitAny: messages have no fixed shape
+type Any = any
+const NOW = {
+  'io.modelcontextprotocol/protocolVersion': '2026-07-28',
+  'io.modelcontextprotocol/clientCapabilities': {},
+}
+/** An agent's program. `greet` begins as the older ones do. */
+async function connect({ greet = true, folder = home } = {}) {
+  const input = new PassThrough()
+  const output = new PassThrough()
+  const ended = serveMcp(folder, { input, output, patience: 5000 })
+  const said: Any[] = []
+  const waiting = new Map<unknown, (m: Any) => void>()
+  let rest = ''
+  output.setEncoding('utf8').on('data', (part: string) => {
+    const lines = (rest + part).split('\n')
+    rest = lines.pop()!
+    for (const line of lines) {
+      // Throws when anything but a message comes out.
+      const message = JSON.parse(line)
+      said.push(message)
+      waiting.get(message.id)?.(message)
+    }
+  })
+  let n = 0
+  const send = (message: object) => input.write(`${JSON.stringify({ jsonrpc: '2.0', ...message })}\n`)
+  const ask = (method: string, params: object = {}): Promise<Any> => {
+    const id = ++n
+    const reply = new Promise((done) => waiting.set(id, done))
+    send({ id, method, params })
+    return reply
+  }
+  const call = async (name: string, given: object = {}) => {
+    const { result, error } = await ask('tools/call', { name, arguments: given })
+    if (error) throw new Error(error.message)
+    const text = result.content[0].text as string
+    return { text, wrong: result.isError as boolean, data: /^[[{]/.test(text) ? JSON.parse(text) : undefined }
+  }
+  const greeting = greet && (await ask('initialize', { protocolVersion: '2025-11-25', capabilities: {} }))
+  const end = () => {
+    input.end()
+    return ended
+  }
+  return { input, said, send, ask, call, end, greeting }
+}
+
+describe('the protocol', () => {
+  it('greets programs of the older revisions in theirs, or in the newest of them', async () => {
+    const { greeting, ask, end } = await connect()
+    expect(greeting.result).toMatchObject({
+      protocolVersion: '2025-11-25',
+      capabilities: { tools: {} },
+      serverInfo: { name: 'storelit', version },
+    })
+    expect(greeting.result.instructions).toContain('guide')
+    expect((await ask('initialize', { protocolVersion: '2024-11-05' })).result.protocolVersion).toBe('2024-11-05')
+    expect((await ask('initialize', { protocolVersion: '1999-01-01' })).result.protocolVersion).toBe('2025-11-25')
+    expect((await ask('ping')).result).toEqual({})
+    // Nothing of the newer revision reaches them.
+    expect(Object.keys((await ask('tools/list')).result)).toEqual(['tools'])
+    await end()
+  })
+  it('serves the revision without a greeting, which names itself in every request', async () => {
+    const { ask, end } = await connect({ greet: false })
+    const found = (await ask('server/discover', { _meta: NOW })).result
+    expect(found).toMatchObject({ resultType: 'complete', capabilities: { tools: {} }, cacheScope: 'public' })
+    expect(found.supportedVersions[0]).toBe('2026-07-28')
+    const listed = (await ask('tools/list', { _meta: NOW })).result
+    expect(listed).toMatchObject({ resultType: 'complete', cacheScope: 'public' })
+    expect(listed.ttlMs).toBeGreaterThan(0)
+    const called = (await ask('tools/call', { name: 'list', arguments: { what: 'looks' }, _meta: NOW })).result
+    expect(called).toMatchObject({ resultType: 'complete', isError: false })
+    expect(called._meta['io.modelcontextprotocol/serverInfo'].name).toBe('storelit')
+
+    const old = { ...NOW, 'io.modelcontextprotocol/protocolVersion': '1900-01-01' }
+    const { error } = await ask('tools/list', { _meta: old })
+    expect(error).toMatchObject({ code: -32022, data: { requested: '1900-01-01' } })
+    expect(error.data.supported).toContain('2026-07-28')
+    expect((await ask('tools/list')).error.code).toBe(-32602)
+    await end()
+  })
+  it('answers what is not a request, an unknown method and an unknown tool with the right error', async () => {
+    const { input, said, ask, end } = await connect()
+    input.write('not json\n')
+    input.write('{"jsonrpc":"2.0"}\n')
+    expect((await ask('resources/list')).error.code).toBe(-32601)
+    expect((await ask('tools/call', { name: 'nope' })).error.code).toBe(-32602)
+    expect(said.flatMap((m) => (m.id === undefined ? [m.error.code] : []))).toEqual([-32700, -32600])
+    await end()
+  })
+  it('takes several messages in one line, and a message in several parts', async () => {
+    const { input, said, ask, end } = await connect()
+    input.write('[{"jsonrpc":"2.0","id":"a","method":"ping"},{"jsonrpc":"2.0","id":"b","method":"ping"}]\n')
+    input.write('{"jsonrpc":"2.0","id":"c",')
+    input.write('"method":"ping"}\n')
+    await ask('ping')
+    expect(said).toContainEqual([
+      { jsonrpc: '2.0', id: 'a', result: {} },
+      { jsonrpc: '2.0', id: 'b', result: {} },
+    ])
+    expect(said).toContainEqual({ jsonrpc: '2.0', id: 'c', result: {} })
+    await end()
+  })
+})
+
+describe('the tools', () => {
+  it('has one for every command that the guide uses', () => {
+    const names = tools().map((t) => t.name)
+    const used = new Set<string>()
+    for (const text of Object.values(SKILL))
+      for (const [, command, second] of text.matchAll(/storelit (template )?([a-z]+)\b(?= |`|$)/gm))
+        used.add(command ? `template_${second}` : second!)
+    // Opening the editor and reading the version need no tool, and "is", "in" and the like are no commands.
+    const commands = [...used].filter((n) =>
+      /^(create|add|open|copy|show|set|check|preview|export|list|doctor|skill|template_)/.test(n),
+    )
+    expect(commands.length).toBeGreaterThan(7)
+    for (const name of commands) expect(names).toContain(name)
+  })
+  it('describes each with a schema and says what it may do', async () => {
+    const { ask, end } = await connect()
+    const listed = (await ask('tools/list')).result.tools as Any[]
+    expect(new Set(listed.map((t) => t.name)).size).toBe(listed.length)
+    for (const t of listed) {
+      expect(t.name).toMatch(/^[a-z_]+$/)
+      expect(t.description.length).toBeGreaterThan(20)
+      expect(t.inputSchema).toMatchObject({ type: 'object', additionalProperties: false })
+      expect(t.annotations.openWorldHint).toBe(false)
+    }
+    const set = listed.find((t) => t.name === 'set')
+    // The data that a project really takes, not a copy of its description.
+    expect(Object.keys(set.inputSchema.properties.change.properties)).toContain('captures')
+    // Every session of an agent carries this list.
+    expect(JSON.stringify(listed).length).toBeLessThan(18_000)
+    await end()
+  })
+  it('makes a project and changes it, with words that look like options', async () => {
+    const { call, end } = await connect()
+    const made = await call('create', { name: '--json', type: ['android', 'web'], tagline: '--all' })
+    expect(made.data).toMatchObject({ name: '--json', tagline: '--all', types: ['android', 'web'] })
+    // A line separator is allowed in JSON and must not end the message.
+    const change = { name: 'Line\u2028break', brand: { primary: '#112233' } }
+    expect((await call('set', { project: '--json', change })).data.project).toMatchObject(change)
+    expect((await call('show', { project: made.data.id })).data.name).toBe('Line\u2028break')
+    await end()
+  })
+  it('keeps every one of many changes made at once', async () => {
+    const { call, end } = await connect()
+    await call('create', { name: 'Busy', type: ['android'] })
+    const kits = ['play-store', 'product-hunt', 'gumroad', 'link-previews', 'mockups']
+    const { data } = await call('list', { what: 'templates', kit: 'play-store' })
+    const all = await Promise.all([
+      ...data.slice(0, 8).map((t: Any) =>
+        call('set', {
+          project: 'Busy',
+          change: { kits: { 'play-store': { template: t.id, theme: { textScale: 0.9 } } } },
+        }),
+      ),
+      ...kits.slice(1).map((k) => call('set', { project: 'Busy', change: { kits: { [k]: {} } } })),
+    ])
+    expect(all.filter((r) => r.wrong)).toEqual([])
+    const { data: checked } = await call('check', { project: 'Busy', kits })
+    expect(checked.map((k: Any) => k.kit)).toEqual(kits)
+    expect(checked[0].theme.textScale).toBe(0.9)
+    await end()
+  })
+  it('says what is wrong with what it was given, and what would be right', async () => {
+    const { call, end } = await connect()
+    await call('create', { name: 'Wrong', type: ['android'] })
+    const unknown = await call('set', { project: 'Wrong', change: { colour: 'red' } })
+    expect(unknown).toMatchObject({ wrong: true })
+    expect(unknown.text).toContain('captures')
+    const nobody = await call('show', { project: 'Nobody' })
+    expect(nobody).toMatchObject({ wrong: true })
+    expect(nobody.text).toContain('There is no project "Nobody"')
+    // The server runs wherever the agent's program does.
+    expect((await call('add', { project: 'Wrong', files: ['logo.png'] })).text).toContain('full path')
+    expect((await call('list', { what: 'projects', knd: 1 })).text).toContain('what, kit')
+    expect((await call('job', { id: '99' })).wrong).toBe(true)
+    await end()
+  })
+  it('gives and takes templates as data', async () => {
+    const { call, end } = await connect()
+    const { data } = await call('template_show', { kit: 'gumroad', id: 'orbit' })
+    expect((await call('template_save', { template: { ...data, id: 'orbit' } })).text).toContain('my-')
+    expect((await call('template_save', { template: { ...data, id: 'my-orbit' } })).data.saved).toBe('my-orbit')
+    const { data: listed } = await call('list', { what: 'templates', kit: 'gumroad' })
+    expect(listed.map((t: Any) => t.id)).toContain('my-orbit')
+    await end()
+  })
+  it('tells in the guide how commands become tools', async () => {
+    const { call, end } = await connect()
+    const { text } = await call('guide')
+    expect(text).toContain('call the tool of that name')
+    expect(text).toContain(SKILL['SKILL.md'])
+    expect((await call('guide', { file: 'films.md' })).text).toBe(SKILL['films.md'])
+    await end()
+  })
+  it('ends when its input ends', async () => {
+    const { end } = await connect({ folder: resolve(home, 'none') })
+    await end()
+  })
+})

@@ -31,7 +31,8 @@ Makes store images from your screenshots and logo. Run \`storelit\` and it opens
 computer and sends nothing anywhere. Projects are folders in \`~/Storelit\`. Press Ctrl+C to stop it.
 
 \`storelit help\` lists the commands, which do the same without opening anything. They draw with an installed Chrome,
-Chromium, Brave or Edge. For an agent: \`storelit skill --to <its skills folder>\`.
+Chromium, Brave or Edge. For an agent: \`storelit skill --to <its skills folder>\`, or \`storelit mcp\`
+as an MCP server.
 
 MIT licence. Those of the bundled fonts and libraries: \`web/dist/licences.txt\`.
 `,

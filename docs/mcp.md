@@ -1,0 +1,53 @@
+# Storelit as an MCP server
+
+`storelit mcp` offers the commands of Storelit as tools to any program that speaks the Model Context Protocol, such as Claude
+Code, Claude Desktop or Cursor. If your agent can run commands and has the `/storelit` skill, you do not need this. It is for
+programs without a terminal, and for agents that should see their previews without opening a file.
+
+## Set up
+
+Storelit must be installed, so that `storelit --version` answers. Then tell your program to start it:
+
+```sh
+claude mcp add storelit -- storelit mcp      # Claude Code
+```
+
+Most others have a JSON file for this:
+
+```json
+{ "mcpServers": { "storelit": { "command": "storelit", "args": ["mcp"] } } }
+```
+
+If the program says that it cannot find `storelit`, give the full path that `which storelit` prints. A program started from the desktop
+often knows fewer folders than your terminal. The same goes for the browser that draws: name it with `STORELIT_BROWSER` under `env`.
+
+Then ask for what you want, for example "Make Play Store pictures for Loam from the screenshots in /home/me/loam/shots". An agent without a
+terminal cannot take screenshots of your app, so tell it where they are.
+
+## The tools
+
+| Tool                             | Does                                                                          |
+| -------------------------------- | ----------------------------------------------------------------------------- |
+| `guide`                          | The guide for agents, the same as the skill's                                 |
+| `list`                           | Projects, kits, templates, films, devices, fonts                              |
+| `create`, `add`, `show`          | A project, its captures and logo, what is in it                               |
+| `set`                            | Changes words, colours, templates, devices, layers, films                     |
+| `check`                          | What an export would write, and what is missing                               |
+| `preview`                        | Draws the pictures and hands them to the agent                                |
+| `export`                         | Writes the files to `~/Storelit/<project>/exports/`                           |
+| `template_show`, `template_save` | Templates and films of your own                                               |
+| `job`                            | Waits for work that takes long, such as a film with traced light, or stops it |
+| `doctor`                         | Which browser draws, and what it can do                                       |
+
+They are the commands of `storelit help` and take the same options. You can have the project open in the editor at the same time: it shows
+what the agent changes, and keeps what you change.
+
+## Good to know
+
+- It talks to the program that started it over standard input and output. Only its own hidden browser reaches it on this
+  computer, at 127.0.0.1 and with a key made for that run. It sends
+  nothing anywhere. What your agent's program sends to its own model, previews included, is up to that program.
+- It ends with that program. A film that is not finished by then is not written.
+- Many programs give up on a tool after a minute. So after 45 seconds the answer is a job, and the work goes on.
+  `STORELIT_WAIT` sets other seconds.
+- Pictures are drawn one after the other by one hidden browser, which is closed after a minute without work.

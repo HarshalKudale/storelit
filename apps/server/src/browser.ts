@@ -109,6 +109,19 @@ export interface Hidden {
   close(): Promise<void>
 }
 
+const GROUPS = process.platform !== 'win32'
+/** Ends a browser with all of its helpers at once. Says whether there was anything left to end. */
+function endGroup(browser: ChildProcess): boolean {
+  if (!browser.pid) return false
+  // Windows has no groups. There the helpers end with the browser.
+  if (!GROUPS) return browser.kill('SIGKILL')
+  try {
+    return process.kill(-browser.pid, 'SIGKILL')
+  } catch {
+    return false
+  }
+}
+
 export async function openHidden(store: Store): Promise<Hidden> {
   const browser = findBrowser()
   if (!browser)
@@ -160,24 +173,29 @@ export async function openHidden(store: Store): Promise<Hidden> {
   const stop = async () => {
     const old = child
     child = undefined
-    if (!old || old.exitCode !== null || old.signalCode !== null) return
-    await new Promise<void>((done) => {
-      const force = setTimeout(() => old.kill('SIGKILL'), 3000)
-      old.once('exit', () => {
-        clearTimeout(force)
-        done()
+    if (!old?.pid) return
+    if (old.exitCode === null && old.signalCode === null)
+      await new Promise<void>((done) => {
+        const force = setTimeout(() => old.kill('SIGKILL'), 3000)
+        old.once('exit', () => {
+          clearTimeout(force)
+          done()
+        })
+        old.kill()
       })
-      old.kill()
-    })
+    // Its helpers live a moment longer, and one of them would write its cache into the profile that is taken away.
+    for (let n = 0; n < 100 && endGroup(old); n++) await new Promise((done) => setTimeout(done, 10))
   }
   const clean = () => {
-    child?.kill('SIGKILL')
+    if (child) endGroup(child)
     rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
   }
   // Also when the command is cut short.
   process.once('exit', clean)
-  const cut = (signal: NodeJS.Signals) => process.exit(signal === 'SIGINT' ? 130 : 143)
-  process.once('SIGINT', cut).once('SIGTERM', cut)
+  const cut = (signal: NodeJS.Signals) => process.exit({ SIGINT: 130, SIGHUP: 129 }[signal as string] ?? 143)
+  // The browser does not hear these itself, not even a terminal that is closed.
+  const CUTS = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const
+  for (const signal of CUTS) process.once(signal, cut)
   const close = async () => {
     ended = true
     current?.reject(new Error('Stopped.'))
@@ -185,7 +203,8 @@ export async function openHidden(store: Store): Promise<Hidden> {
     await stop()
     server.closeAllConnections()
     server.close()
-    process.off('exit', clean).off('SIGINT', cut).off('SIGTERM', cut)
+    process.off('exit', clean)
+    for (const signal of CUTS) process.off(signal, cut)
     clean()
   }
 
@@ -196,6 +215,8 @@ export async function openHidden(store: Store): Promise<Hidden> {
       [...ALWAYS, ...flags, `--user-data-dir=${profile}`, `http://127.0.0.1:${port}/hidden.html`],
       {
         stdio: ['ignore', 'ignore', 'pipe'],
+        // A group of its own, so that it can be ended as a whole.
+        detached: GROUPS,
       },
     )
     child = own

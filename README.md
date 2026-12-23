@@ -87,6 +87,8 @@ storelit export Loam cinematics --film turntable --format wide
 `storelit help` lists everything. `--json` gives results for programs, and the exit code is 1 when something asked for
 was not made. In this repository, run `node apps/server/dist/main.js <command>` after `pnpm build`.
 
+For agents without a terminal the same commands are tools: `storelit mcp` is an MCP server, see [docs/mcp.md](docs/mcp.md).
+
 It draws with an installed Chrome, Chromium, Brave or Edge, hidden, on a throwaway profile that can reach only this
 computer. `STORELIT_BROWSER` names another one, and `storelit doctor` says what it can do. Tested on Linux with Brave and
 Chromium, also without a display; not yet on macOS or Windows.
@@ -125,12 +127,12 @@ node scripts/make-fixtures.ts    # redraw the sample files in fixtures/
 ## Status
 
 `PLAN.md` section 0 has every milestone. There are eleven kits with 8 to 18 templates each, twelve mockup presets, eleven
-films, and a command line with a skill for agents.
+films, and a command line with a skill and an MCP server for agents.
 
 - Approved by eye: the mockups, traced light, and the styles Press, Cutout, Ledger, Signal, Toybox, Horizon, Arcade and
   Close Up.
 - Waiting for approval by eye: the styles Billboard, Blueprint, Gumdrop, Groove and Ticket, the new fonts in Cutout,
-  Ledger, Arcade and Field Notes, the seven newer kits, the films, the command line, the work on projects,
+  Ledger, Arcade and Field Notes, the seven newer kits, the films, the command line, the MCP server, the work on projects,
   assets and presets, headlines on screenshots, the tablet pictures of Google Play, and SVG logos.
 
 - Not built: stills from recordings, sound and titles in films, WebM where a browser cannot write MP4.
