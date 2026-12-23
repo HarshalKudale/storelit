@@ -75,6 +75,12 @@ describe('projects on disk', () => {
     await call('PUT', `projects/${product.id}`, { ...product, tagline: 'x' })
     expect(await at()).toEqual({ revision: 1 })
   })
+  it('gives every project a folder of its own, also when several are made at the same moment', async () => {
+    const made = await Promise.all([1, 2, 3, 4, 5, 6].map(() => create('Rush')))
+    expect(new Set(made.map((m) => m.folder)).size).toBe(6)
+    const listed = (await call('GET', 'projects')).data as { id: string; missing: boolean }[]
+    for (const { product } of made) expect(listed.find((l) => l.id === product.id)?.missing).toBe(false)
+  })
   it('gives a second project of the same name its own folder, and says when it opens an old one', async () => {
     const first = await create('Same')
     const second = await create('Same')

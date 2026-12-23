@@ -164,8 +164,19 @@ export function createStore(home: string) {
   async function claim(requested: string | undefined, name: string) {
     let folder = requested?.trim()
     if (!folder) {
+      await mkdir(home, { recursive: true })
+      // Making it is what claims it: of two projects made at the same moment, one is told that it is there.
+      const taken = (dir: string) =>
+        mkdir(dir).then(
+          () => false,
+          (e: NodeJS.ErrnoException) => {
+            if (e.code === 'EEXIST') return true
+            throw e
+          },
+        )
       folder = join(home, slug(name))
-      for (let n = 2; (await contents(folder)).length; n++) folder = join(home, `${slug(name)} ${n}`)
+      for (let n = 2; await taken(folder); n++) folder = join(home, `${slug(name)} ${n}`)
+      return { folder, existing: false }
     }
     folder = typed(folder)
     if (folder === homedir() || folder === resolve('/') || folder === resolve(home))
