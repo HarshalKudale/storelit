@@ -1,5 +1,5 @@
-import { filmOf, listFilms, planFilm, slotsOf } from '@storelit/core'
-import { type Film, FORMAT_IDS, FORMATS, type FormatId, FPS, framesOf } from '@storelit/films'
+import { type FilmChanges, filmDocument, filmOf, listFilms, planFilm, slotsOf, withFilmDocument } from '@storelit/core'
+import { FORMAT_IDS, FORMATS, type FormatId, framesOf } from '@storelit/films'
 import type { FilmDocument } from '@storelit/schema'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from '../store'
@@ -7,6 +7,7 @@ import { canTrace } from '../worker/film'
 import { ErrorBar } from './App'
 import { exportFilm, exportStill } from './exportFilm'
 import type { Exported } from './exportKit'
+import { FilmWords } from './FilmWords'
 import { KeepFilm } from './Keep'
 import { Player } from './Player'
 import { ExportResult, type Place, Rail, Section, type Tab, TopBar } from './parts'
@@ -23,7 +24,7 @@ function left(part: number, began: number) {
 export function Cinematics({ tab, go }: { tab: Tab; go(place: Place, tab: Tab): void }) {
   const product = useStore((s) => s.product)!
   const { update, fail } = useStore.getState()
-  const doc = product.cinematics
+  const doc = useMemo(() => filmDocument(product), [product])
   const all = useStore((s) => s.myFilms)
   const mine = useMemo(() => all.filter((f) => !f.kit), [all])
   const listed = useMemo(() => listFilms(product, mine), [product, mine])
@@ -51,6 +52,7 @@ export function Cinematics({ tab, go }: { tab: Tab; go(place: Place, tab: Tab): 
   }, [])
   const [drawing, setDrawing] = useState(false)
   const at = useRef(0)
+  const jump = useRef<(second: number) => void>(() => {})
   const [saving, setSaving] = useState(false)
   const shown = useMemo(
     () => [...listed.filter(({ film: f }) => mine.includes(f)), ...listed.filter(({ film: f }) => !mine.includes(f))],
@@ -61,8 +63,8 @@ export function Cinematics({ tab, go }: { tab: Tab; go(place: Place, tab: Tab): 
   // The best light on one picture takes longer than the whole list.
   const listDrawn = tab !== 'templates' || list.every((f) => cards.has(f.id))
 
-  const change = (patch: (d: FilmDocument) => FilmDocument, merge?: string) =>
-    update((p) => ({ ...p, cinematics: patch({ ...p.cinematics, filmId: film.id }) }), merge)
+  const change = (patch: (d: FilmChanges) => FilmChanges, merge?: string) =>
+    update((p) => withFilmDocument(p, patch({ ...filmDocument(p), filmId: film.id })), merge)
   const { slot, setPicked, assign } = useScreens(film, slots, change)
 
   async function runExport() {
@@ -88,12 +90,12 @@ export function Cinematics({ tab, go }: { tab: Tab; go(place: Place, tab: Tab): 
     setProgress(null)
   }
 
-  const card = ({ film: f, missing }: { film: Film; missing?: string | undefined }) => (
+  const card = ({ film: f, missing, seconds }: (typeof listed)[number]) => (
     <FilmCard
       key={f.id}
       film={f}
       card={cards.get(f.id)}
-      note={`${(framesOf(f) / FPS).toFixed(1)} s`}
+      note={`${seconds.toFixed(1)} s`}
       missing={missing}
       chosen={f.id === film.id}
       disabled={exporting}
@@ -139,7 +141,12 @@ export function Cinematics({ tab, go }: { tab: Tab; go(place: Place, tab: Tab): 
               {mine.length > 0 && (
                 <Section title="My films">{shown.filter(({ film: f }) => mine.includes(f)).map(card)}</Section>
               )}
-              <Section title="Cinematics">{shown.filter(({ film: f }) => !mine.includes(f)).map(card)}</Section>
+              <Section title="Promo films, with words">
+                {shown.filter(({ film: f }) => f.story && !mine.includes(f)).map(card)}
+              </Section>
+              <Section title="Without words">
+                {shown.filter(({ film: f }) => !f.story && !mine.includes(f)).map(card)}
+              </Section>
             </>
           ) : (
             <Captures planned={planned} slot={slot} disabled={exporting} assign={assign} />
@@ -171,11 +178,21 @@ export function Cinematics({ tab, go }: { tab: Tab; go(place: Place, tab: Tab): 
             run={run}
             onBusy={setDrawing}
             at={at}
+            jump={jump}
             traced={!!able && listDrawn && doc.quality === 'traced' && planned.job.film.stage.look !== 'flat'}
           />
         </div>
         <aside className="w-68 shrink-0 overflow-auto border-l border-edge bg-panel">
           <fieldset disabled={exporting} className="min-w-0">
+            {planned.job.say && (
+              <FilmWords
+                film={film}
+                planned={planned}
+                doc={doc}
+                change={change}
+                show={(second) => jump.current(second)}
+              />
+            )}
             <Settings
               film={film}
               planned={planned}
@@ -272,7 +289,7 @@ export function Cinematics({ tab, go }: { tab: Tab; go(place: Place, tab: Tab): 
                         product,
                         planned,
                         format,
-                        Math.min(at.current, framesOf(film) - 1),
+                        Math.min(at.current, framesOf(planned.job.film) - 1),
                         useStore.getState().folder,
                       ),
                     )

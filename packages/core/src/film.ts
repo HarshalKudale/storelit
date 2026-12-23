@@ -11,6 +11,7 @@ import {
   LookId,
   looksOf,
   STUDIO,
+  secondsOf,
 } from '@storelit/films'
 import type { Issue } from '@storelit/kits'
 import {
@@ -104,6 +105,11 @@ export interface PlannedFilm {
   files: { format: FormatId; name: string }[]
 }
 
+/** Every text of a film, by the name its words are kept under: `title.` or `line.` and the shot's id. */
+export const textsOf = (film: Film) =>
+  film.shots.flatMap((s) =>
+    (['title', 'line'] as const).flatMap((part) => (s.words?.[part] ? [`${part}.${s.id}`] : [])),
+  )
 /** Slots in the order they first appear. */
 export const slotsOf = (film: Film) => [
   ...new Set([...film.devices.map((d) => d.slot), ...film.shots.flatMap((s) => Object.values(s.slots))]),
@@ -152,20 +158,30 @@ function chosenDevice(film: Film, doc: FilmDocument, own: FilmDevice) {
   const device = doc.devices[inFilm(film, own.id)]?.device
   return device && familyOf(device) === familyOf(own.device) ? device : undefined
 }
-/** A film of its own, made from one and the user's changes. Holds light, colours and devices, never files. */
-export function savedFilm(film: Film, doc: FilmChanges, as: { id: string; name: string }): Film {
+/**
+ * A film of its own, made from one and the user's changes. Holds light, colours, letters and devices, never files or
+ * words. Colours that follow the brand go on doing so, unless someone changed one: then all are kept as they are now.
+ */
+export function savedFilm(
+  film: Film,
+  doc: FilmChanges,
+  as: { id: string; name: string },
+  brand?: Product['brand'],
+): Film {
   const look = LookId.safeParse(doc.looks[film.id])
   const font = doc.fonts?.[film.id]
   const painted = Object.keys(doc.theme[film.id] ?? {}).length > 0
   return {
     ...film,
-    // Colours that someone chose no longer follow the brand.
     ...(film.story && painted ? { story: {} } : {}),
     ...(film.type && font ? { type: { ...film.type, font: fontId(font) } } : {}),
     id: as.id,
     name: as.name,
     stage: { ...film.stage, ...(look.success && looksOf(film).includes(look.data) ? { look: look.data } : {}) },
-    theme: { ...film.theme, ...(doc.theme[film.id] as Partial<FilmTheme>) },
+    theme:
+      brand && painted
+        ? themeOf({ brand }, film, doc)
+        : { ...film.theme, ...(doc.theme[film.id] as Partial<FilmTheme>) },
     devices: film.devices.map((d) => {
       const device = chosenDevice(film, doc, d)
       const body = doc.devices[inFilm(film, d.id)]?.body
@@ -181,7 +197,9 @@ export function filmWith(product: Product, film: Film, doc: FilmChanges, media: 
     theme: themeOf(product, film, doc),
     devices: made.devices.map((d) => {
       const own = film.devices.find((o) => o.id === d.id)!
-      return chosenDevice(film, doc, own) ? d : { ...d, device: asItComes(product, media[d.slot], d.device) }
+      // In a story the first capture may be left out. The others are of the same platform.
+      const on = media[d.slot] ?? (film.story ? Object.values(media).find(Boolean) : undefined)
+      return chosenDevice(film, doc, own) ? d : { ...d, device: asItComes(product, on, d.device) }
     }),
   }
 }
@@ -286,7 +304,10 @@ export function planFilm(product: Product, film: Film, doc: FilmChanges): Planne
  */
 export const listFilms = (product: Product, mine: readonly Film[] = []) =>
   [...allFilms, ...mine]
-    .map((film) => ({ film, missing: planFilm(product, film, { ...filmDocument(product), slots: {} }).missing }))
+    .map((film) => {
+      const { missing, job } = planFilm(product, film, { ...filmDocument(product), slots: {} })
+      return { film, missing, seconds: secondsOf(job.film) }
+    })
     .sort((a, b) => Number(!!a.missing) - Number(!!b.missing))
 /** The film the user chose, or the first one this product can fill: one without words, as before there were others. */
 export const filmOf = (product: Product, mine: readonly Film[] = []): Film =>

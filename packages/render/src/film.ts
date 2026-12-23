@@ -1,9 +1,10 @@
 /** Draws and writes films. The interface, scripts and later the command line all come through here. */
 
-import type { Said } from '@storelit/core'
+import type { Faults, Said } from '@storelit/core'
 import { encodePng } from '@storelit/export'
 import { openRecording, type Recording, writeFilm } from '@storelit/export/video'
 import { eased, type Film, FORMATS, type FormatId, FPS, framesOf, PICTURES, shotAt, startsOf } from '@storelit/films'
+import { clashesOf } from './clash'
 import { faultsOf } from './faults'
 import type { ScreenPicture } from './sets'
 import { createStage } from './stage'
@@ -203,14 +204,22 @@ export function filmDrawer(media: (key: string) => Media | undefined, tracing?: 
     }
   }
   return {
-    /** What is wrong with a studio picture in these shapes. */
-    faults({ film, slots }: FilmJob, formats: readonly FormatId[]) {
+    /** What is wrong with a studio picture in these shapes, or where words of a film meet a device. */
+    faults({ film, slots }: FilmJob, formats: readonly FormatId[]): Faults {
       const aspects: Record<string, number> = {}
       for (const { id, slot } of film.devices) {
         const found = slots[slot] === undefined ? undefined : media(slots[slot])
         const size = found && sizeOf(found)
         aspects[id] = size ? size.width / size.height : EMPTY[slot.split('.')[0] as keyof typeof EMPTY]
       }
+      if (!film.kit)
+        return {
+          seen: [],
+          problems: clashesOf(film, aspects, formats).map(
+            ({ format, shot, device, at }) =>
+              `${format}: "${device}" comes into the words of shot "${shot}" at ${at.toFixed(1)} s. Move one of them, or let the words come later.`,
+          ),
+        }
       return faultsOf(
         film,
         aspects,
@@ -222,8 +231,8 @@ export function filmDrawer(media: (key: string) => Media | undefined, tracing?: 
       const { film, say = {}, logo } = job
       if (!isWorded(film)) return picture(job, time, size)
       const { shot } = shotAt(film, time)
-      const { width, height, fine = 2, light, samples } = size
-      const [w, h] = [Math.round(width * fine), Math.round(height * fine)]
+      // Letters have smooth edges by themselves, so they are drawn in the size asked for, on the finer picture made smaller.
+      const { width: w, height: h, light, samples } = size
       const set = shot.sky ? { ...film, stage: { ...film.stage, sky: shot.sky } } : film
       const empty = film.devices.every((d) => shot.hide.includes(d.id))
       let below: OffscreenCanvas
@@ -233,13 +242,16 @@ export function filmDrawer(media: (key: string) => Media | undefined, tracing?: 
         if (resting?.key !== key) {
           const drawn = await picture({ ...job, film: set }, time, size)
           const canvas = new OffscreenCanvas(w, h)
-          canvas.getContext('2d', { alpha: false })!.drawImage(drawn, 0, 0, w, h)
+          const under = canvas.getContext('2d', { alpha: false })!
+          under.imageSmoothingQuality = 'high'
+          under.drawImage(drawn, 0, 0, w, h)
           resting = { key, canvas }
         }
         below = resting.canvas
       } else below = await picture({ ...job, film: set }, time, size)
       if (over?.width !== w || over.height !== h) over = new OffscreenCanvas(w, h)
       const ctx = over.getContext('2d', { willReadFrequently: true })!
+      ctx.imageSmoothingQuality = 'high'
       ctx.drawImage(below, 0, 0, w, h)
       const mark = logo === undefined ? undefined : media(logo)
       overlay(ctx, film, say, mark && 'image' in mark ? mark.image : undefined, time)

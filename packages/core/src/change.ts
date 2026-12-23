@@ -1,15 +1,16 @@
 /** Changes to a project written as plain data, for the command line. Every name in one is checked against what exists. */
 import {
+  allFilms,
   CINEMATICS,
   type Film,
   FilmSchema,
   FORMAT_IDS,
   FORMATS,
-  films,
   LookId,
   looksOf,
   PICTURES,
   scenes,
+  secondsOf,
 } from '@storelit/films'
 import { type Artifact, type Kit, kitById, kits, MOCKUPS, productTypes } from '@storelit/kits'
 import {
@@ -26,10 +27,22 @@ import {
   stands,
 } from '@storelit/schema'
 import { type Layer, type Scene, type Template, TemplateSchema, Theme } from '@storelit/templates'
+import { FONT_IDS } from '@storelit/templates/fonts'
 import { z } from 'zod'
 import { withAssetAt, withLogo, withoutAsset } from './assets'
 import { deviceIn, devicesFor } from './devices'
-import { filmOf, inFilm, isVideo, type PlannedFilm, planFilm, slotsOf } from './film'
+import {
+  type FilmChanges,
+  filmDocument,
+  filmOf,
+  inFilm,
+  isVideo,
+  type PlannedFilm,
+  planFilm,
+  slotsOf,
+  textsOf,
+  withFilmDocument,
+} from './film'
 import { emptyDocument, type Plan, placeKey, plan, templateOf, templatesOf, withScreen } from './index'
 import { sceneOf, studioDocument, withStudioDocument } from './studio'
 import { withCaption, withWords } from './words'
@@ -99,6 +112,11 @@ const FilmChange = only({
   quality: z.enum(['traced', 'quick']).optional(),
   resolution: z.enum(['1080p', '4k']).optional(),
   fps: z.union([z.literal(30), z.literal(60)]).optional(),
+  /** Words of this film alone, by `title.` or `line.` and the shot. null goes back to those of the project, "" says nothing. */
+  words: z.record(z.string(), z.string().nullable()).optional(),
+  font: z.enum(FONT_IDS).optional(),
+  /** Shot to the point of its screen that is tapped, or looked at where it is seen from close by. null takes it out. */
+  taps: z.record(z.string(), z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]).nullable()).optional(),
 })
 export const Change = only({
   name: z.string().trim().min(1).optional(),
@@ -286,13 +304,30 @@ function changeKit(
   return doc
 }
 
-function changeFilm(product: Product, change: z.infer<typeof FilmChange>, mine: readonly Film[]): FilmDocument {
-  const film = change.film ? known('film', change.film, [...films, ...mine], (f) => f.id) : filmOf(product, mine)
-  const doc = changeStaged(product, film, product.cinematics, change)
+function changeFilm(product: Product, change: z.infer<typeof FilmChange>, mine: readonly Film[]): Product {
+  const film = change.film ? known('film', change.film, [...allFilms, ...mine], (f) => f.id) : filmOf(product, mine)
+  const doc: FilmChanges = changeStaged(product, film, filmDocument(product), change)
   if (change.quality) doc.quality = change.quality
   if (change.resolution) doc.resolution = change.resolution
   if (change.fps) doc.fps = change.fps
-  return doc
+  const texts = textsOf(film)
+  if (!texts.length && (change.words || change.font || change.taps)) {
+    const told = [...allFilms, ...mine].filter((f) => textsOf(f).length).map((f) => f.id)
+    stop(`"${film.id}" is a film without words. These have some: ${told.join(', ')}.`)
+  }
+  const without = <T>(all: Record<string, T> = {}, key: string) =>
+    Object.fromEntries(Object.entries(all).filter(([k]) => k !== inFilm(film, key)))
+  for (const [key, words] of Object.entries(change.words ?? {})) {
+    known(`text in ${film.id}`, key, texts, (t) => t)
+    doc.words = { ...without(doc.words, key), ...(words === null ? {} : { [inFilm(film, key)]: words }) }
+  }
+  if (change.font) doc.fonts = { ...doc.fonts, [film.id]: change.font }
+  const seen = film.shots.filter((s) => film.devices.some((d) => !s.hide.includes(d.id)))
+  for (const [id, at] of Object.entries(change.taps ?? {})) {
+    known(`shot with a screen in ${film.id}`, id, seen, (s) => s.id)
+    doc.points = { ...without(doc.points, id), ...(at ? { [inFilm(film, id)]: { x: at[0], y: at[1] } } : {}) }
+  }
+  return withFilmDocument(product, doc)
 }
 /** Every mockup by name: in real light, or simple. */
 export const mockupNamed = (product: Product, id: string, mine: Partial<Own> = {}): Film | Template =>
@@ -318,19 +353,21 @@ function changeKits(product: Product, id: string, given: z.infer<typeof InKit>, 
   const doc = changeKit(product, kit, read(KitChange), mine.templates ?? [])
   return { ...product, documents: { ...product.documents, [id]: doc } }
 }
-function changeStaged(
+function changeStaged<T extends FilmDocument>(
   product: Product,
   film: Film,
-  was: FilmDocument,
+  was: T,
   change: Omit<z.infer<typeof SceneChange>, 'template'>,
-): FilmDocument {
-  const doc: FilmDocument = { ...was, filmId: film.id }
+): T {
+  const doc: T = { ...was, filmId: film.id }
   if (change.look) {
     known(`look for ${film.id}`, change.look, looksOf(film), (l) => l)
     doc.looks = { ...doc.looks, [film.id]: change.look }
   }
   if (change.formats) doc.skip = FORMAT_IDS.filter((f) => !change.formats?.includes(f))
-  if (change.theme) doc.theme = { ...doc.theme, [film.id]: { ...film.theme, ...doc.theme[film.id], ...change.theme } }
+  // Colours that follow the brand are left out, so that they go on following it.
+  const base = film.story?.colours ? {} : film.theme
+  if (change.theme) doc.theme = { ...doc.theme, [film.id]: { ...base, ...doc.theme[film.id], ...change.theme } }
   const slots = slotsOf(film)
   for (const [slot, name] of Object.entries(change.screens ?? {})) {
     known(`screen in ${film.id}`, slot, slots, (s) => s)
@@ -391,7 +428,7 @@ export function applyChange(product: Product, input: unknown, mine: Partial<Own>
       if (said[field] !== undefined) next = withCaption(next, asset.id, field, said[field] ?? '')
   }
   for (const [id, change] of Object.entries(inKits ?? {})) next = changeKits(next, id, change, mine)
-  if (cinematics) next = { ...next, cinematics: changeFilm(next, cinematics, mine.films ?? []) }
+  if (cinematics) next = changeFilm(next, cinematics, mine.films ?? [])
   return next
 }
 
@@ -442,6 +479,22 @@ export const describeFilm = (planned: PlannedFilm) => ({
   screens: Object.fromEntries(Object.entries(planned.media).map(([slot, a]) => [slot, a?.name ?? null])),
   devices: Object.fromEntries(planned.job.film.devices.map((d) => [d.id, d.device])),
   shots: planned.job.film.shots.map((s) => `${s.id} ${s.seconds} s`),
+  ...(planned.job.say
+    ? {
+        seconds: Math.round(secondsOf(planned.job.film) * 10) / 10,
+        /** As `words` of a change names them. */
+        words: Object.fromEntries(
+          Object.entries(planned.job.say).flatMap(([id, { title, line }]) => [
+            ...(title ? [[`title.${id}`, title]] : []),
+            ...(line ? [[`line.${id}`, line]] : []),
+          ]),
+        ) as Record<string, string>,
+        font: planned.job.film.type?.font,
+        logo: planned.logo?.name ?? null,
+        theme: planned.job.film.theme,
+        notes: planned.issues.map((i) => i.message),
+      }
+    : {}),
   files: planned.files.map((f) => `${f.name} (${FORMATS[f.format].width}×${FORMATS[f.format].height})`),
 })
 export const describeScene = (planned: PlannedFilm) => {

@@ -145,7 +145,11 @@ describe.each(stories.map((s) => [s.id, s] as const))('film %s', (_, film) => {
   })
   it('has a scene for each capture, none twice and none empty', () => {
     const every = [1, 2, 3, 4, 5]
-    const given = [...every.map((captures) => ({ captures })), ...every.map((n) => ({ without: [n] })), { without: [2, 4] }]
+    const given = [
+      ...every.map((captures) => ({ captures })),
+      ...every.map((n) => ({ without: [n] })),
+      { without: [2, 4] },
+    ]
     for (const g of given) {
       const { film: made } = planned(film, g)
       const shown = made.shots.flatMap((s) =>

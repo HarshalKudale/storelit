@@ -33,6 +33,11 @@ export function startsOf(film: Pick<Film, 'shots'>): number[] {
     return own
   })
 }
+/** Frame that shows best what a film is like: of one that tells a story, its first scene with a device in it. */
+export function coverOf(film: Film, fps = FPS) {
+  const nth = film.story ? film.shots.findIndex((s) => film.devices.some((d) => !s.hide.includes(d.id))) : -1
+  return nth < 0 ? framesOf(film, fps) - 1 : Math.round((startsOf(film)[nth]! + film.shots[nth]!.seconds * 0.8) * fps)
+}
 const REST: Offset = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, spin: 0 }
 /** How far each device is from its place. */
 export function offsetAt(shot: Shot, device: string, part: number): Offset {

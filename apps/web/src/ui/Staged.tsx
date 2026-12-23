@@ -1,6 +1,6 @@
 /** What the places for films and for realistic mockups share. */
-import { inFilm, isVideo, type PlannedFilm, planFilm } from '@storelit/core'
-import { type Film, FORMATS, FPS, framesOf, LOOK_NAMES, looksOf } from '@storelit/films'
+import { type FilmChanges, inFilm, isVideo, type PlannedFilm, planFilm } from '@storelit/core'
+import { coverOf, type Film, FORMATS, FPS, LOOK_NAMES, looksOf } from '@storelit/films'
 import { DEVICES, type DeviceId, type FilmDocument, familyOf } from '@storelit/schema'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { ACCEPT } from '../files'
@@ -18,7 +18,7 @@ const slotName = (slot: string) => {
   return `${kind![0]!.toUpperCase()}${kind!.slice(1)} ${n}`
 }
 
-export type Change = (patch: (d: FilmDocument) => FilmDocument, merge?: string) => void
+export type Change = (patch: (d: FilmChanges) => FilmChanges, merge?: string) => void
 
 interface Card {
   signature: string
@@ -32,7 +32,7 @@ const kept = { product: '', cards: new Map<string, Card>() }
  * The last picture of every film or scene with this product on it, drawn one after another from the top. A film without one
  * does not wait for the player, which may play for as long as it likes. One that only looks different now does.
  */
-export function useCards(list: Film[], document: FilmDocument, held: boolean, playing: boolean) {
+export function useCards(list: Film[], document: FilmChanges, held: boolean, playing: boolean) {
   const product = useStore((s) => s.product)!
   const [cards, setCards] = useState(() => {
     if (kept.product !== product.id) kept.cards.clear()
@@ -73,7 +73,7 @@ export function useCards(list: Film[], document: FilmDocument, held: boolean, pl
           await supplyFilm(now.product, planned)
           const width = CARD * Math.min(2, Math.ceil(devicePixelRatio))
           const height = Math.round((width * FORMATS.wide.height) / FORMATS.wide.width)
-          card.bitmap = await filmWorker().card(planned.job, (framesOf(film) - 1) / FPS, width, height)
+          card.bitmap = await filmWorker().card(planned.job, coverOf(planned.job.film) / FPS, width, height)
         } catch (e) {
           if (!left.current) useStore.getState().fail(e)
         }
@@ -247,17 +247,19 @@ export function Settings({
           ))}
         </div>
         <div className="flex gap-1">
-          <button
-            type="button"
-            className="btn"
-            onClick={() =>
-              setColours({ ...doc.theme[film.id], accent: product.brand.accent, alt: product.brand.primary })
-            }
-          >
-            Use logo colours
-          </button>
+          {!film.story?.colours && (
+            <button
+              type="button"
+              className="btn"
+              onClick={() =>
+                setColours({ ...doc.theme[film.id], accent: product.brand.accent, alt: product.brand.primary })
+              }
+            >
+              Use logo colours
+            </button>
+          )}
           <button type="button" className="btn" onClick={() => setColours({})}>
-            Reset
+            {film.story?.colours ? 'Follow the logo' : 'Reset'}
           </button>
         </div>
       </Section>
@@ -280,7 +282,7 @@ export function Settings({
               </button>
               <div className="min-w-0 grow space-y-1">
                 <b className="block">{slotName(s)}</b>
-                <span className="block truncate text-dim">{asset?.name ?? 'Empty'}</span>
+                <span className="block truncate text-dim">{asset?.name ?? (film.story ? 'Left out' : 'Empty')}</span>
                 {asset && isVideo(asset) && (
                   <label className="flex items-center gap-1 text-dim">
                     Starts at
@@ -310,6 +312,15 @@ export function Settings({
                     }
                   >
                     Automatic
+                  </button>
+                )}
+                {film.story && asset && (
+                  <button
+                    type="button"
+                    className="ml-2 cursor-pointer underline first-of-type:ml-0"
+                    onClick={() => change((d) => ({ ...d, slots: { ...d.slots, [key]: null } }))}
+                  >
+                    Leave out
                   </button>
                 )}
               </div>

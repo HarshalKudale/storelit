@@ -1,4 +1,5 @@
 import {
+  type FilmChanges,
   isChanged,
   isFilmChanged,
   savedFilm,
@@ -10,7 +11,7 @@ import {
 } from '@storelit/core'
 import type { Film } from '@storelit/films'
 import { type Kit, MOCKUPS } from '@storelit/kits'
-import type { FilmDocument, KitDocument } from '@storelit/schema'
+import type { KitDocument } from '@storelit/schema'
 import type { Template } from '@storelit/templates'
 import { useState } from 'react'
 import { useStore } from '../store'
@@ -190,11 +191,12 @@ export function KeepFilm({
   change,
 }: {
   film: Film
-  doc: FilmDocument
+  doc: FilmChanges
   own: boolean
-  change(patch: (d: FilmDocument) => FilmDocument): void
+  change(patch: (d: FilmChanges) => FilmChanges): void
 }) {
   const { saveFilm, renameFilm, deleteFilm } = useStore.getState()
+  const brand = useStore((s) => s.product!.brand)
   return (
     <Keep
       key={film.id}
@@ -202,14 +204,18 @@ export function KeepFilm({
       name={film.name}
       changed={isFilmChanged(film, doc)}
       own={own}
-      keeps="Keeps camera, light, colours and devices. Your recordings and screenshots stay here."
+      keeps={
+        film.type
+          ? 'Keeps camera, light, colours, letters and devices. Your words, recordings and screenshots stay here.'
+          : 'Keeps camera, light, colours and devices. Your recordings and screenshots stay here.'
+      }
       saveAs={async (name) => {
         const id = newId(name)
-        await saveFilm(savedFilm(film, doc, { id, name }))
+        await saveFilm(savedFilm(film, doc, { id, name }, brand))
         change((d) => withFilmKept(d, film, { id }))
       }}
       update={async () => {
-        await saveFilm(savedFilm(film, doc, film))
+        await saveFilm(savedFilm(film, doc, film, brand))
         change((d) => withFilmKept(d, film, film))
         forgetSteps()
       }}
