@@ -16,9 +16,10 @@ export const Section = ({ title, children }: { title: string; children: ReactNod
 )
 
 /** Undo by keyboard. It starts afresh on each screen, so it never changes what is out of sight. */
-export function useUndoKeys() {
+export function useUndoKeys(screen = '') {
   const { undo, redo } = useStore.getState()
-  useEffect(() => useStore.setState({ past: [], future: [] }), [])
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another screen is what it starts afresh for
+  useEffect(() => useStore.setState({ past: [], future: [] }), [screen])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (

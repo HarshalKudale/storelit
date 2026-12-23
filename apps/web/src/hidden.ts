@@ -11,7 +11,7 @@ import { svgRemark } from './svg'
 import { exportFilm, exportScene, exportStill } from './ui/exportFilm'
 import { exportKit } from './ui/exportKit'
 import { renderer, supply } from './worker/client'
-import { canTrace, filmWorker, supplyFilm } from './worker/film'
+import { canStage, canTrace, filmWorker, supplyFilm } from './worker/film'
 
 export interface SheetRow {
   label: string
@@ -46,7 +46,7 @@ const step = (part: number) => {
 async function able() {
   const codec = { codec: 'avc1.640028', width: 1920, height: 1080, bitrate: 1e7 }
   return {
-    webgl: !!new OffscreenCanvas(1, 1).getContext('webgl2'),
+    webgl: canStage(),
     trace: await canTrace(),
     h264: 'VideoEncoder' in self && !!(await VideoEncoder.isConfigSupported(codec)).supported,
   }

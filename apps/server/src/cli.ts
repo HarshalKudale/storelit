@@ -510,7 +510,7 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
           id === FILMS
             ? filmRows(product, own)
             : id === MOCKUPS.id && o.all
-              ? mockupRows(product, own)
+              ? mockupRows(product, own, (await browser()).able.webgl)
               : scene
                 ? sceneRows(scene)
                 : kitRows(product, id, own)
@@ -797,11 +797,12 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
     const scenes = planned.files.map(({ format }) => ({ planned, format, note: format }))
     return [{ label: nameOf(planned), height: 480, samples: 48, scenes3d: scenes }]
   }
-  /** Every mockup, three in a row. */
-  function mockupRows(product: Product, own: Own) {
+  /** Every mockup, three in a row. Without 3D only the simple ones, which are then drawn flat. */
+  function mockupRows(product: Product, own: Own, solid: boolean) {
     const threes = <T>(all: T[]) =>
       Array.from({ length: Math.ceil(all.length / 3) }, (_, i) => all.slice(i * 3, i * 3 + 3))
-    const realistic = listScenes(product, own.scenes).map(({ film }) => {
+    if (!solid) say('Realistic mockups need WebGL, which this browser does not offer, so only simple ones are shown.')
+    const realistic = (solid ? listScenes(product, own.scenes) : []).map(({ film }) => {
       const planned = planScene(product, film)
       return { planned, format: 'wide' as FormatId, note: nameOf(planned) }
     })

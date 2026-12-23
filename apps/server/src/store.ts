@@ -30,8 +30,15 @@ const TEMPLATE_ID = /^my-[a-z0-9-]{1,80}$/
 const FILM_ID = /^my-[a-z0-9-]{1,57}$/
 const isStaged = (kit: string) => kit === CINEMATICS || kit === STUDIO
 const placeOf = (film: Film) => film.kit ?? CINEMATICS
-/** Places whose ids must differ: a project keeps the changes to films and scenes by them, and scenes are mockups. */
-const APART: Record<string, string> = { [CINEMATICS]: 'film', [STUDIO]: 'mockup', [MOCKUPS.id]: 'mockup' }
+/**
+ * Where an id must not be in use as well. Mockups in real light stand between two others: a project keeps the changes to
+ * them beside those to films, by id, and they are on one list with the simple ones.
+ */
+const APART: Record<string, string[]> = {
+  [STUDIO]: [CINEMATICS, MOCKUPS.id],
+  [CINEMATICS]: [STUDIO],
+  [MOCKUPS.id]: [STUDIO],
+}
 const TEMPLATES = '_templates'
 
 interface Entry {
@@ -195,9 +202,9 @@ export function createStore(home: string) {
 
   /** Refuses an id that another film or mockup has. */
   async function free(id: string, kit: string) {
-    for (const [other, what] of Object.entries(APART))
-      if (other !== kit && (await exists(join(home, TEMPLATES, other, `${id}.json`))))
-        throw new Fail(409, `There is a ${what} with the id "${id}". Take another.`)
+    for (const other of APART[kit] ?? [])
+      if (await exists(join(home, TEMPLATES, other, `${id}.json`)))
+        throw new Fail(409, `There is a ${other === CINEMATICS ? 'film' : 'mockup'} with the id "${id}". Take another.`)
   }
   const store = {
     async list(): Promise<Listed[]> {
@@ -403,7 +410,7 @@ export function createStore(home: string) {
       const checked = TemplateSchema.safeParse(body)
       if (!checked.success || checked.data.kit !== kit || checked.data.id !== id)
         throw new Fail(400, 'That is not a template of this kit.')
-      if (kit === MOCKUPS.id) await free(id, kit)
+      await free(id, kit)
       await mkdir(home, { recursive: true })
       await writeAtomic(await inside(home, [TEMPLATES, kit], `${id}.json`), JSON.stringify(checked.data, null, 1))
     },

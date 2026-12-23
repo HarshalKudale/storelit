@@ -107,6 +107,9 @@ describe('changing it', () => {
     expect(no({ cinematics: { film: 'plinth' } })).toThrow(/no film "plinth"/)
     expect(mockup({ look: 'flat' })).toThrow(/clean/)
     expect(mockup({ look: 'nice' })).toThrow(/^kits\.mockups\.look: .*clean/)
+    expect(mockup({ devices: { phone: { device: 'brick' } } })).toThrow(
+      /^kits\.mockups\.devices\.phone\.device: .*android/,
+    )
     expect(no({ cinematics: { film: 'hero', look: 'clean' } })).toThrow(/soft/)
     // Each kind takes its own changes, and says which.
     expect(mockup({ layers: {} })).toThrow(/no "layers" here.*template, look/)

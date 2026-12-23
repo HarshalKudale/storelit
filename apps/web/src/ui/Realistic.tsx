@@ -3,12 +3,12 @@ import { type PlannedFilm, planScene, slotsOf, studioDocument, withStudioDocumen
 import { type Film, FORMAT_IDS, type FormatId, PICTURES } from '@storelit/films'
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from '../store'
-import { canTrace, filmWorker, supplyFilm } from '../worker/film'
+import { canStage, canTrace, filmWorker, supplyFilm } from '../worker/film'
 import { ErrorBar } from './App'
 import { exportScene } from './exportFilm'
 import type { Exported } from './exportKit'
 import { KeepFilm } from './Keep'
-import { ExportResult, type Place, Rail, Section, type Tab, TopBar, useUndoKeys } from './parts'
+import { ExportResult, type Place, Rail, Section, type Tab, TopBar } from './parts'
 import { Captures, type Change, Settings, useScreens } from './Staged'
 
 /** Part of the exported size, along one side, that is drawn for the screen. */
@@ -145,7 +145,6 @@ export function Realistic({
 }) {
   const product = useStore((s) => s.product)!
   const { update, fail } = useStore.getState()
-  useUndoKeys()
   const doc = useMemo(() => studioDocument(product), [product])
   const planned = planScene(product, scene)
   const [format, setFormat] = useState<FormatId>('wide')
@@ -215,7 +214,7 @@ export function Realistic({
         <button
           type="button"
           className="btn btn-go"
-          disabled={exporting || planned.files.length === 0}
+          disabled={exporting || planned.files.length === 0 || !canStage()}
           onClick={runExport}
         >
           {exporting ? `Making picture ${doneOf} of ${planned.files.length}…` : 'Export mockup'}
@@ -255,7 +254,20 @@ export function Realistic({
             </span>
             {planned.missing && <span className="ml-auto text-warn">This mockup {planned.missing}.</span>}
           </div>
-          <Sight planned={planned} format={format} held={exporting} traced={!!able && listDrawn} onBusy={setDrawing} />
+          {canStage() ? (
+            <Sight
+              planned={planned}
+              format={format}
+              held={exporting}
+              traced={!!able && listDrawn}
+              onBusy={setDrawing}
+            />
+          ) : (
+            <p className="m-auto max-w-md p-6 text-center text-sm text-dim">
+              This is a realistic mockup, which needs WebGL. This browser does not offer that on this computer. Choose a
+              simple one from the list, or open the project in another browser.
+            </p>
+          )}
         </div>
         <aside className="w-68 shrink-0 overflow-auto border-l border-edge bg-panel">
           <fieldset disabled={exporting} className="min-w-0">

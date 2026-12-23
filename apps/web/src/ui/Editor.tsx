@@ -83,6 +83,8 @@ export function Editor({ kitId }: { kitId: string }) {
     setPlace(to)
     setTab(open)
   }
+  // Both kinds of mockup are one screen, so that going from one to the other can be undone.
+  useUndoKeys(place === 'kit' ? kitId : place)
   if (place === 'cinematics') return <Cinematics tab={tab} go={go} />
   if (place === 'mockups') return <Mockups tab={tab} go={go} />
   return <Workspace key={kitId} kitId={kitId} tab={tab} go={go} />
@@ -135,8 +137,6 @@ function Workspace({
   })
   const [exporting, setExporting] = useState(false)
   const [result, setResult] = useState<Exported | null>(null)
-
-  useUndoKeys()
 
   const kit = kitById(kitId)
   const mine = useStore((s) => s.mine) ?? NO_TEMPLATES
@@ -198,6 +198,7 @@ function Workspace({
   const layers = current?.job.scene.layers ?? []
   /** Whether this template has devices to switch off. */
   const framed = all.some((s) => s.job.scene.layers.some((l) => l.type === 'screen' && l.frame !== 'plain'))
+  const deviceNotes = planned.issues.filter((i) => i.rule === 'apple-style' || i.rule === 'device-frames')
   const layer = layers.find((l) => l.id === selected.layer)
 
   const change = (patch: (d: KitDocument) => KitDocument, merge?: string) =>
@@ -522,7 +523,7 @@ function Workspace({
               </button>
             </div>
           </Section>
-          {(isMockups || framed) && (
+          {(isMockups ? deviceNotes.length > 0 : framed) && (
             <Section title="Devices">
               {!isMockups && (
                 <>
@@ -541,18 +542,16 @@ function Workspace({
                   </p>
                 </>
               )}
-              {planned.issues
-                .filter((i) => i.rule === 'apple-style' || i.rule === 'device-frames')
-                .map((i) => (
-                  <p key={i.rule} className="text-[11px] text-warn">
-                    {i.message}
-                    {i.rule === 'device-frames' && kit.deviceNote && (
-                      <span className="block text-dim">
-                        Read on {new URL(kit.deviceNote.source).host}, {kit.deviceNote.checkedOn}.
-                      </span>
-                    )}
-                  </p>
-                ))}
+              {deviceNotes.map((i) => (
+                <p key={i.rule} className="text-[11px] text-warn">
+                  {i.message}
+                  {i.rule === 'device-frames' && kit.deviceNote && (
+                    <span className="block text-dim">
+                      Read on {new URL(kit.deviceNote.source).host}, {kit.deviceNote.checkedOn}.
+                    </span>
+                  )}
+                </p>
+              ))}
             </Section>
           )}
           {current && (

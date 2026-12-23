@@ -11,8 +11,9 @@ import {
 import type { Film } from '@storelit/films'
 import { MOCKUPS } from '@storelit/kits'
 import type { Template } from '@storelit/templates'
-import { type ReactNode, useMemo, useRef } from 'react'
+import { type ReactNode, useCallback, useMemo, useRef } from 'react'
 import { editDocument, useStore } from '../store'
+import { canStage } from '../worker/film'
 import type { Drawn } from '../worker/render.worker'
 import { Picture, Spinner } from './Frame'
 import { Section, type Tab } from './parts'
@@ -118,20 +119,19 @@ export function useMockupList({
   const listed = useMemo(() => listScenes(product, mine), [product, mine])
   const list = useMemo(() => listed.map(({ film }) => film), [listed])
   const document = useMemo(() => studioDocument(product), [product])
-  const cards = useCards(list, document, exporting || !open, drawing)
+  const cards = useCards(list, document, exporting || !open || !canStage(), drawing)
 
   const at = useRef(0)
-  /** Back to where the list was, and from then on where it is. */
-  const keepPlace = (here: HTMLElement | null) => {
+  /** Each kind of mockup has a page of its own around the list. The list goes on where it was, with the choice in sight. */
+  const keepPlace = useCallback((here: HTMLElement | null) => {
     const box = here?.closest('aside')
-    if (!box) return
+    if (!here || !box) return
     box.scrollTop = at.current
-    const note = () => {
+    here.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest' })
+    return () => {
       at.current = box.scrollTop
     }
-    box.addEventListener('scroll', note)
-    return () => box.removeEventListener('scroll', note)
-  }
+  }, [])
 
   const real = ({ film, missing }: (typeof listed)[number]) => (
     <FilmCard
@@ -163,16 +163,24 @@ export function useMockupList({
   )
   const [mySimple, simpleOnes] = [simple.filter(({ t }) => own.includes(t)), simple.filter(({ t }) => !own.includes(t))]
   return {
-    drawn: !open || list.every((f) => cards.has(f.id)),
+    drawn: !open || !canStage() || list.every((f) => cards.has(f.id)),
     list: (
       <div ref={keepPlace}>
-        {mine.length + mySimple.length > 0 && (
+        {(canStage() ? mine.length : 0) + mySimple.length > 0 && (
           <Section title="My mockups">
-            {listed.filter(({ film }) => mine.includes(film)).map(real)}
+            {canStage() && listed.filter(({ film }) => mine.includes(film)).map(real)}
             {mySimple.map(plain)}
           </Section>
         )}
-        <Section title="Realistic">{listed.filter(({ film }) => !mine.includes(film)).map(real)}</Section>
+        <Section title="Realistic">
+          {canStage() ? (
+            listed.filter(({ film }) => !mine.includes(film)).map(real)
+          ) : (
+            <p className="text-[11px] text-dim">
+              These need WebGL, which this browser does not offer on this computer.
+            </p>
+          )}
+        </Section>
         <Section title="Simple">{simpleOnes.map(plain)}</Section>
       </div>
     ),

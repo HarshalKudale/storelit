@@ -90,7 +90,8 @@ const SceneChange = only({ template: z.string().optional(), ...Staged })
 const InKit = z.looseObject({
   ...SceneChange.shape,
   ...KitChange.shape,
-  devices: z.union([KitChange.shape.devices, SceneChange.shape.devices]),
+  /** true or false in a kit, and by name in a mockup in real light. */
+  devices: z.union([z.boolean(), z.record(z.string(), z.record(z.string(), z.unknown()))]).optional(),
 })
 const FilmChange = only({
   film: z.string().optional(),
