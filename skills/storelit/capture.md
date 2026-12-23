@@ -49,6 +49,9 @@ adb -s emulator-5554 shell am start -W -n <package>/<activity>
 adb -s emulator-5554 exec-out screencap -p > 1-home.png
 ```
 
+Look at the first capture's status bar. An emulator that has only just started ignores these commands: if it does not say 9:30, or
+shows notification icons, send them again and take the capture again.
+
 To move through the app, `adb -s emulator-5554 shell uiautomator dump /sdcard/ui.xml` and then
 `adb -s emulator-5554 exec-out cat /sdcard/ui.xml` give every button with its `bounds`. Tap the middle of them with
 `adb -s emulator-5554 shell input tap <x> <y>`. `input swipe <x1> <y1> <x2> <y2> 400` scrolls.

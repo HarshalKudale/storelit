@@ -129,8 +129,9 @@ storelit set Loam '{ "captures": { "1-scan.png": { "headline": "Know your soil",
 
 ## 8. Look, then export
 
-1. `storelit preview Loam play-store` and **open the picture**. `--picture <id>` shows one kind larger. No empty picture, no capture twice, nothing cut off,
-   nothing private, every headline true and readable. Fix it and look again.
+1. `storelit preview Loam play-store` and **open the picture**. `--picture <id>` shows one kind larger. No capture twice, nothing cut off,
+   nothing private, every headline true and readable. Fix it and look again. A picture
+   without a capture is left out: `check` says which, and more captures fill them.
 2. `storelit check Loam play-store`. Lines that start with `PROBLEM` must be fixed. `Note` is worth a look. `Store rule` is not a
    fault that was found, but a rule for you to check.
 3. `storelit export Loam play-store`. Several at once: `storelit export Loam play-store mockups`. For films, read `films.md` first: they take minutes.
@@ -141,6 +142,7 @@ The files are in `<project folder>/exports/<kit>/`.
 
 - What was made, how many files, and the full path of the folder. Show one or two of the pictures if you can.
 - What they still have to decide or do, such as a store rule or a larger logo.
+- If the product already has a store icon of its own, that they should upload that one and not `icon-512.png`.
 - That typing `storelit` opens the project in their browser, where they can change everything by hand. That command keeps
   running until it is stopped: if they want you to open it, run it in the background.
 - One idea for a next request.

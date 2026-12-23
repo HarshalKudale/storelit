@@ -10,7 +10,7 @@ npx skills add https://github.com/storelit/storelit --skill storelit -g
 ```
 
 That is the only command. It gives your agent (Claude Code, Codex, Cursor and others) the `/storelit` skill. The first time you
-use it, the agent installs the Storelit app on your computer by itself.
+use it, the agent installs the Storelit app on your computer by itself; it may ask you to allow that.
 
 You need Node 22 or newer and Chrome, Chromium, Brave or Edge. Tested on Linux; not yet on macOS or Windows.
 
@@ -22,9 +22,15 @@ Open your agent in your app's folder and say what you want:
 /storelit create me Play Store mockups for our app
 ```
 
+![Four Google Play pictures of a tide app: its screens on 3D phones, with headlines, in the app's own colours](docs/images/play-store.png)
+
 ```
 /storelit get me 3D cinematics for our app
 ```
+
+![A moment of a film: the same app on a phone in a dark teal studio](docs/images/cinematics.jpg)
+
+Both were made that way, for a small test app of ours.
 
 **The first request** reads your app's name, colours and font from its code, takes screenshots of the running app, and makes a
 project in Storelit with them and your logo. The agent picks a template, or writes one that suits your app, writes the headlines,
@@ -37,15 +43,15 @@ Files land in `~/Storelit/<your app>/exports/`.
 
 ## What it makes
 
-| For        | You get                                                                                                                                                           |
-| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Stores     | Every image that Google Play, the App Store, the Mac App Store, Chrome, Firefox, Edge, Microsoft and Snap ask for, in their sizes and checked against their rules |
-| Launches   | Product Hunt and Gumroad galleries, link previews and social images                                                                                               |
-| Mockups    | Your screens on 3D phones, tablets, laptops and monitors                                                                                                          |
-| Cinematics | 3D films of your app as MP4, wide, square and tall                                                                                                                |
+| For        | You get                                                                                                                                                          |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Stores     | The images that Google Play, the App Store, the Mac App Store, Chrome, Firefox, Edge, Microsoft and Snap ask for, in their sizes and checked against their rules |
+| Launches   | Product Hunt and Gumroad galleries, link previews and social images                                                                                              |
+| Mockups    | Your screens on 3D phones, tablets, laptops and monitors                                                                                                         |
+| Cinematics | 3D films of your app as MP4, wide, square and tall                                                                                                               |
 
 Apple-style devices are our own drawings. Apple's marketing guidelines ask for Apple's own device pictures, so the app says so
-wherever one is used, and every kit can be made without devices.
+wherever one is used. Store and launch kits can also be made without devices.
 
 ## Change things yourself
 
@@ -61,7 +67,7 @@ It is what your agent uses, and it works for you too:
 
 ```sh
 storelit create "Loam" --type android --tagline "Know your soil"
-storelit add Loam ./captures                         # reads what each file is; the logo gives the colours
+storelit add Loam ./captures                         # reads what each file is
 storelit preview Loam product-hunt --all             # one picture with every template
 storelit set Loam '{"kits":{"product-hunt":{"template":"orbit","words":{"head.1":"Know your soil"}}}}'
 storelit export Loam product-hunt mockups

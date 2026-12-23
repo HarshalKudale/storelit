@@ -66,7 +66,8 @@ For when no template suits the product, or the user wants a look of their own. S
 
 `storelit template show product-hunt orbit > mine.json` prints a template. Give it an `id` that starts with `my-`,
 change it, and `storelit template save mine.json`. It must have scenes for every picture its kit lists; only the tablet pictures of Google Play may be left out. Positions and
-sizes are fractions of the picture; `ground`, `ink`, `accent` and `alt` are the theme's colours. Preview it, and keep
-words clear of devices and of the edges.
+sizes are fractions of the picture; `ground`, `ink`, `accent` and `alt` are the theme's colours. `artifacts` holds the scenes of each kind of picture, and a
+scene's `layers` are drawn from back to front. Changing colours alone needs no template: that is `theme`. Preview it with `--template my-…`, and keep words
+clear of shapes, devices and the edges.
 
 It is kept for all of the user's projects, so give it a name they will recognise, such as `my-tidewise-coast`.

@@ -1,6 +1,6 @@
 # Kits, templates, films and fonts
 
-Both are JSON files. No code changes are needed; rebuild and they appear.
+All but the fonts are JSON files. No code changes are needed; rebuild and they appear.
 
 - **Kit** (`packages/kits/data/<kit>.json`): the product types it serves (ids of the files in
   `packages/kits/data/types/`, or `any` for a launch site) and each artifact the store takes:
