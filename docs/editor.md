@@ -1,0 +1,93 @@
+# The editor
+
+`storelit` opens it in your browser, at <http://127.0.0.1:4178/>. In Chrome, Edge or Brave you can install it from the address
+bar to give it its own window. The local program must still be running; Ctrl+C stops it.
+
+Each product is a folder, by default `~/Storelit/<name>`:
+
+```
+project.json        names, choices, words, position changes
+assets/             your original files
+exports/<kit>/      the finished store images
+```
+
+Under each screenshot in **Assets** there is room for a headline and a line below it. Every kit shows them on the picture
+that shows this screenshot, so each is written once and stays with its screenshot when you reorder or replace files. A kit
+can still say it differently: change the words there. The bar above the canvas then offers **Use in every kit**, which
+puts them on the screenshot, and **Automatic**, which goes back to what is written there.
+
+You can move, rename or copy that folder like any other. The first page lists your products with the last changed one on
+top; "Find" tells it where a moved folder is now, "Open a folder…" takes one from another computer, and "Copy" makes a
+second product to try something on. Name, description and kind are under **Project**. **Kits** shows how far each kit is
+and when it was exported, and **Export all kits** writes every one that has its screenshots.
+
+## Edit on the canvas
+
+| To                      | Do                                                                         |
+| ----------------------- | -------------------------------------------------------------------------- |
+| Zoom                    | Ctrl + scroll, pinch, `+` `-`, `0` for 100%, `1` everything, `2` one slide |
+| Move around             | Scroll, Space + drag, middle-button drag, or drag an empty place           |
+| Move a layer            | Drag it. Shift keeps it straight, Alt stops it settling on the middle      |
+| Resize, stretch, turn   | Drag a corner, a side (words and shapes) or the round handle               |
+| Change words            | Double-click them. Enter finishes, Shift + Enter starts a new line         |
+| Nudge, hide             | Arrow keys (Shift for ten pixels), Delete                                  |
+| Change what covers what | Drag rows in Layers, or Alt + up and down on a row                         |
+
+Screenshots in the 3D templates sit on solid devices. Pick another device or angle in the bar above the canvas, or drag
+the round cube handle to turn it freely (Shift moves in steps of 15°). Any phone or window in the other templates can be
+made solid the same way. A logo can become a tile too.
+
+Each kit offers the devices that belong in it: iPhones and iPads for the App Store, Macs for the Mac App Store, Android
+phones for Play, laptops, monitors and windows for extensions and the desktop stores. Launch kits, mockups and films
+follow the platform a screenshot came from.
+
+A narrow capture, such as an extension's popup, takes the place of a window without being cut or stretched: it is as tall
+as the window would be. Google Play's tablet pictures appear as soon as there is a screenshot from a tablet, upright or
+sideways, and show it without devices or words, as Google asks. If the product also has a website, a wide screenshot
+counts as the website's until you choose **Android screenshot** below it.
+
+A logo can be an SVG, which is sharp at every size. It is kept as it is and drawn without its movement, its colours for
+dark desktops or anything it links to.
+
+A logo that is an app icon already fills its place; one without a ground of its own gets a plate, whose colour is in the
+bar above the canvas.
+
+**Device frames** can be switched off for a whole kit, in the panel on the right. The same template then shows only the
+screenshots, each exactly where it was on its device: same place, size and angle. So one template makes both packs.
+Mockups and cinematics keep their devices. Google Play recommends screenshots without devices, and Apple's marketing
+guidelines object to drawn or 3D ones like ours, so the app says so while they are on. None of the pages we read says
+that a phone or desktop listing is rejected for them. The kits for Google Play and the App Stores name the pages.
+
+Background shapes move only once selected, so dragging a background moves the canvas. "Save as new template" keeps the
+layout, colours and font for every product, in `~/Storelit/_templates/<kit>/`. Words and screenshots stay with the
+product. Your own templates can be updated, renamed and deleted beside their name on the left.
+
+## Mockups
+
+**Mockups**, the third button on the left in any kit, puts your screenshots on 3D devices for a website, a post or a
+press kit. Pick a preset and press **Export mockup**: it is written in three sizes (2400×1350, 2000×2000, 1600×2000) to
+`exports/mockups/`, beside the mockups you exported before. Phones, tablets and desktop screens are filled with
+screenshots of that kind; presets you have no screenshots for come last. Devices, angles, colours and positions are
+changed on the canvas like anything else, and "Save as new template" keeps the result as a preset.
+
+These pictures are not checked against any store's rules, and no store kit uses them.
+
+## Cinematics
+
+**Cinematics**, the fourth button, plays your screen recordings and screenshots on 3D devices with a moving camera. Pick
+a film and it plays; recordings go on the screens first, then screenshots. You can change the light, the colours, the
+devices, what is on each screen and where a recording starts. The preview shows every picture and waits for each, so on a slower
+computer it plays slower than the film, never with gaps. It is small while it moves and full size once it rests; the
+exported film always runs at full speed. **Save this moment as PNG** keeps the picture on show as a
+still, twice the size. **Export film** writes MP4 files (H.264, 30 frames a second, no sound) in
+1920×1080, 1080×1080 and 1080×1920 to `exports/cinematics/`, beside the films you exported before.
+
+"Save as new film" keeps a film with your light, colours and devices for every product, in
+`~/Storelit/_templates/cinematics/`. The file also holds the camera moves, so you or an agent can write new ones: see
+`skills/storelit/films.md`.
+
+They are for YouTube, which Play and Chrome Web Store listings link to, and for websites and posts. They are not App
+Store previews: Apple wants only footage of the app itself there. A GIF does not move in a film.
+
+`STORELIT_HOME` changes where new projects go, and `STORELIT_PORT` changes the port. "Remove from list" never
+deletes a folder. A backup from the first version can be brought in with "Import old backup".

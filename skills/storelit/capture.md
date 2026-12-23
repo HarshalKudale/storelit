@@ -1,0 +1,145 @@
+# Taking the captures
+
+You take them yourself, from the product as it runs. Ask the user for files only when you cannot run it, and then say
+exactly which screens you need.
+
+## Before you start
+
+- Work in a new folder outside the user's repository, such as one made with `mktemp -d`. Write nothing into their repository
+  and install nothing in it. Building the app the way its own README says is fine.
+- Never show private data. Use the app's demo or test data, or fill in believable examples. If a screen needs the user to
+  sign in, ask them to.
+- Choose five to eight different screens that show what the product is for. Leave out login, settings and empty screens.
+- Name them in the order they should appear: `1-home.png`, `2-search.png`. Recordings: `use.mp4`.
+- Open every capture before you use it. Take it again if something is loading, cut off or covered.
+
+## What is needed
+
+| For                        | Captures                                                                                               |
+| -------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Phone stores               | Whole screen, upright, full resolution, all from the same device                                       |
+| Google Play, tablets       | At least four from an Android tablet, upright or sideways                                              |
+| App Store with an iPad app | The same screens from a 13-inch iPad                                                                   |
+| Websites, desktop apps     | The page or window's content without the browser's bars, 1600×1000 or larger                           |
+| Browser extensions         | Pages it works on, in a window about 900 wide at three times its size; the popup alone at 2 to 3 times |
+| Films                      | A recording at least as long as the film, one clear action at a calm pace. Screenshots work too        |
+
+Never put a capture in a device frame yourself. Storelit draws the device. In a product that also has a website, add
+sideways tablet captures with `--platform android`, or they count as the website's.
+
+## Android
+
+`adb devices` lists what is connected. Use an emulator (`emulator -list-avds`, then `emulator -avd <name>`; both are in the
+Android SDK's `emulator` folder). A name that does not start with `emulator-` is a real phone: ask before you touch it. Give
+`-s <device>` every time, in full.
+
+Build and install the app as its project does (`./gradlew installDebug`, `flutter run`, `npx expo run:android`). Then tidy the
+status bar, open the app and capture:
+
+```sh
+adb -s emulator-5554 shell settings put global sysui_demo_allowed 1
+adb -s emulator-5554 shell am broadcast -a com.android.systemui.demo -e command enter
+adb -s emulator-5554 shell am broadcast -a com.android.systemui.demo -e command clock -e hhmm 0930
+adb -s emulator-5554 shell am broadcast -a com.android.systemui.demo -e command battery -e level 100 -e plugged false
+adb -s emulator-5554 shell am broadcast -a com.android.systemui.demo -e command network -e wifi show -e level 4 -e fully true
+adb -s emulator-5554 shell am broadcast -a com.android.systemui.demo -e command network -e mobile hide
+adb -s emulator-5554 shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false
+
+adb -s emulator-5554 shell am start -W -n <package>/<activity>
+adb -s emulator-5554 exec-out screencap -p > 1-home.png
+```
+
+To move through the app, `adb -s emulator-5554 shell uiautomator dump /sdcard/ui.xml` and then
+`adb -s emulator-5554 exec-out cat /sdcard/ui.xml` give every button with its `bounds`. Tap the middle of them with
+`adb -s emulator-5554 shell input tap <x> <y>`. `input swipe <x1> <y1> <x2> <y2> 400` scrolls.
+
+A recording runs beside the taps:
+
+```sh
+adb -s emulator-5554 shell screenrecord --time-limit 12 --bit-rate 16000000 /sdcard/use.mp4 &
+# taps, with a pause of one or two seconds between them
+wait
+adb -s emulator-5554 pull /sdcard/use.mp4 use.mp4
+adb -s emulator-5554 shell rm /sdcard/use.mp4
+```
+
+It only writes while something on the screen changes, so keep tapping or scrolling to the end, or the file is shorter
+than the time you gave.
+
+Afterwards: `adb -s emulator-5554 shell am broadcast -a com.android.systemui.demo -e command exit`.
+
+## iOS
+
+On a Mac with Xcode. Boot an iPhone with a 6.9-inch screen, and a 13-inch iPad if the app has an iPad version:
+
+```sh
+xcrun simctl boot "<name from: xcrun simctl list devices available>"
+xcrun simctl status_bar booted override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+xcrun simctl launch booted <bundle id>
+xcrun simctl io booted screenshot 1-home.png
+xcrun simctl io booted recordVideo --codec=h264 use.mp4      # stop it with Ctrl+C (SIGINT), or the file is broken
+```
+
+`simctl` cannot tap. Reach other screens with the app's own links (`xcrun simctl openurl booted <url>`), its launch arguments,
+or UI tests it already has. Otherwise ask the user to open each screen while you capture.
+
+## Websites and web apps
+
+Start the project's own development server. If you have a browser tool that saves PNG files at two or three times the size, use
+it. Otherwise use Playwright in your temporary folder, with the browser that `storelit doctor --json` names under `browser`:
+
+```sh
+npm init -y && npm install playwright-core
+npx playwright-core install ffmpeg      # 2 MB, only for recordings
+```
+
+```js
+// take.mjs
+import { chromium } from 'playwright-core'
+
+const browser = await chromium.launch({ executablePath: '<browser from storelit doctor --json>' })
+const page = await browser.newPage({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 2 })
+await page.goto('http://localhost:3000')
+await page.evaluate(() => document.fonts.ready)
+await page.screenshot({ path: '1-home.png' })
+
+await page.screencast.start({ path: 'use.webm', size: { width: 1600, height: 1000 }, quality: 100 })
+await page.getByRole('link', { name: 'Search' }).click()
+await page.waitForTimeout(1600)
+// more steps, until it is as long as the film
+await page.screencast.stop()
+await browser.close()
+```
+
+For a site on a phone, use a viewport of 412×915 with `deviceScaleFactor: 3`.
+
+## Browser extensions
+
+Load the unpacked extension in Playwright's own Chromium (`npx playwright-core install chromium`, about 170 MB; Chrome itself no
+longer takes `--load-extension`), on a throwaway profile:
+
+```js
+const context = await chromium.launchPersistentContext('<empty folder>', {
+  channel: 'chromium',
+  viewport: { width: 900, height: 562 },
+  deviceScaleFactor: 3,
+  args: ['--disable-extensions-except=<folder>', '--load-extension=<folder>'],
+})
+const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'))
+const id = worker.url().split('/')[2]
+```
+
+The popup is the page `chrome-extension://<id>/<popup file from the manifest>`. Give it a viewport of its own size. Show the
+extension at work on a page you wrote yourself, not on someone else's site with their logos and names.
+
+## Desktop apps
+
+Electron: Playwright's `_electron.launch` gives a page like a website's. For others, use the computer's own window
+capture without its shadow, or ask the user.
+
+## The logo
+
+Look in the project for an SVG first (`logo.svg`, `icon.svg`, the vector icon of an Android app), then for the largest square PNG,
+512 pixels or more (`playstore-icon.png`, `icon-512.png`, `AppIcon` at 1024). An Android vector drawable is not an SVG, but its
+paths are the same: write an SVG with the same `viewBox`, paths and colours into your folder. Words in it must be
+outlines. Never invent a logo. Name the file `logo.svg` or `logo.png`.

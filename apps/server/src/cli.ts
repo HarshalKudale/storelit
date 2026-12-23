@@ -29,9 +29,16 @@ import { CINEMATICS as FILMS, FORMAT_IDS, FORMATS, FPS, films, framesOf, LOOK_NA
 import { type Issue, kits, kitsFor, MOCKUPS, productTypes } from '@storelit/kits'
 import { type Asset, AssetPlatform, DEVICES, FILE_NAMES, type Product, typeOfFile } from '@storelit/schema'
 import { FONTS } from '@storelit/templates'
-import SKILL from '../../../skill/SKILL.md?raw'
+import { version } from '../../../package.json'
 import { type Hidden, openHidden } from './browser'
 import { createStore, Fail } from './store'
+
+/** The guide for agents: SKILL.md and the files it points to, by name. */
+const SKILL = Object.fromEntries(
+  Object.entries(
+    import.meta.glob<string>('../../../skills/storelit/*.md', { query: '?raw', import: 'default', eager: true }),
+  ).map(([path, text]) => [basename(path), text]),
+)
 
 const HELP = `storelit                            Open the editor.
 
@@ -58,13 +65,14 @@ What there is
   template show <kit> <id>          A template's data, to write your own from. "cinematics" shows a film with its camera moves.
   template save <file>              Add your own template or film. Its id starts with "my-".
   doctor                            Which browser draws, and what it can do.
-  skill                             The guide for agents. --to <folder> saves it there.
+  skill [file]                      The guide for agents. --to <folder> saves all of it there.
 
---json gives results as JSON. Projects are named by name, id or folder.`
+--version says which version this is. --json gives results as JSON. Projects are named by name, id or folder.`
 
 const OPTIONS = {
   json: { type: 'boolean' },
   help: { type: 'boolean', short: 'h' },
+  version: { type: 'boolean', short: 'v' },
   type: { type: 'string', multiple: true },
   tagline: { type: 'string' },
   folder: { type: 'string' },
@@ -104,6 +112,10 @@ export async function run(argv: string[], home: string): Promise<number> {
     const { values: o, positionals } = parseArgs({ args: argv, options: OPTIONS, allowPositionals: true })
     json = !!o.json
     const [command, ...rest] = positionals
+    if (o.version) {
+      console.log(version)
+      return 0
+    }
     if (o.help || !command || command === 'help') {
       console.log(HELP)
       return 0
@@ -610,14 +622,14 @@ export async function run(argv: string[], home: string): Promise<number> {
       }
       case 'skill': {
         if (!o.to) {
-          console.log(SKILL)
+          console.log(SKILL[known('file', rest[0] ?? 'SKILL.md', Object.keys(SKILL), (n) => n)])
           return 0
         }
         const folder = join(resolve(o.to), 'storelit')
         const file = join(folder, 'SKILL.md')
         const had = existsSync(file)
         await mkdir(folder, { recursive: true })
-        await writeFile(file, SKILL)
+        for (const [name, text] of Object.entries(SKILL)) await writeFile(join(folder, name), text)
         give({ file, replaced: had }, `${had ? 'Replaced' : 'Saved'} ${file}`)
         return 0
       }
