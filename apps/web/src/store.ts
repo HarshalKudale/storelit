@@ -1,4 +1,5 @@
 import { emptyDocument, mergedProduct } from '@assetkit/core'
+import type { Film } from '@assetkit/films'
 import type { KitDocument, Product } from '@assetkit/schema'
 import type { Template } from '@assetkit/templates'
 import { create } from 'zustand'
@@ -17,9 +18,15 @@ interface State {
   future: Product[]
   /** Templates the user saved. null until they are read. */
   mine: Template[] | null
+  myFilms: Film[]
   loadTemplates(): Promise<void>
   saveTemplate(t: Template): Promise<void>
+  /** Only the name, also when the template was changed on disk since it was read. */
+  renameTemplate(t: Template, name: string): Promise<void>
   deleteTemplate(t: Template): Promise<void>
+  saveFilm(f: Film): Promise<void>
+  renameFilm(f: Film, name: string): Promise<void>
+  deleteFilm(f: Film): Promise<void>
   /** Does nothing while another project has changes that could not be saved. */
   open(id: string): Promise<void>
   retry(): void
@@ -131,6 +138,12 @@ async function look() {
 setInterval(() => void look(), 1500)
 addEventListener('focus', () => void look())
 
+/** Two kits may each have a template of one's own with the same id. */
+const sameOne = (a: { id: string; kit?: string }, b: { id: string; kit?: string }) => a.id === b.id && a.kit === b.kit
+/** The list with one put in, in its old place if it had one. */
+const put = <T extends { id: string; kit?: string }>(all: T[], one: T) =>
+  all.some((m) => sameOne(m, one)) ? all.map((m) => (sameOne(m, one) ? one : m)) : [...all, one]
+
 export const useStore = create<State>((set, get) => ({
   product: null,
   folder: '',
@@ -141,23 +154,41 @@ export const useStore = create<State>((set, get) => ({
   past: [],
   future: [],
   mine: null,
+  myFilms: [],
   async loadTemplates() {
     try {
-      const { templates, problems } = await api.templates()
-      set({ mine: templates })
+      const { templates, films, problems } = await api.templates()
+      set({ mine: templates, myFilms: films })
       if (problems.length) set({ notice: `These saved templates could not be read: ${problems.join(', ')}` })
     } catch (e) {
-      set({ mine: [] })
+      // What was read before still holds.
+      set((s) => ({ mine: s.mine ?? [] }))
       get().fail(e)
     }
   },
   async saveTemplate(t) {
     await api.saveTemplate(t)
-    set((s) => ({ mine: [...(s.mine ?? []).filter((m) => m.id !== t.id), t] }))
+    set((s) => ({ mine: put(s.mine ?? [], t) }))
+  },
+  async renameTemplate(t, name) {
+    await get().loadTemplates()
+    await get().saveTemplate({ ...(get().mine?.find((m) => sameOne(m, t)) ?? t), name })
   },
   async deleteTemplate(t) {
     await api.deleteTemplate(t)
-    set((s) => ({ mine: (s.mine ?? []).filter((m) => m.id !== t.id) }))
+    set((s) => ({ mine: (s.mine ?? []).filter((m) => !sameOne(m, t)) }))
+  },
+  async saveFilm(f) {
+    await api.saveFilm(f)
+    set((s) => ({ myFilms: put(s.myFilms, f) }))
+  },
+  async renameFilm(f, name) {
+    await get().loadTemplates()
+    await get().saveFilm({ ...(get().myFilms.find((m) => m.id === f.id) ?? f), name })
+  },
+  async deleteFilm(f) {
+    await api.deleteFilm(f)
+    set((s) => ({ myFilms: s.myFilms.filter((m) => m.id !== f.id) }))
   },
   async open(id) {
     const turn = ++opened

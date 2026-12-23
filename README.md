@@ -23,6 +23,11 @@ assets/             your original files
 exports/<kit>/      the finished store images
 ```
 
+You can move, rename or copy that folder like any other. The first page lists your products with the last changed one on
+top; "Find" tells it where a moved folder is now, "Open a folder…" takes one from another computer, and "Copy" makes a
+second product to try something on. Name, description and kind are under **Project**. **Kits** shows how far each kit is
+and when it was exported, and **Export all kits** writes every one that has its screenshots.
+
 ## Give it to someone
 
 ```sh
@@ -83,7 +88,7 @@ that a phone or desktop listing is rejected for them. The kits for Google Play a
 
 Background shapes move only once selected, so dragging a background moves the canvas. "Save as new template" keeps the
 layout, colours and font for every product, in `~/Assetkit/_templates/<kit>/`. Words and screenshots stay with the
-product.
+product. Your own templates can be updated, renamed and deleted beside their name on the left.
 
 ## Mockups
 
@@ -104,6 +109,10 @@ computer it plays slower than the film, never with gaps. It is small while it mo
 exported film always runs at full speed. **Save this moment as PNG** keeps the picture on show as a
 still, twice the size. **Export film** writes MP4 files (H.264, 30 frames a second, no sound) in
 1920×1080, 1080×1080 and 1080×1920 to `exports/cinematics/`, beside the films you exported before.
+
+"Save as new film" keeps a film with your light, colours and devices for every product, in
+`~/Assetkit/_templates/cinematics/`. The file also holds the camera moves, so you or an agent can write new ones: see
+`skill/SKILL.md`.
 
 They are for YouTube, which Play and Chrome Web Store listings link to, and for websites and posts. They are not App
 Store previews: Apple wants only footage of the app itself there. A GIF does not move in a film.

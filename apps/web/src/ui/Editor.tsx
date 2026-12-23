@@ -23,8 +23,8 @@ import { Canvas, type Selected } from './Canvas'
 import { Cinematics } from './Cinematics'
 import { type Exported, exportKit } from './exportKit'
 import { Picture } from './Frame'
+import { KeepTemplate } from './Keep'
 import { LayerOptions } from './LayerOptions'
-import { MyTemplates } from './MyTemplates'
 import { ExportResult, type Place, Rail, Section, type Tab, TopBar, useUndoKeys } from './parts'
 import { Thumb } from './Thumb'
 import { useImport } from './useImport'
@@ -278,7 +278,7 @@ function Workspace({ kitId, tab, go }: { kitId: string; tab: Tab; go(place: Plac
         <aside className="w-60 shrink-0 overflow-auto border-r border-edge bg-panel">
           {tab === 'templates' ? (
             <>
-              <MyTemplates
+              <KeepTemplate
                 kit={kit}
                 template={template}
                 doc={doc}

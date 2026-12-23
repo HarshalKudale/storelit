@@ -1,5 +1,5 @@
 /** Changes to a project written as plain data, for the command line. Every name in one is checked against what exists. */
-import { FORMAT_IDS, FORMATS, films, LookId } from '@assetkit/films'
+import { CINEMATICS, type Film, FilmSchema, FORMAT_IDS, FORMATS, films, LookId } from '@assetkit/films'
 import { type Artifact, type Kit, kitById, kits, MOCKUPS, productTypes } from '@assetkit/kits'
 import {
   type Asset,
@@ -103,7 +103,7 @@ export function known<T>(what: string, id: string, all: readonly T[], idOf: (t: 
 }
 export const knownKit = (id: string): Kit =>
   kitById(id) ??
-  stop(`There is no kit "${id}". There are: ${[...kits.map((k) => k.id), MOCKUPS.id, 'cinematics'].join(', ')}.`)
+  stop(`There is no kit "${id}". There are: ${[...kits.map((k) => k.id), MOCKUPS.id, CINEMATICS].join(', ')}.`)
 
 export function assetNamed(product: Product, name: string): Asset {
   const byId = product.assets.find((a) => a.id === name)
@@ -250,8 +250,8 @@ function changeKit(
   return doc
 }
 
-function changeFilm(product: Product, change: z.infer<typeof FilmChange>): FilmDocument {
-  const film = change.film ? known('film', change.film, films, (f) => f.id) : filmOf(product)
+function changeFilm(product: Product, change: z.infer<typeof FilmChange>, mine: readonly Film[]): FilmDocument {
+  const film = change.film ? known('film', change.film, [...films, ...mine], (f) => f.id) : filmOf(product, mine)
   const doc: FilmDocument = { ...product.cinematics, filmId: film.id }
   if (change.quality) doc.quality = change.quality
   if (change.resolution) doc.resolution = change.resolution
@@ -288,8 +288,14 @@ function changeFilm(product: Product, change: z.infer<typeof FilmChange>): FilmD
   return doc
 }
 
+/** What the user added to ours, for every project. */
+export interface Own {
+  templates: readonly Template[]
+  films: readonly Film[]
+}
+
 /** The product with a change made, or an error that names what is wrong and what would be right. */
-export function applyChange(product: Product, input: unknown, mine: readonly Template[] = []): Product {
+export function applyChange(product: Product, input: unknown, mine: Partial<Own> = {}): Product {
   const read = Change.safeParse(input)
   if (!read.success) return stop(said(read.error))
   const { name, tagline, types, brand, logo, remove, order, kits: inKits, cinematics } = read.data
@@ -307,9 +313,9 @@ export function applyChange(product: Product, input: unknown, mine: readonly Tem
   if (logo) next = withLogo(next, assetNamed(next, logo).id)
   for (const [id, change] of Object.entries(inKits ?? {})) {
     const kit = knownKit(id)
-    next = { ...next, documents: { ...next.documents, [id]: changeKit(next, kit, change, mine) } }
+    next = { ...next, documents: { ...next.documents, [id]: changeKit(next, kit, change, mine.templates ?? []) } }
   }
-  if (cinematics) next = { ...next, cinematics: changeFilm(next, cinematics) }
+  if (cinematics) next = { ...next, cinematics: changeFilm(next, cinematics, mine.films ?? []) }
   return next
 }
 
@@ -363,14 +369,25 @@ export const describeFilm = (planned: PlannedFilm) => ({
   files: planned.files.map((f) => `${f.name} (${FORMATS[f.format].width}×${FORMATS[f.format].height})`),
 })
 
+function ownId(id: string, most: number) {
+  if (!id.startsWith('my-') || id === 'my-')
+    stop(`Its id must start with "my-", which keeps it apart from ours. Now it is "${id}".`)
+  if (id.length > most) stop(`Its id may have ${most} characters. "${id}" has ${id.length}.`)
+}
+/** A film written by hand or by an agent. Its id is part of the names of its files, which have a limit. */
+export function readFilm(input: unknown): Film {
+  const read = FilmSchema.safeParse(input)
+  if (!read.success) return stop(said(read.error))
+  ownId(read.data.id, 60)
+  return read.data
+}
 /** A template written by hand or by an agent, read and held to its kit's rules. */
 export function readTemplate(input: unknown): Template {
   const read = TemplateSchema.safeParse(input)
   if (!read.success) return stop(said(read.error))
   const template = read.data
   const kit = knownKit(template.kit)
-  if (!template.id.startsWith('my-'))
-    stop(`Its id must start with "my-", which keeps it apart from ours. Now it is "${template.id}".`)
+  ownId(template.id, 80)
   for (const id of Object.keys(template.artifacts)) known(`picture in ${kit.id}`, id, kit.artifacts, (a) => a.id)
   for (const artifact of kit.artifacts) {
     const scenes = template.artifacts[artifact.id]

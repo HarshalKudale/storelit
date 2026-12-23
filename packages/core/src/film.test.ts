@@ -1,7 +1,7 @@
 import { parseFilm } from '@assetkit/films'
 import { type Asset, FilmDocument, type Product, parseProduct } from '@assetkit/schema'
 import { describe, expect, it } from 'vitest'
-import { planFilm } from './index'
+import { filmOf, isFilmChanged, listFilms, planFilm, savedFilm, withFilmKept, withoutFilmChanges } from './index'
 
 const asset = (n: number, width: number, height: number, mime = 'image/png'): Asset => ({
   id: `a${n}`,
@@ -98,5 +98,69 @@ describe('planFilm', () => {
     expect(made.devices.map((d) => d.device)).toEqual(['iphone', 'phone', 'laptop'])
     expect(made.devices[2]!.body).toBe('#123456')
     expect(made.theme).toMatchObject({ accent: '#0000ff', ink: '#000000' })
+  })
+})
+
+describe('a film kept as one’s own', () => {
+  const changed = doc({
+    filmId: 'f',
+    looks: { f: 'glow', other: 'dark' },
+    theme: { f: { ground: '#101010' } },
+    devices: {
+      'one@f': { device: 'iphone', body: '#333333' },
+      'two@f': { body: '#444444' },
+      'one@ff': { device: 'phone' },
+    },
+    slots: { 'phone.1@f': 'a1' },
+    starts: { 'phone.2@f': { asset: 'a2', at: 1.5 } },
+  })
+  const own = savedFilm(film, changed, { id: 'my-f', name: 'Mine' })
+  const all = product([shot, video, desk])
+  const drawn = (f: typeof film, d: FilmDocument) => {
+    const { job } = planFilm(all, f, d)
+    return { ...job, film: { ...job.film, id: '', name: '' } }
+  }
+
+  it('is a valid film that holds light, colours and devices', () => {
+    expect(parseFilm(JSON.parse(JSON.stringify(own)))).toEqual(own)
+    expect(own.stage.look).toBe('glow')
+    expect(own.theme).toEqual({ ...film.theme, ground: '#101010' })
+    expect(own.devices.map((d) => [d.device, d.body])).toEqual([
+      ['iphone', '#333333'],
+      ['phone', '#444444'],
+      ['laptop', undefined],
+    ])
+  })
+  it('looks the same as before it was kept, and the first film goes back to how it came', () => {
+    const kept = withFilmKept(changed, film, own)
+    expect(drawn(own, kept)).toEqual(drawn(film, changed))
+    expect([isFilmChanged(film, changed), isFilmChanged(film, kept), isFilmChanged(own, kept)]).toEqual([
+      true,
+      false,
+      false,
+    ])
+    // Nothing of another film is touched, also not of one whose name ends the same.
+    expect(kept.looks).toEqual({ other: 'dark' })
+    expect(kept.devices['one@ff']).toEqual({ device: 'phone' })
+    expect(kept.slots).toEqual({ 'phone.1@f': 'a1', 'phone.1@my-f': 'a1' })
+  })
+  it('can be changed again and updated in place', () => {
+    const again = { ...withFilmKept(changed, film, own), looks: { 'my-f': 'soft' } }
+    expect(isFilmChanged(own, again)).toBe(true)
+    const updated = savedFilm(own, again, own)
+    const settled = withFilmKept(again, own, own)
+    expect(isFilmChanged(updated, settled)).toBe(false)
+    expect(drawn(updated, settled)).toEqual(drawn(own, again))
+  })
+  it('loses its changes when they are discarded, and keeps what is on its screens', () => {
+    const back = withoutFilmChanges(changed, film)
+    expect(isFilmChanged(film, back)).toBe(false)
+    expect([back.slots, back.starts]).toEqual([changed.slots, changed.starts])
+  })
+  it('is found among ours, and another one is used once it is gone', () => {
+    const chosen = { ...all, cinematics: doc({ filmId: 'my-f' }) }
+    expect(filmOf(chosen, [own])).toBe(own)
+    expect(listFilms(chosen, [own]).map((f) => f.film)).toContain(own)
+    expect(filmOf(chosen).id).not.toBe('my-f')
   })
 })

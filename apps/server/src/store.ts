@@ -4,6 +4,7 @@ import { constants } from 'node:fs'
 import { copyFile, lstat, mkdir, readdir, readFile, realpath, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { basename, dirname, isAbsolute, join, resolve, sep } from 'node:path'
+import { CINEMATICS, type Film, FilmSchema } from '@assetkit/films/schema'
 import { type Product, parseProduct, SCHEMA_VERSION } from '@assetkit/schema'
 import { type Template, TemplateSchema } from '@assetkit/templates/schema'
 import { unzipSync } from 'fflate'
@@ -24,6 +25,8 @@ const KIT_FILE = /^(?!\.)[a-z0-9._-]{1,80}\.(png|txt)$/
 const KIT_NAME = /^[a-z0-9-]{1,40}$/
 /** The user's own templates. The prefix keeps them apart from the ones that come with the app. */
 const TEMPLATE_ID = /^my-[a-z0-9-]{1,80}$/
+/** A film's id is part of the names of the files it makes, so it is shorter. */
+const FILM_ID = /^my-[a-z0-9-]{1,57}$/
 const TEMPLATES = '_templates'
 
 interface Entry {
@@ -336,24 +339,41 @@ export function createStore(home: string) {
       if (!KIT_NAME.test(kit) || !EXPORT_NAME.test(name)) throw new Fail(400, 'Bad file name.')
       await writeAtomic(await inside(await folderOf(id), ['exports', kit], name), data)
     },
-    /** Templates the user saved, shared by all projects. A file that cannot be read is named, not hidden. */
+    /** Templates and films the user saved, shared by all projects. A file that cannot be read is named, not hidden. */
     async listTemplates() {
       const templates: Template[] = []
+      const own: Film[] = []
       const problems: string[] = []
       for (const kit of (await contents(join(home, TEMPLATES))).filter((k) => KIT_NAME.test(k)))
         for (const name of (await contents(join(home, TEMPLATES, kit))).filter((n) => /^[^.].*\.json$/.test(n)))
           try {
             const path = await inside(home, [TEMPLATES, kit], name)
-            const template = TemplateSchema.parse(JSON.parse(await readFile(path, 'utf8')))
+            const data = JSON.parse(await readFile(path, 'utf8'))
+            if (kit === CINEMATICS) {
+              const film = FilmSchema.parse(data)
+              if (`${film.id}.json` !== name || !FILM_ID.test(film.id))
+                throw new Error('Its name and content disagree.')
+              own.push(film)
+              continue
+            }
+            const template = TemplateSchema.parse(data)
             if (template.kit !== kit || `${template.id}.json` !== name || !TEMPLATE_ID.test(template.id))
               throw new Error('Its name and content disagree.')
             templates.push(template)
           } catch {
             problems.push(`${TEMPLATES}/${kit}/${name}`)
           }
-      return { templates, problems }
+      return { templates, films: own, problems }
     },
     async saveTemplate(kit: string, id: string, body: unknown) {
+      if (kit === CINEMATICS) {
+        if (!FILM_ID.test(id)) throw new Fail(400, 'Bad film name.')
+        const film = FilmSchema.safeParse(body)
+        if (!film.success || film.data.id !== id) throw new Fail(400, 'That is not a film.')
+        await mkdir(home, { recursive: true })
+        await writeAtomic(await inside(home, [TEMPLATES, kit], `${id}.json`), JSON.stringify(film.data, null, 1))
+        return
+      }
       if (!KIT_NAME.test(kit) || !TEMPLATE_ID.test(id)) throw new Fail(400, 'Bad template name.')
       const checked = TemplateSchema.safeParse(body)
       if (!checked.success || checked.data.kit !== kit || checked.data.id !== id)

@@ -1,5 +1,15 @@
 import { filmOf, inFilm, isVideo, listFilms, planFilm, slotsOf } from '@assetkit/core'
-import { FORMAT_IDS, FORMATS, type FormatId, FPS, films, framesOf, LOOK_NAMES, type LookId } from '@assetkit/films'
+import {
+  type Film,
+  FORMAT_IDS,
+  FORMATS,
+  type FormatId,
+  FPS,
+  films,
+  framesOf,
+  LOOK_NAMES,
+  type LookId,
+} from '@assetkit/films'
 import { DEVICES, type DeviceId, type FilmDocument, familyOf } from '@assetkit/schema'
 import { useEffect, useRef, useState } from 'react'
 import { ACCEPT } from '../files'
@@ -10,6 +20,7 @@ import { label } from './Assets'
 import { exportFilm, exportStill } from './exportFilm'
 import type { Exported } from './exportKit'
 import { Picture } from './Frame'
+import { KeepFilm } from './Keep'
 import { Player } from './Player'
 import { ExportResult, type Place, Rail, Section, type Tab, TopBar, useUndoKeys } from './parts'
 import { Thumb } from './Thumb'
@@ -32,13 +43,14 @@ function left(part: number, began: number) {
 /** The last picture of every film with this product on it. Drawn one after another, and only while the player rests. */
 function useCards(document: FilmDocument, held: boolean) {
   const product = useStore((s) => s.product)!
+  const mine = useStore((s) => s.myFilms)
   const [cards, setCards] = useState<Record<string, ImageBitmap>>({})
   const done = useRef(new Map<string, string>())
   useEffect(() => {
     if (held) return
     let gone = false
     void (async () => {
-      for (const film of films) {
+      for (const film of [...films, ...mine]) {
         const planned = planFilm(product, film, document)
         const signature = JSON.stringify(planned.job)
         if (gone || done.current.get(film.id) === signature) continue
@@ -59,7 +71,7 @@ function useCards(document: FilmDocument, held: boolean) {
     return () => {
       gone = true
     }
-  }, [product, document, held])
+  }, [product, document, held, mine])
   return cards
 }
 
@@ -69,8 +81,9 @@ export function Cinematics({ tab, go }: { tab: Tab; go(place: Place, tab: Tab): 
   const { busy, add } = useImport()
   useUndoKeys()
   const doc = product.cinematics
-  const listed = listFilms(product)
-  const film = filmOf(product)
+  const mine = useStore((s) => s.myFilms)
+  const listed = listFilms(product, mine)
+  const film = filmOf(product, mine)
   const planned = planFilm(product, film, doc)
   const [format, setFormat] = useState<FormatId>('wide')
   const [run, setRun] = useState(0)
@@ -134,6 +147,33 @@ export function Cinematics({ tab, go }: { tab: Tab; go(place: Place, tab: Tab): 
     setProgress(null)
   }
 
+  const card = ({ film: f, missing }: { film: Film; missing?: string | undefined }) => (
+    <button
+      key={f.id}
+      type="button"
+      aria-pressed={f.id === film.id}
+      disabled={exporting}
+      onClick={() => {
+        if (f.id !== doc.filmId) change((d) => ({ ...d, filmId: f.id }))
+        setRun(run + 1)
+      }}
+      className="block w-full cursor-pointer rounded bg-head p-2 text-left aria-pressed:bg-[#4a4a4a]"
+    >
+      <b className="mb-1.5 flex justify-between text-xs">
+        {f.name}
+        <span className="font-normal text-dim">{(framesOf(f) / FPS).toFixed(1)} s</span>
+      </b>
+      <span className="block min-h-[115px]">
+        {cards[f.id] ? (
+          <Picture bitmap={cards[f.id]!} width={CARD} />
+        ) : (
+          <span className="block h-[115px] animate-pulse rounded-sm bg-control" />
+        )}
+      </span>
+      {missing && <span className="mt-1 block text-[11px] text-dim">{missing}</span>}
+    </button>
+  )
+
   return (
     <div className="flex h-screen flex-col bg-back">
       <TopBar title="Cinematics">
@@ -162,34 +202,15 @@ export function Cinematics({ tab, go }: { tab: Tab; go(place: Place, tab: Tab): 
         <Rail place="cinematics" tab={tab} busy={exporting} go={go} />
         <aside className="w-60 shrink-0 overflow-auto border-r border-edge bg-panel">
           {tab === 'templates' ? (
-            <Section title="Cinematics">
-              {listed.map(({ film: f, missing }) => (
-                <button
-                  key={f.id}
-                  type="button"
-                  aria-pressed={f.id === film.id}
-                  disabled={exporting}
-                  onClick={() => {
-                    if (f.id !== doc.filmId) change((d) => ({ ...d, filmId: f.id }))
-                    setRun(run + 1)
-                  }}
-                  className="block w-full cursor-pointer rounded bg-head p-2 text-left aria-pressed:bg-[#4a4a4a]"
-                >
-                  <b className="mb-1.5 flex justify-between text-xs">
-                    {f.name}
-                    <span className="font-normal text-dim">{(framesOf(f) / FPS).toFixed(1)} s</span>
-                  </b>
-                  <span className="block min-h-[115px]">
-                    {cards[f.id] ? (
-                      <Picture bitmap={cards[f.id]!} width={CARD} />
-                    ) : (
-                      <span className="block h-[115px] animate-pulse rounded-sm bg-control" />
-                    )}
-                  </span>
-                  {missing && <span className="mt-1 block text-[11px] text-dim">{missing}</span>}
-                </button>
-              ))}
-            </Section>
+            <>
+              <fieldset disabled={exporting} className="min-w-0">
+                <KeepFilm film={film} doc={doc} own={mine.includes(film)} change={change} />
+              </fieldset>
+              {mine.length > 0 && (
+                <Section title="My films">{listed.filter(({ film: f }) => mine.includes(f)).map(card)}</Section>
+              )}
+              <Section title="Cinematics">{listed.filter(({ film: f }) => !mine.includes(f)).map(card)}</Section>
+            </>
           ) : (
             <Section title="Assets">
               <p className="text-[11px] text-dim">Click a recording or screenshot to show it on {slotName(slot)}.</p>

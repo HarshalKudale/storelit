@@ -83,6 +83,35 @@ test('the command line makes a project, changes it and exports, with no window',
   expect(profiles()).toEqual([])
 })
 
+test('an agent writes a film with camera moves of its own', async () => {
+  await json('create', 'Agent', '--type', 'android')
+  await json('add', 'Agent', 'fixtures/samples/loam/phone-1-today.png')
+  const shown = JSON.parse((await assetkit(['template', 'show', 'cinematics', 'hero'])).out)
+  const [shot] = shown.shots
+  const mine = {
+    ...shown,
+    id: 'my-push',
+    name: 'Push in',
+    shots: [{ ...shot, seconds: 2, slots: {}, moves: {}, hide: [] }],
+  }
+  const file = join(work, 'film.json')
+  writeFileSync(file, JSON.stringify(mine))
+  expect(await json('template', 'save', file)).toEqual({ saved: 'my-push', kit: 'cinematics' })
+  const listed = (await json('list', 'films')).find((f: { id: string }) => f.id === 'my-push')
+  expect(listed).toMatchObject({ name: 'Push in', seconds: 2 })
+  await json('set', 'Agent', '{"cinematics":{"film":"my-push","look":"dark"}}')
+  const [checked] = await json('check', 'Agent', 'cinematics')
+  expect(checked).toMatchObject({ id: 'my-push', look: 'dark', problem: null })
+  const still = await json('export', 'Agent', 'cinematics', '--quality', 'quick', '--still', '1')
+  expect(still.exports[0].files[0]).toMatch(/my-push-wide-030\.png$/)
+  expect(existsSync(still.exports[0].files[0])).toBe(true)
+
+  writeFileSync(file, JSON.stringify({ ...mine, shots: [{ ...shot, from: { ...shot.from, on: 'nobody' } }] }))
+  const wrong = await assetkit(['template', 'save', file])
+  expect(wrong.code).toBe(1)
+  expect(wrong.err).toContain('There is no device "nobody"')
+})
+
 test('screens have smooth round corners', async () => {
   await json('create', 'Smooth', '--type', 'ios')
   await json('add', 'Smooth', 'fixtures/samples/halfpace/phone-1-today.png')

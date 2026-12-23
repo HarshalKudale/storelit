@@ -1,7 +1,7 @@
 import { kitById } from '@assetkit/kits'
 import { type Asset, type Product, parseProduct, SCHEMA_VERSION } from '@assetkit/schema'
 import { expect, test } from 'vitest'
-import { applyChange, describePlan, filmOf, plan, planFilm, templateOf } from './index'
+import { applyChange, describePlan, filmOf, plan, planFilm, readFilm, templateOf } from './index'
 
 const file = (n: number, name: string, width = 1080, height = 2340): Asset => ({
   id: `a${n}`,
@@ -134,4 +134,30 @@ test('taking the logo out of a project leaves no trace of it', () => {
   const without = applyChange(withLogo, { remove: ['home.png'] })
   expect(without.brand).not.toHaveProperty('logoAssetId')
   expect(without.assets).toHaveLength(3)
+})
+
+test('a film of one’s own is read, held to the same rules as ours, and can be chosen', () => {
+  const data = {
+    id: 'my-push',
+    name: 'Push',
+    theme: { ground: '#ffffff', ink: '#000000', accent: '#ff0000', alt: '#00ff00' },
+    stage: {},
+    devices: [{ id: 'one', device: 'phone', slot: 'phone.1', place: {} }],
+    shots: [{ id: 'in', seconds: 3, from: { fill: 0.6 }, to: { fill: 1.4 } }],
+  }
+  const film = readFilm(data)
+  const next = applyChange(product, { cinematics: { film: 'my-push', look: 'dark' } }, { films: [film] })
+  expect(filmOf(next, [film]).name).toBe('Push')
+  expect(next.cinematics.looks).toEqual({ 'my-push': 'dark' })
+  expect(() => applyChange(product, { cinematics: { film: 'my-push' } })).toThrow(/There are: /)
+
+  const wrong = (patch: object) => () => readFilm({ ...data, ...patch })
+  expect(wrong({ id: 'push' })).toThrow(/must start with "my-"/)
+  expect(wrong({ id: `my-${'a'.repeat(60)}` })).toThrow(/60 characters/)
+  expect(wrong({ shots: [{ id: 'in', seconds: 3, from: { on: 'two' } }] })).toThrow(/There is no device "two"/)
+  expect(wrong({ shots: [{ id: 'in', seconds: 3, from: {}, hide: ['one'] }] })).toThrow(/nothing is left/)
+  expect(wrong({ devices: [{ ...data.devices[0], slot: 'desktop.1' }] })).toThrow(/has a phone screen/)
+  expect(wrong({ shots: [{ id: 'in', seconds: 3, from: {}, slots: { one: 'tablet.1' } }] })).toThrow(
+    /has a phone screen/,
+  )
 })

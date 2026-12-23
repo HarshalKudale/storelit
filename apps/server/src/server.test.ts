@@ -222,4 +222,27 @@ describe('saved templates', () => {
     expect(data.templates).toHaveLength(1)
     expect(data.problems).toEqual(['_templates/play-store/my-e.json'])
   })
+  it('keeps films apart from templates, each held to its own rules', async () => {
+    const film = {
+      id: 'my-film',
+      name: 'Push',
+      theme,
+      stage: {},
+      devices: [{ id: 'one', device: 'phone', slot: 'phone.1', place: {} }],
+      shots: [{ id: 'in', seconds: 3, from: {} }],
+    }
+    const put = async (id: string, body: unknown) => (await call('PUT', `templates/cinematics/${id}`, body)).status
+    expect(await put('my-film', film)).toBe(200)
+    expect(await put('my-other', film)).toBe(400)
+    expect(await put('hero', { ...film, id: 'hero' })).toBe(400)
+    expect(await put('my-flat', mine('my-flat', 'cinematics'))).toBe(400)
+    expect(await put('my-long', { ...film, id: 'my-long', shots: [] })).toBe(400)
+    await writeFile(join(home, 'root', '_templates', 'cinematics', 'my-bad.json'), JSON.stringify(mine('my-bad')))
+    const { data } = await call('GET', 'templates')
+    expect(data.films).toMatchObject([{ id: 'my-film', name: 'Push' }])
+    expect(data.problems).toContain('_templates/cinematics/my-bad.json')
+    expect(data.templates.map((t: { id: string }) => t.id)).not.toContain('my-film')
+    await call('DELETE', 'templates/cinematics/my-film')
+    expect((await call('GET', 'templates')).data.films).toEqual([])
+  })
 })

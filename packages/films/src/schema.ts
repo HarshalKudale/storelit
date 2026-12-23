@@ -2,7 +2,7 @@
  * A film as data: devices standing in one 3D scene, and shots that look at them. One unit is ten centimetres; the floor
  * is at height 0, x runs to the right and z towards the viewer.
  */
-import { DEVICE_IDS } from '@assetkit/schema'
+import { DEVICE_IDS, shapeOf } from '@assetkit/schema'
 import { z } from 'zod'
 
 const Hex = z.string().regex(/^#[0-9a-fA-F]{6}$/)
@@ -10,6 +10,9 @@ const Hex = z.string().regex(/^#[0-9a-fA-F]{6}$/)
 const Color = z.string().regex(/^(ground|ink|accent|alt|#[0-9a-fA-F]{6})$/)
 const Id = z.string().regex(/^[a-z0-9-]+$/)
 const Slot = z.string().regex(/^(phone|tablet|desktop)\.[1-9]$/)
+
+/** Where films stand among the kits: in folders, in changes and on the command line. */
+export const CINEMATICS = 'cinematics'
 
 export const FORMATS = {
   wide: { name: 'Wide', width: 1920, height: 1080 },
@@ -191,6 +194,12 @@ export const FilmSchema = Plain.superRefine((film, ctx) => {
   const known = (id: string, path: (string | number)[]) => {
     if (!ids.includes(id)) say(path, `There is no device "${id}". There are: ${ids.join(', ')}.`)
   }
+  const suits = (id: string, slot: string, path: (string | number)[]) => {
+    const own = film.devices.find((d) => d.id === id)
+    if (own && slot.split('.')[0] !== shapeOf(own.device))
+      say(path, `"${id}" has a ${shapeOf(own.device)} screen, so it cannot show "${slot}".`)
+  }
+  for (const [i, d] of film.devices.entries()) suits(d.id, d.slot, ['devices', i, 'slot'])
   if (film.stage.wall && film.stage.wall.z >= 0) say(['stage', 'wall', 'z'], 'A wall stands behind: z is below 0.')
   for (const [i, s] of film.shots.entries()) {
     for (const end of ['from', 'to'] as const)
@@ -198,7 +207,9 @@ export const FilmSchema = Plain.superRefine((film, ctx) => {
         if (on !== undefined && on !== 'all') known(on, ['shots', i, end, 'on'])
     for (const key of ['moves', 'slots'] as const)
       for (const id of Object.keys(s[key])) known(id, ['shots', i, key, id])
+    for (const [id, slot] of Object.entries(s.slots)) suits(id, slot, ['shots', i, 'slots', id])
     for (const id of s.hide) known(id, ['shots', i, 'hide'])
+    if (ids.every((id) => s.hide.includes(id))) say(['shots', i, 'hide'], 'Every device is hidden, so nothing is left.')
   }
 })
 export type Film = z.infer<typeof FilmSchema>

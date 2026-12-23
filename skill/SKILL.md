@@ -27,6 +27,8 @@ not made, and the message says what to do. No command asks a question. `assetkit
 
    `add` reads what each file is. If it is wrong, add that file again with `--as logo`, `--as screenshot` or
    `--as recording`. The brand colours come from the logo.
+   `assetkit copy Loam` makes a second project to try something on, and `assetkit open <folder>` takes in a project
+   folder from elsewhere.
    A product with both an Android and an iOS app needs `--platform android` or `--platform ios` for its captures.
 5. **Choose a look.** `assetkit preview Loam product-hunt --all` draws every template with the real captures into one
    picture. Open the picture and choose.
@@ -132,14 +134,27 @@ assetkit export Loam cinematics --film turntable --still 2.5                    
 - A still is named after its picture number, 30 for each second.
 - Films have no sound and no titles. They suit websites, posts and YouTube. They cannot be App Store previews: Apple
   wants plain footage of the app there.
-- You can change a film's colours, look, devices and screens. You cannot add a film or a camera move yet.
+- You can change a film's colours, look, devices and screens in the project. For camera moves of your own, write a film.
 
-## Your own templates
+## Your own templates and films
 
 `assetkit template show product-hunt orbit > mine.json` prints a template. Give it an `id` that starts with `my-`,
 change it, and `assetkit template save mine.json`. It must have scenes for every picture its kit lists. Positions and
 sizes are fractions of the picture; `ground`, `ink`, `accent` and `alt` are the theme's colours. Preview it, and keep
 words clear of devices and of the edges.
+
+Films work the same way: `assetkit template show cinematics hero > film.json`, give it an `id` that starts with `my-`,
+change it, `assetkit template save film.json`, and choose it with `--film` or in `set`. A film has:
+
+- `devices`: each with an `id`, a `device`, the `slot` it shows (`phone.1`, `desktop.2`) and its `place`. One unit is ten
+  centimetres, the floor is at height 0, and `yaw` turns its face to the right.
+- `shots`, one after another, each with `seconds` and a view `from` and `to`. A view says what it looks at (`on`: a
+  device's id, or `all`), from where (`yaw` from the right, `pitch` from above) and how much of the picture that fills
+  (`fill`: 1 touches the edges). The distance follows. `square` and `tall` hold other values for those formats.
+- In a shot, `moves` moves devices, `slots` changes what one shows and `hide` leaves some out.
+
+Keep `yaw` within 75 degrees of a screen's front and the whole film between 5 and 15 seconds. A slip in a name is
+refused with the names there are. Look at `assetkit preview Loam cinematics --film my-film` in every `--format`.
 
 ## Apple-style devices
 
