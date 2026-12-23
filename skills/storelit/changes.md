@@ -22,12 +22,13 @@ or from standard input with `-`. Wrong names are refused, with the right ones li
       "screens": { "gallery/s2/screen": "plants.png" },
       "layers": { "gallery/s1/screen": { "device": "android-square", "pose": { "yaw": -20, "pitch": 0, "spin": 0 } } },
       "off": ["gallery/s5#0"]
+    },
+    "mockups": {
+      "template": "leaf-shade",
+      "look": "sun",
+      "formats": ["wide", "square"],
+      "screens": { "phone.1": "scan.png" }
     }
-  },
-  "studio": {
-    "scene": "leaf-shade",
-    "formats": ["wide", "square"],
-    "screens": { "phone.1": "scan.png" }
   },
   "cinematics": {
     "film": "turntable",
@@ -56,8 +57,9 @@ or from standard input with `-`. Wrong names are refused, with the right ones li
   without. Mockups and films have no such switch.
 - `theme` has the colours `ground`, `ink`, `accent` and `alt`, and in kits also `font`, `textScale` (1 is usual), `radius`
   (corners of screens, 0 to 0.2) and `shadow` (0 to 1). What each colour paints differs by template: look at a preview.
-- `studio` takes `look`, `theme`, `use`, `formats`, `screens`, `starts` and `devices` as `cinematics` does, for the scene
-  chosen in the same change, or else the current one.
+- `mockups` are of two kinds. A realistic one takes `look`, `theme`, `use`, `formats`, `screens`, `starts` and `devices` as
+  `cinematics` does. A simple one takes what the other kits do. Which it is goes by the `template` in the same change, or else
+  the current one. `mockups.md` lists both.
 - `screens` takes a file name, `"auto"` to fill it automatically, or `null` to leave it empty.
 - A layer can also have `dx`, `dy` (fractions of the picture), `scale`, `rotation`, `hidden`, and for texts, shapes and
   the plate below a logo `color`. `null` in place

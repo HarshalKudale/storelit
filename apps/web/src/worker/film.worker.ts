@@ -81,7 +81,7 @@ const api = {
   /** The same for the list of films, once nothing else is asked for. */
   card: (job: FilmJob, time: number, width: number, height: number) =>
     inTurn(() => preview(cards, job, time, { width, height }), true),
-  /** A studio picture for a sheet, in the light it is exported with. */
+  /** A realistic mockup for a sheet, in the light it is exported with. */
   picture: (job: FilmJob, width: number, height: number, light: Light, samples: number) =>
     inTurn(() => preview(drawer, job, 0, { width, height, light, samples })),
   faults: (job: FilmJob, formats: FormatId[]) => inTurn(async () => drawer.faults(job, formats)),
@@ -104,7 +104,7 @@ const api = {
       const bytes = await makeStill(drawer, job, format, time, light)
       return transfer(bytes, [bytes.buffer])
     }),
-  /** A studio picture in full size, as a PNG. */
+  /** A realistic mockup in full size, as a PNG. */
   finished: (job: FilmJob, format: FormatId, light: Light) =>
     inTurn(async () => {
       const bytes = await makePicture(drawer, job, format, light)

@@ -1,8 +1,9 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { applyChange } from '@storelit/core'
 import { films, parseFilm, scenes } from '@storelit/films'
-import { kits } from '@storelit/kits'
+import { kits, MOCKUPS } from '@storelit/kits'
 import { parseProduct, SCHEMA_VERSION } from '@storelit/schema'
+import { templatesFor } from '@storelit/templates'
 import { describe, expect, it } from 'vitest'
 import { version } from '../../../package.json'
 
@@ -33,10 +34,10 @@ describe('the skill', () => {
   it('names every kit and film there is', () => {
     for (const { id } of kits) expect(guide).toContain(`\`${id}\``)
     for (const { id } of films) expect(read('films.md')).toContain(`\`${id}\``)
-    for (const { id } of scenes) expect(read('studio.md')).toContain(`\`${id}\``)
+    for (const { id } of [...scenes, ...templatesFor(MOCKUPS.id)]) expect(read('mockups.md')).toContain(`\`${id}\``)
   })
-  it('shows a studio scene that the app takes', () => {
-    const [, scene] = read('studio.md').match(/```json\n([\s\S]+?)```/) ?? []
+  it('shows a realistic mockup that the app takes', () => {
+    const [, scene] = read('mockups.md').match(/```json\n([\s\S]+?)```/) ?? []
     expect(parseFilm(JSON.parse(scene!)).kit).toBe('studio')
   })
   it('shows a change that the app takes', () => {
