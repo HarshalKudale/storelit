@@ -58,17 +58,20 @@ test('wrong names say what there is', () => {
   expect(no({ colour: 1 })).toThrow(/colour/)
 })
 
-test('a phone store never gets an Apple-style device, a mockup may', () => {
-  const at = (id: string) => {
-    const made = applyChange(product, { kits: { [id]: {} } })
-    return planned(made, id).flatMap((a) => a.pictures.flatMap((p) => Object.entries(p.screens)))
+test('a store takes only the devices that belong in it, a mockup takes any', () => {
+  const at = (id: string, p = product) => {
+    const made = applyChange(p, { kits: { [id]: {} } })
+    return planned(made, id).flatMap((a) => a.pictures.flatMap((x) => Object.entries(x.screens)))
   }
+  const put = (p: Product, id: string, key: string, device: string) =>
+    applyChange(p, { kits: { [id]: { layers: { [key]: { device } } } } })
   const [play] = at('play-store').find(([, s]) => s.device)!
-  expect(() => applyChange(product, { kits: { 'play-store': { layers: { [play]: { device: 'iphone' } } } } })).toThrow(
-    /Apple-style/,
-  )
+  expect(() => put(product, 'play-store', play, 'iphone')).toThrow(/"iphone" does not belong in .*android-round/)
+  const ios: Product = { ...product, types: ['ios'] }
+  const [apple] = at('app-store', ios).find(([, s]) => s.device)!
+  expect(() => put(ios, 'app-store', apple, 'android-round')).toThrow(/does not belong in .*iphone-pro/)
   const [mock] = at('mockups')[0]!
-  const next = applyChange(product, { kits: { mockups: { layers: { [mock]: { device: 'iphone' } } } } })
+  const next = put(product, 'mockups', mock, 'iphone')
   expect(planned(next, 'mockups')[0]!.pictures[0]!.screens[mock]!.device).toBe('iphone')
   expect(applyChange(next, { kits: { mockups: { layers: { [mock]: null } } } }).documents.mockups!.layers).not.toEqual(
     next.documents.mockups!.layers,

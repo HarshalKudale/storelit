@@ -211,7 +211,8 @@ test('the canvas zooms, pans and edits, and the layout can be kept as a template
   // It is offered to other products too, and can be deleted.
   await page.getByRole('button', { name: 'Delete', exact: true }).click()
   await page.getByRole('button', { name: 'Delete for good?' }).click()
-  await expect(page.getByRole('region', { name: 'My templates' })).toHaveCount(0)
+  // Other tests keep templates of their own meanwhile.
+  await expect(page.getByRole('button', { name: 'My layout' })).toHaveCount(0)
 })
 
 test('a covered layer picked in Layers is the one that moves, and extreme changes can be saved', async ({ page }) => {
@@ -326,7 +327,7 @@ test('devices are drawn in 3D and can be swapped, turned, kept and exported', as
   await page.getByRole('button', { name: 'Delete', exact: true }).click()
   await page.getByRole('button', { name: 'Delete for good?' }).click()
 
-  // Apple allows no device pictures in its own store.
+  // An App Store picture offers iPhones and nothing else, and says what Apple asks for.
   await page.getByRole('link', { name: '← Kits' }).click()
   await page.getByRole('link', { name: 'Open App Store kit' }).click()
   await page
@@ -338,7 +339,13 @@ test('devices are drawn in 3D and can be swapped, turned, kept and exported', as
     .first()
     .click()
   await expect(page.getByRole('toolbar', { name: 'Layer options' })).toContainText('Change…')
-  await expect(device).toHaveCount(0)
+  await expect(device).toHaveValue('iphone-pro')
+  expect(await device.locator('option:not([value="flat"])').allTextContents()).toEqual([
+    'iPhone Pro style',
+    'iPhone style',
+    'iPhone style, notch',
+  ])
+  await expect(page.getByText('Apple’s marketing guidelines')).toBeVisible()
 })
 
 test('changing the screenshot of one device leaves the same screenshot on other slides alone', async ({ page }) => {

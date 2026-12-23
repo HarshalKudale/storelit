@@ -333,7 +333,7 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
     return { artifact, scenes }
   })
   const drawn = artifacts.flatMap((a) =>
-    a.scenes.filter((s) => s.frames.some((f) => f.file)).map((s) => ({ id: a.artifact.id, job: s.job })),
+    a.scenes.filter((s) => s.frames.some((f) => f.enabled)).map((s) => ({ id: a.artifact.id, job: s.job })),
   )
   const apple = drawn.find(({ job }) => appleNote(shownOn(job.scene.layers, job.hidden), '').length)
   if (apple)
