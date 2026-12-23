@@ -2,7 +2,6 @@ import { kitsFor } from '@assetkit/kits'
 import { templatesFor } from '@assetkit/templates'
 import { useStore } from '../store'
 import { useUndoKeys } from './parts'
-import { TypePicker } from './TypePicker'
 
 export function Kits() {
   useUndoKeys()
@@ -12,17 +11,13 @@ export function Kits() {
     <div className="space-y-5">
       <div>
         <h1 className="text-3xl font-bold">{product.name}'s kits</h1>
-        <p className="mt-2 text-sm text-dim">Only the stores you ship to.</p>
+        <p className="mt-2 text-sm text-dim">
+          Only the stores you ship to.{' '}
+          <a className="underline" href={`#/p/${product.id}/project`}>
+            Change the kind of product
+          </a>
+        </p>
       </div>
-      <details className="card">
-        <summary className="cursor-pointer text-sm font-semibold">Change the kind of product</summary>
-        <div className="mt-3 max-w-sm">
-          <TypePicker
-            types={product.types}
-            onChange={(types) => useStore.getState().update((p) => ({ ...p, types }))}
-          />
-        </div>
-      </details>
       <div className="grid gap-4 md:grid-cols-3">
         {kitsFor(product.types).map((kit) => {
           const count = templatesFor(kit.id).length + templatesFor(kit.id, mine).length

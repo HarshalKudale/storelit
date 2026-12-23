@@ -63,10 +63,16 @@ export function createApi(store: Store, token: string, agent?: Agent) {
     if (!project) {
       if (method === 'GET') return store.list()
       if (method === 'POST') return store.create(await json(req))
+    } else if (project === 'adopt' && method === 'POST') {
+      return store.adopt(String((await json(req)).folder ?? ''))
     } else if (!a) {
       if (method === 'GET') return store.open(project)
       if (method === 'PUT') return store.save(project, await json(req))
       if (method === 'DELETE') return store.forget(project)
+    } else if (a === 'folder' && method === 'PUT') {
+      return store.relocate(project, String((await json(req)).folder ?? ''))
+    } else if (a === 'copy' && method === 'POST') {
+      return store.copy(project)
     } else if (a === 'revision' && method === 'GET') {
       return store.revision(project)
     } else if (a === 'assets') {

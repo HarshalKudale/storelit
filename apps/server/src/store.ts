@@ -1,6 +1,7 @@
 /** Projects are folders on disk. This is the only code that touches them. */
 import { createHash, randomUUID } from 'node:crypto'
-import { lstat, mkdir, readdir, readFile, realpath, rename, rm, stat, writeFile } from 'node:fs/promises'
+import { constants } from 'node:fs'
+import { copyFile, lstat, mkdir, readdir, readFile, realpath, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { basename, dirname, isAbsolute, join, resolve, sep } from 'node:path'
 import { type Product, parseProduct, SCHEMA_VERSION } from '@assetkit/schema'
@@ -30,6 +31,18 @@ interface Entry {
   folder: string
 }
 
+export interface Listed extends Entry {
+  name: string
+  /** The folder is not where it was. */
+  missing: boolean
+  /** Why it cannot be read, when the folder is there. */
+  problem?: string
+  tagline?: string
+  changed?: string
+  /** A few pictures to know it by. */
+  cover?: { file: string; mime: string }[]
+}
+
 export const sha256 = (data: Uint8Array) => createHash('sha256').update(data).digest('hex')
 
 const exists = (path: string) =>
@@ -45,10 +58,15 @@ async function writeAtomic(path: string, data: Uint8Array | string) {
   await rename(temp, path)
 }
 
-/** A file directly inside `folder/parts`, refusing anything that leads elsewhere through links. */
+/**
+ * A file directly inside `folder/parts`, refusing anything that leads elsewhere through links. `parts` are made where
+ * they are not there yet. `folder` never is: a project that was moved must not leave an empty folder at its old place.
+ */
 async function inside(folder: string, parts: string[], name: string) {
   const dir = join(folder, ...parts)
-  await mkdir(dir, { recursive: true })
+  if (!(await exists(folder)))
+    throw new Fail(410, `The folder ${folder} is not there. If you moved it, put it back or find it on the first page.`)
+  if (parts.length) await mkdir(dir, { recursive: true })
   const real = await realpath(dir)
   if (real !== join(await realpath(folder), ...parts)) throw new Fail(403, 'That folder leads outside the project.')
   const path = join(real, name)
@@ -92,7 +110,16 @@ export function createStore(home: string) {
     return entry.folder
   }
   async function read(folder: string): Promise<Product> {
-    return parseProduct(JSON.parse(await readFile(await inside(folder, [], 'project.json'), 'utf8')))
+    const text = await readFile(await inside(folder, [], 'project.json'), 'utf8').catch((e) => {
+      if (e.code === 'ENOENT') throw new Fail(410, `There is no project.json in ${folder}, so it holds no project.`)
+      throw e
+    })
+    try {
+      return parseProduct(JSON.parse(text))
+    } catch (e) {
+      const newer = e instanceof Error && /newer version/.test(e.message)
+      throw new Fail(422, newer ? e.message : `The project.json in ${folder} is damaged and cannot be read.`)
+    }
   }
   const write = async (folder: string, product: Product) =>
     writeAtomic(await inside(folder, [], 'project.json'), JSON.stringify(product, null, 2))
@@ -103,6 +130,33 @@ export function createStore(home: string) {
       throw e
     })
 
+  /** A folder as someone writes it. */
+  function typed(path: string) {
+    const folder = path.trim()
+    const full = folder === '~' || folder.startsWith(`~${sep}`) ? join(homedir(), folder.slice(1)) : folder
+    if (!isAbsolute(full)) throw new Fail(400, 'Give the folder as a full path, or start it with ~/.')
+    return resolve(full)
+  }
+  const holds = (folder: string, id: string) =>
+    read(folder).then(
+      (p) => p.id === id,
+      () => false,
+    )
+  /** Puts a folder that holds a project on the list. */
+  const adopt = (folder: string) =>
+    locked('adopt', async () => {
+      const product = await read(folder)
+      const known = (await entries()).find((e) => e.id === product.id)
+      // Copied by hand, so two folders say they are the same project. The one that was not on the list becomes its own.
+      const copied = !!known && known.folder !== folder && (await holds(known.folder, product.id))
+      if (copied) {
+        product.id = randomUUID()
+        await write(folder, product)
+      }
+      await register({ id: product.id, folder })
+      return { product, folder, copied }
+    })
+
   /** The default folder is always a fresh one. A typed folder may hold a project, which is then opened. */
   async function claim(requested: string | undefined, name: string) {
     let folder = requested?.trim()
@@ -110,9 +164,7 @@ export function createStore(home: string) {
       folder = join(home, slug(name))
       for (let n = 2; (await contents(folder)).length; n++) folder = join(home, `${slug(name)} ${n}`)
     }
-    if (folder === '~' || folder.startsWith(`~${sep}`)) folder = join(homedir(), folder.slice(1))
-    if (!isAbsolute(folder)) throw new Fail(400, 'Give the folder as a full path, or start it with ~/.')
-    folder = resolve(folder)
+    folder = typed(folder)
     if (folder === homedir() || folder === resolve('/') || folder === resolve(home))
       throw new Fail(400, 'Choose a folder of its own for the project.')
     await mkdir(folder, { recursive: true })
@@ -123,36 +175,79 @@ export function createStore(home: string) {
   }
 
   const store = {
-    async list() {
+    async list(): Promise<Listed[]> {
       return Promise.all(
         (await entries()).map(async (e) => {
           try {
-            return { ...e, name: (await read(e.folder)).name, missing: false }
-          } catch {
-            return { ...e, name: basename(e.folder), missing: true }
+            const { name, tagline, assets, brand } = await read(e.folder)
+            const { mtime } = await stat(join(e.folder, 'project.json'))
+            const logo = assets.filter((a) => a.id === brand.logoAssetId)
+            const shots = assets.filter((a) => a.kind === 'screenshot')
+            return {
+              ...e,
+              name,
+              tagline,
+              missing: false,
+              changed: mtime.toISOString(),
+              cover: [...logo, ...shots.slice(0, 4)].map(({ file, mime }) => ({ file, mime })),
+            }
+          } catch (error) {
+            // Only a folder that is gone can be found elsewhere. Anything else is said as it is.
+            const missing = error instanceof Fail && error.status === 410
+            const problem = error instanceof Error ? error.message : String(error)
+            return { ...e, name: basename(e.folder), missing, ...(missing ? {} : { problem }) }
           }
         }),
       )
     },
     async create(input: { name: string; tagline: string; types: string[]; folder?: string }) {
       const { folder, existing } = await claim(input.folder, input.name)
-      const product: Product = existing
-        ? await read(folder)
-        : parseProduct({
-            id: randomUUID(),
-            schemaVersion: SCHEMA_VERSION,
-            revision: 0,
-            name: input.name,
-            tagline: input.tagline,
-            types: input.types,
-            brand: { primary: '#3b4a5a', accent: '#c2714f' },
-            assets: [],
-            documents: {},
-            cinematics: {},
-          })
-      if (!existing) await write(folder, product)
+      if (existing) return { ...(await adopt(folder)), existing }
+      const product = parseProduct({
+        id: randomUUID(),
+        schemaVersion: SCHEMA_VERSION,
+        revision: 0,
+        name: input.name,
+        tagline: input.tagline,
+        types: input.types,
+        brand: { primary: '#3b4a5a', accent: '#c2714f' },
+        assets: [],
+        documents: {},
+        cinematics: {},
+      })
+      await write(folder, product)
       await register({ id: product.id, folder })
       return { product, folder, existing }
+    },
+    /** Puts a project folder from anywhere on the list. */
+    adopt: (folder: string) => adopt(typed(folder)),
+    /** Says where a project is that was moved. */
+    async relocate(id: string, to: string) {
+      const folder = typed(to)
+      const old = await folderOf(id)
+      const found = await read(folder)
+      if (found.id !== id) throw new Fail(400, `That folder holds “${found.name}”, which is another project.`)
+      if (old !== folder && (await holds(old, id))) throw new Fail(409, `This project is still at ${old}.`)
+      await register({ id, folder })
+      return { id, folder }
+    },
+    /** A second project with the same files and settings, beside the first. What was exported is not copied. */
+    async copy(id: string) {
+      const from = await folderOf(id)
+      const product = { ...(await read(from)), id: randomUUID(), revision: 0 }
+      let folder = `${from} copy`
+      for (let n = 2; await exists(folder); n++) folder = `${from} copy ${n}`
+      await mkdir(folder)
+      for (const file of new Set(product.assets.map((a) => a.file)))
+        await copyFile(
+          await inside(from, ['assets'], file),
+          await inside(folder, ['assets'], file),
+          constants.COPYFILE_FICLONE,
+        )
+      // Last, so that a copy that was stopped half way is not taken for a project.
+      await write(folder, product)
+      await register({ id: product.id, folder })
+      return { id: product.id, folder }
     },
     async open(id: string) {
       const folder = await folderOf(id)
@@ -161,7 +256,10 @@ export function createStore(home: string) {
     /** Which save the file on disk is from. Asked often, so nothing is checked. */
     async revision(id: string) {
       const file = await inside(await folderOf(id), [], 'project.json')
-      return { revision: Number((JSON.parse(await readFile(file, 'utf8')) as Product).revision) }
+      const text = await readFile(file, 'utf8').catch(() => {
+        throw new Fail(410, 'The project is not there any more.')
+      })
+      return { revision: Number((JSON.parse(text) as Product).revision) }
     },
     save(id: string, body: unknown) {
       return locked(id, async () => {

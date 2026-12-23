@@ -47,7 +47,13 @@ export interface ProjectEntry {
   id: string
   name: string
   folder: string
+  /** The folder is not where it was. */
   missing: boolean
+  /** Why it cannot be opened, when the folder is there. */
+  problem?: string
+  tagline?: string
+  changed?: string
+  cover?: Pick<Asset, 'file' | 'mime'>[]
 }
 export interface Opened {
   product: Product
@@ -62,6 +68,11 @@ export const api = {
   save: (product: Product) =>
     json<{ revision: number }>(`projects/${product.id}`, { method: 'PUT', body: JSON.stringify(product) }),
   revision: async (id: string) => (await json<{ revision: number }>(`projects/${id}/revision`)).revision,
+  adopt: (folder: string) =>
+    json<Opened & { copied: boolean }>('projects/adopt', { method: 'POST', body: JSON.stringify({ folder }) }),
+  relocate: (id: string, folder: string) =>
+    json(`projects/${id}/folder`, { method: 'PUT', body: JSON.stringify({ folder }) }),
+  copy: (id: string) => json<{ id: string; folder: string }>(`projects/${id}/copy`, { method: 'POST' }),
   forget: (id: string) => json(`projects/${id}`, { method: 'DELETE' }),
   addAsset: (id: string, extension: string, data: Blob) =>
     json<{ hash: string; file: string }>(`projects/${id}/assets?ext=${extension}`, { method: 'POST', body: data }),

@@ -1,4 +1,4 @@
-import { mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises'
+import { cp, mkdtemp, readdir, readFile, rename, rm, symlink, writeFile } from 'node:fs/promises'
 import { createServer, request } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -83,6 +83,74 @@ describe('projects on disk', () => {
     const reopened = (await call('POST', 'projects', { name: 'Other', tagline: '', types: [], folder: first.folder }))
       .data
     expect(reopened).toMatchObject({ existing: true, product: { id: first.product.id, name: 'Same' } })
+  })
+  it('leaves nothing at the old place of a project that was moved, and finds it again', async () => {
+    const { product, folder } = await create('Moved')
+    const other = await create('Not moved')
+    const at = `projects/${product.id}`
+    const to = join(home, 'elsewhere')
+    await rename(folder, to)
+    const entry = async () =>
+      (await call('GET', 'projects')).data.find((p: { id: string }) => p.id === product.id) as Record<string, unknown>
+    expect(await entry()).toMatchObject({ missing: true, name: 'Moved' })
+    for (const [method, path, body] of [
+      ['GET', at],
+      ['GET', `${at}/revision`],
+      ['PUT', at, product],
+      ['POST', `${at}/assets?ext=png`, Buffer.from('abc')],
+      ['PUT', `${at}/exports/play-store/x.png`, Buffer.from('x')],
+    ] as const)
+      expect((await call(method, path, body)).status, `${method} ${path}`).toBe(410)
+    await expect(readdir(folder)).rejects.toThrow()
+
+    expect((await call('PUT', `${at}/folder`, { folder: other.folder })).data.error).toContain('another project')
+    expect((await call('PUT', `${at}/folder`, { folder: join(home, 'nowhere') })).status).toBe(410)
+    expect((await call('PUT', `${at}/folder`, { folder: to })).status).toBe(200)
+    expect(await entry()).toMatchObject({ missing: false, folder: to })
+    expect((await call('GET', at)).data.product.name).toBe('Moved')
+  })
+  it('says that a project is damaged, not that it is gone', async () => {
+    const { product, folder } = await create('Damaged')
+    await writeFile(join(folder, 'project.json'), '{ "id": ')
+    const { data } = await call('GET', 'projects')
+    const entry = data.find((p: { id: string }) => p.id === product.id)
+    expect(entry).toMatchObject({ missing: false, problem: expect.stringContaining('damaged') })
+    expect((await call('GET', `projects/${product.id}`)).status).toBe(422)
+  })
+  it('opens a folder from elsewhere, and keeps a copy made by hand apart from the first', async () => {
+    const { product, folder } = await create('Twice')
+    const second = join(home, 'by hand')
+    await cp(folder, second, { recursive: true })
+    const { data } = await call('POST', 'projects/adopt', { folder: second })
+    expect(data).toMatchObject({ copied: true, folder: second, product: { name: 'Twice' } })
+    expect(data.product.id).not.toBe(product.id)
+    const listed = (await call('GET', 'projects')).data.map((p: { folder: string }) => p.folder)
+    expect(listed).toEqual(expect.arrayContaining([folder, second]))
+    // Again, and after it was taken off the list, it is the same project.
+    expect((await call('POST', 'projects/adopt', { folder: second })).data).toMatchObject({
+      copied: false,
+      product: { id: data.product.id },
+    })
+    await call('DELETE', `projects/${product.id}`)
+    expect((await call('POST', 'projects/adopt', { folder })).data.product.id).toBe(product.id)
+    expect((await call('POST', 'projects/adopt', { folder: home })).status).toBe(410)
+    expect((await call('POST', 'projects/adopt', { folder: 'relative' })).status).toBe(400)
+  })
+  it('copies a project with its files and without its exports', async () => {
+    const { product, folder } = await create('Original')
+    const at = `projects/${product.id}`
+    const { hash, file } = (await call('POST', `${at}/assets?ext=png`, Buffer.from('abc'))).data
+    const shot = { kind: 'screenshot', orientation: 'portrait', mime: 'image/png', width: 1, height: 2 }
+    const assets = [{ id: 'a', name: 'a.png', hash, file, ...shot }]
+    await call('PUT', at, { ...product, assets })
+    await call('PUT', `${at}/exports/play-store/x.png`, Buffer.from('x'))
+    const { data } = await call('POST', `${at}/copy`)
+    expect(data.folder).toBe(`${folder} copy`)
+    expect((await call('POST', `${at}/copy`)).data.folder).toBe(`${folder} copy 2`)
+    expect((await readdir(data.folder)).sort()).toEqual(['assets', 'project.json'])
+    const copy = (await call('GET', `projects/${data.id}`)).data.product
+    expect(copy).toEqual({ ...product, assets, id: data.id, revision: 0 })
+    expect((await call('GET', `projects/${data.id}/assets/${file}`)).data).toBe('abc')
   })
   it('refuses a folder that already has other files', async () => {
     await writeFile(join(home, 'other.txt'), 'x')

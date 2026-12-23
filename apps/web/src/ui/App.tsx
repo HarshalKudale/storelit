@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { useStore } from '../store'
 import { Assets } from './Assets'
 import { Editor } from './Editor'
-import { Home, NewProduct } from './Home'
+import { Home, NewProduct, ProjectPage } from './Home'
 import { Kits } from './Kits'
 import { UndoButtons } from './parts'
 
@@ -100,6 +100,7 @@ export function App() {
               {[
                 ['assets', 'Assets'],
                 ['kits', 'Kits'],
+                ['project', 'Project'],
               ].map(([key, label]) => (
                 <a
                   key={key}
@@ -131,6 +132,8 @@ export function App() {
           <p className="text-dim">Opening…</p>
         ) : screen === 'kits' ? (
           <Kits />
+        ) : screen === 'project' ? (
+          <ProjectPage />
         ) : (
           <Assets />
         )}

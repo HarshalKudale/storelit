@@ -35,6 +35,8 @@ const HELP = `assetkit                            Open the editor.
 Projects
   create <name> --type <id>...      Make a project. --tagline <words>, --folder <path>
   add <project> <file|folder>...    Bring in captures, recordings and a logo. --platform android|ios, --as logo|screenshot|recording
+  open <folder>                     Put a project folder from elsewhere on the list.
+  copy <project>                    A second project beside it, with the same files and settings.
   show <project>                    What is in it and what it can make.
   set <project> <change>            Change its data. <change> is JSON, a JSON file, or - for standard input.
 
@@ -230,6 +232,17 @@ export async function run(argv: string[], home: string): Promise<number> {
         })
         const s = summary(made.product, made.folder)
         give(s, `${made.existing ? 'Opened' : 'Made'} ${inWords(s)}`)
+        return 0
+      }
+      case 'open': {
+        const made = await store.adopt(resolve(rest[0] ?? stop('Name the folder of a project.')))
+        const s = summary(made.product, made.folder)
+        give({ ...s, copied: made.copied }, `Opened ${inWords(s)}`)
+        return 0
+      }
+      case 'copy': {
+        const made = await store.copy((await find(rest[0])).id)
+        give(made, `Copied to ${made.folder}. Name it by that folder.`)
         return 0
       }
       case 'add': {
@@ -465,7 +478,14 @@ export async function run(argv: string[], home: string): Promise<number> {
       }
       case 'list': {
         const lists: Record<string, () => Promise<Record<string, unknown>[]> | Record<string, unknown>[]> = {
-          projects: () => store.list(),
+          projects: async () =>
+            (await store.list()).map(({ id, name, folder, changed, missing, problem }) => ({
+              id,
+              name,
+              folder,
+              ...(changed ? { changed } : {}),
+              ...(missing ? { missing: 'folder not found' } : problem ? { problem } : {}),
+            })),
           types: () => productTypes.map(({ id, label }) => ({ id, name: label })),
           kits: () => [
             ...kits.map((k) => ({
