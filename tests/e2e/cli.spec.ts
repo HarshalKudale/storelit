@@ -51,6 +51,18 @@ function smoothRows(png: Uint8Array) {
 }
 const profiles = () => readdirSync(work).filter((n) => n.startsWith('storelit-'))
 
+test('it says its version and saves the whole guide for agents', async () => {
+  const { version } = JSON.parse(readFileSync('package.json', 'utf8'))
+  expect((await storelit(['--version'])).out.trim()).toBe(version)
+  await json('skill', '--to', join(work, 'skills'))
+  const files = readdirSync('skills/storelit').sort()
+  expect(readdirSync(join(work, 'skills/storelit')).sort()).toEqual(files)
+  for (const name of files)
+    expect(readFileSync(join(work, 'skills/storelit', name), 'utf8')).toBe(
+      readFileSync(`skills/storelit/${name}`, 'utf8'),
+    )
+})
+
 test('the command line makes a project, changes it and exports, with no window', async () => {
   const made = await json('create', 'Loam', '--type', 'android', '--tagline', 'Know your soil')
   const { added, project } = await json('add', 'Loam', 'fixtures/samples/loam')

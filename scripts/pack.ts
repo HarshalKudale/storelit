@@ -1,9 +1,9 @@
 // Puts the built app into one installable npm file. Run through: pnpm pack:app
 // Built somewhere else: node scripts/pack.ts --server=<folder> --web=<folder>
 import { execFileSync } from 'node:child_process'
-import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 
-const VERSION = '0.1.0'
+const VERSION = JSON.parse(readFileSync('package.json', 'utf8')).version
 const from = (name: string, usual: string) =>
   process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? usual
 const dir = 'out/package'
@@ -12,7 +12,6 @@ mkdirSync(`${dir}/bin`, { recursive: true })
 // The server finds the interface at ../../web/dist, as it does in this repository.
 cpSync(from('server', 'apps/server/dist'), `${dir}/server/dist`, { recursive: true })
 cpSync(from('web', 'apps/web/dist'), `${dir}/web/dist`, { recursive: true })
-cpSync('skill', `${dir}/skill`, { recursive: true })
 writeFileSync(
   `${dir}/bin/storelit.js`,
   `#!/usr/bin/env node
@@ -51,7 +50,7 @@ writeFileSync(
       type: 'module',
       bin: { storelit: 'bin/storelit.js' },
       engines: { node: '>=22' },
-      files: ['bin', 'server', 'skill', 'web'],
+      files: ['bin', 'server', 'web'],
     },
     null,
     2,

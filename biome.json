@@ -9,6 +9,7 @@
       "!**/test-results-app",
       "!spikes",
       "!fixtures/samples",
+      "!skills",
       "!**/*.css",
       "!**/data/**/*.json"
     ]
