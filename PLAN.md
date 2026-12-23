@@ -71,6 +71,14 @@ This section replaces anything below that disagrees with it (sections 2, 5, 6 an
   5. _Presets._ One's own templates can be renamed. Films get the same as kits: keep a changed film as one's own preset, in `~/Assetkit/_templates/cinematics/`, for every product. The command line can show and save films too, so an agent can write camera moves; they are checked like any film.
   - **Done when** each point has a test, all checks pass, and the app was used once more from an empty project to exported files. **Stop and show Harshal.**
   - _Built 2026-12-23, waits for Harshal._ The run from an empty product to 50 files for five kits took 45 seconds. It showed the same remark 43 times in the result, which now says each once.
+- **F1 Kits that are ready to upload (Harshal, 2026-12-23: "start adding. Our app's end goal is to create usable asset kits for store listings, publications and launches"):** the test for every feature is whether its result can be uploaded as it is. In this order:
+  1. _The check on GitHub passes._ It failed since the first push: Ubuntu blocks the hidden browser's sandbox there, and 3D without a graphics card is too slow for the waiting times. The sandbox is allowed on that machine only, never switched off in the app. No test is skipped or repeated to hide a failure.
+  2. _A real release._ The GTA 6 extension of section 1, from fresh captures of the running extension (its older store pictures have their words baked in, so they are only the comparison): Chrome, Firefox, Edge and Product Hunt. Nothing in the extension's own folders is changed. What is in the way of uploading the result is what gets built next.
+  3. _Headlines are written once._ Today each kit has its own words, so the same headline is typed again for every store. A capture can carry a headline and a line below it, and every kit that shows the capture uses them until the kit has words of its own.
+  4. _Whatever else point 2 shows_ that stops an upload.
+  5. _Tablet screenshots for Google Play_, optional, without devices or added words, as Google's page asks for large screens.
+  - **Done when** the extension's pictures lie beside its present ones at full size, each point has a test and all checks pass. **Stop and show Harshal**, who decides whether they would upload them (test 3 of section 1).
+  - Next after it: languages, which then translate one list of headlines. Scripts other than Latin need more fonts, each with a clear licence.
 
 ## 1. What we are building
 

@@ -16,4 +16,7 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+      # Ubuntu 24.04 blocks the sandbox of a browser that was not installed as a package. The app never switches the
+      # sandbox off, so this machine, which is thrown away after the run, allows it.
+      - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: pnpm test:e2e
