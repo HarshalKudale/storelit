@@ -120,7 +120,7 @@ function useSize(ref: RefObject<HTMLElement | null>) {
 
 export function Canvas(props: Props) {
   const { artifacts, drawn, selected, onSelect } = props
-  const { items, groups, bounds } = useMemo(() => arrange(artifacts), [artifacts])
+  const { items, groups, bounds } = useMemo(() => arrange(artifacts.filter((a) => a.scenes.length > 0)), [artifacts])
   const area = useRef<HTMLDivElement>(null)
   const size = useSize(area)
   const [stored, setView] = useState<View | null>(null)

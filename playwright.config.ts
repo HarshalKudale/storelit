@@ -11,6 +11,8 @@ export default defineConfig({
   fullyParallel: true,
   workers: slow ? 1 : 4,
   use: {
+    // Something that cannot be clicked fails soon, not when the whole test runs out of time.
+    actionTimeout: slow ? 60_000 : 15_000,
     baseURL: 'http://127.0.0.1:4199',
     viewport: { width: 1440, height: 900 },
     // Drawing in software, so that 3D is tested on machines without a graphics card too.

@@ -7,7 +7,10 @@ import {
   assetForSlot,
   candidates,
   emptyDocument,
+  kitState,
   plan,
+  readTemplate,
+  savedTemplate,
   slotKey,
   themeFor,
   withAsset,
@@ -261,5 +264,51 @@ describe('a small logo', () => {
   it('is no matter where it is large enough', () => {
     expect(icons(128, 'chrome-web-store')).toEqual([])
     for (const kit of kits) expect(icons(1024, kit.id), kit.id).toEqual([])
+  })
+})
+
+describe('tablet pictures on Google Play', () => {
+  const kinds = (p: Product) =>
+    Object.fromEntries(
+      plan(p, play, field, emptyDocument(field.id)).artifacts.map((a) => [
+        a.artifact.id,
+        a.scenes.flatMap((s) => s.frames).filter((f) => f.file).length,
+      ]),
+    )
+  const phones = [1, 2, 3].map((n) => shot(n))
+  it('stay out of the way without a capture from a tablet', () => {
+    const p = product(phones)
+    const { artifacts, issues } = plan(p, play, field, emptyDocument(field.id))
+    expect(artifacts.filter((a) => a.artifact.whenCaptured).map((a) => a.scenes)).toEqual([[], []])
+    expect(issues.filter((i) => i.artifactId.startsWith('tablet'))).toEqual([])
+    expect(kitState(p, play).waiting).toEqual(kitState(p, { ...play, artifacts: play.artifacts.slice(0, 3) }).waiting)
+  })
+  it('take the captures that fit them, which phone pictures then leave alone', () => {
+    const upright = [11, 12, 13, 14].map((n) => shot(n, 1600, 2560))
+    const sideways = [21, 22].map((n) => shot(n, 2560, 1600))
+    expect(kinds(product([...upright, ...phones, ...sideways]))).toMatchObject({
+      phone: 3,
+      tablet: 4,
+      'tablet-wide': 2,
+    })
+  })
+  it('are missed by a template from before them, which works as it did', () => {
+    const { tablet: _, 'tablet-wide': __, ...before } = field.artifacts
+    const old = { ...field, id: 'my-old', artifacts: before }
+    expect(readTemplate(old).id).toBe('my-old')
+    const upright = [11, 12, 13, 14].map((n) => shot(n, 1600, 2560))
+    const { artifacts, issues } = plan(product([...phones, ...upright]), play, old, emptyDocument('my-old'))
+    expect(artifacts.map((a) => a.scenes.length > 0)).toEqual([true, true, true, false, false])
+    expect(issues.filter((i) => i.rule === 'no-scenes').map((i) => [i.level, i.artifactId])).toEqual([
+      ['warning', 'tablet'],
+    ])
+    expect(issues.filter((i) => i.level === 'error')).toEqual([])
+    expect(savedTemplate(play, old, emptyDocument('my-old'), { id: 'my-new', name: 'New' }).artifacts.tablet).toEqual(
+      [],
+    )
+  })
+  it('have no words, so no text is written beside them', () => {
+    const said = [11, 12, 13, 14].map((n) => shot(n, 1600, 2560, { headline: 'Said' }))
+    expect(plan(product(said), play, field, emptyDocument(field.id)).notes).toEqual([])
   })
 })

@@ -404,6 +404,8 @@ export function readTemplate(input: unknown): Template {
   for (const id of Object.keys(template.artifacts)) known(`picture in ${kit.id}`, id, kit.artifacts, (a) => a.id)
   for (const artifact of kit.artifacts) {
     const scenes = template.artifacts[artifact.id]
+    // One saved before the kit had these pictures is still good for the others.
+    if (!scenes?.length && artifact.whenCaptured) continue
     if (!scenes?.length) return stop(`It has no scenes for "${artifact.id}" (${artifact.label}).`)
     const ids = scenes.map((s) => s.id)
     if (new Set(ids).size < ids.length) stop(`${artifact.id}: two scenes have the same id.`)

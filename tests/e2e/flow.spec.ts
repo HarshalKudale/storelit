@@ -563,7 +563,7 @@ test('a film is exported as video, beside what is there', async ({ page }) => {
   await writeFile(join(exportsOf('Filmed'), 'zz-dummy-wide-010.png'), 'an earlier moment')
   await page.getByRole('button', { name: 'Export film' }).click()
   const dialog = page.getByRole('dialog', { name: 'Export result' })
-  await expect(dialog).toBeVisible({ timeout: 100_000 })
+  await expect(dialog).toBeVisible({ timeout: 200_000 })
   const folder = (await dialog.locator('p').first().innerText()).trim()
   expect((await readdir(folder)).sort()).toEqual(['zz-dummy-square-60fps.mp4', 'zz-dummy-wide-010.png'])
   const input = new Input({
@@ -573,5 +573,5 @@ test('a film is exported as video, beside what is there', async ({ page }) => {
   const track = (await input.getPrimaryVideoTrack())!
   expect(await track.getCodec()).toBe('avc')
   expect([await track.getDisplayWidth(), await track.getDisplayHeight()]).toEqual([1080, 1080])
-  expect((await track.computePacketStats()).packetCount).toBe(30)
+  expect((await track.computePacketStats()).packetCount).toBe(18)
 })

@@ -190,7 +190,12 @@ export function Kits() {
                 <ul>
                   {kit.artifacts.map((a) => (
                     <li key={a.id} className="flex justify-between gap-3 border-b border-edge py-2">
-                      <span>{a.label}</span>
+                      <span>
+                        {a.label}
+                        {a.whenCaptured && !now?.planned.artifacts.some((p) => p.artifact === a && p.scenes.length) && (
+                          <span className="block text-dim">Appears once a screenshot fits it</span>
+                        )}
+                      </span>
                       <span className="text-dim">
                         {a.size.width}×{a.size.height}
                       </span>

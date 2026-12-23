@@ -63,6 +63,7 @@ export interface PlannedScene {
 }
 export interface PlannedArtifact {
   artifact: Artifact
+  /** None when the kit leaves this kind of picture out, because no screenshot fits it. */
   scenes: PlannedScene[]
 }
 export interface Plan {
@@ -269,8 +270,17 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
   const logo = product.assets.find((a) => a.id === product.brand.logoAssetId)
   const issues: Plan['issues'] = []
   const notes: Plan['notes'] = []
+  const wordless = kit.artifacts.every((a) => a.role !== 'screenshot' || a.textPolicy === 'avoid')
 
   const artifacts = kit.artifacts.map((artifact): PlannedArtifact => {
+    if (artifact.whenCaptured) {
+      if (!candidates(kit, product, artifact).length) return { artifact, scenes: [] }
+      if (!template.artifacts[artifact.id]?.length) {
+        const message = `${artifact.label}: this template was made without them. Choose another one for these pictures.`
+        issues.push({ level: 'warning', rule: 'no-scenes', message, artifactId: artifact.id })
+        return { artifact, scenes: [] }
+      }
+    }
     let exported = 0
     let ready = 0
     const max = artifact.count.max ?? Number.POSITIVE_INFINITY
@@ -372,7 +382,8 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
         message: `The logo file is only ${logo.width} px wide and its place here is ${Math.round(largest * logo.width)} px, so it looks soft. Replace it with a larger one if you have it.`,
         artifactId: artifact.id,
       })
-    if (artifact.textPolicy === 'avoid' && artifact.role === 'screenshot') {
+    // Where other screenshots carry the words, nothing is lost.
+    if (artifact.role === 'screenshot' && wordless) {
       const words = wordsBeside(product, doc, scenes)
       if (words.length)
         notes.push({

@@ -77,6 +77,13 @@ This section replaces anything below that disagrees with it (sections 2, 5, 6 an
   3. _Headlines are written once._ Today each kit has its own words, so the same headline is typed again for every store. A capture can carry a headline and a line below it, and every kit that shows the capture uses them until the kit has words of its own.
   4. _Whatever else point 2 shows_ that stops an upload.
   5. _Tablet screenshots for Google Play_, optional, without devices or added words, as Google's page asks for large screens.
+  - _Built 2026-12-23, waiting for Harshal's eye._ What the release showed, and what was made of it:
+    - A headline and a line below it are kept on the capture (`headline`, `subline`). A kit's own words win, also empty ones. A capture without words borrows none from its neighbour: the picture says "no headline" instead.
+    - An extension's popup ran off the picture, so extensions could not show it. A narrow capture in place of a window is now as tall as the window, whole, and is placed automatically after the wide ones.
+    - A logo that is an app icon was framed twice. Its plate is now part of the logo layer (`plate`), and is drawn only for a logo without a ground of its own.
+    - A 128 pixel logo was enlarged to 300 without a word. That is named now.
+    - Point 5 became two kinds of picture, upright and sideways (1440×2560 and 2560×1440), since tablet apps are mostly used sideways. They are left out until a capture from a tablet is there (`whenCaptured`), so a phone app sees nothing new.
+    - Left as it is: words such as "before" and "after" on two windows, since a template's texts are fixed. The line below the headline says it.
   - **Done when** the extension's pictures lie beside its present ones at full size, each point has a test and all checks pass. **Stop and show Harshal**, who decides whether they would upload them (test 3 of section 1).
   - Next after it: languages, which then translate one list of headlines. Scripts other than Latin need more fonts, each with a clear licence.
 

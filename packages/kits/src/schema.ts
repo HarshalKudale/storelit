@@ -18,6 +18,8 @@ const Picture = {
   group: z.string().optional(),
   /** Width/height range of screenshots that are placed here automatically. */
   screenAspect: z.tuple([z.number(), z.number()]).optional(),
+  /** Left out until the product has a screenshot that fits, for pictures that most products do not need. */
+  whenCaptured: z.boolean().optional(),
   file: z.string().regex(/^[a-z0-9{}._-]+\.png$/),
   advice: z.array(z.string()),
   reminders: z.array(z.string()),
