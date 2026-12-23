@@ -22,5 +22,11 @@ export const productTypes: ProductType[] = Object.values(typeFiles)
   .map((data) => ProductTypeSchema.parse(data))
   .sort((a, b) => a.order - b.order)
 
-export const kitsFor = (types: readonly string[], list: readonly StoreKit[] = kits) =>
-  list.filter((k) => k.productTypes.includes('any') || k.productTypes.some((t) => types.includes(t)))
+export const kitsFor = (types: readonly string[], list: readonly StoreKit[] = kits) => {
+  const anywhere = (k: StoreKit) => k.productTypes.includes('any')
+  // The product's own stores come before the sites that take anything.
+  return [
+    ...list.filter((k) => !anywhere(k) && k.productTypes.some((t) => types.includes(t))),
+    ...list.filter(anywhere),
+  ]
+}

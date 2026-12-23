@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, type ProjectEntry } from '../api'
 import { useStore } from '../store'
-import { useUndoKeys } from './parts'
+import { useUndoKeys, when } from './parts'
 import { TypePicker } from './TypePicker'
 
 /** A few of a project's own pictures, to know it by. */
@@ -58,8 +58,6 @@ function FolderForm({ label, action, onGive }: { label: string; action: string; 
     </form>
   )
 }
-
-const when = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 
 export function Home() {
   const fail = useStore((s) => s.fail)

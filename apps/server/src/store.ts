@@ -319,6 +319,19 @@ export function createStore(home: string) {
         if (KIT_FILE.test(name) && !files.includes(name)) await rm(join(dir, name), { force: true })
       return { folder: dir }
     },
+    /** What is in the export folders: how many files for each kit, and when the last one was written. */
+    async exported(id: string) {
+      const folder = await folderOf(id)
+      const all: Record<string, { files: number; at: string }> = {}
+      for (const kit of (await contents(join(folder, 'exports'))).filter((k) => KIT_NAME.test(k))) {
+        const dir = join(folder, 'exports', kit)
+        if (!(await lstat(dir)).isDirectory()) continue
+        const files = (await readdir(dir)).filter((n) => EXPORT_NAME.test(n))
+        const times = await Promise.all(files.map(async (n) => (await lstat(join(dir, n))).mtimeMs))
+        if (files.length) all[kit] = { files: files.length, at: new Date(Math.max(...times)).toISOString() }
+      }
+      return all
+    },
     async writeExport(id: string, kit: string, name: string, data: Uint8Array) {
       if (!KIT_NAME.test(kit) || !EXPORT_NAME.test(name)) throw new Fail(400, 'Bad file name.')
       await writeAtomic(await inside(await folderOf(id), ['exports', kit], name), data)

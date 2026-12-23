@@ -78,6 +78,8 @@ export function createApi(store: Store, token: string, agent?: Agent) {
     } else if (a === 'assets') {
       if (method === 'POST') return store.addAsset(project, url.searchParams.get('ext') ?? '', await body(req))
       if (method === 'GET' && b) return store.asset(project, b)
+    } else if (a === 'exports' && !b && method === 'GET') {
+      return store.exported(project)
     } else if (a === 'exports' && b) {
       const file = url.pathname.split('/')[6]
       if (method === 'POST') return store.finishExport(project, b, (await json(req)).files)

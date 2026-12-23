@@ -30,8 +30,16 @@ export function usePreviews(wanted: Wanted[]) {
   /** What could not be drawn, such as while the local server is away. Tried again a few times. */
   const failed = useRef(new Map<string, { signature: string; tries: number; rest: boolean; said: string }>())
   const [, wake] = useState(0)
+  /** Left behind: the next page needs the drawing thread for itself. */
+  const left = useRef(false)
   latest.current = now
 
+  useEffect(() => {
+    left.current = false
+    return () => {
+      left.current = true
+    }
+  }, [])
   useEffect(() => {
     if (running.current) return
     running.current = true
@@ -42,7 +50,7 @@ export function usePreviews(wanted: Wanted[]) {
           const bad = failed.current.get(w.key)
           return done.current.get(w.key) !== w.signature && !(bad?.rest && bad.signature === w.signature)
         })
-        if (!next) break
+        if (!next || left.current) break
         started ||= performance.now()
         try {
           await supply(useStore.getState().product!, [next.job])

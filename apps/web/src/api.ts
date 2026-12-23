@@ -78,6 +78,7 @@ export const api = {
     json<{ hash: string; file: string }>(`projects/${id}/assets?ext=${extension}`, { method: 'POST', body: data }),
   asset: async (id: string, asset: Pick<Asset, 'file' | 'mime'>) =>
     new Blob([await (await call(`projects/${id}/assets/${asset.file}`)).blob()], { type: asset.mime }),
+  exported: (id: string) => json<Record<string, { files: number; at: string }>>(`projects/${id}/exports`),
   /** Takes away what earlier exports of the kit wrote and this one did not. */
   finishExport: (id: string, kit: string, files: string[]) =>
     json<{ folder: string }>(`projects/${id}/exports/${kit}`, { method: 'POST', body: JSON.stringify({ files }) }),

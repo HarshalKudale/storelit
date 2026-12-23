@@ -67,3 +67,26 @@ test('a moved project is found again, and a copy is a project of its own', async
   await page.getByRole('button', { name: 'Open', exact: true }).click()
   await expect(page.getByTestId('asset')).toHaveCount(2)
 })
+
+test('the kits page shows where each kit stands and exports them all', async ({ page }) => {
+  await create(page, 'Overview')
+  await page.getByRole('link', { name: 'Show my kits' }).click()
+  const kits = page.locator('section')
+  // The product's own store comes first.
+  await expect(kits.first()).toHaveAttribute('aria-label', 'Play Store')
+  const play = page.getByRole('region', { name: 'Play Store' })
+  const hunt = page.getByRole('region', { name: 'Product Hunt' })
+  await expect(play).toContainText('7 need a screenshot')
+  await expect(play).toContainText('Not exported yet')
+  await expect(hunt.locator('canvas').first()).toBeVisible()
+
+  await page.getByRole('button', { name: 'Export all kits' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Export result' })
+  await expect(dialog).toBeVisible({ timeout: 90_000 })
+  const names = await dialog.locator('section').evaluateAll((all) => all.map((s) => s.getAttribute('aria-label')))
+  expect(names.slice(0, 1)).toEqual(['Play Store'])
+  expect(names).toEqual(expect.arrayContaining(['Product Hunt', 'Gumroad', 'Links and social']))
+  await dialog.getByRole('button', { name: 'Close' }).click()
+  await expect(hunt).toContainText(/Exported .*, \d+ files?/)
+  expect(readdirSync(join(home, 'Overview/exports/product-hunt'))).toContain('thumbnail-240.png')
+})

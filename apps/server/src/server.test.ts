@@ -181,6 +181,10 @@ describe('projects on disk', () => {
     await call('PUT', `${at}/new.png`, Buffer.from('y'))
     expect((await call('POST', at, { files: ['new.png'] })).status).toBe(200)
     expect(await left()).toEqual(['new.png', 'promo.mp4'])
+    const { data } = await call('GET', `projects/${product.id}/exports`)
+    expect(data).toEqual({ 'play-store': { files: 2, at: expect.any(String) } })
+    expect(Math.abs(Date.now() - Date.parse(data['play-store'].at))).toBeLessThan(60_000)
+    expect((await call('GET', `projects/${(await create('Fresh')).product.id}/exports`)).data).toEqual({})
   })
   it('stores an asset by its hash and reads it back', async () => {
     const { product } = await create('Four')

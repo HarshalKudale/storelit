@@ -6,6 +6,8 @@ import type { Exported } from './exportKit'
 export type Place = 'kit' | 'mockups' | 'cinematics'
 export type Tab = 'templates' | 'assets'
 
+export const when = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+
 export const Section = ({ title, children }: { title: string; children: ReactNode }) => (
   <section aria-label={title}>
     <h2 className="bar">{title}</h2>
@@ -127,6 +129,19 @@ export function Rail({
   )
 }
 
+export const Issues = ({ issues }: { issues: Exported['issues'] }) => (
+  <ul className="space-y-1 text-xs">
+    {[...new Map(issues.map((i) => [`${i.level}${i.where}${i.message}`, i])).values()].map((i) => (
+      <li
+        key={`${i.level}${i.where}${i.message}`}
+        className={i.level === 'error' ? 'text-bad' : i.level === 'warning' ? 'text-warn' : 'text-dim'}
+      >
+        <b className="capitalize">{i.level}</b> · {i.where}: {i.message}
+      </li>
+    ))}
+  </ul>
+)
+
 export function ExportResult({ result, onClose }: { result: Exported; onClose(): void }) {
   return (
     <div className="fixed inset-0 flex items-center justify-center bg-black/60">
@@ -135,16 +150,7 @@ export function ExportResult({ result, onClose }: { result: Exported; onClose():
           {result.files.length} {result.files.length === 1 ? 'file' : 'files'} written
         </h2>
         <p className="text-xs break-all text-dim">{result.folder}</p>
-        <ul className="space-y-1 text-xs">
-          {[...new Map(result.issues.map((i) => [`${i.level}${i.where}${i.message}`, i])).values()].map((i) => (
-            <li
-              key={`${i.level}${i.where}${i.message}`}
-              className={i.level === 'error' ? 'text-bad' : i.level === 'warning' ? 'text-warn' : 'text-dim'}
-            >
-              <b className="capitalize">{i.level}</b> · {i.where}: {i.message}
-            </li>
-          ))}
-        </ul>
+        <Issues issues={result.issues} />
         <button type="button" className="btn btn-go" onClick={onClose}>
           Close
         </button>

@@ -48,7 +48,7 @@ it('shows the kits of the product types, including shared and “any” kits', (
   const shared = { ...kits[0]!, id: 'shared', productTypes: ['ios', 'chrome-extension'] }
   const any = { ...kits[0]!, id: 'any', productTypes: ['any'] }
   for (const type of ['ios', 'chrome-extension'])
-    expect(kitsFor([type], [shared, any]).map((k) => k.id)).toEqual(['shared', 'any'])
+    expect(kitsFor([type], [any, shared]).map((k) => k.id)).toEqual(['shared', 'any'])
   expect(kitsFor(['android'], [shared, any]).map((k) => k.id)).toEqual(['any'])
 })
 it('only names product types that exist', () => {
