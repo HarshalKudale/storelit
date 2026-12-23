@@ -38,7 +38,7 @@ export interface FilmChanges extends FilmDocument {
   words?: Record<string, string>
   /** By film. */
   fonts?: Record<string, string>
-  /** What is tapped or looked at in a shot of a film, from the upper left corner of the screen. */
+  /** What is tapped in a shot of a film, from the upper left corner of the screen. */
   points?: Record<string, { x: number; y: number }>
 }
 export function filmDocument(product: Product): FilmChanges {

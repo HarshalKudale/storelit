@@ -1,5 +1,5 @@
 /** The words of a film that has some, scene by scene. What is written here stands in this film alone. */
-import { type FilmChanges, inFilm, type PlannedFilm, slotIn } from '@storelit/core'
+import { type FilmChanges, inFilm, type PlannedFilm, slotIn, WORD_RULES } from '@storelit/core'
 import { type Film, type Shot, startsOf } from '@storelit/films'
 import { FONT_IDS, FONTS, fontId } from '@storelit/templates/fonts'
 import { Section } from './parts'
@@ -44,6 +44,13 @@ export function FilmWords({
       <p className="text-[11px] text-dim">
         They come from the project and its captures. What you write here stands in this film alone.
       </p>
+      {planned.issues
+        .filter((i) => WORD_RULES.includes(i.rule))
+        .map((i) => (
+          <p key={i.message} className="text-[11px] text-warn">
+            {i.message}
+          </p>
+        ))}
       {shots.map(({ own, name, second }) => (
         <fieldset key={own.id} className="space-y-1 rounded bg-head p-1.5">
           <legend className="sr-only">{name}</legend>

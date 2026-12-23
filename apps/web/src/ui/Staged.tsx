@@ -1,5 +1,5 @@
 /** What the places for films and for realistic mockups share. */
-import { type FilmChanges, inFilm, isVideo, type PlannedFilm, planFilm } from '@storelit/core'
+import { type FilmChanges, inFilm, isVideo, type PlannedFilm, planFilm, WORD_RULES } from '@storelit/core'
 import { coverOf, type Film, FORMATS, FPS, LOOK_NAMES, looksOf } from '@storelit/films'
 import { DEVICES, type DeviceId, type FilmDocument, familyOf } from '@storelit/schema'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
@@ -362,11 +362,13 @@ export function Settings({
             </label>
           )
         })}
-        {planned.issues.map((i) => (
-          <p key={i.rule} className="text-[11px] text-warn">
-            {i.message}
-          </p>
-        ))}
+        {planned.issues
+          .filter((i) => !WORD_RULES.includes(i.rule))
+          .map((i) => (
+            <p key={i.rule} className="text-[11px] text-warn">
+              {i.message}
+            </p>
+          ))}
       </Section>
     </>
   )

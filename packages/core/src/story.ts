@@ -115,11 +115,13 @@ export function slotIn(film: Film, shot: Shot): string | undefined {
   const [device] = shownIn(film, shot)
   return device && (shot.slots[device.id] ?? device.slot)
 }
-/** Whether a device's picture is taken from close by, so that it is looked at rather than tapped on. */
-export const isClose = (shot: Shot) => shot.from.on.endsWith('/screen')
+/** Whether a scene ends close to a screen, where only a part of it is seen. */
+export const isClose = (shot: Shot) => (shot.to ?? shot.from).on.endsWith('/screen')
 
 /** Contrast at which words are read without effort. */
 export const CLEAR = 4.5
+/** Remarks about words, which the editor shows beside them. */
+export const WORD_RULES = ['long-words', 'no-words', 'faint-words']
 /** Words longer than this are set small, or do not stand long enough to be read. */
 const MOST = { title: 44, line: 90 }
 
@@ -140,6 +142,8 @@ export function toldFor(
   const hasLogo = product.assets.some((a) => a.id === product.brand.logoAssetId)
   const shots: Shot[] = []
   const wordless: string[] = []
+  /** Whether any capture has words. The name and the logo at the end stand by themselves. */
+  let silent = true
   const scenes = packed(film, (slot) => !!media[slot])
   for (const own of scenes) {
     const last = shots.at(-1)
@@ -170,8 +174,9 @@ export function toldFor(
     say[shot.id] = said
     const point = shown.length ? tap(shot.id) : undefined
     let next = timed(shot, said)
+    if ((said.title || said.line) && [shot.words?.title, shot.words?.line].includes('headline')) silent = false
     if (!said.title && !said.line && !said.logo) next = { ...next, words: undefined }
-    if (point) next = isClose(shot) ? lookedAt(next, point) : { ...next, tap: [point.x, point.y] }
+    if (point) next = { ...next, tap: [point.x, point.y] }
     shots.push(next)
   }
   if (wordless.length)
@@ -186,11 +191,10 @@ export function toldFor(
   // Without a shot of a device there is no film yet, and `shots` may not be empty.
   const first = (id: string) => shots.find((s) => !s.hide.includes(id))?.slots[id]
   if (!shots.some((s) => slotIn(film, s))) return { film, say, issues }
-  // Beside words that nobody wrote, a device would stand next to nothing.
-  const silent = shots.every((s) => !slotIn(film, s) || !(say[s.id]!.title || say[s.id]!.line))
   return {
     film: {
       ...film,
+      // Beside words that nobody wrote, a device would stand next to nothing.
       shots: silent ? shots.map(centred) : shots,
       // A device has the shape of its own capture, so that is the first one it shows.
       devices: film.devices.map((d) => ({ ...d, slot: first(d.id) ?? d.slot })),
@@ -198,15 +202,4 @@ export function toldFor(
     say,
     issues,
   }
-}
-/** The shot with its camera on a point of the screen. */
-function lookedAt(shot: Shot, { x, y }: { x: number; y: number }): Shot {
-  const focus: [number, number] = [x * 2 - 1, 1 - y * 2]
-  const at = (v: Shot['from']): Shot['from'] => ({
-    ...v,
-    focus,
-    ...(v.square ? { square: { ...v.square, focus } } : {}),
-    ...(v.tall ? { tall: { ...v.tall, focus } } : {}),
-  })
-  return { ...shot, from: at(shot.from), ...(shot.to ? { to: at(shot.to) } : {}) }
 }

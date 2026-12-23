@@ -44,6 +44,7 @@ import {
   withFilmDocument,
 } from './film'
 import { emptyDocument, type Plan, placeKey, plan, templateOf, templatesOf, withScreen } from './index'
+import { isClose, slotIn } from './story'
 import { sceneOf, studioDocument, withStudioDocument } from './studio'
 import { withCaption, withWords } from './words'
 
@@ -115,7 +116,7 @@ const FilmChange = only({
   /** Words of this film alone, by `title.` or `line.` and the shot. null goes back to those of the project, "" says nothing. */
   words: z.record(z.string(), z.string().nullable()).optional(),
   font: z.enum(FONT_IDS).optional(),
-  /** Shot to the point of its screen that is tapped, or looked at where it is seen from close by. null takes it out. */
+  /** Shot to the point of its screen that is tapped, 0 to 1 from its upper left corner. null takes it out. */
   taps: z.record(z.string(), z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]).nullable()).optional(),
 })
 export const Change = only({
@@ -322,9 +323,13 @@ function changeFilm(product: Product, change: z.infer<typeof FilmChange>, mine: 
     doc.words = { ...without(doc.words, key), ...(words === null ? {} : { [inFilm(film, key)]: words }) }
   }
   if (change.font) doc.fonts = { ...doc.fonts, [film.id]: change.font }
-  const seen = film.shots.filter((s) => film.devices.some((d) => !s.hide.includes(d.id)))
+  const seen = film.shots.filter((s) => s.words?.title === 'headline' && slotIn(film, s))
   for (const [id, at] of Object.entries(change.taps ?? {})) {
-    known(`shot with a screen in ${film.id}`, id, seen, (s) => s.id)
+    const shot = known(`shot about a capture in ${film.id}`, id, seen, (s) => s.id)
+    if (at && isClose(shot)) {
+      const whole = seen.filter((s) => !isClose(s)).map((s) => s.id)
+      stop(`"${id}" goes close to the screen, so a tap could be outside the picture. Use ${whole.join(', ')}.`)
+    }
     doc.points = { ...without(doc.points, id), ...(at ? { [inFilm(film, id)]: { x: at[0], y: at[1] } } : {}) }
   }
   return withFilmDocument(product, doc)

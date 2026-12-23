@@ -141,10 +141,10 @@ export function Cinematics({ tab, go }: { tab: Tab; go(place: Place, tab: Tab): 
               {mine.length > 0 && (
                 <Section title="My films">{shown.filter(({ film: f }) => mine.includes(f)).map(card)}</Section>
               )}
-              <Section title="Promo films, with words">
+              <Section title="Promo films">
                 {shown.filter(({ film: f }) => f.story && !mine.includes(f)).map(card)}
               </Section>
-              <Section title="Without words">
+              <Section title="Cinematics">
                 {shown.filter(({ film: f }) => !f.story && !mine.includes(f)).map(card)}
               </Section>
             </>

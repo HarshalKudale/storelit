@@ -1,6 +1,6 @@
 /** What every film that tells about a product must hold, whatever the product has. */
 import { type FilmChanges, inFilm, planFilm, slotsOf } from '@storelit/core'
-import { type Film, FORMAT_IDS, FORMATS, stories, wordsFor } from '@storelit/films'
+import { type Film, FORMAT_IDS, FORMATS, stories, viewFor, wordsFor } from '@storelit/films'
 import { type Asset, parseProduct, type Shape, shapeOf } from '@storelit/schema'
 import { describe, expect, it, vi } from 'vitest'
 import { clashesOf } from './clash'
@@ -161,6 +161,14 @@ describe.each(stories.map((s) => [s.id, s] as const))('film %s', (_, film) => {
       // The last one may stay on while the device leaves.
       expect(shown.filter((slot, i) => slot !== shown[i - 1])).toEqual(there)
     }
+  })
+  it('stands in the middle where no capture has words, and beside them otherwise', () => {
+    const sides = (given: Given) =>
+      planned(film, given).film.shots.flatMap((s) =>
+        FORMAT_IDS.map((f) => viewFor(s.from, FORMATS[f].width / FORMATS[f].height).shift.join()),
+      )
+    expect(new Set(sides({ headline: () => undefined, line: () => undefined }))).toEqual(new Set(['0,0']))
+    expect(new Set(sides({ headline: (n) => (n === 2 ? 'One' : undefined), line: () => undefined })).size).not.toBe(1)
   })
   it('stays long enough to be read, and never drags', () => {
     for (const [, given] of all)
