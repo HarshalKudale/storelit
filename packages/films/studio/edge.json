@@ -1,0 +1,54 @@
+{
+  "id": "edge",
+  "name": "Edge of night",
+  "about": "A black phone in the dark, drawn by the light along its edges.",
+  "kit": "studio",
+  "order": 3,
+  "theme": {
+    "ground": "#000000",
+    "ink": "#141517",
+    "accent": "#8b8d92",
+    "alt": "#040405"
+  },
+  "stage": {
+    "look": "black",
+    "sky": "ground",
+    "floor": "alt"
+  },
+  "props": [],
+  "devices": [
+    {
+      "id": "phone",
+      "device": "android-round",
+      "slot": "phone.1",
+      "place": {
+        "yaw": -30
+      },
+      "body": "ink"
+    }
+  ],
+  "shots": [
+    {
+      "id": "still",
+      "seconds": 1,
+      "from": {
+        "on": "phone",
+        "yaw": 2,
+        "pitch": 2,
+        "fill": 0.78,
+        "lens": 18,
+        "shift": [
+          0,
+          0.05
+        ],
+        "blur": 0.12,
+        "square": {
+          "fill": 0.8
+        },
+        "tall": {
+          "fill": 0.8
+        }
+      }
+    }
+  ]
+}

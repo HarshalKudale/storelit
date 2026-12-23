@@ -1,0 +1,70 @@
+{
+  "id": "pair-white",
+  "name": "White desk",
+  "about": "A laptop and a phone side by side on white.",
+  "kit": "studio",
+  "order": 7,
+  "theme": {
+    "ground": "#f1f0ee",
+    "ink": "#1d1e20",
+    "accent": "#c9c6c0",
+    "alt": "#f1f0ee"
+  },
+  "stage": {
+    "look": "clean",
+    "sky": "ground",
+    "floor": "ground",
+    "light": [
+      -4,
+      6,
+      4
+    ]
+  },
+  "props": [],
+  "devices": [
+    {
+      "id": "laptop",
+      "device": "laptop",
+      "slot": "desktop.1",
+      "place": {
+        "x": -0.35,
+        "yaw": 20,
+        "pitch": 20
+      }
+    },
+    {
+      "id": "phone",
+      "device": "android-round",
+      "slot": "phone.1",
+      "place": {
+        "x": 2.75,
+        "z": 1.35,
+        "yaw": -12
+      },
+      "body": "ink"
+    }
+  ],
+  "shots": [
+    {
+      "id": "still",
+      "seconds": 1,
+      "from": {
+        "yaw": 0,
+        "pitch": 9,
+        "fill": 0.72,
+        "lens": 22,
+        "shift": [
+          0,
+          0.02
+        ],
+        "blur": 0.2,
+        "square": {
+          "fill": 0.86
+        },
+        "tall": {
+          "fill": 0.9
+        }
+      }
+    }
+  ]
+}

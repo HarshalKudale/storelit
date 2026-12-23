@@ -10,6 +10,7 @@ import {
   offsetAt,
   type Place,
   plus,
+  type SurfaceId,
   reach,
   shotAt,
   type Vec,
@@ -19,6 +20,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { frontOf } from './devices'
 import { LOOKS, type Look, mirrorFloor, spot } from './looks'
 import { buildSolid } from './solid'
+import { rock, shade as shadeOf, surfaceOf, turnOf, wrapped } from './surfaces'
 
 /** What a screen shows. `stamp` says when it is another picture than before. */
 export interface ScreenPicture {
@@ -58,6 +60,8 @@ export interface Built {
   /** Where the backdrop stands, on z. */
   behind: number
   mirror?: ReturnType<typeof mirrorFloor>
+  /** Where the sun stands and what it shines on, in a look that has one. */
+  sun?: { from: THREE.Vector3; to: THREE.Vector3 }
   shadows: THREE.Light[]
   outlines: Map<string, Vec[]>
   made: { dispose(): void }[]
@@ -81,9 +85,23 @@ function lowest(group: THREE.Object3D, hull: readonly THREE.Vector3[], place: Pl
   return low
 }
 
+/** Gives a material its surface. It keeps its colour: the surface only adds shades of it. */
+function dress(m: THREE.MeshStandardMaterial, surface: SurfaceId) {
+  m.userData.surface = surface
+  if (surface === 'matte') m.roughness = 0.92
+  else if (surface === 'gloss') m.roughness = 0.12
+  else {
+    const { map, roughnessMap, bumpMap, bumpScale, metalness, mean } = surfaceOf(surface)
+    Object.assign(m, { map, roughnessMap, roughness: 1, metalness, bumpScale })
+    if (bumpMap) m.bumpMap = bumpMap
+    m.color.multiplyScalar(Math.min(1.35, 1 / mean))
+  }
+}
+const isMade = (surface?: SurfaceId) => surface !== undefined && surface !== 'matte' && surface !== 'gloss'
+
 /** An upright cylinder with a rounded rim. */
-function drum(w: number, h: number, d: number) {
-  const r = Math.min(0.05, h * 0.2, w * 0.1)
+function drum(w: number, h: number, d: number, rim = 0.05) {
+  const r = Math.min(rim, h * 0.2, w * 0.1)
   const line = [new THREE.Vector2(0, -h / 2), new THREE.Vector2(w / 2 - r, -h / 2)]
   for (const [turn, y] of [
     [-Math.PI / 2, -h / 2 + r],
@@ -100,12 +118,17 @@ function drum(w: number, h: number, d: number) {
   return g
 }
 
+/** How far away the sun is, in units of the set's size. */
+const SUN = 28
+
 /** A set as it stands at one moment. */
 export interface Posed {
   set: Built
   camera: THREE.PerspectiveCamera
   /** From the camera to the point it looks at. */
   distance: number
+  /** How shallow the focus is, where the shot says so. `distance` is then to what is sharp. */
+  blur?: number
 }
 /** `room` gives what shiny things see in a look, or in none. */
 export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: number) {
@@ -241,7 +264,11 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
         return m
       }
       /** A strip from side to side along a line of points, with a colour at each. */
-      const strip = (line: { y: number; z: number; color: THREE.Color }[], m: THREE.Material) => {
+      const strip = (
+        line: { y: number; z: number; color: THREE.Color }[],
+        m: THREE.MeshStandardMaterial,
+        surface?: SurfaceId,
+      ) => {
         const g = new THREE.PlaneGeometry(wide, 1, 1, line.length - 1)
         const p = g.getAttribute('position')
         const colours = new Float32Array(p.count * 3)
@@ -252,15 +279,21 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
         }
         g.setAttribute('color', new THREE.BufferAttribute(colours, 3))
         g.computeVertexNormals()
-        const mesh = new THREE.Mesh(g, m)
+        if (surface) dress(m, surface)
+        const laid = isMade(surface)
+          ? wrapped(g, surfaceOf(surface as Parameters<typeof surfaceOf>[0]).tile, turnOf(film.id))
+          : g
+        const mesh = new THREE.Mesh(laid, m)
         mesh.receiveShadow = true
         scene.add(mesh)
-        made.push(g)
+        made.push(laid)
         ground.push(mesh)
         return mesh
       }
       const under = new THREE.Color(low)
       const above = new THREE.Color(stage.wall ? colourIn(film, stage.wall.color) : sky).multiplyScalar(look.back)
+      // Traced light knows a screen by its having no colour at all, so no other large surface may be quite black.
+      if (!look.back) for (const c of [under, above]) c.setRGB(...(c.toArray().map((v) => Math.max(v, 0.0016)) as V3))
       if (stage.floor !== null) {
         const floor = paint(0.6)
         mirror = look.mirror ? mirrorFloor(floor, look) : undefined
@@ -272,6 +305,7 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
             { y: 0, z: 60, color: under },
           ],
           floor,
+          stage.surface,
         )
         const steps = 24
         const curve = Array.from({ length: steps + 1 }, (_, n) => {
@@ -282,7 +316,7 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
             color: under.clone().lerp(above, stage.wall ? (n === steps ? 0 : 1) : (steps - n) / steps),
           }
         })
-        strip([{ y: 60, z: behind, color: above }, ...curve], paint(0.9))
+        strip([{ y: 60, z: behind, color: above }, ...curve], paint(0.9), stage.wall?.surface)
       } else
         strip(
           [
@@ -290,6 +324,7 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
             { y: -60, z: behind, color: above },
           ],
           paint(0.9),
+          stage.wall?.surface,
         )
       scene.background = above.clone().multiplyScalar(look.fill)
     } else {
@@ -320,12 +355,21 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
 
     for (const prop of film.props) {
       const [w, h, d] = prop.size
-      const g =
+      const surface = prop.surface ?? (prop.shape === 'rock' ? 'stone' : undefined)
+      const own = isMade(surface) ? surfaceOf(surface as Parameters<typeof surfaceOf>[0]) : undefined
+      let g =
         prop.shape === 'box'
-          ? new RoundedBoxGeometry(w, h, d, 4, Math.min(0.05, Math.min(w, h, d) * 0.12))
+          ? new RoundedBoxGeometry(w, h, d, 4, Math.min(own?.edge ?? 0.05, Math.min(w, h, d) * 0.12))
           : prop.shape === 'cylinder'
-            ? drum(w, h, d)
-            : new THREE.SphereGeometry(0.5, 96, 64)
+            ? drum(w, h, d, own?.edge)
+            : prop.shape === 'rock'
+              ? rock(w, h, d, turnOf(prop.id))
+              : new THREE.SphereGeometry(0.5, 96, 64)
+      if (own) {
+        // A ball is made one unit wide and drawn at its size.
+        const round = prop.shape === 'cylinder' || prop.shape === 'sphere'
+        g = wrapped(g, prop.shape === 'sphere' ? own.tile / Math.max(w, d) : own.tile, turnOf(prop.id), round)
+      }
       const m = new THREE.MeshStandardMaterial({
         color: colourIn(film, prop.color),
         roughness: look ? 0.55 : 0.85,
@@ -333,6 +377,7 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
         envMapIntensity: look ? Math.min(1, look.shine) * 0.6 : 0.49,
         dithering: !!look,
       })
+      if (surface) dress(m, surface)
       const mesh = new THREE.Mesh(g, m)
       if (prop.shape === 'sphere') mesh.scale.set(w, h, d)
       mesh.position.set(prop.at[0], prop.at[1] + h / 2, prop.at[2])
@@ -370,7 +415,7 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
       const across = new THREE.Vector3(0, 1, 0).cross(from).normalize()
       const upward = from.clone().cross(across)
       for (let n = 0; n < LAMPS; n++) {
-        const [a, out] = [n * 2.3999632, Math.sqrt((n + 0.5) / LAMPS) * far * 0.1]
+        const [a, out] = [n * 2.3999632, Math.sqrt((n + 0.5) / LAMPS) * far * (look.sun ? 0.012 : 0.1)]
         const at = lamp
           .clone()
           .addScaledVector(across, Math.cos(a) * out)
@@ -405,7 +450,29 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
       })
       soften(sun, 9)
     }
-    return { scene, devices, look, ground, behind, mirror, shadows, outlines, made }
+    let sun: Built['sun']
+    if (look?.sun) {
+      const box = new THREE.Box3()
+      for (const p of everything) box.expandByPoint(new THREE.Vector3(...p))
+      const to = box.getCenter(new THREE.Vector3())
+      const unit = box.getSize(new THREE.Vector3()).length() / 2
+      sun = { from: to.clone().addScaledVector(from, unit * SUN), to }
+      if (stage.through !== 'nothing') {
+        const g = new THREE.ShapeGeometry(shadeOf(stage.through ?? 'window'), 12)
+        const m = new THREE.MeshStandardMaterial({ color: '#000000', roughness: 1, side: THREE.DoubleSide })
+        const mesh = new THREE.Mesh(g, m)
+        // As far away as the camera: there the picture is narrow, so it can only be in the way of a sun behind the camera.
+        mesh.position.copy(to).addScaledVector(from, unit * SUN * 0.32)
+        mesh.lookAt(sun.from)
+        mesh.scale.setScalar(unit * 1.15)
+        mesh.castShadow = true
+        scene.add(mesh)
+        // It stands between the lamp and everything, so the floor must not mirror it either.
+        ground.push(mesh)
+        made.push(g, m)
+      }
+    }
+    return { scene, devices, look, ground, behind, mirror, sun, shadows, outlines, made }
   }
 
   function restOf(d: Standing, place: Place) {
@@ -512,8 +579,18 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
         600,
       )
       camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
+      if (c.blur === undefined) return { set: built.set, camera, distance: c.distance }
 
-      return { set: built.set, camera, distance: c.distance }
+      // Sharp is what stands at that point of the picture, whatever the device's shape and angle are.
+      camera.updateMatrixWorld()
+      built.set.scene.updateMatrixWorld()
+      const eye = new THREE.Raycaster()
+      eye.setFromCamera(new THREE.Vector2(...c.sharp!), camera)
+      const seen = devices.filter((d) => d.group.visible).map((d) => d.group)
+      const hit = eye.intersectObjects(seen, true)[0]
+      const ahead = camera.getWorldDirection(new THREE.Vector3())
+      const distance = hit ? hit.point.sub(camera.position).dot(ahead) : c.distance
+      return { set: built.set, camera, distance, blur: c.blur }
     },
     clear,
   }

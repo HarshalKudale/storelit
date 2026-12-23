@@ -1,0 +1,96 @@
+{
+  "id": "steps-stone",
+  "name": "Stone steps",
+  "about": "A tablet leaning on steps of pale stone.",
+  "kit": "studio",
+  "order": 9,
+  "theme": {
+    "ground": "#d8d5cf",
+    "ink": "#232425",
+    "accent": "#a39c90",
+    "alt": "#c9c4ba"
+  },
+  "stage": {
+    "look": "clean",
+    "sky": "ground",
+    "floor": "ground",
+    "light": [
+      -4,
+      6,
+      4
+    ]
+  },
+  "props": [
+    {
+      "id": "low",
+      "shape": "box",
+      "size": [
+        4.6,
+        0.55,
+        2.6
+      ],
+      "at": [
+        0.3,
+        0,
+        0.3
+      ],
+      "yaw": -16,
+      "color": "alt",
+      "surface": "stone"
+    },
+    {
+      "id": "high",
+      "shape": "box",
+      "size": [
+        2.6,
+        1.9,
+        1.2
+      ],
+      "at": [
+        0.75,
+        0,
+        -0.9
+      ],
+      "yaw": -16,
+      "color": "alt",
+      "surface": "stone"
+    }
+  ],
+  "devices": [
+    {
+      "id": "tablet",
+      "device": "android-tablet",
+      "slot": "tablet.1",
+      "place": {
+        "y": 0.55,
+        "yaw": -16,
+        "pitch": 13,
+        "x": -0.05,
+        "z": 0.32
+      }
+    }
+  ],
+  "shots": [
+    {
+      "id": "still",
+      "seconds": 1,
+      "from": {
+        "yaw": 0,
+        "pitch": 8,
+        "fill": 0.72,
+        "lens": 20,
+        "shift": [
+          0,
+          0.03
+        ],
+        "blur": 0.2,
+        "square": {
+          "fill": 0.76
+        },
+        "tall": {
+          "fill": 0.82
+        }
+      }
+    }
+  ]
+}

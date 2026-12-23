@@ -28,6 +28,8 @@ export interface Look {
   halo: number
   /** How much of the film's accent colour the rim light has. */
   tint: number
+  /** The main light is the sun: small and far away, falling through what the film says. */
+  sun?: boolean
 }
 export const LOOKS: Record<Exclude<LookId, 'flat'>, Look> = {
   soft: {
@@ -89,6 +91,64 @@ export const LOOKS: Record<Exclude<LookId, 'flat'>, Look> = {
     back: 1,
     halo: 0.9,
     tint: 0.7,
+  },
+  clean: {
+    key: 1.5,
+    cone: 62,
+    rim: 0.5,
+    glow: 0.04,
+    fill: 1,
+    boxes: [
+      { at: [0, 7, 1], size: [9, 6], power: 2.6 },
+      { at: [-6, 2, 2], size: [3, 7], power: 3.4 },
+      { at: [6, 2, 3], size: [1.4, 7], power: 1.8 },
+    ],
+    shine: 1,
+    glare: 0.1,
+    mirror: 0.1,
+    blur: 0.03,
+    back: 1,
+    halo: 0.5,
+    tint: 0,
+  },
+  black: {
+    key: 0.4,
+    cone: 30,
+    rim: 2.6,
+    glow: 0.5,
+    fill: 0.004,
+    boxes: [
+      { at: [-6, 2, -0.6], size: [1.6, 8], power: 9 },
+      { at: [6, 2, -1], size: [0.8, 8], power: 12 },
+      { at: [0, 7, -1], size: [7, 1.4], power: 8 },
+      { at: [-4, 4, 7], size: [4, 4], power: 0.8 },
+    ],
+    shine: 2.2,
+    glare: 0.25,
+    mirror: 0.4,
+    blur: 0.02,
+    back: 0,
+    halo: 0,
+    tint: 0,
+  },
+  sun: {
+    key: 3,
+    cone: 40,
+    rim: 0.3,
+    glow: 0.04,
+    fill: 0.5,
+    boxes: [
+      { at: [-6, 3, 3], size: [3, 5], power: 4 },
+      { at: [5, 5, 2], size: [4, 4], power: 1 },
+    ],
+    shine: 0.9,
+    glare: 0.1,
+    mirror: 0.06,
+    blur: 0.03,
+    back: 1,
+    halo: 0,
+    tint: 0,
+    sun: true,
   },
 }
 

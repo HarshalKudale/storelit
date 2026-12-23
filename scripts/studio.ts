@@ -1,0 +1,119 @@
+// Draws the studio scenes with the sample products into out/studio/, to judge by eye.
+// Run: STORELIT_BROWSER=/usr/bin/brave node scripts/studio.ts [scene ...] [--file=my.json,other.json] [--format=wide,square,tall] [--width=1920] [--samples=64] [--captures=dark|bright|ios] [--quick] [--port=4198]
+// Traced light needs the graphics card; --quick draws the way the editor does while something moves.
+import { spawn } from 'node:child_process'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { chromium } from '@playwright/test'
+import { createServer } from 'vite'
+import { readSample } from './samples/read.ts'
+
+const args = process.argv.slice(2)
+const option = (name: string, other: string) => args.find((a) => a.startsWith(`--${name}=`))?.split('=')[1] ?? other
+const wanted = args.filter((a) => !a.startsWith('--'))
+const quick = args.includes('--quick')
+const port = Number(option('port', '4198'))
+
+const shots = (id: string, kind: string, order: number[]) => {
+  const files = readSample(id).files.filter((f) => f.asset.name.startsWith(kind))
+  return order.map((n) => `/${files[n - 1]!.path}`)
+}
+const SETS: Record<string, Record<string, string[]>> = {
+  dark: {
+    phone: shots('halfpace', 'phone', [2, 1, 5]),
+    tablet: shots('halfpace', 'tablet', [1, 2]),
+    desktop: shots('penmark', 'desktop', [7, 2, 5]),
+  },
+  bright: {
+    phone: shots('loam', 'phone', [1, 2, 3]),
+    tablet: shots('halfpace', 'tablet', [8, 4]),
+    desktop: shots('penmark', 'desktop', [2, 1, 6]),
+  },
+}
+const captures = option('captures', 'dark')
+const kinds = SETS[captures === 'ios' ? 'dark' : captures]!
+const APPLE: Record<string, string> = { 'android-round': 'iphone-pro', 'android-square': 'iphone-pro', 'android-tablet': 'ipad', laptop: 'macbook-pro', 'laptop-dark': 'macbook-pro' }
+
+interface Scene {
+  id: string
+  devices: { device: string; slot: string }[]
+}
+const files = option('file', '')
+const scenes: Scene[] = (
+  files
+    ? files.split(',')
+    : readdirSync('packages/films/studio')
+        .filter((f) => f.endsWith('.json') && (!wanted.length || wanted.includes(f.replace('.json', ''))))
+        .map((f) => `packages/films/studio/${f}`)
+).map((f) => JSON.parse(readFileSync(f, 'utf8')))
+if (captures === 'ios') for (const s of scenes) for (const d of s.devices) d.device = APPLE[d.device] ?? d.device
+
+const vite = await createServer({
+  configFile: false,
+  root: '.',
+  logLevel: 'error',
+  server: { host: '127.0.0.1', port, strictPort: true, hmr: false, watch: null },
+  optimizeDeps: { entries: ['scripts/films/index.html'] },
+})
+await vite.listen()
+// Started as the app starts its own: Playwright's usual switches can keep the graphics card from being offered.
+const profile = mkdtempSync(join(tmpdir(), 'storelit-studio-'))
+const own = spawn(
+  process.env.STORELIT_BROWSER ?? chromium.executablePath(),
+  [
+    '--headless=new',
+    '--no-first-run',
+    '--disable-extensions',
+    '--disable-background-networking',
+    '--force-color-profile=srgb',
+    '--ignore-gpu-blocklist',
+    '--enable-unsafe-webgpu',
+    '--enable-features=Vulkan,WebGPU',
+    '--use-angle=vulkan',
+    '--remote-debugging-port=0',
+    `--user-data-dir=${profile}`,
+    'about:blank',
+  ],
+  { stdio: 'ignore' },
+)
+let address = ''
+for (let n = 0; n < 100 && !address; n++) {
+  await new Promise((r) => setTimeout(r, 100))
+  const file = join(profile, 'DevToolsActivePort')
+  if (existsSync(file)) address = `http://127.0.0.1:${readFileSync(file, 'utf8').split('\n')[0]}`
+}
+const browser = await chromium.connectOverCDP(address)
+try {
+  const page = await browser.contexts()[0]!.newPage()
+  page.on('pageerror', (e) => console.error(e))
+  page.on('console', (m) => m.type() === 'error' && console.error(m.text()))
+  await page.goto(`http://127.0.0.1:${port}/scripts/films/index.html?light=${quick ? '' : 'traced'}`)
+  await page.waitForFunction(() => 'list' in window, undefined, { timeout: 15000 })
+  mkdirSync('out/studio', { recursive: true })
+  const SHAPES: Record<string, number> = { wide: 9 / 16, square: 1, tall: 5 / 4 }
+  for (const scene of scenes)
+    for (const format of option('format', 'wide').split(',')) {
+      const width = Math.round(Number(option('width', '1920')) / (format === 'wide' ? 1 : 1.6))
+      const height = Math.round(width * SHAPES[format]!)
+      const slots = Object.fromEntries(
+        scene.devices.map(({ slot }) => {
+          const [kind, n] = slot.split('.') as [string, string]
+          return [slot, kinds[kind]![(Number(n) - 1) % kinds[kind]!.length]!]
+        }),
+      )
+      const { data, ms } = await page.evaluate(
+        ([a, b, c, d, e]) => (window as unknown as { still(...a: unknown[]): Promise<{ data: string; ms: number }> }).still(a, b, c, d, e),
+        [scene, slots, width, height, Number(option('samples', '64'))] as const,
+      )
+      const name = `out/studio/${scene.id}-${format}${captures === 'dark' ? '' : `-${captures}`}${quick ? '-quick' : ''}.png`
+      writeFileSync(name, Buffer.from(data, 'base64'))
+      console.log(`${name} ${width}×${height} ${(ms / 1000).toFixed(1)} s`)
+    }
+} finally {
+  const gone = new Promise((r) => own.once('exit', r))
+  own.kill()
+  await gone
+  await vite.close()
+  rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
+}

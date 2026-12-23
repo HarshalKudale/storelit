@@ -30,6 +30,8 @@ export interface FrameSize {
   /** Pixels drawn for each one asked for, along one side. Traced light has smooth edges without. */
   fine?: number
   light?: Light
+  /** Paths of light followed for each pixel, where not the usual number. */
+  samples?: number
   /** Asked while light is traced. True ends the drawing with `Stopped`. */
   stop?: () => boolean
 }

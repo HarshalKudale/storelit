@@ -23,14 +23,21 @@ export type FormatId = keyof typeof FORMATS
 export const FORMAT_IDS = Object.keys(FORMATS) as [FormatId, ...FormatId[]]
 
 /** How a stage is lit. `flat` shows every colour exactly; the others are a studio, from bright to lit by the screens. */
-export const LookId = z.enum(['soft', 'dark', 'glow', 'flat'])
+export const LookId = z.enum(['soft', 'dark', 'glow', 'flat', 'clean', 'black', 'sun'])
 export type LookId = z.infer<typeof LookId>
 export const LOOK_NAMES: Record<LookId, string> = {
   soft: 'Bright studio',
   dark: 'Dark studio',
   glow: 'Screen light',
   flat: 'Flat colours',
+  clean: 'Clean studio',
+  black: 'Black studio',
+  sun: 'Window light',
 }
+
+/** What a floor or a thing is made of. Each comes in any colour. */
+export const SurfaceId = z.enum(['matte', 'gloss', 'plaster', 'concrete', 'stone', 'marble', 'wood', 'metal'])
+export type SurfaceId = z.infer<typeof SurfaceId>
 
 export const Ease = z.enum(['linear', 'in', 'out', 'inOut'])
 export type Ease = z.infer<typeof Ease>
@@ -69,6 +76,8 @@ const Instead = z
     fill: z.number().min(0.1).max(8),
     focus: z.tuple([z.number(), z.number()]),
     shift: z.tuple([z.number(), z.number()]),
+    blur: z.number().min(0).max(1),
+    sharp: z.tuple([z.number().min(-1).max(1), z.number().min(-1).max(1)]),
   })
   .partial()
   .optional()
@@ -90,6 +99,10 @@ export const View = z.strictObject({
   shift: z.tuple([z.number(), z.number()]).default([0, 0]),
   /** Angle of view of the shorter side, in degrees. Small is calm and flat, large is dramatic. */
   lens: z.number().min(8).max(80).default(26),
+  /** How shallow the focus is: 0 keeps everything sharp, 1 only a narrow strip. The look decides when absent. */
+  blur: z.number().min(0).max(1).optional(),
+  /** What stays sharp: a point of the picture, 0, 0 its middle, 1, 1 its upper right corner. For `blur`. */
+  sharp: z.tuple([z.number().min(-1).max(1), z.number().min(-1).max(1)]).optional(),
   /** Values for the square and the tall picture where the ones above leave them empty or crowded. */
   square: Instead,
   tall: Instead,
@@ -130,6 +143,10 @@ export type FilmTheme = z.infer<typeof FilmTheme>
 const Plain = z.strictObject({
   id: Id,
   name: z.string(),
+  /** Set for a studio scene: one shot that stands still, made to be a picture. */
+  kit: z.literal('studio').optional(),
+  /** What the picture shows, in a sentence. */
+  about: z.string().optional(),
   order: z.number().default(0),
   theme: FilmTheme,
   stage: z.strictObject({
@@ -139,8 +156,12 @@ const Plain = z.strictObject({
     low: Color.optional(),
     /** Colour of the floor. Without it the floor only takes shadows. null leaves out the floor. */
     floor: Color.nullable().optional(),
+    /** What the floor is made of. Without it, plain and as shiny as the look says. */
+    surface: SurfaceId.optional(),
     /** A wall behind the middle, in its own colour. `z` is below 0. */
-    wall: z.strictObject({ z: z.number(), color: Color }).optional(),
+    wall: z.strictObject({ z: z.number(), color: Color, surface: SurfaceId.optional() }).optional(),
+    /** What the sun falls through, in the look `sun`. It is only seen as shadow. */
+    through: z.enum(['window', 'blinds', 'leaves', 'nothing']).optional(),
     /** Where the light comes from. */
     light: z.tuple([z.number(), z.number(), z.number()]).default([-3, 6, 4]),
     shadow: z.number().min(0).max(1).default(0.35),
@@ -150,11 +171,13 @@ const Plain = z.strictObject({
     .array(
       z.strictObject({
         id: Id,
-        shape: z.enum(['box', 'cylinder', 'sphere']),
+        /** A rock is flat on top, so that a device can stand on it. */
+        shape: z.enum(['box', 'cylinder', 'sphere', 'rock']),
         size: z.tuple([z.number().positive(), z.number().positive(), z.number().positive()]),
         at: z.tuple([z.number(), z.number(), z.number()]),
         yaw: z.number().default(0),
         color: Color,
+        surface: SurfaceId.optional(),
       }),
     )
     .default([]),
@@ -200,6 +223,13 @@ export const FilmSchema = Plain.superRefine((film, ctx) => {
       say(path, `"${id}" has a ${shapeOf(own.device)} screen, so it cannot show "${slot}".`)
   }
   for (const [i, d] of film.devices.entries()) suits(d.id, d.slot, ['devices', i, 'slot'])
+  if (film.kit === 'studio') {
+    if (film.shots.length > 1) say(['shots', 1], 'A studio scene is one picture, so it has one shot.')
+    const [shot] = film.shots
+    if (shot?.to || Object.keys(shot?.moves ?? {}).length || shot?.hide.length)
+      say(['shots', 0], 'A studio scene stands still: its shot has only "from".')
+    if (film.stage.look === 'flat') say(['stage', 'look'], 'A studio scene is lit, so its look cannot be "flat".')
+  }
   if (film.stage.wall && film.stage.wall.z >= 0) say(['stage', 'wall', 'z'], 'A wall stands behind: z is below 0.')
   for (const [i, s] of film.shots.entries()) {
     for (const end of ['from', 'to'] as const)
