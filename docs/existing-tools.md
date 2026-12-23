@@ -76,16 +76,16 @@ its 36 templates in a browser. Nothing was signed in to, installed or saved into
 Read on 2026-12-23, at Harshal's word, on the tools' own pages. Nothing was installed, signed in to or tried, so this is what they say about
 themselves. MockRocket and craft could not be read.
 
-| Tool                                    | In                                       | Out                                                      | Price, and where it runs                             |
-| --------------------------------------- | ---------------------------------------- | -------------------------------------------------------- | ---------------------------------------------------- |
-| Control: Mockup Video Maker             | Screenshots, a recording, a web address  | Promo videos up to 40 s in four sizes at once            | Free, $8.99 once for all of it. Apple devices only   |
-| StoreCut                                | Recordings and a headline for each scene | App Store previews as MP4                                | $9.99 once. Apple devices only                       |
-| AppLaunchFlow                           | Screenshots or recordings                | Store previews and posts, MP4 and WebM                   | $9 for a week. Online                                |
-| ShipTeaser                              | A web address, nothing else              | One 30 s film in 1080p                                   | First free, then from $99 a month. Online            |
-| HyperFrames (HeyGen)                    | HTML that an agent writes                | MP4                                                      | Free, Apache 2.0. Local                              |
-| Rotato, Shots.so, Screenhance, FlexClip | Screenshots, recordings                  | Device pictures and films                                | Partly paid. Mac, or online                          |
-| Monkr, animockup                        | Screenshots                              | Pictures and films with a few ready-made moves           | Free, AGPL and MIT. In the browser                   |
-| Screen Studio, Recordly, Cursorful, Cap | A screen recording                       | The recording with zooms and a smooth cursor             | From free (Recordly, Cursorful) to $29 a month. Local |
+| Tool                                    | In                                       | Out                                            | Price, and where it runs                              |
+| --------------------------------------- | ---------------------------------------- | ---------------------------------------------- | ----------------------------------------------------- |
+| Control: Mockup Video Maker             | Screenshots, a recording, a web address  | Promo videos up to 40 s in four sizes at once  | Free, $8.99 once for all of it. Apple devices only    |
+| StoreCut                                | Recordings and a headline for each scene | App Store previews as MP4                      | $9.99 once. Apple devices only                        |
+| AppLaunchFlow                           | Screenshots or recordings                | Store previews and posts, MP4 and WebM         | $9 for a week. Online                                 |
+| ShipTeaser                              | A web address, nothing else              | One 30 s film in 1080p                         | First free, then from $99 a month. Online             |
+| HyperFrames (HeyGen)                    | HTML that an agent writes                | MP4                                            | Free, Apache 2.0. Local                               |
+| Rotato, Shots.so, Screenhance, FlexClip | Screenshots, recordings                  | Device pictures and films                      | Partly paid. Mac, or online                           |
+| Monkr, animockup                        | Screenshots                              | Pictures and films with a few ready-made moves | Free, AGPL and MIT. In the browser                    |
+| Screen Studio, Recordly, Cursorful, Cap | A screen recording                       | The recording with zooms and a smooth cursor   | From free (Recordly, Cursorful) to $29 a month. Local |
 
 **What they have and Storelit does not**
 
