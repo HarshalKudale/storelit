@@ -13,9 +13,12 @@ export function LayerOptions({
   canPose,
   devices,
   bare,
+  words,
   onPose,
   onColour,
   onWrite,
+  onShare,
+  onGoBack,
   onPick,
   onAssign,
   onReset,
@@ -31,9 +34,15 @@ export function LayerOptions({
   devices: readonly DeviceId[]
   /** Device frames are switched off, so there is only an angle to choose. */
   bare: boolean
+  /** Set where this kit has words of its own for a text. */
+  words: { canShare: boolean; canGoBack: boolean } | undefined
   onPose(change: Pick<LayerEdit, 'pose' | 'device'>): void
   onColour(hex: string): void
   onWrite(): void
+  /** Puts the words on the screenshot they are about, for every kit. */
+  onShare(): void
+  /** Back to the words on the screenshot. */
+  onGoBack(): void
   onPick(): void
   /** null leaves the place empty, undefined goes back to automatic. */
   onAssign(id: string | null | undefined): void
@@ -58,6 +67,21 @@ export function LayerOptions({
       {layer.type === 'text' && (
         <button type="button" className="btn" onClick={onWrite}>
           Edit words
+        </button>
+      )}
+      {words?.canShare && (
+        <button
+          type="button"
+          className="btn"
+          title="Puts these words on their screenshot, so every kit without words of its own shows them."
+          onClick={onShare}
+        >
+          Use in every kit
+        </button>
+      )}
+      {words?.canGoBack && (
+        <button type="button" className="btn" title="Back to the words on the screenshot" onClick={onGoBack}>
+          Automatic
         </button>
       )}
       {(layer.type === 'text' || layer.type === 'shape') && (

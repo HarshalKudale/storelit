@@ -36,6 +36,10 @@ export const Asset = z.strictObject({
   mime: z.string(),
   width: z.number().int().nonnegative(),
   height: z.number().int().nonnegative(),
+  /** What a screenshot shows, in the words every kit uses until it has its own. */
+  headline: z.string().optional(),
+  /** The smaller line below the headline. */
+  subline: z.string().optional(),
 })
 export type Asset = z.infer<typeof Asset>
 

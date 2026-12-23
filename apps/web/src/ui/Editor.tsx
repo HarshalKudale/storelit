@@ -1,6 +1,7 @@
 import {
   allowedOn,
   assetForLayer,
+  captionField,
   choicesFor,
   emptyDocument,
   type Plan,
@@ -10,6 +11,8 @@ import {
   templatesOf,
   themeFor,
   withScreen,
+  withWords,
+  withWordsForAll,
 } from '@assetkit/core'
 import { type Artifact, kitById, MOCKUPS } from '@assetkit/kits'
 import { type KitDocument, type LayerEdit, NO_EDIT } from '@assetkit/schema'
@@ -218,14 +221,25 @@ function Workspace({ kitId, tab, go }: { kitId: string; tab: Tab; go(place: Plac
     const { scale } = doc.layers[template.id]?.[id] ?? NO_EDIT
     editLayer(id, factor === 1 ? values : { ...values, scale: scale * factor })
   }
-  const wordsOf = (key: string) =>
-    key === 'name' ? product.name : key === 'tagline' ? product.tagline : (doc.texts[key] ?? '')
+  /** The capture a text is about, and what it says there. */
+  const captionOf = (key: string) => {
+    const field = captionField(key)
+    const about = product.assets.find((a) => a.id === current?.captions[key])
+    return { about, words: field && about?.[field] }
+  }
+  const wordsOf = (key: string) => current?.job.texts[key] ?? doc.texts[key] ?? ''
   const write = (key: string, value: string) => {
+    // Cleared words stay cleared only where the capture's would show in their place.
     if (key !== 'name' && key !== 'tagline')
-      change((d) => ({ ...d, texts: { ...d.texts, [key]: value } }), `text-${key}`)
+      change((d) => withWords(d, key, value || captionOf(key).words ? value : null), `text-${key}`)
     else if (value.trim() || key === 'tagline')
       useStore.getState().update((p) => ({ ...p, [key]: value }), `product-${key}`)
   }
+  /** Gives this kit's words, or one text, to the captures they are about. */
+  const share = (only?: string) => {
+    if (stored) useStore.getState().update((p) => withWordsForAll(p, kit, template, p.documents[kit.id] ?? doc, only))
+  }
+  const ownWords = all.some((s) => Object.keys(s.captions).some((key) => doc.texts[key]?.trim()))
   const usable = product.assets.filter((a) => allowedOn(kit, product, a))
 
   async function runExport() {
@@ -363,6 +377,16 @@ function Workspace({ kitId, tab, go }: { kitId: string; tab: Tab; go(place: Plac
                 }
                 devices={layer.type === 'screen' ? choicesFor(kit, layer) : []}
                 bare={!!current.job.bare}
+                words={
+                  layer.type === 'text' && doc.texts[layer.text] !== undefined
+                    ? {
+                        canShare: !!captionOf(layer.text).about && !!doc.texts[layer.text]?.trim(),
+                        canGoBack: !!captionOf(layer.text).words,
+                      }
+                    : undefined
+                }
+                onShare={() => layer.type === 'text' && share(layer.text)}
+                onGoBack={() => layer.type === 'text' && change((d) => withWords(d, layer.text, null))}
                 onPose={pose}
                 onColour={(color) =>
                   editLayer(`${current.job.key}/${layer.id}`, { color }, `${current.job.key}/${layer.id}-color`)
@@ -415,6 +439,16 @@ function Workspace({ kitId, tab, go }: { kitId: string; tab: Tab; go(place: Plac
                   step={0.05}
                   onChange={(v) => setTheme('textScale', v)}
                 />
+                {ownWords && (
+                  <button
+                    type="button"
+                    className="btn"
+                    title="Puts the headlines written here on their screenshots. Kits with words of their own keep them."
+                    onClick={() => share()}
+                  >
+                    Use these headlines in every kit
+                  </button>
+                )}
               </>
             )}
             <Slider

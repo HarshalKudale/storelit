@@ -1,4 +1,4 @@
-import { kitState, withAssetAt, withoutAsset, withPlatform } from '@assetkit/core'
+import { kitState, withAssetAt, withCaption, withoutAsset, withPlatform } from '@assetkit/core'
 import { kitsFor, productTypes } from '@assetkit/kits'
 import type { Asset, AssetPlatform } from '@assetkit/schema'
 import { useState } from 'react'
@@ -85,12 +85,36 @@ function Use({ asset, both }: { asset: Asset; both: boolean }) {
   )
 }
 
+/** What a screenshot shows, in words that every kit uses. */
+function Caption({ asset, onTyping }: { asset: Asset; onTyping(typing: boolean): void }) {
+  const { update } = useStore.getState()
+  return (
+    <div className="space-y-1">
+      {(['headline', 'subline'] as const).map((field) => (
+        <input
+          key={field}
+          type="text"
+          className="field w-full px-1.5 py-0.5 text-xs"
+          placeholder={field === 'headline' ? 'Headline' : 'Line below it'}
+          aria-label={`${field === 'headline' ? 'Headline' : 'Line below the headline'} of ${asset.name}`}
+          value={asset[field] ?? ''}
+          // Words are marked with the mouse in here, which must not drag the card away.
+          onFocus={() => onTyping(true)}
+          onBlur={() => onTyping(false)}
+          onChange={(e) => update((p) => withCaption(p, asset.id, field, e.target.value), `${field}-${asset.id}`)}
+        />
+      ))}
+    </div>
+  )
+}
+
 export function Assets() {
   const product = useStore((s) => s.product)!
   const mine = useStore((s) => s.mine) ?? []
   const { update } = useStore.getState()
   const { busy, add, replace } = useImport()
   const [dragged, setDragged] = useState('')
+  const [typing, setTyping] = useState(false)
   useUndoKeys()
   const both = product.types.includes('android') && product.types.includes('ios')
   const elsewhere = productTypes.some((t) => !t.platform && product.types.includes(t.id))
@@ -135,13 +159,18 @@ export function Assets() {
               order.
             </p>
           )}
+          {product.assets.some((a) => a.kind === 'screenshot') && (
+            <p className="text-xs text-dim">
+              A headline written here shows in every kit that has a place for it. You can still change it in one kit.
+            </p>
+          )}
           <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {product.assets.map((asset, i) => (
               <li
                 key={asset.id}
                 className={`card cursor-grab space-y-1.5 p-3 ${dragged === asset.id ? 'opacity-40' : ''}`}
                 data-testid="asset"
-                draggable
+                draggable={!typing}
                 onDragStart={(e) => {
                   e.dataTransfer.effectAllowed = 'move'
                   e.dataTransfer.setData('text/plain', asset.id)
@@ -181,6 +210,7 @@ export function Assets() {
                 <p className="text-xs text-dim">
                   {asset.width}×{asset.height} · {asset.orientation}
                 </p>
+                {asset.kind === 'screenshot' && <Caption asset={asset} onTyping={setTyping} />}
                 <Use asset={asset} both={both} />
                 <div className="flex gap-1">
                   <label className="btn focus-within:border-pick">

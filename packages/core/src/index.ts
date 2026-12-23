@@ -12,6 +12,7 @@ import {
 import { type Scene, type Template, type Theme, templatesFor } from '@assetkit/templates'
 import { appleNote, belonging, deviceIn, handheldFor, type ScreenLayer, shownOn } from './devices'
 import { editedScene } from './edit'
+import { slotAbout, wordsAbout } from './words'
 
 export * from './assets'
 export * from './change'
@@ -20,6 +21,7 @@ export * from './edit'
 export * from './film'
 export * from './merge'
 export * from './state'
+export * from './words'
 
 export interface SceneJob {
   /** artifact id / scene id */
@@ -56,6 +58,8 @@ export interface Frame {
 export interface PlannedScene {
   job: SceneJob
   frames: Frame[]
+  /** Text key to the id of the capture it is about, which may carry the words for it. */
+  captions: Record<string, string>
 }
 export interface PlannedArtifact {
   artifact: Artifact
@@ -239,6 +243,21 @@ function suited(product: Product, layer: ScreenLayer, asset: Asset, edit?: Layer
   return { ...as, pose: { yaw: layer.pose?.yaw ?? 0, spin: layer.pose?.spin ?? 0, pitch } }
 }
 
+/** What the captures in a kit's pictures say, for a store that wants no words on them. Each is told about once. */
+function wordsBeside(product: Product, doc: KitDocument, scenes: PlannedScene[]): string[] {
+  const told = new Map<string, string>()
+  for (const { job, frames } of scenes) {
+    if (!frames.some((f) => f.file)) continue
+    const screens = job.scene.layers.filter((l): l is ScreenLayer => l.type === 'screen' && !!job.screens[l.id])
+    for (const { id, slot } of screens.sort((a, b) => a.slot.localeCompare(b.slot, 'en', { numeric: true }))) {
+      const about = product.assets.find((a) => a.hash === job.screens[id])
+      const said = ['head.', 'sub.'].map((kind) => wordsAbout(doc, slot.replace('screen.', kind), about))
+      if (said.some((w) => w.trim())) told.set(slot, said.filter((w) => w.trim()).join('\n   '))
+    }
+  }
+  return [...told.values()]
+}
+
 export function plan(product: Product, kit: Kit, template: Template, doc: KitDocument): Plan {
   const theme = themeFor(template, doc)
   const logo = product.assets.find((a) => a.id === product.brand.logoAssetId)
@@ -266,18 +285,27 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
         transparent: artifact.role === 'icon' && !scene.ground,
       }
       let missing: string | undefined
+      const captions: PlannedScene['captions'] = {}
+      const captures = new Map<string, Asset>()
+      for (const layer of scene.layers) {
+        if (layer.type !== 'screen') continue
+        const key = placeKey(template, artifact, scene.id, layer.slot)
+        const asset = assetForLayer(kit, product, artifact, doc, layer, key)
+        if (asset) captures.set(layer.slot, asset)
+      }
       for (const layer of scene.layers) {
         if (hidden.includes(layer.id)) continue
         if (layer.type === 'text') {
+          const about = captures.get(slotAbout(layer.text))
+          if (about) captions[layer.text] = about.id
           job.texts[layer.text] =
             layer.text === 'name'
               ? product.name
               : layer.text === 'tagline'
                 ? product.tagline
-                : (doc.texts[layer.text] ?? '')
+                : wordsAbout(doc, layer.text, about)
         } else if (layer.type === 'screen') {
-          const key = placeKey(template, artifact, scene.id, layer.slot)
-          const asset = assetForLayer(kit, product, artifact, doc, layer, key)
+          const asset = captures.get(layer.slot)
           const edit = doc.layers[template.id]?.[`${job.key}/${layer.id}`]
           const launch = kit.productTypes.includes('any') && artifact.role !== 'mockup'
           const as = belonging(kit, product, launch && asset ? suited(product, layer, asset, edit) : layer, asset, edit)
@@ -322,19 +350,15 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
           }
         }
       }
-      return { job, frames }
+      return { job, frames, captions }
     })
     for (const issue of validateCount(artifact, ready)) issues.push({ ...issue, artifactId: artifact.id })
     if (artifact.textPolicy === 'avoid' && artifact.role === 'screenshot') {
-      const words = Object.keys(doc.texts)
-        .filter((k) => k.startsWith('head.'))
-        .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
-        .slice(0, exported)
-        .map((k, i) => `${i + 1}. ${[doc.texts[k], doc.texts[k.replace('head', 'sub')]].filter(Boolean).join('\n   ')}`)
+      const words = wordsBeside(product, doc, scenes)
       if (words.length)
         notes.push({
           file: 'listing.txt',
-          text: `${product.name}\n${product.tagline}\n\nText for the listing description, in screenshot order:\n\n${words.join('\n')}\n`,
+          text: `${product.name}\n${product.tagline}\n\nText for the listing description, in screenshot order:\n\n${words.map((w, i) => `${i + 1}. ${w}`).join('\n')}\n`,
         })
     }
     return { artifact, scenes }

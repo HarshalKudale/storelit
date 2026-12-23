@@ -213,6 +213,33 @@ function aspectOf(layer: ScreenLayer, image: Size) {
   return 1 / ((1 - bezel * 2) * screen + bezel * 2 + bar + chin)
 }
 
+/** Narrower than this and a capture is no page in a window but a popup or a panel. */
+const NARROW = 1.2
+
+/** Where a layer goes on a frame, before it is turned. */
+export function boxOf(layer: Layer, image: Size | undefined, frame: Rect): Rect {
+  const w = layer.w * frame.w
+  const x = frame.x + layer.x * frame.w
+  const y = frame.y + layer.y * frame.h
+  if (layer.type !== 'screen') {
+    const h = layer.h !== undefined ? layer.h * frame.h : layer.type === 'logo' ? w : frame.h * (1 - layer.y)
+    return { x, y, w, h }
+  }
+  const device = deviceOf(layer)
+  // A solid device without a capture keeps its usual shape.
+  const size = image ?? (device && { width: USUAL[shapeOf(device)], height: 1 })
+  // A screen with a fixed box shows the whole capture inside it, whatever its shape.
+  if (layer.h !== undefined) {
+    const box = { x, y, w, h: layer.h * frame.h }
+    return size ? contain(aspectOf(layer, size), 1, box, 'center', 'center') : box
+  }
+  // A popup in place of a window is as tall as the window was. As wide, it would run off the picture.
+  const narrow = layer.frame === 'window' && !!image && aspectOf(layer, image) < NARROW
+  const h = w / (image && !narrow ? aspectOf(layer, image) : frame.w < frame.h ? 0.47 : 1.6)
+  const box = { x, y: layer.anchor === 'bottom' ? y - h : y, w, h }
+  return narrow ? contain(aspectOf(layer, image!), 1, box, 'center', 'center') : box
+}
+
 /** Paints with a shadow, or without one where the theme has none. */
 function shadowed(ctx: Ctx, theme: Theme, width: number, paint: () => void) {
   if (theme.shadow <= 0) return paint()
@@ -262,26 +289,7 @@ export function renderScene(
     if (job.hidden.includes(layer.id)) continue
     const { rotation } = layer
     const image = layer.type === 'screen' ? images.screens[layer.id] : layer.type === 'logo' ? images.logo : undefined
-    const w = layer.w * fw
-    const h =
-      layer.h !== undefined
-        ? layer.h * fh
-        : layer.type === 'screen'
-          ? w / (image ? aspectOf(layer, image) : W < H ? 0.47 : 1.6)
-          : layer.type === 'logo'
-            ? w
-            : fh * (1 - layer.y)
-    const x = inset + layer.x * fw
-    let y = inset + layer.y * fh
-    if (layer.type === 'screen' && layer.h === undefined && layer.anchor === 'bottom') y -= h
-    let box: Rect = { x, y, w, h }
-    // A screen with a fixed box shows the whole capture inside it, whatever its shape.
-    // A solid device without one keeps its usual shape.
-    if (layer.type === 'screen' && layer.h !== undefined) {
-      const device = deviceOf(layer)
-      const size = image ?? (device && { width: USUAL[shapeOf(device)], height: 1 })
-      if (size) box = contain(aspectOf(layer, size), 1, box, 'center', 'center')
-    }
+    const box = boxOf(layer, image, { x: inset, y: inset, w: fw, h: fh })
 
     let text: Pick<LayerBox, 'ink' | 'words' | 'posed'> = {}
     const solid = (thing: Solid, shadow: boolean) => {

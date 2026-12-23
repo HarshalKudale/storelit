@@ -154,6 +154,8 @@ export async function run(argv: string[], home: string): Promise<number> {
         ...(a.kind === 'logo' ? {} : { screen: shapeOfAsset(product, a) }),
         ...(a.platform ? { platform: a.platform } : {}),
         size: `${a.width}×${a.height}`,
+        ...(a.headline ? { headline: a.headline } : {}),
+        ...(a.subline ? { subline: a.subline } : {}),
       })),
       kits: kitsFor(product.types).map((k) => k.id),
     })
@@ -163,7 +165,7 @@ export async function run(argv: string[], home: string): Promise<number> {
         `Logo: ${s.logo ?? 'none'} · colours ${s.brand.primary} ${s.brand.accent}`,
         ...s.files.map(
           (f) =>
-            `  ${f.name}  ${f.kind}${f.screen ? `, ${f.screen}` : ''}${f.platform ? `, ${f.platform}` : ''}  ${f.size}`,
+            `  ${f.name}  ${f.kind}${f.screen ? `, ${f.screen}` : ''}${f.platform ? `, ${f.platform}` : ''}  ${f.size}${f.headline ? `  ${JSON.stringify(f.headline)}` : ''}`,
         ),
         `Kits: ${[...s.kits, MOCKUPS.id, FILMS].join(', ')}`,
       ].join('\n')

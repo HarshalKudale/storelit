@@ -75,8 +75,8 @@ function fromV1(input: Raw): Raw {
       .forEach((s, i) => {
         const asset = s.assets[0]?.assetId
         if (asset) slots[`screen.${i + 1}`] = asset
-        texts[`head.${i + 1}`] = text(s.headline)
-        texts[`sub.${i + 1}`] = text(s.subline)
+        if (text(s.headline)) texts[`head.${i + 1}`] = text(s.headline)
+        if (text(s.subline)) texts[`sub.${i + 1}`] = text(s.subline)
       })
     documents[kit] = { templateId: '', slots, texts }
   }
@@ -100,5 +100,18 @@ export function parseProduct(input: unknown): Product {
   const version = (raw.schemaVersion ?? (raw.project as Raw | undefined)?.schemaVersion) as number
   if (version > SCHEMA_VERSION) throw new Error('This project was made by a newer version of the app.')
   const v2 = version === 1 ? fromV1(raw) : raw
-  return Product.parse(version < 3 ? { ...v2, schemaVersion: 3, cinematics: {} } : v2)
+  return withoutBlanks(Product.parse(version < 3 ? { ...v2, schemaVersion: 3, cinematics: {} } : v2))
+}
+
+/**
+ * Before captures could carry words, a cleared text and one never written were the same. An empty text means "nothing
+ * here" only beside words that would otherwise show, so without any it goes, and does not hide the first ones written.
+ */
+function withoutBlanks(product: Product): Product {
+  if (product.assets.some((a) => a.headline || a.subline)) return product
+  const documents = Object.entries(product.documents).map(([kit, d]) => {
+    const texts = Object.fromEntries(Object.entries(d.texts).filter(([, words]) => words !== ''))
+    return [kit, { ...d, texts }]
+  })
+  return { ...product, documents: Object.fromEntries(documents) }
 }
