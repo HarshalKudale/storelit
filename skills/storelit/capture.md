@@ -66,7 +66,7 @@ adb -s emulator-5554 pull /sdcard/use.mp4 use.mp4
 adb -s emulator-5554 shell rm /sdcard/use.mp4
 ```
 
-It only writes while something on the screen changes, so keep tapping or scrolling to the end, or the file is shorter
+Begin on the screen the film should open with. The recorder only writes while something on the screen changes, so keep tapping or scrolling to the end, or the file is shorter
 than the time you gave.
 
 Afterwards: `adb -s emulator-5554 shell am broadcast -a com.android.systemui.demo -e command exit`.

@@ -1,5 +1,4 @@
 ---
-
 name: storelit
 description: Makes finished store and launch media for the user's product with the Storelit app. It takes the screenshots and recordings from the running product, sets up a project, and exports App Store, Google Play, Chrome, Firefox, Edge, Microsoft, Mac and Snap store images, Product Hunt and Gumroad galleries, link previews, 3D device mockups, and cinematic 3D product films (MP4). Use when someone types /storelit, or asks for store screenshots, listing images, Play Store or App Store mockups, launch graphics, device mockups, 3D cinematics, or a promo or launch video for their app, extension, website or desktop app.
 ---
@@ -26,9 +25,10 @@ This guide is for version 0.1.0. If the command is missing, fails or prints a lo
 Storelit, and run:
 
 ```
-npm install -g https://github.com/storelit/storelit/releases/download/v0.1.0/storelit-0.1.0.tgz
+npm install -g --allow-remote=root https://github.com/storelit/storelit/releases/download/v0.1.0/storelit-0.1.0.tgz
 ```
 
+- `--allow-remote=root` is for this one command: from version 12 on, npm refuses a package from a web address without it.
 - It needs Node 22 or newer. Never use `sudo`. If npm may not write to its global folder, add `--prefix ~/.local` and call
   `~/.local/bin/storelit`.
 - If you are not allowed to install, give the user this command to run, and wait.

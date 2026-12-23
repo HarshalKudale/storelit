@@ -91,7 +91,8 @@ pnpm pack:app     # writes out/storelit-<version>.tgz, the file that the skill i
 ```
 
 A release is that file on GitHub, under the tag `v<version>`. The version is in `package.json` and in `skills/storelit/SKILL.md`; a
-test keeps them equal. How to add kits, templates, films and fonts: [docs/extending.md](docs/extending.md).
+test keeps them equal. Publish the release first and push to `main` after it: `npx skills` reads `main`, and the skill
+there asks for the release it names. How to add kits, templates, films and fonts: [docs/extending.md](docs/extending.md).
 
 ```sh
 pnpm check                       # lint, types, unit tests, build, browser tests

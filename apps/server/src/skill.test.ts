@@ -13,12 +13,13 @@ const guide = read('SKILL.md')
 describe('the skill', () => {
   it('installs the version of the app that it was written for', () => {
     expect(guide).toContain(`This guide is for version ${version}.`)
-    expect(guide.match(/https:\S+\.tgz/g)).toEqual([
-      `https://github.com/storelit/storelit/releases/download/v${version}/storelit-${version}.tgz`,
+    // npm 12 refuses a package from a web address without the flag.
+    expect(guide.match(/npm install -g .+\.tgz/g)).toEqual([
+      `npm install -g --allow-remote=root https://github.com/storelit/storelit/releases/download/v${version}/storelit-${version}.tgz`,
     ])
   })
   it('has a name that is its folder and a description that agents can read', () => {
-    const [, name, description] = guide.match(/^---\s+name: (.+)\ndescription: (.+)\n+---\n/) ?? []
+    const [, name, description] = guide.match(/^---\nname: (.+)\ndescription: (.+)\n---\n/) ?? []
     expect(name).toBe('storelit')
     // The skill format allows 1024 characters, and ": " would end the text early.
     expect(description!.length).toBeLessThanOrEqual(1024)
