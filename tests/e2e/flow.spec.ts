@@ -188,7 +188,9 @@ test('the canvas zooms, pans and edits, and the layout can be kept as a template
   await page.mouse.down()
   await page.mouse.move(corner.x + 45, corner.y + 90, { steps: 5 })
   await page.mouse.up()
-  await expect.poll(async () => (await box(grips)).width).toBeLessThan(placed.width - 20)
+  // The last of the five steps, or a slow machine measures one on the way.
+  await expect.poll(async () => (await box(grips)).x).toBeGreaterThan(placed.x + 36)
+  expect((await box(grips)).width).toBeLessThan(placed.width - 20)
   const small = await box(grips)
   expect(small.x + small.width).toBeCloseTo(placed.x + placed.width, 0)
 
