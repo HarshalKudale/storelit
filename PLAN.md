@@ -1,6 +1,6 @@
 # Plan: local, open-source store asset generator
 
-Working name in this document: `assetkit` (placeholder, rename before the first public commit).
+Name: **Storelit** (Harshal, 2026-12-23; it was called assetkit before). The command and the npm package are `storelit`, projects are kept in `~/Storelit`.
 Written 22 December 2026. For: Harshal, and the Claude Code session that will implement it.
 
 ## 0. Direction change (2026-12-22)
@@ -8,12 +8,12 @@ Written 22 December 2026. For: Harshal, and the Claude Code session that will im
 This section replaces anything below that disagrees with it (sections 2, 5, 6 and 10 above all).
 
 - **A local desktop app whose UI opens in a browser or installed PWA.** A small Node program bound to 127.0.0.1 serves the UI and owns the files. No Electron, no Tauri, no hosted service, no requests to other machines.
-- **Projects are folders** (default `~/Assetkit/<name>`): `project.json`, `assets/` (originals), `exports/<kit>/`. Nothing important is kept in browser storage.
+- **Projects are folders** (default `~/Storelit/<name>`): `project.json`, `assets/` (originals), `exports/<kit>/`. Nothing important is kept in browser storage.
 - **Flow:** product (name, line, what kind of app) → drop assets (type and orientation detected, no dropdowns; separate Android and iOS drop areas only when the product ships both) → kits for that product → editor.
 - **Kit:** data file for one store or launch platform listing every artifact it asks for, with exact specs, source and date checked.
 - **Template:** data file belonging to one kit. A theme plus a distinct layout for every screenshot slot and artifact. A scene may span several frames (split view).
 - **Editor:** neutral, image-editor style. Section rail, child panel (templates, assets), canvas with the whole kit, right panel with theme, layers and properties.
-- **Direct editing (2026-12-22, asked for by Harshal):** the canvas pans and zooms, and the layers a template provides are moved, resized, turned, recoloured and reordered on the slide. No layers can be added. The right panel holds only whole-kit settings and layers. A changed layout can be saved as the user's own template in `~/Assetkit/_templates/<kit>/`; it holds layout and theme, never words or files. This replaces "The user changes content, not design" in section 1.
+- **Direct editing (2026-12-22, asked for by Harshal):** the canvas pans and zooms, and the layers a template provides are moved, resized, turned, recoloured and reordered on the slide. No layers can be added. The right panel holds only whole-kit settings and layers. A changed layout can be saved as the user's own template in `~/Storelit/_templates/<kit>/`; it holds layout and theme, never words or files. This replaces "The user changes content, not design" in section 1.
 - **Screenshots stay in one piece:** they may run off a slide's edge, but are never cropped, sliced or shown as separate halves on one slide.
 - **3D devices (2026-12-22, asked for by Harshal; M4 of section 10, done before B2):** devices are frames inside kit templates. A template sets the device and its angle (`device` and `pose` on a screenshot layer; the logo can be a solid tile), and the user can swap and turn them on the canvas. Flat and angled are poses of one model, so there are no prerendered frames. Without WebGL the flat drawing is used and the user is told.
 - **Device list (chosen by Harshal):** three Android phones, three iPhone styles, an Android tablet, an iPad style, two MacBook styles, two other laptops, an iMac style, a monitor, and a browser window. All are built in code from our own measurements by eye, with no logos and no downloaded files. **This replaces "no Apple details" in section 7 (confirmed by Harshal 2026-12-22).** Which of them a template starts with is settled by the next point. Free models were looked at and not used: the good ones copy Apple's or Google's designs whatever licence their files carry, the unbranded ones are crude, and each has one fixed screen shape.
@@ -57,7 +57,7 @@ This section replaces anything below that disagrees with it (sections 2, 5, 6 an
   - Needs `mediabunny` only. No sound yet, so not the AAC package. No titles, props or path editor yet.
   - These are promo films, for YouTube (which Play and Chrome link to), websites and posts. They are not App Store previews: Apple wants footage from inside the app there, without 3D (section 12).
 - **A1 Agents (started 2026-12-22, asked for by Harshal; built, waiting for Harshal's eye):** a command line over the same data and pipeline, for kits, mockups and films, and the skill (`skill/SKILL.md`). MCP later. **Done when** a fresh agent that has only the skill, the package and raw captures makes a kit, a mockup and a film without opening the editor. **Stop and show Harshal.**
-  - `assetkit` alone opens the editor; with a command it does the work and ends (`apps/server/src/cli.ts`). It owns the project files. A change is plain JSON checked in one place, `packages/core/src/change.ts`, which refuses unknown names and lists the right ones.
+  - `storelit` alone opens the editor; with a command it does the work and ends (`apps/server/src/cli.ts`). It owns the project files. A change is plain JSON checked in one place, `packages/core/src/change.ts`, which refuses unknown names and lists the right ones.
   - Drawing happens in a page nobody sees (`apps/web/hidden.html`), with the editor's own export code, in an installed Chrome, Chromium, Brave or Edge started hidden (`apps/server/src/browser.ts`). It has a throwaway profile, can reach only our server on a free port, and ends with the command. This settles "Without opening a browser" above; no new dependency. If no such browser is installed the command says so. **Not built:** downloading one, which would be a request to another machine and needs Harshal's yes.
   - Tried with Brave and no display on Linux: WebGL, traced light and H.264 all work. WebGPU answers no for about the first second after a start, so it is asked again. macOS and Windows are not tested.
   - Traced light is never swapped for quick light in silence: the command stops and says to add `--quality quick`.
@@ -68,7 +68,7 @@ This section replaces anything below that disagrees with it (sections 2, 5, 6 an
   2. _Assets._ Undo on the assets screen; order by dragging or keys, since the order decides which slide a capture lands on; a wrong guess (logo, platform) can be put right; a file can be replaced by another; whole folders can be dropped.
   3. _Projects._ The list shows pictures and what changed last. Rename, change the description, open a folder, find one that was moved, make a copy.
   4. _Kits._ The page shows the kit's own pictures, what is missing and when it was exported; the product's own stores come first; all kits can be exported in one go.
-  5. _Presets._ One's own templates can be renamed. Films get the same as kits: keep a changed film as one's own preset, in `~/Assetkit/_templates/cinematics/`, for every product. The command line can show and save films too, so an agent can write camera moves; they are checked like any film.
+  5. _Presets._ One's own templates can be renamed. Films get the same as kits: keep a changed film as one's own preset, in `~/Storelit/_templates/cinematics/`, for every product. The command line can show and save films too, so an agent can write camera moves; they are checked like any film.
   - **Done when** each point has a test, all checks pass, and the app was used once more from an empty project to exported files. **Stop and show Harshal.**
   - _Built 2026-12-23, waits for Harshal._ The run from an empty product to 50 files for five kits took 45 seconds. It showed the same remark 43 times in the result, which now says each once.
 - **F1 Kits that are ready to upload (Harshal, 2026-12-23: "start adding. Our app's end goal is to create usable asset kits for store listings, publications and launches"):** the test for every feature is whether its result can be uploaded as it is. In this order:
@@ -102,7 +102,7 @@ This section replaces anything below that disagrees with it (sections 2, 5, 6 an
   6. _Listing preview:_ the pictures as they would look on the store's page.
   7. _Films:_ titles, zooms and tap highlights on recordings. Sound needs a new package: ask first.
   8. _More kits,_ such as Shopify, WordPress, Slack or Figma, each from its official page.
-  - Still open: whether the App Store template "No device" stays now that devices can be switched off, a larger logo for the extension, the name, and trials on macOS and Windows.
+  - Still open: whether the App Store template "No device" stays now that devices can be switched off, a larger logo for the extension, and trials on macOS and Windows.
 
 ## 1. What we are building
 
@@ -196,7 +196,7 @@ Not needed: a router (four screens, use the URL hash), a component library, a dr
 - All file access goes through a `BlobStore` interface with `put`, `get`, `delete` and `usage`. A desktop app or a real project folder can replace OPFS later without touching anything else.
 - Originals are never modified. Thumbnails and renders are cache and can be rebuilt.
 - Call `navigator.storage.persist()` after the first import, and show the result and space used in settings.
-- Browser storage can still be cleared by the user or the browser. So **project backup is an MVP feature**: export and import one `.assetkit.zip` holding `project.json` and the original files. Remind the user after the first export.
+- Browser storage can still be cleared by the user or the browser. So **project backup is an MVP feature**: export and import one `.storelit.zip` holding `project.json` and the original files. Remind the user after the first export.
 - Every record has a `schemaVersion`. Every schema change ships with a migration and a test that opens an old backup.
 - Deleting an asset that is in use lists where it is used and asks first. Unreferenced files are cleaned up on project open.
 
@@ -488,8 +488,8 @@ In order, only if the MVP passes its three tests:
 
 ## 14. Decisions for Harshal
 
-1. **Name.** Check npm, GitHub and domains first. Avoid "Launch Kit", which Screenhance uses.
-2. **Licence.** MIT (Harshal, 2026-12-22). Not applied yet: it goes in with the name, when the repository is made public.
+1. **Name.** Storelit (Harshal, 2026-12-23). `storelit` was free on npm that day; domains and trademarks were not looked at.
+2. **Licence.** MIT (Harshal, 2026-12-22). Not applied yet: it goes in when the repository is made public.
 3. **Style direction.** Collect 5–10 store listings you think look great before M2. This helps more than any written description.
 
 ## 15. Instructions for Claude Code

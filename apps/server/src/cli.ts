@@ -24,16 +24,16 @@ import {
   templateOf,
   templatesOf,
   withAsset,
-} from '@assetkit/core'
-import { CINEMATICS as FILMS, FORMAT_IDS, FORMATS, FPS, films, framesOf, LOOK_NAMES, secondsOf } from '@assetkit/films'
-import { type Issue, kits, kitsFor, MOCKUPS, productTypes } from '@assetkit/kits'
-import { type Asset, AssetPlatform, DEVICES, FILE_NAMES, type Product, typeOfFile } from '@assetkit/schema'
-import { FONTS } from '@assetkit/templates'
+} from '@storelit/core'
+import { CINEMATICS as FILMS, FORMAT_IDS, FORMATS, FPS, films, framesOf, LOOK_NAMES, secondsOf } from '@storelit/films'
+import { type Issue, kits, kitsFor, MOCKUPS, productTypes } from '@storelit/kits'
+import { type Asset, AssetPlatform, DEVICES, FILE_NAMES, type Product, typeOfFile } from '@storelit/schema'
+import { FONTS } from '@storelit/templates'
 import SKILL from '../../../skill/SKILL.md?raw'
 import { type Hidden, openHidden } from './browser'
 import { createStore, Fail } from './store'
 
-const HELP = `assetkit                            Open the editor.
+const HELP = `storelit                            Open the editor.
 
 Projects
   create <name> --type <id>...      Make a project. --tagline <words>, --folder <path>
@@ -112,7 +112,7 @@ export async function run(argv: string[], home: string): Promise<number> {
     const give = (value: unknown, words: string) => console.log(json ? JSON.stringify(value, null, 2) : words)
 
     async function find(name: string | undefined) {
-      if (!name) return stop('Name a project. "assetkit list projects" shows them.')
+      if (!name) return stop('Name a project. "storelit list projects" shows them.')
       const all = await store.list()
       const folder = await realpath(resolve(name)).catch(() => resolve(name))
       const hits = all.filter((p) => p.id === name || p.name === name || p.folder === folder)
@@ -203,7 +203,7 @@ export async function run(argv: string[], home: string): Promise<number> {
     const filmRun = (product: Product, own: Own): PlannedFilm =>
       planFilm(product, filmOf(product, own.films), product.cinematics)
     const asked = (list: string[]) => {
-      if (!list.length) stop(`Name a kit, "${MOCKUPS.id}" or "${FILMS}". "assetkit list kits" shows them.`)
+      if (!list.length) stop(`Name a kit, "${MOCKUPS.id}" or "${FILMS}". "storelit list kits" shows them.`)
       for (const id of list) if (id !== FILMS) knownKit(id)
       if (o.template && list.length > 1) stop('--template goes with one kit at a time.')
       return list
@@ -516,7 +516,7 @@ export async function run(argv: string[], home: string): Promise<number> {
             { id: FILMS, name: 'Cinematics', for: 'any', pictures: ['MP4 films and stills'] },
           ],
           templates: async () => {
-            const kit = knownKit(rest[1] ?? stop('Name a kit: "assetkit list templates <kit>".'))
+            const kit = knownKit(rest[1] ?? stop('Name a kit: "storelit list templates <kit>".'))
             const blank = { types: [], assets: [], documents: {}, brand: {} } as unknown as Product
             return templatesOf(blank, kit, (await mine()).templates).map((t) => ({
               id: t.id,
@@ -613,7 +613,7 @@ export async function run(argv: string[], home: string): Promise<number> {
           console.log(SKILL)
           return 0
         }
-        const folder = join(resolve(o.to), 'assetkit')
+        const folder = join(resolve(o.to), 'storelit')
         const file = join(folder, 'SKILL.md')
         const had = existsSync(file)
         await mkdir(folder, { recursive: true })
@@ -622,7 +622,7 @@ export async function run(argv: string[], home: string): Promise<number> {
         return 0
       }
       default:
-        return stop(`There is no command "${command}". "assetkit help" shows them.`)
+        return stop(`There is no command "${command}". "storelit help" shows them.`)
     }
 
     function kitRows(product: Product, id: string, own: Own) {

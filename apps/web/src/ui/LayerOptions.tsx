@@ -1,6 +1,6 @@
-import { deviceOf } from '@assetkit/render'
-import { type Asset, DEVICES, type DeviceId, type LayerEdit, stands } from '@assetkit/schema'
-import type { Layer, Theme } from '@assetkit/templates'
+import { deviceOf } from '@storelit/render'
+import { type Asset, DEVICES, type DeviceId, type LayerEdit, stands } from '@storelit/schema'
+import type { Layer, Theme } from '@storelit/templates'
 import { anglesFor } from './view'
 
 /** What a layer has besides its place, which is changed on the slide. */

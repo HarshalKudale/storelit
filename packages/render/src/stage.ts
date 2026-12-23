@@ -2,7 +2,7 @@
  * Draws a film's set the quick way, in milliseconds: shadows, reflections and bounced light are good guesses.
  * Deterministic: a frame depends on the film, the time and the pictures on the screens, never on the frame before.
  */
-import type { Film } from '@assetkit/films'
+import type { Film } from '@storelit/films'
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js'

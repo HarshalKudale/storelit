@@ -43,8 +43,8 @@ export function createApi(store: Store, token: string, agent?: Agent) {
     const [, first, id, section, a, b] = url.pathname.split('/').map(decodeURIComponent)
     const method = req.method
     if (first !== 'api') throw new Fail(404, 'Not found.')
-    if (id === 'ping') return { app: 'assetkit' }
-    if (!sameToken(req.headers['x-assetkit-token'], token)) throw new Fail(401, 'This page is out of date. Reload it.')
+    if (id === 'ping') return { app: 'storelit' }
+    if (!sameToken(req.headers['x-storelit-token'], token)) throw new Fail(401, 'This page is out of date. Reload it.')
     if (id === 'agent' && agent) {
       if (section === 'next' && method === 'GET') return agent.next()
       if (section === 'step' && method === 'POST') return agent.step(Number((await json(req)).part))

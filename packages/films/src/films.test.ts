@@ -1,4 +1,4 @@
-import { DEVICES, shapeOf } from '@assetkit/schema'
+import { DEVICES, shapeOf } from '@storelit/schema'
 import { describe, expect, it } from 'vitest'
 import {
   axes,

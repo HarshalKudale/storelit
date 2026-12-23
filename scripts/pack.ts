@@ -14,10 +14,10 @@ cpSync(from('server', 'apps/server/dist'), `${dir}/server/dist`, { recursive: tr
 cpSync(from('web', 'apps/web/dist'), `${dir}/web/dist`, { recursive: true })
 cpSync('skill', `${dir}/skill`, { recursive: true })
 writeFileSync(
-  `${dir}/bin/assetkit.js`,
+  `${dir}/bin/storelit.js`,
   `#!/usr/bin/env node
 if (Number(process.versions.node.split('.')[0]) < 22) {
-  console.error('assetkit needs Node 22 or newer. This is Node ' + process.versions.node + '.')
+  console.error('Storelit needs Node 22 or newer. This is Node ' + process.versions.node + '.')
   process.exit(1)
 }
 await import('../server/dist/main.js')
@@ -26,13 +26,13 @@ await import('../server/dist/main.js')
 )
 writeFileSync(
   `${dir}/README.md`,
-  `# assetkit
+  `# Storelit
 
-Makes store images from your screenshots and logo. Run \`assetkit\` and it opens in your browser. It runs only on your
-computer and sends nothing anywhere. Projects are folders in \`~/Assetkit\`. Press Ctrl+C to stop it.
+Makes store images from your screenshots and logo. Run \`storelit\` and it opens in your browser. It runs only on your
+computer and sends nothing anywhere. Projects are folders in \`~/Storelit\`. Press Ctrl+C to stop it.
 
-\`assetkit help\` lists the commands, which do the same without opening anything. They draw with an installed Chrome,
-Chromium, Brave or Edge. For an agent: \`assetkit skill --to <its skills folder>\`.
+\`storelit help\` lists the commands, which do the same without opening anything. They draw with an installed Chrome,
+Chromium, Brave or Edge. For an agent: \`storelit skill --to <its skills folder>\`.
 
 Licences of the bundled fonts and libraries: \`web/dist/licences.txt\`.
 `,
@@ -41,14 +41,14 @@ writeFileSync(
   `${dir}/package.json`,
   JSON.stringify(
     {
-      name: 'assetkit',
+      name: 'storelit',
       version: VERSION,
       description: 'Makes store images from your screenshots and logo, on your own computer.',
       // Until the name and licence are decided. Stops an accidental publish; installing the file still works.
       private: true,
       license: 'UNLICENSED',
       type: 'module',
-      bin: { assetkit: 'bin/assetkit.js' },
+      bin: { storelit: 'bin/storelit.js' },
       engines: { node: '>=22' },
       files: ['bin', 'server', 'skill', 'web'],
     },

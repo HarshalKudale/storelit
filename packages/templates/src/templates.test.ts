@@ -1,5 +1,5 @@
-import { MOCKUPS, kits as stores } from '@assetkit/kits'
-import { DEVICES, shapeOf } from '@assetkit/schema'
+import { MOCKUPS, kits as stores } from '@storelit/kits'
+import { DEVICES, shapeOf } from '@storelit/schema'
 import { describe, expect, it } from 'vitest'
 import { templates, templatesFor } from './index'
 

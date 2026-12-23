@@ -1,5 +1,5 @@
-import { parseFilm } from '@assetkit/films'
-import { type Asset, FilmDocument, type Product, parseProduct } from '@assetkit/schema'
+import { parseFilm } from '@storelit/films'
+import { type Asset, FilmDocument, type Product, parseProduct } from '@storelit/schema'
 import { describe, expect, it } from 'vitest'
 import { filmOf, isFilmChanged, listFilms, planFilm, savedFilm, withFilmKept, withoutFilmChanges } from './index'
 

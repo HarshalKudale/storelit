@@ -1,5 +1,5 @@
 {
-  "name": "@assetkit/render",
+  "name": "@storelit/render",
   "private": true,
   "type": "module",
   "exports": {
@@ -10,11 +10,11 @@
     "./weights/*": "./weights/*"
   },
   "dependencies": {
-    "@assetkit/core": "workspace:*",
-    "@assetkit/export": "workspace:*",
-    "@assetkit/films": "workspace:*",
-    "@assetkit/schema": "workspace:*",
-    "@assetkit/templates": "workspace:*",
+    "@storelit/core": "workspace:*",
+    "@storelit/export": "workspace:*",
+    "@storelit/films": "workspace:*",
+    "@storelit/schema": "workspace:*",
+    "@storelit/templates": "workspace:*",
     "oidn-webgpu": "~0.7.1",
     "three": "~0.188.0",
     "three-gpu-pathtracer": "~0.0.31",

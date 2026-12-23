@@ -1,5 +1,5 @@
 /** Pure rules that turn a product, a kit and a template into the pictures to draw. */
-import { type Artifact, type Issue, type Kit, MOCKUPS, validateCount } from '@assetkit/kits'
+import { type Artifact, type Issue, type Kit, MOCKUPS, validateCount } from '@storelit/kits'
 import {
   type Asset,
   type KitDocument,
@@ -8,8 +8,8 @@ import {
   type Shape,
   shapeOf,
   stands,
-} from '@assetkit/schema'
-import { type Scene, type Template, type Theme, templatesFor } from '@assetkit/templates'
+} from '@storelit/schema'
+import { type Scene, type Template, type Theme, templatesFor } from '@storelit/templates'
 import { appleNote, belonging, deviceIn, handheldFor, type ScreenLayer, shownOn } from './devices'
 import { editedScene } from './edit'
 import { slotAbout, wordsAbout } from './words'

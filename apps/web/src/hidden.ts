@@ -1,9 +1,9 @@
 /** The page nobody sees. It draws and exports for the command line with the same code as the editor. */
 import '@fontsource-variable/inter'
-import type { Plan, PlannedFilm, PlannedScene } from '@assetkit/core'
-import { encodePng } from '@assetkit/export'
-import { FORMATS, type FormatId } from '@assetkit/films'
-import type { Product } from '@assetkit/schema'
+import type { Plan, PlannedFilm, PlannedScene } from '@storelit/core'
+import { encodePng } from '@storelit/export'
+import { FORMATS, type FormatId } from '@storelit/films'
+import type { Product } from '@storelit/schema'
 import { api, call } from './api'
 import { brandColours, inspect } from './ingest'
 import { svgRemark } from './svg'

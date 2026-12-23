@@ -1,6 +1,6 @@
 /** Joins changes that were made to one project in two places at once, such as the editor and the command line. */
 
-import type { Product } from '@assetkit/schema'
+import type { Product } from '@storelit/schema'
 import { emptyDocument } from './index'
 
 const NONE = Symbol('none')

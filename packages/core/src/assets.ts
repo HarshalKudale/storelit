@@ -1,6 +1,6 @@
 /** What can be done with the files of a project, the same for the editor and the command line. */
-import { kitById, MOCKUPS } from '@assetkit/kits'
-import type { Asset, AssetPlatform, Product } from '@assetkit/schema'
+import { kitById, MOCKUPS } from '@storelit/kits'
+import type { Asset, AssetPlatform, Product } from '@storelit/schema'
 import { allowedOn } from './index'
 
 /**

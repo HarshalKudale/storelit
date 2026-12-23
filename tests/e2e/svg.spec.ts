@@ -178,9 +178,9 @@ test('and in what the command line exports', () => {
       execFileSync('node', [resolve('test-results-app/server/main.js'), ...args, '--json'], {
         env: {
           ...process.env,
-          ASSETKIT_HOME: join(work, 'home'),
-          ASSETKIT_WEB: resolve('test-results-app/web'),
-          ASSETKIT_BROWSER: chromium.executablePath(),
+          STORELIT_HOME: join(work, 'home'),
+          STORELIT_WEB: resolve('test-results-app/web'),
+          STORELIT_BROWSER: chromium.executablePath(),
         },
         encoding: 'utf8',
       }),

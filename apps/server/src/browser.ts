@@ -24,10 +24,10 @@ const inPath = (name: string) =>
 
 /** An installed browser that can draw, or undefined. Firefox and Safari have no hidden mode that fits. */
 export function findBrowser(): string | undefined {
-  const own = process.env.ASSETKIT_BROWSER
+  const own = process.env.STORELIT_BROWSER
   if (own) {
     if (usable(own)) return own
-    throw new Error(`ASSETKIT_BROWSER is "${own}", which is not a program that can be started.`)
+    throw new Error(`STORELIT_BROWSER is "${own}", which is not a program that can be started.`)
   }
   if (process.platform === 'darwin')
     return ['Google Chrome', 'Brave Browser', 'Microsoft Edge', 'Chromium']
@@ -110,7 +110,7 @@ export async function openHidden(store: Store): Promise<Hidden> {
   const browser = findBrowser()
   if (!browser)
     throw new Error(
-      'Drawing needs Chrome, Chromium, Brave or Edge, and none was found. Install one of them, or set ASSETKIT_BROWSER to the program.',
+      'Drawing needs Chrome, Chromium, Brave or Edge, and none was found. Install one of them, or set STORELIT_BROWSER to the program.',
     )
   const files = new Map<string, Uint8Array>()
   let waiting: ((task: unknown) => void) | undefined
@@ -142,7 +142,7 @@ export async function openHidden(store: Store): Promise<Hidden> {
     })
 
   const { server, port } = await serve(store, 0, agent)
-  const profile = mkdtempSync(join(tmpdir(), 'assetkit-'))
+  const profile = mkdtempSync(join(tmpdir(), 'storelit-'))
   // Brave changes a few pixels of what a page reads back, against tracking. Our own page needs them as they are.
   mkdirSync(join(profile, 'Default'))
   writeFileSync(
@@ -207,7 +207,7 @@ export async function openHidden(store: Store): Promise<Hidden> {
     waiting = queued = undefined
     start(flags)
     const late = setTimeout(() => {
-      current?.reject(new Error(`${browser} started but did not open assetkit's page within 30 seconds.`))
+      current?.reject(new Error(`${browser} started but did not open Storelit's page within 30 seconds.`))
       current = undefined
     }, 30_000)
     try {

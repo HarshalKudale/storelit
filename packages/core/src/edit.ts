@@ -1,7 +1,7 @@
 /** The user's changes to a template's layout, turned back into layout. Preview, export and saved templates share it. */
-import type { Artifact, Kit } from '@assetkit/kits'
-import type { KitDocument, LayerEdit } from '@assetkit/schema'
-import type { Layer, Scene, Template, Theme } from '@assetkit/templates'
+import type { Artifact, Kit } from '@storelit/kits'
+import type { KitDocument, LayerEdit } from '@storelit/schema'
+import type { Layer, Scene, Template, Theme } from '@storelit/templates'
 
 /** One layer with a change applied. Offsets are fractions of the whole frame, also where an icon has a margin. */
 export function editedLayer(layer: Layer, edit: LayerEdit | undefined, artifact: Artifact): Layer {

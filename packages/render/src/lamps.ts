@@ -2,7 +2,7 @@
  * How a set is lit when its light is traced: real lamps in a dark room. Places are measured from the middle of what
  * stands in the set, in units of its size (half its diagonal). `x` counts towards the side the film's light comes from.
  */
-import type { LookId } from '@assetkit/films'
+import type { LookId } from '@storelit/films'
 
 type V3 = readonly [number, number, number]
 export interface Lamp {

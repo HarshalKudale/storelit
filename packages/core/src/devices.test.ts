@@ -1,5 +1,5 @@
-import { films } from '@assetkit/films'
-import { type Kit, kitById, MOCKUPS } from '@assetkit/kits'
+import { films } from '@storelit/films'
+import { type Kit, kitById, MOCKUPS } from '@storelit/kits'
 import {
   type Asset,
   DEVICES,
@@ -9,8 +9,8 @@ import {
   parseProduct,
   SCHEMA_VERSION,
   shapeOf,
-} from '@assetkit/schema'
-import { templatesFor } from '@assetkit/templates'
+} from '@storelit/schema'
+import { templatesFor } from '@storelit/templates'
 import { describe, expect, it } from 'vitest'
 import { choicesFor, emptyDocument, inFilm, plan, planFilm, shownOn } from './index'
 

@@ -1,4 +1,4 @@
-import { FORMATS, type FormatId } from '@assetkit/films'
+import { FORMATS, type FormatId } from '@storelit/films'
 import {
   type FilmJob,
   type FrameSize,
@@ -9,8 +9,8 @@ import {
   makeStill,
   openMedia,
   Stopped,
-} from '@assetkit/render/film'
-import weights from '@assetkit/render/weights/rt_hdr_alb_nrm.tza?url'
+} from '@storelit/render/film'
+import weights from '@storelit/render/weights/rt_hdr_alb_nrm.tza?url'
 import { expose, transfer } from 'comlink'
 
 const media = new Map<string, Media>()
@@ -20,7 +20,7 @@ const drawer = filmDrawer(
   (hash) => media.get(hash),
   async () => {
     const found = await fetch(weights)
-    if (!found.ok) throw new Error('A part of assetkit is missing: the noise remover. Install it again.')
+    if (!found.ok) throw new Error('A part of Storelit is missing: the noise remover. Install it again.')
     return { weights: await found.arrayBuffer() }
   },
 )

@@ -1,4 +1,4 @@
-# assetkit
+# Storelit
 
 - Read PLAN.md before starting. Section 0 overrides older sections. Work on one milestone at a time and stop at its "Done when".
 - Stop and show Harshal where the plan says so. Do not continue on your own.

@@ -9,9 +9,9 @@ const app = resolve('test-results-app')
 const main = `${app}/server/main.js`
 const own = `${app}/home`
 
-const assetkit = (home: string, ...args: string[]) =>
+const storelit = (home: string, ...args: string[]) =>
   new Promise<string>((done, fail) => {
-    execFile('node', [main, ...args], { env: { ...process.env, ASSETKIT_HOME: home } }, (e, out, err) =>
+    execFile('node', [main, ...args], { env: { ...process.env, STORELIT_HOME: home } }, (e, out, err) =>
       e ? fail(new Error(out + err)) : done(out),
     )
   })
@@ -38,7 +38,7 @@ test('an open editor takes in what the command line changes, and both keep their
   await size(page).fill('1.1')
   await expect(status(page)).toHaveText('Saved')
 
-  await assetkit(own, 'set', 'Together', '{"name":"Together again","kits":{"play-store":{"words":{"head.1":"Hello"}}}}')
+  await storelit(own, 'set', 'Together', '{"name":"Together again","kits":{"play-store":{"words":{"head.1":"Hello"}}}}')
   await expect(page.getByRole('banner')).toContainText('Together again')
   await size(page).fill('1.2')
   await expect(status(page)).toHaveText('Saved')
@@ -63,7 +63,7 @@ test('two saves at the same moment are joined', async ({ page }) => {
   await expect(status(page)).toHaveText('Saved')
   // The window is not told, so it saves on top of a project that has moved on.
   await page.route('**/revision', (r) => r.abort())
-  await assetkit(own, 'set', 'Clash', '{"tagline":"From outside","kits":{"play-store":{"theme":{"textScale":0.8}}}}')
+  await storelit(own, 'set', 'Clash', '{"tagline":"From outside","kits":{"play-store":{"theme":{"textScale":0.8}}}}')
   await size(page).fill('1.25')
   await expect(page.getByText('yours stays')).toBeVisible()
   await expect(status(page)).toHaveText('Saved')
@@ -98,10 +98,10 @@ test('a restart of the local server costs nothing', async ({ page }) => {
     const child = spawn('node', [main], {
       env: {
         ...process.env,
-        ASSETKIT_HOME: home,
-        ASSETKIT_WEB: `${app}/web`,
-        ASSETKIT_PORT: `${port}`,
-        ASSETKIT_NO_OPEN: '1',
+        STORELIT_HOME: home,
+        STORELIT_WEB: `${app}/web`,
+        STORELIT_PORT: `${port}`,
+        STORELIT_NO_OPEN: '1',
       },
     })
     await new Promise((done) => child.stdout.once('data', done))

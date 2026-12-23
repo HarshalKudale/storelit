@@ -1,6 +1,6 @@
-import type { Plan } from '@assetkit/core'
-import { type Issue, MOCKUPS } from '@assetkit/kits'
-import type { Product } from '@assetkit/schema'
+import type { Plan } from '@storelit/core'
+import { type Issue, MOCKUPS } from '@storelit/kits'
+import type { Product } from '@storelit/schema'
 import { api } from '../api'
 import { renderer, supply } from '../worker/client'
 

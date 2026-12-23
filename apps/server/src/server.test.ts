@@ -12,7 +12,7 @@ let port: number
 let server: ReturnType<typeof createServer>
 
 beforeAll(async () => {
-  home = await mkdtemp(join(tmpdir(), 'assetkit-test-'))
+  home = await mkdtemp(join(tmpdir(), 'storelit-test-'))
   const api = createApi(createStore(join(home, 'root')), 'secret')
   server = createServer((req, res) => void api(req, res, port))
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
@@ -28,7 +28,7 @@ function call(method: string, path: string, body?: unknown, headers: Record<stri
   // biome-ignore lint/suspicious/noExplicitAny: test responses have no fixed shape
   return new Promise<{ status: number; data: any }>((resolve, reject) => {
     const req = request(
-      { host: '127.0.0.1', port, method, path: `/api/${path}`, headers: { 'x-assetkit-token': 'secret', ...headers } },
+      { host: '127.0.0.1', port, method, path: `/api/${path}`, headers: { 'x-storelit-token': 'secret', ...headers } },
       (res) => {
         const parts: Buffer[] = []
         res.on('data', (d) => parts.push(d))
@@ -50,7 +50,7 @@ const create = async (name: string) => (await call('POST', 'projects', { name, t
 
 describe('guard', () => {
   it('refuses a missing or wrong token', async () => {
-    expect((await call('GET', 'projects', undefined, { 'x-assetkit-token': 'nope' })).status).toBe(401)
+    expect((await call('GET', 'projects', undefined, { 'x-storelit-token': 'nope' })).status).toBe(401)
   })
   it('refuses another site and a rebound host name', async () => {
     expect((await call('GET', 'projects', undefined, { origin: 'https://evil.example' })).status).toBe(403)

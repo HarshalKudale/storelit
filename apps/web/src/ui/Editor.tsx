@@ -13,10 +13,10 @@ import {
   withScreen,
   withWords,
   withWordsForAll,
-} from '@assetkit/core'
-import { type Artifact, kitById, MOCKUPS } from '@assetkit/kits'
-import { type KitDocument, type LayerEdit, NO_EDIT } from '@assetkit/schema'
-import { FONT_IDS, FONTS, fontId, type Layer, type Template, templatesFor } from '@assetkit/templates'
+} from '@storelit/core'
+import { type Artifact, kitById, MOCKUPS } from '@storelit/kits'
+import { type KitDocument, type LayerEdit, NO_EDIT } from '@storelit/schema'
+import { FONT_IDS, FONTS, fontId, type Layer, type Template, templatesFor } from '@storelit/templates'
 import { useMemo, useState } from 'react'
 import { ACCEPT } from '../files'
 import { editDocument, useStore } from '../store'

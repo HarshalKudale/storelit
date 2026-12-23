@@ -4,7 +4,7 @@
  * a frame and needs WebGPU, so it is for finished pictures. Works in a page, a worker, and Node with a WebGPU device.
  * Deterministic: samples are counted, never timed, and their randomness is seeded.
  */
-import type { Film } from '@assetkit/films'
+import type { Film } from '@storelit/films'
 import { loadDenoiser } from 'oidn-webgpu'
 import * as THREE from 'three/webgpu'
 import { PhysicalCamera } from 'three-gpu-pathtracer/src/objects/PhysicalCamera.js'

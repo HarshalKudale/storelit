@@ -7,11 +7,11 @@ import {
   withoutChanges,
   withoutFilmChanges,
   withPlacesOf,
-} from '@assetkit/core'
-import type { Film } from '@assetkit/films'
-import { type Kit, MOCKUPS } from '@assetkit/kits'
-import type { FilmDocument, KitDocument } from '@assetkit/schema'
-import type { Template } from '@assetkit/templates'
+} from '@storelit/core'
+import type { Film } from '@storelit/films'
+import { type Kit, MOCKUPS } from '@storelit/kits'
+import type { FilmDocument, KitDocument } from '@storelit/schema'
+import type { Template } from '@storelit/templates'
 import { useState } from 'react'
 import { useStore } from '../store'
 

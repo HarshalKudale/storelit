@@ -1,4 +1,4 @@
-import type { SceneJob } from '@assetkit/core'
+import type { SceneJob } from '@storelit/core'
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { renderer, supply } from '../worker/client'

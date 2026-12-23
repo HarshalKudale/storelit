@@ -1,6 +1,6 @@
 /** Changes to a project written as plain data, for the command line. Every name in one is checked against what exists. */
-import { CINEMATICS, type Film, FilmSchema, FORMAT_IDS, FORMATS, films, LookId } from '@assetkit/films'
-import { type Artifact, type Kit, kitById, kits, MOCKUPS, productTypes } from '@assetkit/kits'
+import { CINEMATICS, type Film, FilmSchema, FORMAT_IDS, FORMATS, films, LookId } from '@storelit/films'
+import { type Artifact, type Kit, kitById, kits, MOCKUPS, productTypes } from '@storelit/kits'
 import {
   type Asset,
   DEVICE_IDS,
@@ -13,8 +13,8 @@ import {
   type Product,
   shapeOf,
   stands,
-} from '@assetkit/schema'
-import { type Layer, type Scene, type Template, TemplateSchema, Theme } from '@assetkit/templates'
+} from '@storelit/schema'
+import { type Layer, type Scene, type Template, TemplateSchema, Theme } from '@storelit/templates'
 import { z } from 'zod'
 import { withAssetAt, withLogo, withoutAsset } from './assets'
 import { deviceIn, devicesFor } from './devices'

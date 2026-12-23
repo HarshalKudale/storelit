@@ -1,4 +1,4 @@
-import { APP_NAME } from '@assetkit/schema'
+import { APP_NAME } from '@storelit/schema'
 import { useEffect, useState } from 'react'
 import { useStore } from '../store'
 import { Assets } from './Assets'

@@ -1,11 +1,11 @@
 /** Talks to the local server. Nothing else in the UI reaches disk. */
 
-import type { Film } from '@assetkit/films'
-import type { Asset, Product } from '@assetkit/schema'
-import type { Template } from '@assetkit/templates'
+import type { Film } from '@storelit/films'
+import type { Asset, Product } from '@storelit/schema'
+import type { Template } from '@storelit/templates'
 import { drawable } from './svg'
 
-const tokenIn = (page: Document) => page.querySelector<HTMLMetaElement>('meta[name=assetkit-token]')?.content ?? ''
+const tokenIn = (page: Document) => page.querySelector<HTMLMetaElement>('meta[name=storelit-token]')?.content ?? ''
 let token = tokenIn(document)
 
 export class ApiError extends Error {
@@ -19,8 +19,8 @@ export class ApiError extends Error {
 }
 
 const send = (path: string, init: RequestInit) =>
-  fetch(`/api/${path}`, { ...init, headers: { 'x-assetkit-token': token } }).catch(() => {
-    throw new ApiError(0, 'The local server does not answer. Start assetkit again to go on.')
+  fetch(`/api/${path}`, { ...init, headers: { 'x-storelit-token': token } }).catch(() => {
+    throw new ApiError(0, 'The local server does not answer. Start Storelit again to go on.')
   })
 
 /** The server makes a new key every time it starts. An open page fetches it, so that a restart costs no work. */

@@ -1,5 +1,5 @@
 {
-  "name": "@assetkit/schema",
+  "name": "@storelit/schema",
   "private": true,
   "type": "module",
   "exports": {

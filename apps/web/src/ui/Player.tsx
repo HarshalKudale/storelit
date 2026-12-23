@@ -1,5 +1,5 @@
-import type { PlannedFilm } from '@assetkit/core'
-import { FORMATS, type FormatId, FPS, framesOf } from '@assetkit/films'
+import type { PlannedFilm } from '@storelit/core'
+import { FORMATS, type FormatId, FPS, framesOf } from '@storelit/films'
 import { type RefObject, useEffect, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { filmWorker, supplyFilm } from '../worker/film'

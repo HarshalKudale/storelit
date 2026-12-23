@@ -1,7 +1,7 @@
 /** Headlines are written once, on the capture they are about. A kit shows them until it has words of its own. */
-import type { Kit } from '@assetkit/kits'
-import type { Asset, KitDocument, Product } from '@assetkit/schema'
-import type { Template } from '@assetkit/templates'
+import type { Kit } from '@storelit/kits'
+import type { Asset, KitDocument, Product } from '@storelit/schema'
+import type { Template } from '@storelit/templates'
 import { plan } from './index'
 
 export type CaptionField = 'headline' | 'subline'

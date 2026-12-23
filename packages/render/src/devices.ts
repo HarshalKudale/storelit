@@ -1,4 +1,4 @@
-import { type DeviceId, shapeOf } from '@assetkit/schema'
+import { type DeviceId, shapeOf } from '@storelit/schema'
 
 /**
  * Proportions of each device. All are drawn from scratch: no maker's files, names or logos.

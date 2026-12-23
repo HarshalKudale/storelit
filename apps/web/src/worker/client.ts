@@ -1,5 +1,5 @@
-import type { SceneJob } from '@assetkit/core'
-import type { Product } from '@assetkit/schema'
+import type { SceneJob } from '@storelit/core'
+import type { Product } from '@storelit/schema'
 import { wrap } from 'comlink'
 import { api } from '../api'
 import type { RenderApi } from './render.worker'

@@ -1,6 +1,6 @@
-import { type Artifact, kitById, kits } from '@assetkit/kits'
-import { type Asset, FilmDocument, NO_EDIT, type Product, parseProduct } from '@assetkit/schema'
-import { templatesFor } from '@assetkit/templates'
+import { type Artifact, kitById, kits } from '@storelit/kits'
+import { type Asset, FilmDocument, NO_EDIT, type Product, parseProduct } from '@storelit/schema'
+import { templatesFor } from '@storelit/templates'
 import { describe, expect, it } from 'vitest'
 import {
   allowedOn,

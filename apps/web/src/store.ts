@@ -1,7 +1,7 @@
-import { emptyDocument, mergedProduct } from '@assetkit/core'
-import type { Film } from '@assetkit/films'
-import type { KitDocument, Product } from '@assetkit/schema'
-import type { Template } from '@assetkit/templates'
+import { emptyDocument, mergedProduct } from '@storelit/core'
+import type { Film } from '@storelit/films'
+import type { KitDocument, Product } from '@storelit/schema'
+import type { Template } from '@storelit/templates'
 import { create } from 'zustand'
 import { ApiError, api } from './api'
 

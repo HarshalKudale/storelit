@@ -1,4 +1,4 @@
-import { DEVICE_IDS, Pose } from '@assetkit/schema'
+import { DEVICE_IDS, Pose } from '@storelit/schema'
 import { z } from 'zod'
 import { FONT_IDS } from './fonts'
 

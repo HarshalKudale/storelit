@@ -1,7 +1,7 @@
 /** How far a kit is, for the pages that list kits. */
-import type { Kit } from '@assetkit/kits'
-import type { Product } from '@assetkit/schema'
-import type { Template } from '@assetkit/templates'
+import type { Kit } from '@storelit/kits'
+import type { Product } from '@storelit/schema'
+import type { Template } from '@storelit/templates'
 import { emptyDocument, plan, templateOf } from './index'
 
 export interface KitState {

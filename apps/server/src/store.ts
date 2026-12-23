@@ -4,9 +4,9 @@ import { constants } from 'node:fs'
 import { copyFile, lstat, mkdir, readdir, readFile, realpath, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { basename, dirname, isAbsolute, join, resolve, sep } from 'node:path'
-import { CINEMATICS, type Film, FilmSchema } from '@assetkit/films/schema'
-import { type Product, parseProduct, SCHEMA_VERSION } from '@assetkit/schema'
-import { type Template, TemplateSchema } from '@assetkit/templates/schema'
+import { CINEMATICS, type Film, FilmSchema } from '@storelit/films/schema'
+import { type Product, parseProduct, SCHEMA_VERSION } from '@storelit/schema'
+import { type Template, TemplateSchema } from '@storelit/templates/schema'
 import { unzipSync } from 'fflate'
 
 export class Fail extends Error {

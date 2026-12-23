@@ -1,5 +1,5 @@
-import type { PlannedFilm } from '@assetkit/core'
-import type { Product } from '@assetkit/schema'
+import type { PlannedFilm } from '@storelit/core'
+import type { Product } from '@storelit/schema'
 import { wrap } from 'comlink'
 import { api } from '../api'
 import type { FilmApi } from './film.worker'

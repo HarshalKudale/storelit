@@ -1,5 +1,5 @@
 {
-  "name": "@assetkit/templates",
+  "name": "@storelit/templates",
   "private": true,
   "type": "module",
   "exports": {
@@ -8,10 +8,10 @@
     "./schema": "./src/schema.ts"
   },
   "dependencies": {
-    "@assetkit/schema": "workspace:*",
+    "@storelit/schema": "workspace:*",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@assetkit/kits": "workspace:*"
+    "@storelit/kits": "workspace:*"
   }
 }

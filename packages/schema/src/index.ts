@@ -3,7 +3,7 @@ import { DEVICE_IDS } from './devices'
 
 export * from './devices'
 
-export const APP_NAME = 'assetkit'
+export const APP_NAME = 'Storelit'
 export const SCHEMA_VERSION = 3
 
 export const Id = z.string().regex(/^[a-z0-9][a-z0-9._-]{0,63}$/i)

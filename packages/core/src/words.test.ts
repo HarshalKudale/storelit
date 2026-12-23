@@ -1,6 +1,6 @@
-import { kitById, kits } from '@assetkit/kits'
-import { type Asset, type Product, parseProduct, SCHEMA_VERSION } from '@assetkit/schema'
-import { templatesFor } from '@assetkit/templates'
+import { kitById, kits } from '@storelit/kits'
+import { type Asset, type Product, parseProduct, SCHEMA_VERSION } from '@storelit/schema'
+import { templatesFor } from '@storelit/templates'
 import { describe, expect, it } from 'vitest'
 import {
   applyChange,

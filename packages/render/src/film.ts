@@ -1,7 +1,7 @@
 /** Draws and writes films. The interface, scripts and later the command line all come through here. */
-import { encodePng } from '@assetkit/export'
-import { openRecording, type Recording, writeFilm } from '@assetkit/export/video'
-import { type Film, FORMATS, type FormatId, FPS, framesOf, shotAt } from '@assetkit/films'
+import { encodePng } from '@storelit/export'
+import { openRecording, type Recording, writeFilm } from '@storelit/export/video'
+import { type Film, FORMATS, type FormatId, FPS, framesOf, shotAt } from '@storelit/films'
 import type { ScreenPicture } from './sets'
 import { createStage } from './stage'
 import type { Tracer, TracerOptions } from './trace'

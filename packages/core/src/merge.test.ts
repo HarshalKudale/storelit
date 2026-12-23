@@ -1,4 +1,4 @@
-import { type Product, parseProduct, SCHEMA_VERSION } from '@assetkit/schema'
+import { type Product, parseProduct, SCHEMA_VERSION } from '@storelit/schema'
 import { expect, test } from 'vitest'
 import { emptyDocument, merged, mergedProduct, same } from './index'
 

@@ -2,7 +2,7 @@
  * A film as data: devices standing in one 3D scene, and shots that look at them. One unit is ten centimetres; the floor
  * is at height 0, x runs to the right and z towards the viewer.
  */
-import { DEVICE_IDS, shapeOf } from '@assetkit/schema'
+import { DEVICE_IDS, shapeOf } from '@storelit/schema'
 import { z } from 'zod'
 
 const Hex = z.string().regex(/^#[0-9a-fA-F]{6}$/)

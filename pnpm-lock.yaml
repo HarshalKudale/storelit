@@ -212,19 +212,19 @@ importers:
 
   apps/server:
     dependencies:
-      '@assetkit/core':
+      '@storelit/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@assetkit/films':
+      '@storelit/films':
         specifier: workspace:*
         version: link:../../packages/films
-      '@assetkit/kits':
+      '@storelit/kits':
         specifier: workspace:*
         version: link:../../packages/kits
-      '@assetkit/schema':
+      '@storelit/schema':
         specifier: workspace:*
         version: link:../../packages/schema
-      '@assetkit/templates':
+      '@storelit/templates':
         specifier: workspace:*
         version: link:../../packages/templates
       fflate:
@@ -233,27 +233,6 @@ importers:
 
   apps/web:
     dependencies:
-      '@assetkit/core':
-        specifier: workspace:*
-        version: link:../../packages/core
-      '@assetkit/export':
-        specifier: workspace:*
-        version: link:../../packages/export
-      '@assetkit/films':
-        specifier: workspace:*
-        version: link:../../packages/films
-      '@assetkit/kits':
-        specifier: workspace:*
-        version: link:../../packages/kits
-      '@assetkit/render':
-        specifier: workspace:*
-        version: link:../../packages/render
-      '@assetkit/schema':
-        specifier: workspace:*
-        version: link:../../packages/schema
-      '@assetkit/templates':
-        specifier: workspace:*
-        version: link:../../packages/templates
       '@fontsource-variable/big-shoulders':
         specifier: ~5.3.1
         version: 5.3.1
@@ -281,6 +260,27 @@ importers:
       '@fontsource-variable/unbounded':
         specifier: ~5.3.1
         version: 5.3.1
+      '@storelit/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@storelit/export':
+        specifier: workspace:*
+        version: link:../../packages/export
+      '@storelit/films':
+        specifier: workspace:*
+        version: link:../../packages/films
+      '@storelit/kits':
+        specifier: workspace:*
+        version: link:../../packages/kits
+      '@storelit/render':
+        specifier: workspace:*
+        version: link:../../packages/render
+      '@storelit/schema':
+        specifier: workspace:*
+        version: link:../../packages/schema
+      '@storelit/templates':
+        specifier: workspace:*
+        version: link:../../packages/templates
       comlink:
         specifier: ~4.4.2
         version: 4.4.2
@@ -312,16 +312,16 @@ importers:
 
   packages/core:
     dependencies:
-      '@assetkit/films':
+      '@storelit/films':
         specifier: workspace:*
         version: link:../films
-      '@assetkit/kits':
+      '@storelit/kits':
         specifier: workspace:*
         version: link:../kits
-      '@assetkit/schema':
+      '@storelit/schema':
         specifier: workspace:*
         version: link:../schema
-      '@assetkit/templates':
+      '@storelit/templates':
         specifier: workspace:*
         version: link:../templates
       zod:
@@ -339,7 +339,7 @@ importers:
 
   packages/films:
     dependencies:
-      '@assetkit/schema':
+      '@storelit/schema':
         specifier: workspace:*
         version: link:../schema
       zod:
@@ -354,19 +354,19 @@ importers:
 
   packages/render:
     dependencies:
-      '@assetkit/core':
+      '@storelit/core':
         specifier: workspace:*
         version: link:../core
-      '@assetkit/export':
+      '@storelit/export':
         specifier: workspace:*
         version: link:../export
-      '@assetkit/films':
+      '@storelit/films':
         specifier: workspace:*
         version: link:../films
-      '@assetkit/schema':
+      '@storelit/schema':
         specifier: workspace:*
         version: link:../schema
-      '@assetkit/templates':
+      '@storelit/templates':
         specifier: workspace:*
         version: link:../templates
       oidn-webgpu:
@@ -394,14 +394,14 @@ importers:
 
   packages/templates:
     dependencies:
-      '@assetkit/schema':
+      '@storelit/schema':
         specifier: workspace:*
         version: link:../schema
       zod:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
-      '@assetkit/kits':
+      '@storelit/kits':
         specifier: workspace:*
         version: link:../kits
 

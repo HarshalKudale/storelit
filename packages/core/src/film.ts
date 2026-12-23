@@ -1,7 +1,7 @@
 /** What a product's film is made of: the preset with the user's changes, and what plays on each screen. */
-import { type Film, type FilmDevice, type FilmTheme, FORMAT_IDS, type FormatId, films, LookId } from '@assetkit/films'
-import type { Issue } from '@assetkit/kits'
-import { type Asset, type FilmDocument, familyOf, type Product, type Shape } from '@assetkit/schema'
+import { type Film, type FilmDevice, type FilmTheme, FORMAT_IDS, type FormatId, films, LookId } from '@storelit/films'
+import type { Issue } from '@storelit/kits'
+import { type Asset, type FilmDocument, familyOf, type Product, type Shape } from '@storelit/schema'
 import { appleNote, asItComes } from './devices'
 import { shapeOfAsset } from './index'
 

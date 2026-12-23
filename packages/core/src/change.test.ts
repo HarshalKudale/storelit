@@ -1,5 +1,5 @@
-import { kitById } from '@assetkit/kits'
-import { type Asset, type Product, parseProduct, SCHEMA_VERSION } from '@assetkit/schema'
+import { kitById } from '@storelit/kits'
+import { type Asset, type Product, parseProduct, SCHEMA_VERSION } from '@storelit/schema'
 import { expect, test } from 'vitest'
 import { applyChange, describePlan, filmOf, plan, planFilm, readFilm, templateOf } from './index'
 

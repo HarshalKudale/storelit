@@ -1,5 +1,5 @@
 /** Which files are taken, and how they come out of a drop. */
-import { FILE_TYPES, typeOfFile } from '@assetkit/schema'
+import { FILE_TYPES, typeOfFile } from '@storelit/schema'
 
 export const EXTENSIONS: Record<string, string> = Object.fromEntries(
   Object.entries(FILE_TYPES)

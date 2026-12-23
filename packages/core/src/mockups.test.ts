@@ -1,6 +1,6 @@
-import { MOCKUPS } from '@assetkit/kits'
-import { type Asset, FilmDocument, type KitDocument, NO_EDIT, type Product } from '@assetkit/schema'
-import { type Template, templatesFor } from '@assetkit/templates'
+import { MOCKUPS } from '@storelit/kits'
+import { type Asset, FilmDocument, type KitDocument, NO_EDIT, type Product } from '@storelit/schema'
+import { type Template, templatesFor } from '@storelit/templates'
 import { describe, expect, it } from 'vitest'
 import { emptyDocument, plan, shapeOfAsset, withPlacesOf } from './index'
 

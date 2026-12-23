@@ -1,4 +1,4 @@
-import type { Layer } from '@assetkit/templates'
+import type { Layer } from '@storelit/templates'
 import { describe, expect, it } from 'vitest'
 import { boxOf } from './scene'
 

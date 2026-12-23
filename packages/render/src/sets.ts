@@ -13,7 +13,7 @@ import {
   reach,
   shotAt,
   type Vec,
-} from '@assetkit/films'
+} from '@storelit/films'
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { frontOf } from './devices'

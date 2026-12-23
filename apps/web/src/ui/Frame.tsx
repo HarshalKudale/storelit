@@ -1,4 +1,4 @@
-import type { LayerBox } from '@assetkit/render'
+import type { LayerBox } from '@storelit/render'
 import { useEffect, useRef } from 'react'
 
 export function Picture({ bitmap, width }: { bitmap: ImageBitmap; width: number }) {

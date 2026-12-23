@@ -232,7 +232,7 @@ export function NewProduct() {
             <input
               className="field mt-1"
               value={folder}
-              placeholder={`~/Assetkit/${name.trim() || 'Product name'}`}
+              placeholder={`~/Storelit/${name.trim() || 'Product name'}`}
               onChange={(e) => setFolder(e.target.value)}
             />
           </label>

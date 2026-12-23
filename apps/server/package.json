@@ -1,13 +1,13 @@
 {
-  "name": "@assetkit/server",
+  "name": "@storelit/server",
   "private": true,
   "type": "module",
   "dependencies": {
-    "@assetkit/core": "workspace:*",
-    "@assetkit/films": "workspace:*",
-    "@assetkit/kits": "workspace:*",
-    "@assetkit/schema": "workspace:*",
-    "@assetkit/templates": "workspace:*",
+    "@storelit/core": "workspace:*",
+    "@storelit/films": "workspace:*",
+    "@storelit/kits": "workspace:*",
+    "@storelit/schema": "workspace:*",
+    "@storelit/templates": "workspace:*",
     "fflate": "~0.8.4"
   }
 }

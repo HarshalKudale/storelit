@@ -1,4 +1,4 @@
-import { productTypes } from '@assetkit/kits'
+import { productTypes } from '@storelit/kits'
 
 export function TypePicker({ types, onChange }: { types: string[]; onChange(types: string[]): void }) {
   return (

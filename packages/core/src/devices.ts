@@ -1,5 +1,5 @@
 /** Which device a screenshot is shown on: what suits the kit, the capture and the product. The user's choice comes first. */
-import type { Artifact, Issue, Kit } from '@assetkit/kits'
+import type { Artifact, Issue, Kit } from '@storelit/kits'
 import {
   type Asset,
   DEVICE_IDS,
@@ -11,8 +11,8 @@ import {
   type Shape,
   shapeOf,
   stands,
-} from '@assetkit/schema'
-import type { Layer } from '@assetkit/templates'
+} from '@storelit/schema'
+import type { Layer } from '@storelit/templates'
 
 export type ScreenLayer = Extract<Layer, { type: 'screen' }>
 /** The device a screenshot layer stands for, also while it is drawn flat. */

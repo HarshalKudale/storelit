@@ -9,8 +9,8 @@ import { type Agent, createApi, guard } from './api'
 import { CSP } from './csp'
 import type { Store } from './store'
 
-export const WEB = process.env.ASSETKIT_WEB
-  ? resolve(process.env.ASSETKIT_WEB) + sep
+export const WEB = process.env.STORELIT_WEB
+  ? resolve(process.env.STORELIT_WEB) + sep
   : fileURLToPath(new URL('../../web/dist/', import.meta.url))
 
 const TYPES: Record<string, string> = {
@@ -37,7 +37,7 @@ export async function serve(store: Store, wanted: number, agent?: Agent): Promis
     try {
       let data: Buffer | string = await readFile(path)
       const page = path.endsWith('.html')
-      if (page) data = data.toString().replace('__ASSETKIT_TOKEN__', token)
+      if (page) data = data.toString().replace('__STORELIT_TOKEN__', token)
       res.writeHead(200, {
         'content-type': TYPES[extname(path)] ?? 'application/octet-stream',
         'content-security-policy': CSP,

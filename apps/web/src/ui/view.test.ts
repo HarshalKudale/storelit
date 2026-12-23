@@ -1,7 +1,7 @@
-import { editedLayer } from '@assetkit/core'
-import { kitById } from '@assetkit/kits'
-import { LayerEdit, NO_EDIT } from '@assetkit/schema'
-import { Layer } from '@assetkit/templates'
+import { editedLayer } from '@storelit/core'
+import { kitById } from '@storelit/kits'
+import { LayerEdit, NO_EDIT } from '@storelit/schema'
+import { Layer } from '@storelit/templates'
 import { describe, expect, it } from 'vitest'
 import { type Box, fit, type Handle, middle, resized, swapScale, tilted, toCanvas, turn, zoomAt } from './view'
 

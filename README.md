@@ -1,4 +1,4 @@
-# assetkit (working name)
+# Storelit
 
 Makes store images from your screenshots and logo. It is a local desktop app whose window is your browser:
 a small program on your computer keeps each product as a folder of ordinary files and serves the interface
@@ -15,7 +15,7 @@ pnpm serve        # start without rebuilding
 The app is at <http://127.0.0.1:4178/>. In Chrome, Edge or Brave you can install it from the address bar to
 give it its own window. The local program must still be running.
 
-Each product is a folder, by default `~/Assetkit/<name>`:
+Each product is a folder, by default `~/Storelit/<name>`:
 
 ```
 project.json        names, choices, words, position changes
@@ -36,33 +36,33 @@ and when it was exported, and **Export all kits** writes every one that has its 
 ## Give it to someone
 
 ```sh
-pnpm pack:app     # writes out/assetkit-<version>.tgz, one file of about 4 MB
+pnpm pack:app     # writes out/storelit-<version>.tgz, one file of about 4 MB
 ```
 
-They need Node 22 or newer, and a browser. `npm install -g ./assetkit-<version>.tgz` adds the command `assetkit`, which
-starts the app and opens it. It is not on npm: the name and licence come first, and the package is marked private so it
-cannot be published by accident.
+They need Node 22 or newer, and a browser. `npm install -g ./storelit-<version>.tgz` adds the command `storelit`, which
+starts the app and opens it. It is not on npm: the licence comes first, and the package is marked private so it cannot be
+published by accident.
 
 ## From the command line, and for agents
 
-`assetkit` alone opens the editor. With a command it does the work without opening anything:
+`storelit` alone opens the editor. With a command it does the work without opening anything:
 
 ```sh
-assetkit create "Loam" --type android --tagline "Know your soil"
-assetkit add Loam ./captures                         # reads what each file is; the logo gives the colours
-assetkit preview Loam product-hunt --all             # one picture with every template
-assetkit set Loam '{"kits":{"product-hunt":{"template":"orbit","words":{"head.1":"Know your soil"}}}}'
-assetkit export Loam product-hunt mockups
-assetkit export Loam cinematics --film turntable --format wide
+storelit create "Loam" --type android --tagline "Know your soil"
+storelit add Loam ./captures                         # reads what each file is; the logo gives the colours
+storelit preview Loam product-hunt --all             # one picture with every template
+storelit set Loam '{"kits":{"product-hunt":{"template":"orbit","words":{"head.1":"Know your soil"}}}}'
+storelit export Loam product-hunt mockups
+storelit export Loam cinematics --film turntable --format wide
 ```
 
-`assetkit help` lists everything. `--json` gives results for programs, and the exit code is 1 when something asked for
+`storelit help` lists everything. `--json` gives results for programs, and the exit code is 1 when something asked for
 was not made. In this repository, run `node apps/server/dist/main.js <command>` after `pnpm build`.
 
-`assetkit skill --to <folder>` saves the guide that teaches an agent all of this (`skill/SKILL.md`).
+`storelit skill --to <folder>` saves the guide that teaches an agent all of this (`skill/SKILL.md`).
 
 It draws with an installed Chrome, Chromium, Brave or Edge, hidden, on a throwaway profile that can reach only this
-computer. `ASSETKIT_BROWSER` names another one, and `assetkit doctor` says what it can do. Tested on Linux with Brave and
+computer. `STORELIT_BROWSER` names another one, and `storelit doctor` says what it can do. Tested on Linux with Brave and
 Chromium, also without a display; not yet on macOS or Windows.
 
 ## Edit on the canvas
@@ -103,7 +103,7 @@ guidelines object to drawn or 3D ones like ours, so the app says so while they a
 that a phone or desktop listing is rejected for them. The kits for Google Play and the App Stores name the pages.
 
 Background shapes move only once selected, so dragging a background moves the canvas. "Save as new template" keeps the
-layout, colours and font for every product, in `~/Assetkit/_templates/<kit>/`. Words and screenshots stay with the
+layout, colours and font for every product, in `~/Storelit/_templates/<kit>/`. Words and screenshots stay with the
 product. Your own templates can be updated, renamed and deleted beside their name on the left.
 
 ## Mockups
@@ -127,13 +127,13 @@ still, twice the size. **Export film** writes MP4 files (H.264, 30 frames a seco
 1920×1080, 1080×1080 and 1080×1920 to `exports/cinematics/`, beside the films you exported before.
 
 "Save as new film" keeps a film with your light, colours and devices for every product, in
-`~/Assetkit/_templates/cinematics/`. The file also holds the camera moves, so you or an agent can write new ones: see
+`~/Storelit/_templates/cinematics/`. The file also holds the camera moves, so you or an agent can write new ones: see
 `skill/SKILL.md`.
 
 They are for YouTube, which Play and Chrome Web Store listings link to, and for websites and posts. They are not App
 Store previews: Apple wants only footage of the app itself there. A GIF does not move in a film.
 
-`ASSETKIT_HOME` changes where new projects go, and `ASSETKIT_PORT` changes the port. "Remove from list" never
+`STORELIT_HOME` changes where new projects go, and `STORELIT_PORT` changes the port. "Remove from list" never
 deletes a folder. A backup from the first version can be brought in with "Import old backup".
 
 ## Add a kit or a template
@@ -183,8 +183,8 @@ node scripts/films.ts                               # every film in every format
 node scripts/films.ts hero --format=tall --every=0.1  # one film, closer in time
 node scripts/films.ts hero --make --steady          # also the files, and whether frames repeat exactly
 node scripts/films.ts hero --look=dark              # one film in another light
-ASSETKIT_BROWSER=/usr/bin/brave node scripts/films.ts   # with the graphics card, much quicker
-ASSETKIT_BROWSER=/usr/bin/brave node scripts/films.ts hero --traced   # with traced light, about a second a frame
+STORELIT_BROWSER=/usr/bin/brave node scripts/films.ts   # with the graphics card, much quicker
+STORELIT_BROWSER=/usr/bin/brave node scripts/films.ts hero --traced   # with traced light, about a second a frame
 ```
 
 Traced light follows real light round the set. It needs a graphics card with WebGPU. The app uses it for exported films,
@@ -254,4 +254,4 @@ films, and a command line with a skill for agents.
   What Google Play and Apple say about device frames was read on their pages on 2026-12-23.
 - Not tested: Safari, Windows, macOS, and installing as an app. The check on GitHub passes since
   2026-12-23 and takes about 15 minutes, since 3D is slow there without a graphics card.
-- The licence will be MIT. It goes in with the name, which is not decided.
+- The licence will be MIT. It goes in when the repository is made public.

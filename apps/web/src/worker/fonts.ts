@@ -1,5 +1,3 @@
-import { fontFamily } from '@assetkit/render'
-import { FONTS, type FontId } from '@assetkit/templates/fonts'
 import bigShouldersExt from '@fontsource-variable/big-shoulders/files/big-shoulders-latin-ext-wght-normal.woff2?url'
 import bigShoulders from '@fontsource-variable/big-shoulders/files/big-shoulders-latin-wght-normal.woff2?url'
 import bricolageGrotesqueExt from '@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-ext-wght-normal.woff2?url'
@@ -18,6 +16,8 @@ import spaceGroteskExt from '@fontsource-variable/space-grotesk/files/space-grot
 import spaceGrotesk from '@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2?url'
 import unboundedExt from '@fontsource-variable/unbounded/files/unbounded-latin-ext-wght-normal.woff2?url'
 import unbounded from '@fontsource-variable/unbounded/files/unbounded-latin-wght-normal.woff2?url'
+import { fontFamily } from '@storelit/render'
+import { FONTS, type FontId } from '@storelit/templates/fonts'
 
 /** Latin, then extended Latin. */
 const FILES: Record<FontId, [string, string]> = {

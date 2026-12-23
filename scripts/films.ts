@@ -1,7 +1,7 @@
 // Draws the films with the sample products into out/films/, to judge by eye.
 // Run: node scripts/films.ts [film ...] [--format=wide,tall] [--every=0.4] [--width=320] [--across=5] [--make [--check]] [--look=dark] [--steady] [--stills] [--traced [--samples=32]] [--port=4197]
 // --make also writes the MP4 files, --check compares them with their frames drawn again, --look lights them another way, --steady checks that frames do not depend on each other, --stills uses screenshots
-// in place of recordings, --traced follows real light and needs the graphics card. ASSETKIT_BROWSER=/usr/bin/brave draws with the graphics card.
+// in place of recordings, --traced follows real light and needs the graphics card. STORELIT_BROWSER=/usr/bin/brave draws with the graphics card.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { chromium } from '@playwright/test'
 import { createServer } from 'vite'
@@ -32,7 +32,7 @@ const vite = await createServer({
   optimizeDeps: { entries: ['scripts/films/index.html'] },
 })
 await vite.listen()
-const own = process.env.ASSETKIT_BROWSER
+const own = process.env.STORELIT_BROWSER
 const browser = await chromium.launch({
   executablePath: own,
   args: own

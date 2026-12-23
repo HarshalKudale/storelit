@@ -1,11 +1,11 @@
 // Puts the sample products into the app as ordinary projects, with their words filled in for every kit they fit.
-// Run: node scripts/add-samples.ts   (ASSETKIT_HOME chooses the folder, as for the app)
+// Run: node scripts/add-samples.ts   (STORELIT_HOME chooses the folder, as for the app)
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { createServer } from 'vite'
 import { readSample, sampleIds } from './samples/read.ts'
 
-const home = process.env.ASSETKIT_HOME ?? join(homedir(), 'Assetkit')
+const home = process.env.STORELIT_HOME ?? join(homedir(), 'Storelit')
 const vite = await createServer({
   configFile: false,
   root: '.',

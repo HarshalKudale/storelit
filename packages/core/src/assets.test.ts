@@ -1,4 +1,4 @@
-import { type Asset, type Product, parseProduct, SCHEMA_VERSION } from '@assetkit/schema'
+import { type Asset, type Product, parseProduct, SCHEMA_VERSION } from '@storelit/schema'
 import { expect, test } from 'vitest'
 import {
   applyChange,

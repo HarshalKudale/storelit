@@ -1,4 +1,4 @@
-import type { Asset } from '@assetkit/schema'
+import type { Asset } from '@storelit/schema'
 import { useEffect, useState } from 'react'
 import { api } from '../api'
 import { useStore } from '../store'

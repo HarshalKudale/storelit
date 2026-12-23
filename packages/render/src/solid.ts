@@ -2,7 +2,7 @@
  * Solid devices and the logo tile, built here from plain shapes, so that a screen takes the shape of any capture.
  * Kept apart from the package's index so that only the drawing thread loads three.js.
  */
-import type { DeviceId, Pose } from '@assetkit/schema'
+import type { DeviceId, Pose } from '@storelit/schema'
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'

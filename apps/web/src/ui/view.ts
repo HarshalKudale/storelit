@@ -1,8 +1,8 @@
 /** Arithmetic of the canvas: pan and zoom, where every slide lies, and what dragging a handle means. No DOM. */
-import type { PlannedArtifact, PlannedScene } from '@assetkit/core'
-import type { Artifact } from '@assetkit/kits'
-import { type DeviceId, type LayerEdit, type Pose, shapeOf, USUAL } from '@assetkit/schema'
-import type { Layer } from '@assetkit/templates'
+import type { PlannedArtifact, PlannedScene } from '@storelit/core'
+import type { Artifact } from '@storelit/kits'
+import { type DeviceId, type LayerEdit, type Pose, shapeOf, USUAL } from '@storelit/schema'
+import type { Layer } from '@storelit/templates'
 
 export interface Point {
   x: number

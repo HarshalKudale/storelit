@@ -1,5 +1,5 @@
 /** Reads what a dropped file is from the file itself. The user fills in nothing. */
-import { type Asset, type AssetPlatform, FILE_NAMES } from '@assetkit/schema'
+import { type Asset, type AssetPlatform, FILE_NAMES } from '@storelit/schema'
 import { api } from './api'
 import { EXTENSIONS, typeOf } from './files'
 import { drawable, SVG, svgRemark } from './svg'

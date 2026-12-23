@@ -9,9 +9,9 @@ const app = resolve('test-results-app')
 const work = mkdtempSync(join(tmpdir(), 'ak-test-'))
 const env = {
   ...process.env,
-  ASSETKIT_HOME: join(work, 'home'),
-  ASSETKIT_WEB: `${app}/web`,
-  ASSETKIT_BROWSER: chromium.executablePath(),
+  STORELIT_HOME: join(work, 'home'),
+  STORELIT_WEB: `${app}/web`,
+  STORELIT_BROWSER: chromium.executablePath(),
   // Where the hidden browser's profile goes, to see that it is taken away again.
   TMPDIR: work,
   DISPLAY: '',
@@ -19,14 +19,14 @@ const env = {
 }
 const main = `${app}/server/main.js`
 /** Runs a command and gives what it printed. */
-const assetkit = (args: string[], more: Record<string, string> = {}) =>
+const storelit = (args: string[], more: Record<string, string> = {}) =>
   new Promise<{ code: number; out: string; err: string }>((done) => {
     const child = execFile('node', [main, ...args], { env: { ...env, ...more } }, (_, out, err) =>
       done({ code: child.exitCode ?? -1, out, err }),
     )
   })
 const json = async (...args: string[]) => {
-  const { code, out, err } = await assetkit([...args, '--json'])
+  const { code, out, err } = await storelit([...args, '--json'])
   expect(code, out + err).toBe(0)
   return JSON.parse(out)
 }
@@ -49,7 +49,7 @@ function smoothRows(png: Uint8Array) {
   }
   return rows
 }
-const profiles = () => readdirSync(work).filter((n) => n.startsWith('assetkit-'))
+const profiles = () => readdirSync(work).filter((n) => n.startsWith('storelit-'))
 
 test('the command line makes a project, changes it and exports, with no window', async () => {
   const made = await json('create', 'Loam', '--type', 'android', '--tagline', 'Know your soil')
@@ -86,7 +86,7 @@ test('the command line makes a project, changes it and exports, with no window',
 test('an agent writes a film with camera moves of its own', async () => {
   await json('create', 'Agent', '--type', 'android')
   await json('add', 'Agent', 'fixtures/samples/loam/phone-1-today.png')
-  const shown = JSON.parse((await assetkit(['template', 'show', 'cinematics', 'hero'])).out)
+  const shown = JSON.parse((await storelit(['template', 'show', 'cinematics', 'hero'])).out)
   const [shot] = shown.shots
   const mine = {
     ...shown,
@@ -107,7 +107,7 @@ test('an agent writes a film with camera moves of its own', async () => {
   expect(existsSync(still.exports[0].files[0])).toBe(true)
 
   writeFileSync(file, JSON.stringify({ ...mine, shots: [{ ...shot, from: { ...shot.from, on: 'nobody' } }] }))
-  const wrong = await assetkit(['template', 'save', file])
+  const wrong = await storelit(['template', 'save', file])
   expect(wrong.code).toBe(1)
   expect(wrong.err).toContain('There is no device "nobody"')
 })
@@ -116,25 +116,25 @@ test('screens have smooth round corners', async () => {
   await json('create', 'Smooth', '--type', 'ios')
   await json('add', 'Smooth', 'fixtures/samples/halfpace/phone-1-today.png')
   // It is one picture of a set, so the store's count is not met; the picture itself is what matters here.
-  const { out } = await assetkit(['export', 'Smooth', 'app-store', '--template', 'clean', '--json'])
+  const { out } = await storelit(['export', 'Smooth', 'app-store', '--template', 'clean', '--json'])
   const [first] = JSON.parse(out).exports[0].files
   // 9 when smoothed, 2 when cut with a clip.
   expect(smoothRows(readFileSync(first))).toBeGreaterThan(5)
 })
 
 test('the command line says what is wrong and never lowers quality in silence', async () => {
-  const wrong = await assetkit(['export', 'Nobody', 'mockups'])
+  const wrong = await storelit(['export', 'Nobody', 'mockups'])
   expect(wrong.code).toBe(1)
   expect(wrong.err).toContain('There is no project "Nobody"')
-  expect((await assetkit(['list', 'kits', '--nope'])).code).toBe(1)
-  const none = await assetkit(['doctor'], { ASSETKIT_BROWSER: '/no/such/browser' })
+  expect((await storelit(['list', 'kits', '--nope'])).code).toBe(1)
+  const none = await storelit(['doctor'], { STORELIT_BROWSER: '/no/such/browser' })
   expect(none.err).toContain('/no/such/browser')
 
   await json('create', 'Dark', '--type', 'android')
   await json('add', 'Dark', 'fixtures/samples/loam/phone-1-today.png')
-  const able = JSON.parse((await assetkit(['doctor', '--json'])).out)
+  const able = JSON.parse((await storelit(['doctor', '--json'])).out)
   if (!able.trace) {
-    const film = await assetkit(['export', 'Dark', 'cinematics', '--film', 'turntable'])
+    const film = await storelit(['export', 'Dark', 'cinematics', '--film', 'turntable'])
     expect(film.code).toBe(1)
     expect(film.err).toContain('--quality quick')
   }

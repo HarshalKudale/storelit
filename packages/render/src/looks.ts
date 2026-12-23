@@ -1,5 +1,5 @@
 /** Ways to light a stage. Colours stay the film's: a look only decides how much light falls where, and what shines. */
-import type { LookId } from '@assetkit/films'
+import type { LookId } from '@storelit/films'
 import * as THREE from 'three'
 
 type V3 = readonly [number, number, number]

@@ -1,6 +1,6 @@
-import { kits } from '@assetkit/kits'
-import { LayerEdit, parseProduct } from '@assetkit/schema'
-import { Layer, TemplateSchema, templatesFor } from '@assetkit/templates'
+import { kits } from '@storelit/kits'
+import { LayerEdit, parseProduct } from '@storelit/schema'
+import { Layer, TemplateSchema, templatesFor } from '@storelit/templates'
 import { describe, expect, it } from 'vitest'
 import { editedLayer, emptyDocument, isChanged, plan, savedTemplate, withoutChanges } from './index'
 

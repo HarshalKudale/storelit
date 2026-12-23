@@ -1,5 +1,5 @@
-import { byName, withAsset, withFile, withLogo } from '@assetkit/core'
-import type { Asset, AssetPlatform } from '@assetkit/schema'
+import { byName, withAsset, withFile, withLogo } from '@storelit/core'
+import type { Asset, AssetPlatform } from '@storelit/schema'
 import { useState } from 'react'
 import { api } from '../api'
 import { dropped } from '../files'
