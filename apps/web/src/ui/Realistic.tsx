@@ -11,6 +11,9 @@ import { KeepFilm } from './Keep'
 import { ExportResult, type Place, Rail, Section, type Tab, TopBar } from './parts'
 import { Captures, type Change, Settings, useScreens } from './Staged'
 
+/** What is being drawn: the picture in quick light, or its real light, which can wait for more. */
+export type Drawing = 'quick' | 'traced' | undefined
+
 /** Part of the exported size, along one side, that is drawn for the screen. */
 const SHOWN = 0.5
 
@@ -26,8 +29,8 @@ function Sight({
   format: FormatId
   held: boolean
   traced: boolean
-  /** Hears whether it draws, so that lesser work can wait. */
-  onBusy(busy: boolean): void
+  /** Hears what it draws, so that lesser work can wait. */
+  onBusy(drawing: Drawing): void
 }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const [doing, setDoing] = useState('')
@@ -66,13 +69,13 @@ function Sight({
       c.dataset.light = light
     }
     void (async () => {
-      onBusy(true)
       while (!gone.current && !wish.current.held) {
         const now = wish.current
         const { job } = now.planned
         const [width, height] = [PICTURES[now.format].width * SHOWN, PICTURES[now.format].height * SHOWN]
         const light = shown.current.quick !== now.key ? 'quick' : now.traced ? 'traced' : undefined
         if (!light || shown.current[light] === now.key) break
+        onBusy(light)
         // Said only when there is something to wait for.
         const late = setTimeout(() => setDoing(light === 'quick' ? 'Loading…' : 'Adding light…'), 200)
         try {
@@ -96,7 +99,7 @@ function Sight({
         shown.current[light] = now.key
       }
       running.current = false
-      if (!gone.current) onBusy(false)
+      if (!gone.current) onBusy(undefined)
     })()
   })
 
@@ -141,7 +144,7 @@ export function Realistic({
   listDrawn: boolean
   tab: Tab
   go(place: Place, tab: Tab): void
-  onBusy(busy: { drawing: boolean; exporting: boolean }): void
+  onBusy(busy: { drawing: Drawing; exporting: boolean }): void
 }) {
   const product = useStore((s) => s.product)!
   const { update, fail } = useStore.getState()
@@ -163,7 +166,7 @@ export function Realistic({
   useEffect(() => {
     void canTrace().then(setAble, () => setAble(false))
   }, [])
-  const [drawing, setDrawing] = useState(false)
+  const [drawing, setDrawing] = useState<Drawing>()
   useEffect(() => onBusy({ drawing, exporting }), [onBusy, drawing, exporting])
 
   const change: Change = (patch, merge) =>

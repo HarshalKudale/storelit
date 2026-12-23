@@ -794,8 +794,10 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
     return `${film.id} · ${film.name}${missing ? ` · ${missing}` : ''}`
   }
   function sceneRows(planned: PlannedFilm) {
-    const scenes = planned.files.map(({ format }) => ({ planned, format, note: format }))
-    return [{ label: nameOf(planned), height: 480, samples: 48, scenes3d: scenes }]
+    const one = o.picture && known('picture', o.picture, planned.files, (f) => f.format)
+    const files = one ? [one] : planned.files
+    const scenes = files.map(({ format }) => ({ planned, format, note: format }))
+    return [{ label: nameOf(planned), height: one ? 720 : 480, samples: 48, scenes3d: scenes }]
   }
   /** Every mockup, three in a row. Without 3D only the simple ones, which are then drawn flat. */
   function mockupRows(product: Product, own: Own, solid: boolean) {

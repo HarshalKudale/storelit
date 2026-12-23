@@ -30,7 +30,7 @@ import { KeepTemplate } from './Keep'
 import { LayerOptions } from './LayerOptions'
 import { TemplateCard, useMockupList } from './MockupList'
 import { ExportResult, type Place, Rail, Section, type Tab, TopBar, useUndoKeys } from './parts'
-import { Realistic } from './Realistic'
+import { type Drawing, Realistic } from './Realistic'
 import { Thumb } from './Thumb'
 import { useImport } from './useImport'
 import { usePreviews, type Wanted } from './usePreviews'
@@ -97,7 +97,7 @@ function Mockups({ tab, go }: { tab: Tab; go(place: Place, tab: Tab): void }) {
   const mine = useMemo(() => all.filter((f) => f.kit), [all])
   const scene = sceneOf(product, mine)
   /** What is on show is being drawn or exported, so the list waits. */
-  const [busy, setBusy] = useState({ drawing: false, exporting: false })
+  const [busy, setBusy] = useState<{ drawing: Drawing; exporting: boolean }>({ drawing: undefined, exporting: false })
   const { list, drawn } = useMockupList({ tab, scene, mine, ...busy })
   const parts = { tab, go, list, onBusy: setBusy }
   return scene ? (
@@ -119,7 +119,7 @@ function Workspace({
   go(place: Place, tab: Tab): void
   /** Stands in for the kit's own list of templates. */
   list?: ReactNode
-  onBusy?(busy: { drawing: boolean; exporting: boolean }): void
+  onBusy?(busy: { drawing: undefined; exporting: boolean }): void
 }) {
   const isMockups = kitId === MOCKUPS.id
   const product = useStore((s) => s.product)!
@@ -179,7 +179,7 @@ function Workspace({
     ),
   ]
   const { drawn, waits, lastMs, busy: drawing } = usePreviews(wanted)
-  useEffect(() => onBusy?.({ drawing: false, exporting }), [onBusy, exporting])
+  useEffect(() => onBusy?.({ drawing: undefined, exporting }), [onBusy, exporting])
 
   if (!kit || !template || !doc || !planned)
     return (

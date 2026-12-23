@@ -17,6 +17,7 @@ import { canStage } from '../worker/film'
 import type { Drawn } from '../worker/render.worker'
 import { Picture, Spinner } from './Frame'
 import { Section, type Tab } from './parts'
+import type { Drawing } from './Realistic'
 import { FilmCard, useCards } from './Staged'
 import { usePreviews } from './usePreviews'
 
@@ -89,7 +90,7 @@ export function useMockupList({
   scene: Film | undefined
   /** The user's own scenes. */
   mine: Film[]
-  drawing: boolean
+  drawing: Drawing
   exporting: boolean
 }): { list: ReactNode; drawn: boolean } {
   const product = useStore((s) => s.product)!
@@ -119,7 +120,9 @@ export function useMockupList({
   const listed = useMemo(() => listScenes(product, mine), [product, mine])
   const list = useMemo(() => listed.map(({ film }) => film), [listed])
   const document = useMemo(() => studioDocument(product), [product])
-  const cards = useCards(list, document, exporting || !open || !canStage(), drawing)
+  // What is on show comes first. Its real light can take turns with the cards.
+  const held = exporting || !open || !canStage() || drawing === 'quick'
+  const cards = useCards(list, document, held, !!drawing)
 
   const at = useRef(0)
   /** Each kind of mockup has a page of its own around the list. The list goes on where it was, with the choice in sight. */
