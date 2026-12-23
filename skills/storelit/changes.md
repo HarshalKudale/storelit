@@ -57,6 +57,7 @@ or from standard input with `-`. Wrong names are refused, with the right ones li
   without. Mockups and films have no such switch.
 - `theme` has the colours `ground`, `ink`, `accent` and `alt`, and in kits also `font`, `textScale` (1 is usual), `radius`
   (corners of screens, 0 to 0.2) and `shadow` (0 to 1). What each colour paints differs by template: look at a preview.
+- A promo film in `cinematics` also takes `words`, `font` and `taps`: see `films.md`.
 - `mockups` are of two kinds. A realistic one takes `look`, `theme`, `use`, `formats`, `screens`, `starts` and `devices` as
   `cinematics` does. A simple one takes what the other kits do. Which it is goes by the `template` in the same change, or else
   the current one. `mockups.md` lists both.

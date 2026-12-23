@@ -20,7 +20,7 @@ export const canTrace = () => (able ??= filmWorker().canTrace())
 const sent = new Map<string, Promise<void>>()
 const leaving = new Map<string, Promise<void>>()
 /** Makes sure the worker holds everything that plays in a film. */
-export async function supplyFilm(product: Product, { media }: PlannedFilm) {
+export async function supplyFilm(product: Product, { media, logo }: PlannedFilm) {
   // Recordings take a lot of memory, so those of another product or taken out of this one go.
   const kept = new Set(product.assets.map((a) => a.hash))
   for (const [hash, there] of sent)
@@ -32,7 +32,7 @@ export async function supplyFilm(product: Product, { media }: PlannedFilm) {
       )
     }
   await Promise.all(
-    Object.values(media).map((asset) => {
+    [...Object.values(media), logo].map((asset) => {
       if (!asset) return undefined
       const known = sent.get(asset.hash)
       if (known) return known

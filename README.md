@@ -48,7 +48,7 @@ Files land in `~/Storelit/<your app>/exports/`.
 | Stores     | The images that Google Play, the App Store, the Mac App Store, Chrome, Firefox, Edge, Microsoft and Snap ask for, in their sizes and checked against their rules |
 | Launches   | Product Hunt and Gumroad galleries, link previews and social images                                                                                              |
 | Mockups    | Your screens on phones, tablets, laptops and monitors: flat and colourful, or as if photographed on stone, wood or marble, up to 3840×2160                       |
-| Cinematics | 3D films of your app as MP4, wide, square and tall                                                                                                               |
+| Cinematics | Promo films with your words and logo, and 3D films without words, as MP4 in three shapes                                                                         |
 
 **A browser extension on the Chrome Web Store**, in its own colours:
 
@@ -132,15 +132,15 @@ node scripts/make-fixtures.ts    # redraw the sample files in fixtures/
 ## Status
 
 `PLAN.md` section 0 has every milestone. There are eleven kits with 8 to 18 templates each, 22 mockups, ten of
-them realistic, eleven films, and a command line with a skill and an MCP server for agents.
+them realistic, four promo films, eleven films without words, and a command line with a skill and an MCP server for agents.
 
 - Approved by eye: the mockups, traced light, and the styles Press, Cutout, Ledger, Signal, Toybox, Horizon, Arcade and
   Close Up.
 - Waiting for approval by eye: the styles Billboard, Blueprint, Gumdrop, Groove and Ticket, the new fonts in Cutout,
-  Ledger, Arcade and Field Notes, the seven newer kits, the films, the command line, the MCP server, the work on projects,
+  Ledger, Arcade and Field Notes, the seven newer kits, the films and promo films, the command line, the MCP server, the work on projects,
   assets and presets, headlines on screenshots, the tablet pictures of Google Play, and SVG logos.
 
-- Not built: stills from recordings, sound and titles in films, WebM where a browser cannot write MP4.
+- Not built: stills from recordings, sound in films, WebM where a browser cannot write MP4.
 - The Apple and Firefox rules were confirmed through summaries of the official pages, not their exact text.
   What Google Play and Apple say about device frames was read on their pages on 2026-12-23.
 - Not tested: Safari, Windows, macOS, and installing as an app. The check on GitHub passes since

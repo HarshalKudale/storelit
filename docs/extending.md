@@ -11,6 +11,9 @@ All but the fonts are JSON files. No code changes are needed; rebuild and they a
 - **Film** (`packages/films/data/<name>.json`): colours, a stage and its light (`look`), plain props, devices with a place, and shots. A shot's
   camera is told by what it looks at and how much of the picture that fills, never by distances, so a film holds for every
   picture format, capture and device. `packages/films/src/schema.ts` lists every field.
+- **Promo film** (`packages/films/stories/<name>.json`): a film with `story`, whose shots also have `words`, and whose colours follow
+  the brand. `packages/core/src/story.ts` fits it to the captures there are. `packages/render/src/stories.test.ts` tries every one with
+  few and many captures, long words and none, and fails where words touch a device or are cut off.
 - **Realistic mockup** (`packages/films/studio/<name>.json`): a film of one shot that stands still, marked `"kit": "studio"`, with
   real materials, focus and looks that films do not have. How to build one: `skills/storelit/mockups.md`.
 - **Template** (`packages/templates/data/<kit>/<name>.json`): theme colours and headline font, and for every artifact of the kit a
@@ -49,6 +52,14 @@ node scripts/films.ts hero --make --steady          # also the files, and whethe
 node scripts/films.ts hero --look=dark              # one film in another light
 STORELIT_BROWSER=/usr/bin/brave node scripts/films.ts   # with the graphics card, much quicker
 STORELIT_BROWSER=/usr/bin/brave node scripts/films.ts hero --traced   # with traced light, about a second a frame
+```
+
+Promo films with the sample products:
+
+```sh
+STORELIT_BROWSER=/usr/bin/brave node scripts/stories.ts             # every one, in out/stories/
+STORELIT_BROWSER=/usr/bin/brave node scripts/stories.ts story --sample=loam --format=wide,tall --every=0.5
+STORELIT_BROWSER=/usr/bin/brave node scripts/stories.ts poster --product=change.json   # with a change, as `storelit set` takes it
 ```
 
 Realistic mockups are drawn with traced light, which needs the graphics card:

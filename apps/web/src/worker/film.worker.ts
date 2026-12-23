@@ -12,7 +12,9 @@ import {
   Stopped,
 } from '@storelit/render/film'
 import weights from '@storelit/render/weights/rt_hdr_alb_nrm.tza?url'
+import { fontId } from '@storelit/templates/fonts'
 import { expose, transfer } from 'comlink'
+import { fontReady } from './fonts'
 
 const media = new Map<string, Media>()
 /** For the small pictures in the list. Apart, so that they never take the film on show off its stage. */
@@ -44,10 +46,15 @@ function inTurn<T>(work: () => Promise<T>, later = false): Promise<T> {
     })()
   })
 }
+/** A film with words needs its letters first, or they would be drawn in others without a word. */
+const lettersOf = async ({ film, say }: FilmJob) => {
+  if (say) await fontReady(fontId(film.type?.font ?? 'inter'))
+}
 /** Goes up when a traced preview is no longer wanted. */
 let wishes = 0
 async function preview(from: typeof drawer, job: FilmJob, time: number, size: FrameSize) {
   const { width, height } = size
+  await lettersOf(job)
   const drawn = await from.draw(job, time, { fine: 1, ...size })
   const bitmap = await createImageBitmap(drawn, { resizeWidth: width, resizeHeight: height, resizeQuality: 'high' })
   return transfer(bitmap, [bitmap])
@@ -101,6 +108,7 @@ const api = {
   },
   still: (job: FilmJob, format: FormatId, time: number, light: Light) =>
     inTurn(async () => {
+      await lettersOf(job)
       const bytes = await makeStill(drawer, job, format, time, light)
       return transfer(bytes, [bytes.buffer])
     }),
@@ -118,6 +126,7 @@ const api = {
     step: (part: number) => Promise<boolean>,
   ) =>
     inTurn(async () => {
+      await lettersOf(job)
       const bytes = await makeFilm(
         drawer,
         job,

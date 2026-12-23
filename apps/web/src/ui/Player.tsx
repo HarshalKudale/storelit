@@ -22,6 +22,7 @@ export function Player({
   run,
   onBusy,
   at,
+  jump,
   traced,
 }: {
   planned: PlannedFilm
@@ -34,6 +35,8 @@ export function Player({
   onBusy(busy: boolean): void
   /** The picture on show. */
   at: RefObject<number>
+  /** Filled with what shows another moment. */
+  jump: RefObject<(second: number) => void>
 }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const { film } = planned.job
@@ -46,6 +49,11 @@ export function Player({
   const move = (to: number) => {
     at.current = to
     setFrame(to)
+  }
+
+  jump.current = (second) => {
+    setPlaying(false)
+    move(Math.min(frames - 1, Math.round(second * FPS)))
   }
 
   // Choosing a film plays it from the start.
