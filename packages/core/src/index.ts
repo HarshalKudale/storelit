@@ -158,7 +158,12 @@ const orientationOf = ({ width, height }: { width: number; height: number }) =>
 export function candidates(kit: Kit, product: Product, artifact: Artifact) {
   const [lo, hi] = artifact.screenAspect ?? [0, Number.POSITIVE_INFINITY]
   const fits = product.assets.filter(
-    (a) => allowedOn(kit, product, a) && a.width / a.height >= lo && a.width / a.height <= hi,
+    (a) =>
+      allowedOn(kit, product, a) &&
+      a.width / a.height >= lo &&
+      a.width / a.height <= hi &&
+      // A sideways tablet has the proportions of a browser window, which no tablet picture may show.
+      (!artifact.whenCaptured || shapeOfAsset(product, a) === 'tablet'),
   )
   const wanted = orientationOf(artifact.size)
   if (artifact.screenAspect === undefined && wanted === 'square') return fits
@@ -276,7 +281,7 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
     if (artifact.whenCaptured) {
       if (!candidates(kit, product, artifact).length) return { artifact, scenes: [] }
       if (!template.artifacts[artifact.id]?.length) {
-        const message = `${artifact.label}: this template was made without them. Choose another one for these pictures.`
+        const message = 'This template was made without them. Choose another one for these pictures.'
         issues.push({ level: 'warning', rule: 'no-scenes', message, artifactId: artifact.id })
         return { artifact, scenes: [] }
       }

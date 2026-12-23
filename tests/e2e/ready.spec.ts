@@ -3,10 +3,10 @@ import { join } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
 
 /** What makes a kit ready to upload without writing or placing things twice. */
-async function create(page: Page, name: string, type: string, files: string[]) {
+async function create(page: Page, name: string, types: string[], files: string[]) {
   await page.goto('/#/new')
   await page.getByLabel('Product name').fill(name)
-  await page.getByLabel(type).check()
+  for (const type of types) await page.getByLabel(type).check()
   await page.getByRole('button', { name: 'Create and add assets' }).click()
   await page.getByLabel('Drop everything here').setInputFiles(files)
   await expect(page.getByTestId('asset')).toHaveCount(files.length)
@@ -22,11 +22,12 @@ async function headline(page: Page, picture: string) {
 }
 
 test('a headline is written once, for every kit, until one has its own', async ({ page }) => {
-  await create(page, 'Once', 'Chrome extension', [
-    'fixtures/logo.png',
-    'fixtures/desktop-1.png',
-    'fixtures/desktop-2.png',
-  ])
+  await create(
+    page,
+    'Once',
+    ['Chrome extension'],
+    ['fixtures/logo.png', 'fixtures/desktop-1.png', 'fixtures/desktop-2.png'],
+  )
   await page.getByLabel('Headline of desktop-1.png', { exact: true }).fill('Find it faster')
   await page.getByLabel('Line below the headline of desktop-1.png').fill('In every tab')
   await expect(page.getByLabel('Headline of logo.png', { exact: true })).toHaveCount(0)
@@ -69,12 +70,12 @@ test('a headline is written once, for every kit, until one has its own', async (
 })
 
 test('tablet pictures come with the first capture from a tablet', async ({ page }) => {
-  await create(page, 'Slate', 'Android app', ['fixtures/logo.png', 'fixtures/phone-1.png', 'fixtures/phone-2.png'])
+  await create(page, 'Slate', ['Android app'], ['fixtures/logo.png', 'fixtures/phone-1.png', 'fixtures/phone-2.png'])
   await page.getByRole('link', { name: 'Show my kits' }).click()
   const kits = page.url()
   const card = page.getByRole('region', { name: 'Play Store' })
   await card.locator('summary').click()
-  await expect(card.getByText('Appears once a screenshot fits it')).toHaveCount(2)
+  await expect(card.getByText('Appears with the first screenshot from a tablet')).toHaveCount(2)
   await openKit(page, 'Play Store')
   await expect(page.getByTestId('frame')).toHaveCount(10)
 
@@ -105,4 +106,18 @@ test('tablet pictures come with the first capture from a tablet', async ({ page 
   const png = readFileSync(join(folder, 'tablet-01.png'))
   // Width, height and colour without transparency.
   expect([png.readUInt32BE(16), png.readUInt32BE(20), png[25]]).toEqual([1440, 2560, 2])
+})
+
+test('a wide capture counts as the website until it is said to be from the tablet app', async ({ page }) => {
+  await create(page, 'Both', ['Android app', 'Website'], ['fixtures/phone-1.png', 'fixtures/desktop-1.png'])
+  const assets = page.url()
+  const kits = assets.replace(/assets$/, 'kits')
+  await page.goto(kits)
+  await openKit(page, 'Play Store')
+  await expect(page.getByTestId('frame')).toHaveCount(10)
+  await page.goto(assets)
+  await page.getByLabel('Use of desktop-1.png').selectOption({ label: 'Android screenshot' })
+  await page.goto(kits)
+  await openKit(page, 'Play Store')
+  await expect(page.getByTestId('frame')).toHaveCount(18)
 })

@@ -193,7 +193,7 @@ export function Kits() {
                       <span>
                         {a.label}
                         {a.whenCaptured && !now?.planned.artifacts.some((p) => p.artifact === a && p.scenes.length) && (
-                          <span className="block text-dim">Appears once a screenshot fits it</span>
+                          <span className="block text-dim">Appears with the first screenshot from a tablet</span>
                         )}
                       </span>
                       <span className="text-dim">

@@ -113,7 +113,8 @@
     "Google asks for at least four to recommend an app on tablets and Chromebooks"
    ],
    "reminders": [
-    "Tablet screenshots must show the app as it looks on a tablet."
+    "Tablet screenshots must show the app as it looks on a tablet.",
+        "Google Play takes up to 8 for each tablet size, upright and sideways counted together."
    ],
    "source": "https://support.google.com/googleplay/android-developer/answer/9866151",
    "checkedOn": "2026-12-23",
@@ -147,7 +148,8 @@
     "Google asks for at least four to recommend an app on tablets and Chromebooks"
    ],
    "reminders": [
-    "Tablet screenshots must show the app as it looks on a tablet."
+    "Tablet screenshots must show the app as it looks on a tablet.",
+        "Google Play takes up to 8 for each tablet size, upright and sideways counted together."
    ],
    "source": "https://support.google.com/googleplay/android-developer/answer/9866151",
    "checkedOn": "2026-12-23",

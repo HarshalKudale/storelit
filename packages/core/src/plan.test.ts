@@ -292,6 +292,22 @@ describe('tablet pictures on Google Play', () => {
       'tablet-wide': 2,
     })
   })
+  it('never show a browser window, which has the proportions of a tablet on its side', () => {
+    const page = shot(31, 2700, 1686)
+    const tablet = shot(32, 2560, 1600, { platform: 'android' })
+    const shown = (assets: Asset[]) =>
+      plan(product(assets, ['android', 'web']), play, field, emptyDocument(field.id)).artifacts.map(
+        (a) => a.scenes.length,
+      )
+    expect(shown([...phones, page]).slice(3)).toEqual([0, 0])
+    expect(shown([...phones, page, tablet]).slice(3)).toEqual([0, 8])
+    expect(kinds({ ...product([...phones, page, tablet]), types: ['android', 'web'] })['tablet-wide']).toBe(1)
+  })
+  it('do not hold up phone pictures that are ready when there is only one of them', () => {
+    const state = kitState(product([...phones, logo, shot(11, 1600, 2560)]), play)
+    expect(state.complete).toBe(kitState(product([...phones, logo]), play).complete)
+    expect(state.complete).toBe(true)
+  })
   it('are missed by a template from before them, which works as it did', () => {
     const { tablet: _, 'tablet-wide': __, ...before } = field.artifacts
     const old = { ...field, id: 'my-old', artifacts: before }

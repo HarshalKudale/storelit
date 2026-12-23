@@ -82,7 +82,7 @@ This section replaces anything below that disagrees with it (sections 2, 5, 6 an
     - An extension's popup ran off the picture, so extensions could not show it. A narrow capture in place of a window is now as tall as the window, whole, and is placed automatically after the wide ones.
     - A logo that is an app icon was framed twice. Its plate is now part of the logo layer (`plate`), and is drawn only for a logo without a ground of its own.
     - A 128 pixel logo was enlarged to 300 without a word. That is named now.
-    - Point 5 became two kinds of picture, upright and sideways (1440×2560 and 2560×1440), since tablet apps are mostly used sideways. They are left out until a capture from a tablet is there (`whenCaptured`), so a phone app sees nothing new.
+    - Point 5 became two kinds of picture, upright and sideways (1440×2560 and 2560×1440), since tablet apps are mostly used sideways. They are left out until a capture from a tablet is there (`whenCaptured`), so a phone app sees nothing new. A wide capture of a product that also has a website counts as the website's until it is marked as Android's. Google takes 8 for each tablet size, both ways together; the export says so.
     - Left as it is: words such as "before" and "after" on two windows, since a template's texts are fixed. The line below the headline says it.
   - **Done when** the extension's pictures lie beside its present ones at full size, each point has a test and all checks pass. **Stop and show Harshal**, who decides whether they would upload them (test 3 of section 1).
   - Next after it: languages, which then translate one list of headlines. Scripts other than Latin need more fonts, each with a clear licence.

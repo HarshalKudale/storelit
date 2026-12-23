@@ -381,7 +381,7 @@ export async function run(argv: string[], home: string): Promise<number> {
                   ...k.files.map((f) => `  ${f}`),
                 ].join('\n')
               const lines = k.pictures.flatMap((a) => [
-                `  ${a.label} (${a.id}, ${a.size}${a.required ? '' : ', optional'})${a.pictures.length ? '' : ' · left out, no screenshot fits it'}`,
+                `  ${a.label} (${a.id}, ${a.size}${a.required ? '' : ', optional'})${a.pictures.length ? '' : ' · left out, no screenshot from a tablet fits it'}`,
                 ...a.pictures.flatMap((p) => [
                   ...p.frames.map(
                     (f) =>

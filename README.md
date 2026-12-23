@@ -87,8 +87,11 @@ follow the platform a screenshot came from.
 
 A narrow capture, such as an extension's popup, takes the place of a window without being cut or stretched: it is as tall
 as the window would be. Google Play's tablet pictures appear as soon as there is a screenshot from a tablet, upright or
-sideways, and show it without devices or words, as Google asks. A logo that is an app icon already fills its place; one
-without a ground of its own gets a plate, whose colour is in the bar above the canvas.
+sideways, and show it without devices or words, as Google asks. If the product also has a website, a wide screenshot
+counts as the website's until you choose **Android screenshot** below it.
+
+A logo that is an app icon already fills its place; one without a ground of its own gets a plate, whose colour is in the
+bar above the canvas.
 
 **Device frames** can be switched off for a whole kit, in the panel on the right. The same template then shows only the
 screenshots, each exactly where it was on its device: same place, size and angle. So one template makes both packs.

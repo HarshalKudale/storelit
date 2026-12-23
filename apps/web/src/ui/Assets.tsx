@@ -1,6 +1,6 @@
 import { kitState, withAssetAt, withCaption, withoutAsset, withPlatform } from '@assetkit/core'
 import { kitsFor, productTypes } from '@assetkit/kits'
-import type { Asset, AssetPlatform } from '@assetkit/schema'
+import { type Asset, AssetPlatform, type Product } from '@assetkit/schema'
 import { useState } from 'react'
 import { ACCEPT } from '../files'
 import { useStore } from '../store'
@@ -59,12 +59,13 @@ function DropZone({
 }
 
 /** What a file was taken for, which can be put right. */
-function Use({ asset, both }: { asset: Asset; both: boolean }) {
+function Use({ asset, types }: { asset: Asset; types: Product['types'] }) {
   const { update, fail } = useStore.getState()
   const inUse = useStore((s) => s.product!.brand.logoAssetId === asset.id)
   const noun = asset.kind === 'recording' ? 'recording' : 'screenshot'
   const Noun = noun === 'recording' ? 'Recording' : 'Screenshot'
-  const apart = both || !!asset.platform
+  // With one kind of product a capture can only be from that. With more, a wide one may be a tablet's or a browser's.
+  const platforms = AssetPlatform.options.filter((p) => asset.platform === p || (types.length > 1 && types.includes(p)))
   return (
     <select
       aria-label={`Use of ${asset.name}`}
@@ -78,9 +79,12 @@ function Use({ asset, both }: { asset: Asset; both: boolean }) {
     >
       {asset.kind === 'logo' && !inUse && <option value="spare">Logo, not in use</option>}
       {noun === 'screenshot' && <option value="logo">Logo</option>}
-      {apart && <option value="android">Android {noun}</option>}
-      {apart && <option value="ios">iOS {noun}</option>}
-      <option value="any">{apart ? `Other ${noun}` : Noun}</option>
+      {platforms.map((p) => (
+        <option key={p} value={p}>
+          {p === 'ios' ? 'iOS' : 'Android'} {noun}
+        </option>
+      ))}
+      <option value="any">{platforms.length > 1 ? `Other ${noun}` : Noun}</option>
     </select>
   )
 }
@@ -211,7 +215,7 @@ export function Assets() {
                   {asset.width}×{asset.height} · {asset.orientation}
                 </p>
                 {asset.kind === 'screenshot' && <Caption asset={asset} onTyping={setTyping} />}
-                <Use asset={asset} both={both} />
+                <Use asset={asset} types={product.types} />
                 <div className="flex gap-1">
                   <label className="btn focus-within:border-pick">
                     Replace…

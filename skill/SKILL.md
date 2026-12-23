@@ -112,6 +112,7 @@ or from standard input with `-`. Wrong names are refused, with the right ones li
 - An extension's popup: only the popup, at two or three times its size. It keeps its shape in every template. For pages,
   a window about 900 pixels wide captured at three times its size keeps the text readable in a small store picture.
 - Android tablets: whole screen, at least four, upright or sideways. Google Play's tablet pictures appear with them.
+  In a product that also has a website, add sideways ones with `--platform android`, or they count as the website's.
 - Five to eight different screens fill most kits. Number the files in the order they should appear: `1-home.png`.
 - Everything must show this product. Open every capture, and a moment of every recording, before you use it.
 - Recordings for films: MP4, WebM or MOV, at least as long as the film (`assetkit list films` gives the seconds), one
