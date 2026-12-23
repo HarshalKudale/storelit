@@ -267,15 +267,17 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
     return { product, folder, own }
   }
   const kitRun = (product: Product, id: string, { templates: own }: Own) => {
-    const kit = knownKit(id)
+    const whole = knownKit(id)
+    // Planned with only these sizes, so that a remark about all pictures stands with one that is made.
+    const kit =
+      id === MOCKUPS.id && o.format
+        ? { ...whole, artifacts: whole.artifacts.filter((a) => o.format?.includes(a.id)) }
+        : whole
     const template = o.template
       ? known(`${kit.id} template`, o.template, templatesOf(product, kit, own), (t) => t.id)
       : (templateOf(product, kit, own) ?? stop(`${kit.name} has no templates.`))
     const doc = { ...(product.documents[kit.id] ?? emptyDocument(template.id)), templateId: template.id }
-    const planned = plan(product, kit, template, doc)
-    if (kit.id === MOCKUPS.id && o.format)
-      planned.artifacts = planned.artifacts.filter((a) => o.format?.includes(a.artifact.id))
-    return { kit, template, doc, planned }
+    return { kit, template, doc, planned: plan(product, kit, template, doc) }
   }
   const filmRun = (product: Product, own: Own): PlannedFilm =>
     planFilm(product, filmOf(product, own.films), product.cinematics)

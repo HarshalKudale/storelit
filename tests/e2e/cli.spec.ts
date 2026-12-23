@@ -184,6 +184,23 @@ test('an agent makes a realistic mockup of its own, and hears what is wrong with
   expect((await json('list', 'films')).map((f: { id: string }) => f.id)).not.toContain('my-dusk')
 })
 
+test('one size of a mockup is written as it is among all, with the note about Apple’s rules', async () => {
+  await json('create', 'Sized', '--type', 'ios')
+  await json('add', 'Sized', 'fixtures/samples/halfpace/phone-1-today.png')
+  const solo = async (...options: string[]) => {
+    const { exports } = await json('export', 'Sized', 'mockups', '--template', 'solo', ...options)
+    const { files, issues } = exports[0]
+    const square = files.find((f: string) => f.endsWith('solo-square.png'))
+    return { count: files.length, square: readFileSync(square), notes: issues.map((i: { rule: string }) => i.rule) }
+  }
+  const all = await solo()
+  const one = await solo('--format', 'square')
+  expect([all.count, one.count]).toEqual([3, 1])
+  expect(one.square.equals(all.square)).toBe(true)
+  expect(one.notes).toEqual(['apple-style'])
+  expect(one.notes).toEqual(all.notes)
+})
+
 test('screens have smooth round corners', async () => {
   await json('create', 'Smooth', '--type', 'ios')
   await json('add', 'Smooth', 'fixtures/samples/halfpace/phone-1-today.png')
