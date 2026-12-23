@@ -1,8 +1,9 @@
-import { type DeviceId, shapeOf } from '@storelit/schema'
+import { type DeviceId, isSideways, screenOf, shapeOf } from '@storelit/schema'
 
 /**
  * Proportions of each device. All are drawn from scratch: no maker's files, names or logos.
- * Lengths are fractions of the shorter side of the front, except `bezel`, `chin` and `bar`: fractions of its width.
+ * Lengths are fractions of the shorter side of the front, except `chin` and `bar`: fractions of its width.
+ * The shape of the screen is in `DEVICES`.
  */
 export interface DeviceSpec {
   form: 'slab' | 'laptop' | 'monitor'
@@ -180,25 +181,32 @@ export const SPECS: Record<DeviceId, DeviceSpec> = {
   window: { form: 'slab', depth: 0.022, round: 0.24, bezel: 0, bar: 0.045, body: '#e9e8ee', metal: 0 },
 }
 
-/** Laptops and monitors keep a lying screen, with bars beside an upright capture. */
-export const WIDE = 1.6
 /** Real widths, in tens of centimetres. For phones and tablets it is the shorter side, whichever way they are held. */
 const REAL = { phone: 0.74, tablet: 1.7, laptop: 3.2, monitor: 5.4, window: 4 }
 
-/** A device from the front at its real size, shaped so that a capture of this width / height shows whole. */
-export function frontOf(id: DeviceId, aspect: number) {
+/** A device from the front, one unit wide, held the way a capture of this width / height needs. */
+export function faceOf(id: DeviceId, aspect?: number) {
+  const { bezel, chin = 0, bar = 0 } = SPECS[id]
+  const screen = screenOf(id, aspect)
+  const top = id === 'window' && screen >= 1 ? bar : 0
+  // The edge is as wide as when the device is upright, where it is a fraction of the width.
+  if (aspect !== undefined && isSideways(id, aspect)) {
+    const long = (1 - bezel * 2) * screen + bezel * 2
+    return { h: 1 / long, bezel: bezel / long, bar: 0, chin: 0 }
+  }
+  return { h: (1 - bezel * 2) / screen + bezel * 2 + top + chin, bezel, bar: top, chin }
+}
+
+/** The same at its real size. */
+export function frontOf(id: DeviceId, aspect?: number) {
   const spec = SPECS[id]
   const shape = shapeOf(id)
-  const chin = spec.chin ?? 0
-  const bar = aspect >= 1 ? (spec.bar ?? 0) : 0
-  const screen = spec.form !== 'slab' && aspect < 1.2 ? WIDE : aspect
-  // Height for a width of 1: edges are fractions of the width.
-  const tall = (1 - spec.bezel * 2) / screen + spec.bezel * 2 + bar + chin
+  const { h: tall, bezel, bar, chin } = faceOf(id, aspect)
   const w =
     shape !== 'desktop'
       ? REAL[shape] * (tall < 1 ? 1 / tall : 1)
       : REAL[spec.form === 'slab' ? 'window' : spec.form] * Math.min(1, 0.8 / tall)
   const h = w * tall
   const radius = Math.min(w, h) * (spec.radius ?? (shape === 'phone' ? 0.115 : 0.022))
-  return { w, h, bezel: spec.bezel * w, bar: bar * w, chin: chin * w, radius, body: spec.body }
+  return { w, h, bezel: bezel * w, bar: bar * w, chin: chin * w, radius, body: spec.body }
 }

@@ -2,6 +2,7 @@
 import { type Artifact, type Issue, type Kit, MOCKUPS, validateCount } from '@storelit/kits'
 import {
   type Asset,
+  type DeviceId,
   type KitDocument,
   type LayerEdit,
   type Product,
@@ -10,7 +11,7 @@ import {
   stands,
 } from '@storelit/schema'
 import { type Scene, type Template, type Theme, templatesFor } from '@storelit/templates'
-import { appleNote, belonging, deviceIn, handheldFor, type ScreenLayer, shownOn } from './devices'
+import { appleNote, belonging, deviceIn, handheldFor, misfits, type ScreenLayer, shownOn } from './devices'
 import { editedScene } from './edit'
 import { slotAbout, wordsAbout } from './words'
 
@@ -293,6 +294,7 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
     let number = 0
     /** How many times its own size the logo is drawn at. */
     let largest = 0
+    const on: { asset: Asset; device: DeviceId }[] = []
     const originals = template.artifacts[artifact.id] ?? []
     const scenes = originals.map((original): PlannedScene => {
       const { scene, hidden } = editedScene(artifact, original, template.id, doc)
@@ -336,6 +338,8 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
           if (as !== layer) job.scene = { ...job.scene, layers: job.scene.layers.map((l) => (l === layer ? as : l)) }
           if (asset) {
             job.screens[layer.id] = asset.hash
+            if (as.type === 'screen' && as.frame !== 'plain' && (as.pose || as.frame === 'phone') && !job.bare)
+              on.push({ asset, device: deviceIn(as) })
           } else
             missing =
               artifact.role === 'mockup' ? `needs a ${shapeOf(deviceIn(layer))} screenshot` : 'needs a screenshot'
@@ -379,7 +383,8 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
       }
       return { job, frames, captions }
     })
-    for (const issue of validateCount(artifact, ready)) issues.push({ ...issue, artifactId: artifact.id })
+    for (const issue of [...validateCount(artifact, ready), ...misfits(on)])
+      issues.push({ ...issue, artifactId: artifact.id })
     // A little larger is not seen.
     if (logo && largest > 1.1)
       issues.push({

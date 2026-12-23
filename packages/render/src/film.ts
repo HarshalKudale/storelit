@@ -71,7 +71,7 @@ export function filmDrawer(media: (key: string) => Media | undefined, tracing?: 
       }
       try {
         for (const { id, slot } of film.devices) {
-          // The device takes the shape of its own capture and keeps it when a shot shows another.
+          // The device is held as its own capture needs, and stays so when a shot shows another.
           const own = find(slot)
           const { width, height } = own
             ? sizeOf(own.found)
@@ -99,6 +99,7 @@ export function filmDrawer(media: (key: string) => Media | undefined, tracing?: 
             width: found.recording.width,
             height: found.recording.height,
             stamp: `${key}@${frame.timestamp}`,
+            moves: true,
           }
         }
         // Flat colours have no light to follow.

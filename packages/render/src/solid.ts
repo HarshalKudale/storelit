@@ -1,5 +1,5 @@
 /**
- * Solid devices and the logo tile, built here from plain shapes, so that a screen takes the shape of any capture.
+ * Solid devices and the logo tile. A device has its own shape, whatever is on its screen.
  * Kept apart from the package's index so that only the drawing thread loads three.js.
  */
 import type { DeviceId, Pose } from '@storelit/schema'
@@ -10,6 +10,7 @@ import { type DeviceSpec, SPECS } from './devices'
 import type { Rect } from './geometry'
 import { type Legend, legends, PAD, ROWS } from './legends'
 import { pixelReader } from './pixels'
+import { paintWhole } from './whole'
 
 /** Everything in pixels of the picture being drawn, measured on the device seen from the front. */
 export interface Solid {
@@ -490,27 +491,20 @@ export function solidDrawer(): DrawSolid {
     }
     return gl
   }
-  /** The capture, whole, on a face of the given shape. Where the shapes differ, dark bars fill the rest. */
+  /** The capture, whole, on a face of the given shape. */
   function textureOf(image: ImageBitmap, aspect: number, renderer: THREE.WebGLRenderer) {
     if (!names.has(image)) names.set(image, named++)
-    const bars = Math.abs(image.width / image.height / aspect - 1) > 0.02
-    const key = `${names.get(image)}/${bars ? aspect.toFixed(3) : ''}`
+    const key = `${names.get(image)}/${aspect.toFixed(3)}`
     const found = textures.get(key)
     textures.delete(key)
     // Drawn onto a canvas first: browsers differ in how they treat see-through bitmaps.
     const limit = Math.min(1, renderer.capabilities.maxTextureSize / Math.max(image.width, image.height))
     const make = () => {
-      const iw = image.width * limit
-      const ih = image.height * limit
-      const w = bars ? Math.max(iw, ih * aspect) : iw
-      const c = new OffscreenCanvas(Math.round(w), Math.round(bars ? w / aspect : ih))
+      const w = Math.max(image.width, image.height * aspect) * limit
+      const c = new OffscreenCanvas(Math.round(w), Math.round(w / aspect))
       // Kept in ordinary memory: some cards start drawing before a picture has arrived from another canvas on the card.
       const ctx = c.getContext('2d', { willReadFrequently: true })!
-      if (bars) {
-        ctx.fillStyle = '#0b0c0e'
-        ctx.fillRect(0, 0, c.width, c.height)
-      }
-      ctx.drawImage(image, (c.width - iw) / 2, (c.height - ih) / 2, iw, ih)
+      paintWhole(ctx, image, { x: 0, y: 0, w: c.width, h: c.height })
       const t = new THREE.Texture(c)
       t.flipY = false
       t.colorSpace = THREE.SRGBColorSpace

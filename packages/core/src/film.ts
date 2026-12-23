@@ -12,7 +12,7 @@ import {
 } from '@storelit/films'
 import type { Issue } from '@storelit/kits'
 import { type Asset, type FilmDocument, familyOf, type Product, type Shape } from '@storelit/schema'
-import { appleNote, asItComes } from './devices'
+import { appleNote, asItComes, misfits } from './devices'
 import { shapeOfAsset } from './index'
 
 /** Key of a device's or slot's changes. */
@@ -141,10 +141,20 @@ export function planFilm(product: Product, film: Film, doc: FilmDocument): Plann
     job: { film: made, slots, starts },
     media,
     ...(empty ? { missing: `needs a ${shapeIn(empty)} ${still ? '' : 'recording or '}screenshot` } : {}),
-    issues: appleNote(
-      made.devices.map((d) => d.device),
-      still ? 'this picture' : 'this film',
-    ),
+    issues: [
+      ...misfits(
+        made.shots.flatMap((shot) =>
+          made.devices.flatMap(({ id, slot, device }) => {
+            const asset = media[shot.slots[id] ?? slot]
+            return asset && !shot.hide.includes(id) ? [{ asset, device }] : []
+          }),
+        ),
+      ),
+      ...appleNote(
+        made.devices.map((d) => d.device),
+        still ? 'this picture' : 'this film',
+      ),
+    ],
     files: FORMAT_IDS.filter((f) => !doc.skip.includes(f)).map((format) => ({
       format,
       // Each size and speed has its own file, so one never replaces another.
