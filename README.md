@@ -223,9 +223,13 @@ node scripts/make-fixtures.ts    # redraw the sample files in fixtures/
 ## Status
 
 `PLAN.md` section 0 has every milestone. There are eleven kits with 8 to 18 templates each, twelve mockup presets, eleven
-films, and a command line with a skill for agents. The mockups and traced light are approved. The newer kits and
-templates, the films, the command line and the last round of work on projects, assets and presets wait for approval by
-eye.
+films, and a command line with a skill for agents.
+
+- Approved by eye: the mockups, traced light, and the styles Press, Cutout, Ledger, Signal, Toybox, Horizon, Arcade and
+  Close Up.
+- Waiting for approval by eye: the styles Billboard, Blueprint, Gumdrop, Groove and Ticket, the new fonts in Cutout,
+  Ledger, Arcade and Field Notes, the seven newer kits, the films, the command line, and the last round of work on
+  projects, assets and presets.
 
 - Not built: stills from recordings, SVG logos, sound and titles in films, WebM where a browser cannot write MP4.
 - The Apple and Firefox rules were confirmed through summaries of the official pages, not their exact text.

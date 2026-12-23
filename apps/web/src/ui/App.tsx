@@ -128,7 +128,8 @@ export function App() {
               Give up those changes
             </button>
           </div>
-        ) : !ready ? (
+        ) : !ready || (screen === 'kits' && !mine) ? (
+          // Without the user's own templates a kit would be shown, and exported, with another one.
           <p className="text-dim">Opening…</p>
         ) : screen === 'kits' ? (
           <Kits />

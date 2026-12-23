@@ -3,10 +3,10 @@ import { join, resolve } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
 
 /** Projects are folders that people rename, move and copy. */
-async function create(page: Page, name: string) {
+async function create(page: Page, name: string, type = 'Android app') {
   await page.goto('/#/new')
   await page.getByLabel('Product name').fill(name)
-  await page.getByLabel('Android app').check()
+  await page.getByLabel(type).check()
   await page.getByRole('button', { name: 'Create and add assets' }).click()
   await page.getByLabel('Drop everything here').setInputFiles(['fixtures/logo.png', 'fixtures/phone-1.png'])
   await expect(page.getByTestId('asset')).toHaveCount(2)
@@ -71,7 +71,7 @@ test('a moved project is found again, and a copy is a project of its own', async
 test('the kits page shows where each kit stands and exports them all', async ({ page }) => {
   await create(page, 'Overview')
   await page.getByRole('link', { name: 'Show my kits' }).click()
-  const kits = page.locator('section')
+  const kits = page.locator('section').filter({ has: page.getByRole('link', { name: /^Open .* kit$/ }) })
   // The product's own store comes first.
   await expect(kits.first()).toHaveAttribute('aria-label', 'Play Store')
   const play = page.getByRole('region', { name: 'Play Store' })
@@ -89,4 +89,26 @@ test('the kits page shows where each kit stands and exports them all', async ({ 
   await dialog.getByRole('button', { name: 'Close' }).click()
   await expect(hunt).toContainText(/Exported .*, \d+ files?/)
   expect(readdirSync(join(home, 'Overview/exports/product-hunt'))).toContain('thumbnail-240.png')
+})
+
+test('Apple’s guidelines are named wherever an Apple-style device is drawn', async ({ page }) => {
+  await create(page, 'Orchard', 'iOS app')
+  await page.getByRole('link', { name: 'Show my kits' }).click()
+  const notes = page.getByRole('region', { name: 'About the devices' }).getByRole('listitem')
+  const store = notes.filter({ hasText: 'App Store: ' })
+  const launch = notes.filter({ hasText: 'Gumroad, Links and social, Product Hunt: ' })
+  await expect(store).toContainText('marketing guidelines')
+  await expect(launch).toContainText('marketing guidelines')
+  await page.getByRole('button', { name: 'Export all kits' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Export result' })
+  await expect(dialog).toBeVisible({ timeout: 90_000 })
+  for (const kit of ['App Store', 'Gumroad'])
+    await expect(dialog.getByRole('region', { name: kit, exact: true })).toContainText('marketing guidelines')
+  await dialog.getByRole('button', { name: 'Close' }).click()
+
+  await page.getByRole('link', { name: 'Open App Store kit' }).click()
+  await page.getByRole('checkbox', { name: 'Device frames' }).uncheck()
+  await page.getByRole('link', { name: '← Kits' }).click()
+  await expect(launch).toBeVisible()
+  await expect(store).toHaveCount(0)
 })

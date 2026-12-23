@@ -87,6 +87,12 @@ export function Kits() {
       })),
     ),
   )
+  /** What the stores say about the devices on these pictures. */
+  const notes = cards.flatMap(({ kit, now }) =>
+    (now?.shown.length ? now.planned.issues : [])
+      .filter((i) => i.rule === 'apple-style' || i.rule === 'device-frames')
+      .map((i) => ({ ...i, where: kit.name })),
+  )
   const load = () => api.exported(product.id).then(setExported).catch(fail)
   // biome-ignore lint/correctness/useExhaustiveDependencies: read when the page opens and after an export
   useEffect(() => void load(), [product.id])
@@ -129,6 +135,11 @@ export function Kits() {
           {at ? `Exporting ${at}…` : 'Export all kits'}
         </button>
       </div>
+      {notes.length > 0 && (
+        <section aria-label="About the devices">
+          <Issues issues={notes} />
+        </section>
+      )}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {cards.map(({ kit, now }) => {
           const count = templatesFor(kit.id).length + templatesFor(kit.id, mine).length
