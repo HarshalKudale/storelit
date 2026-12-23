@@ -1,5 +1,5 @@
 /** Films told in scenes: what of one there is something to show for, what it says, and in which colours. */
-import type { Film, FilmTheme, Shot, WordsFrom } from '@storelit/films'
+import { type Film, type FilmTheme, groundOf, type Shot, type View, type WordsFrom } from '@storelit/films'
 import type { Issue } from '@storelit/kits'
 import {
   type Asset,
@@ -10,6 +10,7 @@ import {
   type Product,
   type Rgb,
   rgbToHex,
+  shapeOf,
   withLightness,
 } from '@storelit/schema'
 
@@ -29,12 +30,13 @@ export function brandColours(brand: Product['brand'], how: 'deep' | 'pale' | 'bo
   const at = (c: Rgb, l: number, grey = 0) =>
     rgbToHex(mix(withLightness(c, l), withLightness([128, 128, 128], l), grey))
   if (how === 'deep') {
-    const ground = at(main, 0.075, 0.55)
+    // Nearly grey: a dark orange is brown. The brand is in the captures, the logo and the light on the edges.
+    const ground = at(main, 0.07, 0.82)
     return {
       ground,
       ink: rgbToHex(mix(WHITE, main, 0.04)),
       accent: clearest(ground, [brand.primary, brand.accent, at(main, 0.6)], 3),
-      alt: at(main, 0.2, 0.5),
+      alt: at(main, 0.13, 0.82),
     }
   }
   if (how === 'pale') {
@@ -56,21 +58,66 @@ export function brandColours(brand: Product['brand'], how: 'deep' | 'pale' | 'bo
 }
 
 const count = (words = '') => words.split(/\s+/).filter(Boolean).length
-/** As long as its words take to read, and never shorter than it was made. */
-function secondsFor(shot: Shot, said: Said) {
-  if (!shot.words) return shot.seconds
-  const read = shot.words.after + (shot.words.before ?? 0) + 0.45 + count(said.title) / 3 + count(said.line) / 6
-  return Math.max(shot.seconds, Math.min(7, Math.ceil(read * 10 - 1e-6) / 10))
+/** Seconds after which nobody still reads. */
+const LONGEST = 7
+/**
+ * The shot for as long as its words take to read, and never shorter than it was made. What moves is slower in a longer
+ * one, so its words come later by as much: they wait until the device has made room for them.
+ */
+function timed(shot: Shot, said: Said): Shot {
+  if (!shot.words || !(said.title || said.line)) return shot
+  const { after, before = 0 } = shot.words
+  const read = before + 0.45 + count(said.title) / 3 + count(said.line) / 6
+  const needed = Math.ceil((read / (1 - after / shot.seconds)) * 10 - 1e-6) / 10
+  const seconds = Math.max(shot.seconds, Math.min(LONGEST, needed))
+  return { ...shot, seconds, words: { ...shot.words, after: (after * seconds) / shot.seconds } }
+}
+/** The shot with what it shows in the middle, for one that has nothing to say beside it. */
+function centred(shot: Shot): Shot {
+  const at = (v: View): View => ({
+    ...v,
+    shift: [0, 0],
+    ...(v.square ? { square: { ...v.square, shift: [0, 0] } } : {}),
+    ...(v.tall ? { tall: { ...v.tall, shift: [0, 0] } } : {}),
+  })
+  return { ...shot, from: at(shot.from), ...(shot.to ? { to: at(shot.to) } : {}) }
+}
+const shownIn = (film: Film, shot: Shot) => film.devices.filter((d) => !shot.hide.includes(d.id))
+/**
+ * The captures there are, in the first scenes made for one each. A scene goes on where the one before ends, so leaving
+ * out one in the middle would tear the camera away. A scene's name, and the words someone wrote for it, go along with
+ * its capture.
+ */
+function packed(film: Film, has: (slot: string) => boolean): Shot[] {
+  const about = (s: Shot) => {
+    const shown = shownIn(film, s)
+    return shown.length === 1 ? { shape: shapeOf(shown[0]!.device), slot: slotIn(film, s)! } : undefined
+  }
+  const left = film.shots.filter((s) => {
+    const own = about(s)
+    return own && has(own.slot)
+  })
+  return film.shots.flatMap((scene) => {
+    const own = about(scene)
+    if (!own) return [scene]
+    const next = left.findIndex((s) => about(s)!.shape === own.shape)
+    if (next < 0) return []
+    const [taken] = left.splice(next, 1)
+    const device = shownIn(film, scene)[0]!.id
+    return [{ ...scene, id: taken!.id, slots: { ...scene.slots, [device]: slotIn(film, taken!)! } }]
+  })
 }
 
 /** The slot of the capture that a shot is about: the one on its first device. */
 export function slotIn(film: Film, shot: Shot): string | undefined {
-  const device = film.devices.find((d) => !shot.hide.includes(d.id))
+  const [device] = shownIn(film, shot)
   return device && (shot.slots[device.id] ?? device.slot)
 }
 /** Whether a device's picture is taken from close by, so that it is looked at rather than tapped on. */
 export const isClose = (shot: Shot) => shot.from.on.endsWith('/screen')
 
+/** Contrast at which words are read without effort. */
+export const CLEAR = 4.5
 /** Words longer than this are set small, or do not stand long enough to be read. */
 const MOST = { title: 44, line: 90 }
 
@@ -91,11 +138,12 @@ export function toldFor(
   const hasLogo = product.assets.some((a) => a.id === product.brand.logoAssetId)
   const shots: Shot[] = []
   const wordless: string[] = []
-  for (const own of film.shots) {
+  const scenes = packed(film, (slot) => !!media[slot])
+  for (const own of scenes) {
     const last = shots.at(-1)
     const shot: Shot =
       own.follows && last ? { ...own, from: last.to ?? last.from, slots: { ...last.slots, ...own.slots } } : own
-    const shown = film.devices.filter((d) => !shot.hide.includes(d.id))
+    const shown = shownIn(film, shot)
     if (shown.some((d) => !media[shot.slots[d.id] ?? d.slot])) continue
     const asset = media[slotIn(film, shot) ?? '']
     const from = (what: WordsFrom | undefined) =>
@@ -119,7 +167,8 @@ export function toldFor(
     if (!shown.length && !said.title && !said.line && !said.logo) continue
     say[shot.id] = said
     const point = shown.length ? tap(shot.id) : undefined
-    let next: Shot = { ...shot, seconds: secondsFor(shot, said) }
+    let next = timed(shot, said)
+    if (!said.title && !said.line && !said.logo) next = { ...next, words: undefined }
     if (point) next = isClose(shot) ? lookedAt(next, point) : { ...next, tap: [point.x, point.y] }
     shots.push(next)
   }
@@ -128,11 +177,25 @@ export function toldFor(
       'no-words',
       `Nothing to say in ${wordless.join(', ')}. Give the screenshot a headline or the product a tagline, or write words for the film alone.`,
     )
-  const { ground, ink } = film.theme
-  if (Object.values(say).some((s) => s.title || s.line) && contrast(hexToRgb(ground), hexToRgb(ink)) < 3)
-    note('faint-words', 'The words are hard to read: the colours “ground” and “ink” are too much alike.')
+  // A scene with a colour of its own takes whichever of the film's colours is clear on it.
+  const plain = shots.some((s) => say[s.id]!.title && (s.sky ?? 'ground') === 'ground')
+  if (plain && contrast(hexToRgb(groundOf(film)), hexToRgb(film.theme.ink)) < CLEAR)
+    note('faint-words', 'The colour “ink” is hard to read in this film, so some of its words are set in another one.')
   // Without a shot of a device there is no film yet, and `shots` may not be empty.
-  return { film: { ...film, shots: shots.some((s) => slotIn(film, s)) ? shots : film.shots }, say, issues }
+  const first = (id: string) => shots.find((s) => !s.hide.includes(id))?.slots[id]
+  if (!shots.some((s) => slotIn(film, s))) return { film, say, issues }
+  // Beside words that nobody wrote, a device would stand next to nothing.
+  const silent = shots.every((s) => !slotIn(film, s) || !(say[s.id]!.title || say[s.id]!.line))
+  return {
+    film: {
+      ...film,
+      shots: silent ? shots.map(centred) : shots,
+      // A device has the shape of its own capture, so that is the first one it shows.
+      devices: film.devices.map((d) => ({ ...d, slot: first(d.id) ?? d.slot })),
+    },
+    say,
+    issues,
+  }
 }
 /** The shot with its camera on a point of the screen. */
 function lookedAt(shot: Shot, { x, y }: { x: number; y: number }): Shot {

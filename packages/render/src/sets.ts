@@ -5,6 +5,7 @@
 import {
   axes,
   cameraAt,
+  colourIn,
   type Film,
   type FilmDevice,
   offsetAt,
@@ -68,9 +69,6 @@ export interface Built {
   outlines: Map<string, Vec[]>
   made: { dispose(): void }[]
 }
-
-export const colourIn = (film: Film, name: string) =>
-  name.startsWith('#') ? name : film.theme[name as keyof Film['theme']]
 
 /** Turns a group and rests its lowest point at the height asked for. */
 function put(group: THREE.Object3D, place: Place, rest: number) {
@@ -462,7 +460,6 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
         new THREE.Vector3(0, reach3 * 0.55, behind),
         50,
       )
-      if (stage.halo) halo.color.set(colourIn(film, stage.halo))
       scene.add(halo, halo.target)
       made.push(halo)
     } else {

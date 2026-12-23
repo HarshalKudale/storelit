@@ -258,8 +258,6 @@ const Plain = z.strictObject({
     wall: z.strictObject({ z: z.number(), color: Color, surface: SurfaceId.optional() }).optional(),
     /** What the sun falls through, in the look `sun`. It is only seen as shadow. */
     through: z.enum(['window', 'blinds', 'leaves', 'nothing']).optional(),
-    /** Colour of the light on the backdrop behind the devices. White where absent. */
-    halo: Color.optional(),
     /** Where the light comes from. */
     light: z.tuple([z.number(), z.number(), z.number()]).default([-3, 6, 4]),
     shadow: z.number().min(0).max(1).default(0.35),
@@ -335,6 +333,9 @@ export const FilmSchema = Plain.superRefine((film, ctx) => {
     )
   if (film.stage.wall && film.stage.wall.z >= 0) say(['stage', 'wall', 'z'], 'A wall stands behind: z is below 0.')
   for (const [i, s] of film.shots.entries()) {
+    if (s.sky && film.stage.wall) say(['shots', i, 'sky'], 'The wall of the stage hides it. Leave out one of them.')
+    if (s.words && s.words.after >= s.seconds)
+      say(['shots', i, 'words', 'after'], 'The shot is over before its words come.')
     for (const end of ['from', 'to'] as const)
       for (const on of [s[end]?.on, s[end]?.square?.on, s[end]?.tall?.on])
         if (on !== undefined && on !== 'all') known(on.replace(/\/screen$/, ''), ['shots', i, end, 'on'])

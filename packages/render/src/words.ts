@@ -4,11 +4,20 @@
  * Only arithmetic: the same time always gives the same picture.
  */
 import type { Said } from '@storelit/core'
-import { type Area, eased, type Film, type Shot, startsOf, type Words, wordsFor } from '@storelit/films'
-import { clearest, hexToRgb, mix, rgbToHex } from '@storelit/schema'
+import {
+  type Area,
+  colourIn,
+  eased,
+  type Film,
+  groundOf,
+  type Shot,
+  startsOf,
+  type Words,
+  wordsFor,
+} from '@storelit/films'
+import { clearest, contrast, hexToRgb, mix, type Rgb, rgbToHex } from '@storelit/schema'
 import { FONTS, type FontId } from '@storelit/templates/fonts'
 import { fontFamily, hasGround } from './scene'
-import { colourIn } from './sets'
 import { fitText } from './text'
 
 type Ctx = OffscreenCanvasRenderingContext2D
@@ -195,24 +204,31 @@ function write(ctx: Ctx, block: Block, color: string, come: Words['come'], t: nu
   return n
 }
 
-/** Mean colour of what is not see-through, to tell whether a logo can be seen on a ground. */
-function meanOf(image: ImageBitmap) {
+/** The colours of a logo where it is not see-through, a few hundred of them. */
+function coloursOf(image: ImageBitmap): Rgb[] {
   const n = 24
   const ctx = new OffscreenCanvas(n, n).getContext('2d', { willReadFrequently: true })!
+  ctx.imageSmoothingQuality = 'high'
   ctx.drawImage(image, 0, 0, n, n)
   const { data } = ctx.getImageData(0, 0, n, n)
-  const sum = [0, 0, 0, 0]
-  for (let i = 0; i < data.length; i += 4) {
-    const a = data[i + 3]!
-    for (let k = 0; k < 3; k++) sum[k]! += data[i + k]! * a
-    sum[3]! += a
-  }
-  return rgbToHex([sum[0]! / (sum[3] || 1), sum[1]! / (sum[3] || 1), sum[2]! / (sum[3] || 1)])
+  return Array.from({ length: n * n }, (_, i) => [...data.subarray(i * 4, i * 4 + 4)])
+    .filter((c) => c[3]! > 127)
+    .map(([r, g, b]) => [r!, g!, b!])
 }
-const marks = new WeakMap<ImageBitmap, { ground: boolean; mean: string }>()
+/** How much of a logo cannot be told from what is behind it. */
+export const lostOn = (colours: readonly Rgb[], ground: string) =>
+  colours.filter((c) => contrast(c, hexToRgb(ground)) < 1.5).length / (colours.length || 1)
+/** What to lay behind a logo without a ground of its own, so that all of it is seen. Nothing where it is seen anyway. */
+export function plateFor(colours: readonly Rgb[], ground: string): string | undefined {
+  const lost = lostOn(colours, ground)
+  if (lost < 0.08) return undefined
+  const best = ['#ffffff', '#16161a', '#e4e4e7'].reduce((a, b) => (lostOn(colours, b) < lostOn(colours, a) ? b : a))
+  return lostOn(colours, best) < lost ? best : undefined
+}
+const marks = new WeakMap<ImageBitmap, { ground: boolean; colours: Rgb[] }>()
 
 function stamp(ctx: Ctx, image: ImageBitmap, at: Area, ground: string, t: number, out: number) {
-  const known = marks.get(image) ?? { ground: hasGround(image), mean: meanOf(image) }
+  const known = marks.get(image) ?? { ground: hasGround(image), colours: coloursOf(image) }
   marks.set(image, known)
   const e = softer(t / 0.6)
   if (e <= 0) return
@@ -223,9 +239,7 @@ function stamp(ctx: Ctx, image: ImageBitmap, at: Area, ground: string, t: number
   ctx.scale(0.72 + 0.28 * e, 0.72 + 0.28 * e)
   ctx.translate(-cx, -cy)
   const radius = Math.min(at.w, at.h) * 0.22
-  // A dark logo on a dark ground gets a light plate, and the other way round.
-  const lost = !known.ground && clearest(ground, [known.mean, '#ffffff', '#16161a'], 1.7) !== known.mean
-  const plate = lost ? clearest(known.mean, ['#ffffff', '#16161a'], 1.7) : undefined
+  const plate = known.ground ? undefined : plateFor(known.colours, ground)
   if (known.ground || plate) {
     ctx.beginPath()
     ctx.roundRect(at.x, at.y, at.w, at.h, radius)
@@ -243,7 +257,7 @@ function stamp(ctx: Ctx, image: ImageBitmap, at: Area, ground: string, t: number
 
 /** Colour of a shot's ground where it is flat, and of the words on it. */
 export function inksOn(film: Film, shot: Shot) {
-  const ground = colourIn(film, shot.sky ?? film.stage.sky)
+  const ground = groundOf(film, shot)
   const { ink, ground: g, alt, accent } = film.theme
   const title = clearest(ground, [ink, g, alt, accent, '#ffffff', '#16161a'])
   return { ground, title, line: rgbToHex(mix(hexToRgb(title), hexToRgb(ground), 0.16)) }
@@ -252,32 +266,39 @@ export function inksOn(film: Film, shot: Shot) {
 /** Whether anything lies over a film's pictures. A film without words is left exactly as it is drawn. */
 export const isWorded = (film: Film) => film.shots.some((s) => s.words || s.enter)
 
+/** The shot at a moment, and its words: seconds since they began to come, and how far they have gone, 0 to 1. */
+export function wordsAt(film: Film, time: number) {
+  const starts = startsOf(film)
+  let index = film.shots.length - 1
+  while (index > 0 && time < starts[index]! - 1e-6) index--
+  const shot = film.shots[index]!
+  const { words } = shot
+  if (!words) return { shot }
+  const since = time - starts[index]! - words.after
+  const until = words.before === undefined ? Number.POSITIVE_INFINITY : shot.seconds - words.before
+  const out = eased('in', (time - starts[index]! - until + GOES) / GOES)
+  return since > 0 && out < 1 ? { shot, words: { ...words, since, out } } : { shot }
+}
+
 /** Draws what lies over the picture at a moment, onto a canvas that already holds the rest. */
 export function overlay(ctx: Ctx, film: Film, say: Record<string, Said>, logo: ImageBitmap | undefined, time: number) {
   const { width, height } = ctx.canvas
   const { width: W, height: H } = sheetOf(width / height)
   const starts = startsOf(film)
-  let index = film.shots.length - 1
-  while (index > 0 && time < starts[index]! - 1e-6) index--
-  const shot = film.shots[index]!
+  const { shot, words } = wordsAt(film, time)
   const said = say[shot.id]
   ctx.save()
   ctx.setTransform(width / W, 0, 0, height / H, 0, 0)
-  if (shot.words && said) {
-    const since = time - starts[index]! - shot.words.after
-    const until = shot.words.before === undefined ? Number.POSITIVE_INFINITY : shot.seconds - shot.words.before
-    const out = eased('in', (time - starts[index]! - until + GOES) / GOES)
-    if (since > 0 && out < 1) {
-      const plan = layOut(ctx, film, shot.words, said, logo, width / height)
-      const { ground, title, line } = inksOn(film, shot)
-      let t = since
-      if (plan.logo && logo) {
-        stamp(ctx, logo, plan.logo, ground, t, out)
-        t -= 0.28
-      }
-      const count = plan.title ? write(ctx, plan.title, title, shot.words.come, t, out, W) : 0
-      if (plan.line) write(ctx, plan.line, line, 'rise', t - count * NEXT - 0.12, out, W)
+  if (words && said) {
+    const plan = layOut(ctx, film, words, said, logo, width / height)
+    const { ground, title, line } = inksOn(film, shot)
+    let t = words.since
+    if (plan.logo && logo) {
+      stamp(ctx, logo, plan.logo, ground, t, words.out)
+      t -= 0.28
     }
+    const count = plan.title ? write(ctx, plan.title, title, words.come, t, words.out, W) : 0
+    if (plan.line) write(ctx, plan.line, line, 'rise', t - count * NEXT - 0.12, words.out, W)
   }
   ctx.globalAlpha = 1
   for (const [i, s] of film.shots.entries()) {
