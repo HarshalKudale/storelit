@@ -101,6 +101,30 @@ test('from captures to a finished kit, seeing every preview', async () => {
   await end()
 })
 
+test('many pictures in one answer get lighter, and none is left out', async () => {
+  const { call, end } = await connect()
+  await call('create', { name: 'Loam', type: ['android'] })
+  await call('add', { project: 'Loam', files: [loam] })
+  const long = (pictures: Any[]) => pictures.reduce((n, p) => n + p.data.length, 0)
+  const wide = (p: Any) => {
+    const bytes = Buffer.from(p.data, 'base64')
+    // The size stands after the marker that begins the picture.
+    return bytes.readUInt16BE(bytes.indexOf(Buffer.from([0xff, 0xc0])) + 7)
+  }
+  // Every template of the largest kit: over the limit at full quality, and still large enough to choose from.
+  const all = await call('preview', { project: 'Loam', kits: ['play-store'], all: true })
+  expect(all.pictures.length).toBeGreaterThan(3)
+  expect(long(all.pictures)).toBeLessThan(1_000_000)
+  expect(wide(all.pictures[0])).toBeGreaterThan(800)
+  // The last kit gets its share too.
+  const several = ['play-store', 'mockups', 'link-previews']
+  const { pictures } = await call('preview', { project: 'Loam', kits: several, all: true })
+  expect(long(pictures)).toBeLessThan(1_000_000)
+  expect(pictures.length).toBeGreaterThan(all.pictures.length)
+  expect(wide(pictures.at(-1))).toBeGreaterThan(500)
+  await end()
+})
+
 const FILM = { project: 'Loam', kits: ['cinematics'], format: ['square'], quality: 'quick' }
 
 test('work that takes longer than an agent waits goes on, and arrives or is stopped', async () => {
@@ -125,8 +149,8 @@ test('work that takes longer than an agent waits goes on, and arrives or is stop
 
   const { data } = await call('export', { ...FILM, film: 'hero' })
   expect(data).toMatchObject({ working: 'export', job: expect.any(String) })
-  // Meanwhile everything else goes on.
-  expect((await whole('show', { project: 'Loam' })).data.name).toBe('Loam')
+  // Meanwhile everything else goes on, however much it is, and the job can still be found.
+  await Promise.all(Array.from({ length: 30 }, () => whole('show', { project: 'Loam' })))
   expect((await call('job', { id: data.job, stop: true })).data).toBe('Stopped export.')
   await end()
 })

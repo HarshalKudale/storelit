@@ -50,4 +50,6 @@ what the agent changes, and keeps what you change.
 - It ends with that program. A film that is not finished by then is not written.
 - Many programs give up on a tool after a minute. So after 45 seconds the answer is a job, and the work goes on.
   `STORELIT_WAIT` sets other seconds.
+- Some programs refuse an answer of more than about a million characters. So the pictures of one answer stay below that: the
+  more there are, the lighter and smaller they get. The file it names is always full size.
 - Pictures are drawn one after the other by one hidden browser, which is closed after a minute without work.

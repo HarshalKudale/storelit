@@ -112,18 +112,23 @@ This section replaces anything below that disagrees with it (sections 2, 5, 6 an
   - Work that takes longer than an agent's program may wait, such as a traced film, goes on by itself: the answer names the job, and a tool waits for it or stops it.
   - _Built 2026-12-23, waits for Harshal._ Claude Code with nothing but these tools (the small Haiku model, no terminal, no skill) made the ten Play Store files of the sample app from its captures in 22 turns, and put its headlines right after looking at its previews. The official client (SDK 1.32.3) connects, sees the pictures, and can take a call back in the middle of a film. That SDK still begins with the older handshake; the revision without one was only tried with our own test client.
     - An answer waits 45 seconds at most, then names a job. Many programs give up after 60. A short film with traced light arrived that way.
+    - The pictures of one answer share 900,000 characters, since Claude is reported to refuse a result above 1,048,576. No program was found that documents its limit for pictures. Without this, showing every template of five of the kits would have been too much.
     - Found on the way, and older than this: about one command in forty left the hidden browser's profile behind in the temporary folder, since a helper of the browser wrote its cache once more after the profile was deleted. The browser is now ended with all its helpers first. Folders left by earlier versions (`storelit-…` in the temporary folder) stay until they are deleted by hand or by the system.
     - Not tried: Claude Desktop, Cursor and other programs; macOS and Windows.
   - **Done when** an agent's program that has only this server gets from raw captures to an exported kit and sees its previews, changes show up in an open editor, a film longer than the waiting time arrives, stopping leaves no browser behind, and each point has a test. **Stop and show Harshal**, who decides about the release: `/storelit` installs a released version, and 0.1.0 has no `mcp`.
 - **Next (proposed 2026-12-23; Harshal picks, each is a milestone of its own):**
   1. _SVG logos._ Now G1.
-  2. _Labels on pictures:_ "Before" and "After" on two windows, and a short line above the headline. The extension's present pictures have both, templates have no place for them.
+  2. _Labels on pictures:_ "Before" and "After" on two windows, and a short line above the headline. The extension's present pictures have both, templates have no place for them. With it, a part of a headline in another colour or weight (AppShots).
   3. _Languages:_ a translation under each headline and the line below it, and one export folder for each language. The nine bundled font packages all write Western and Central European languages and Turkish; Inter and JetBrains Mono also Russian and Greek, Nunito and Unbounded also Russian. `apps/web/src/worker/fonts.ts` loads only the Latin files, so the others must be added there. Hindi, Japanese, Chinese, Korean and Arabic need new fonts: ask first.
   4. _App Store preview videos_ (section 12), trimmed from a real recording, without devices.
   5. _Own fonts and brand colours_ for all projects.
-  6. _Listing preview:_ the pictures as they would look on the store's page.
-  7. _Films:_ titles, zooms and tap highlights on recordings. Sound needs a new package: ask first.
+  6. _Listing preview:_ the pictures as they would look on the store's page. With it, the listing's texts, checked for length and for words that are there twice (AppShots).
+  7. _Films:_ titles and words that move, zooms and tap highlights on recordings (Previewed). Sound needs a new package: ask first.
   8. _More kits,_ such as Shopify, WordPress, Slack or Figma, each from its official page.
+  9. _Films for other tools:_ without a background, as WebM or as a row of PNG files (Previewed). WebM would also serve browsers that cannot write MP4.
+  10. _App pictures on their side_ for phones, for games and video apps (AppShots).
+  11. _Looks:_ backgrounds of soft blended colours (AppShots), and devices in one plain colour in kits and mockups (Previewed).
+  - Suggested order after J1: languages (3) first, since the big stores show each country its own pictures, and an agent can write the translations here without any service. Then labels (2), films for other tools (9), the listing (6), films (7), and the others.
   - Still open: whether the App Store template "No device" stays now that devices can be switched off, a larger logo for the extension, and trials on macOS and Windows.
 
 ## 1. What we are building

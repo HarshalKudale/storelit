@@ -27,7 +27,7 @@ export interface Tool {
 
 export const INSTRUCTIONS = `Storelit makes store images, device mockups and 3D product films from the user's own screenshots and recordings, on this computer. It holds the store rules, sizes, templates, devices and camera moves, so never draw images yourself.
 Call "guide" before anything else: it says how to go from a request to finished files. In short: "list" projects or "create" one, "add" captures and a logo, "preview" with all to choose a template, "set" words and colours, "preview" again and look, "check", "export".
-Nothing is sent anywhere. The user can open the same project in the editor by running storelit, and sees your changes there.`
+Storelit itself sends nothing anywhere; you see the previews, and so does whatever runs you. The user can open the same project in the editor by running storelit, and sees your changes there.`
 
 const PREFACE = `You reach Storelit through its tools, so step 1 of the guide, installing it, is done. Where the guide shows a command, call the tool of that name with the same options:
 - \`storelit preview Loam play-store --picture phone\` is "preview" with { "project": "Loam", "kits": ["play-store"], "picture": "phone" }. The pictures come back with the answer.
@@ -175,7 +175,7 @@ export const tools = (): Tool[] => [
       name: 'preview',
       title: 'Look at the pictures',
       description:
-        'Draws what an export would write and gives it back as pictures. Look at them before exporting, and after every change.',
+        'Draws what an export would write and gives it back as pictures. Look at them before exporting, and after every change. One kit at a time is seen best: the more there is in one answer, the smaller it gets.',
       command: (g) => [
         'preview',
         ...options(g, 'all', 'picture', 'template', 'film', 'format'),

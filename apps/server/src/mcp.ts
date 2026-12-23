@@ -36,6 +36,12 @@ class Refusal extends Error {
   }
 }
 
+/**
+ * Characters of pictures in one answer. Programs do not say what they take, but Claude is known to refuse a result of
+ * more than 1,048,576 characters, and an agent without the pictures sees nothing.
+ */
+const PICTURES = 900_000
+
 type Content = { type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string }
 interface Result {
   content: Content[]
@@ -54,6 +60,7 @@ interface Work {
   now: string
   /** Hears each step while someone waits. */
   tell?: (line: string) => void
+  ended: boolean
   done: Promise<Result>
   stop(): void
 }
@@ -106,6 +113,7 @@ export async function serveMcp(
           },
           step,
           browser: turn.take,
+          room: PICTURES,
           show: (jpegs) =>
             pictures.push(...jpegs.map((data) => ({ type: 'image' as const, data, mimeType: 'image/jpeg' }))),
         })
@@ -117,6 +125,7 @@ export async function serveMcp(
       id: String(++count),
       what: tool.name,
       now: 'waiting for its turn',
+      ended: false,
       done: Promise.race([command(), halted]).then(
         () => ({ content: [...content, ...remarks.map(text), ...pictures], isError: false }),
         (e) => ({ content: [text(e instanceof Error ? e.message : String(e))], isError: true }),
@@ -127,9 +136,13 @@ export async function serveMcp(
         turn.stop()
       },
     }
+    void work.done.then(() => {
+      work.ended = true
+    })
     works.set(work.id, work)
-    // A result nobody came for is kept for a while, not for ever.
-    if (works.size > 20) works.delete(works.keys().next().value!)
+    // A result nobody came for is kept for a while, not for ever. Work that still goes on can always be found.
+    const old = works.size > 20 && [...works.values()].find((w) => w.ended)
+    if (old) works.delete(old.id)
     return work
   }
 

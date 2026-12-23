@@ -34,19 +34,19 @@ signed in to, so this is what they say about themselves. The lists of templates 
 - An agent that makes a project, writes words, places captures and exports (AppShots, through MCP): here through the command
   line and its skill, and through MCP since J1
 
-**They have it, Storelit does not, and it fits the plan**
+**They have it, Storelit does not, and it fits the plan** ("Next" is the list in `PLAN.md`, section 0)
 
-| Feature                                                           | Whose     | Here                                                                   |
-| ----------------------------------------------------------------- | --------- | ---------------------------------------------------------------------- |
-| MCP server                                                        | AppShots  | J1                                                                     |
-| Every language from one design                                    | AppShots  | "Next", languages. The agent or the user translates, no online service |
-| Films without a background, WebM, PNG sequences                   | Previewed | "Next"                                                                 |
-| Animated words, taps and clicks in films                          | Previewed | "Next", films                                                          |
-| Listing texts checked for length and repeated words, side by side | AppShots  | Fits beside the listing preview                                        |
-| Parts of a headline in another colour or weight                   | AppShots  | Fits beside labels on pictures                                         |
-| App pictures on their side                                        | AppShots  | Only for tablets so far                                                |
-| Backgrounds of soft blended colours                               | AppShots  | A new kind of shape in templates                                       |
-| Devices in one plain colour ("clay")                              | Previewed | Films can colour a body. Kits and mockups cannot                       |
+| Feature                                                           | Whose     | Here                                                          |
+| ----------------------------------------------------------------- | --------- | ------------------------------------------------------------- |
+| MCP server                                                        | AppShots  | J1                                                            |
+| Every language from one design                                    | AppShots  | "Next" 3. The agent or the user translates, no online service |
+| Films without a background, WebM, PNG sequences                   | Previewed | "Next" 9                                                      |
+| Animated words, taps and clicks in films                          | Previewed | "Next" 7                                                      |
+| Listing texts checked for length and repeated words, side by side | AppShots  | "Next" 6                                                      |
+| Parts of a headline in another colour or weight                   | AppShots  | "Next" 2                                                      |
+| App pictures on their side                                        | AppShots  | "Next" 10. Only for tablets so far                            |
+| Backgrounds of soft blended colours                               | AppShots  | "Next" 11, a new kind of shape in templates                   |
+| Devices in one plain colour ("clay")                              | Previewed | "Next" 11. Films can colour a body, kits and mockups cannot   |
 
 **It would break a rule of ours, so it needs Harshal's word**
 

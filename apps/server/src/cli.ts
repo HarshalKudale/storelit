@@ -113,8 +113,10 @@ export interface Way {
   /** What is being done just now. */
   step(line: string): void
   browser(): Promise<Hidden>
-  /** Takes the pictures of a preview, for someone who cannot open its file. */
+  /** Takes the pictures of a preview as JPEG in base64, for someone who cannot open its file. */
   show?(jpegs: string[]): void
+  /** How many characters of them it can take from one command. */
+  room?: number
 }
 
 /** The command line. Results go to stdout, progress and problems to stderr. */
@@ -448,12 +450,16 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
       const { product, folder, own } = await forRun(rest[0])
       const list = asked(rest.slice(1))
       const files: string[] = []
-      for (const id of list) {
+      let room = way.room ?? 0
+      for (const [i, id] of list.entries()) {
         const rows = id === FILMS ? filmRows(product, own) : kitRows(product, id, own)
         const name = `${id}${o.all ? '-all' : ''}.png`
         step(`Drawing ${id}…`)
         const page = await browser()
-        const { views } = await page.ask<{ views: string[] }>({ do: 'sheet', product, name, rows, views: !!way.show })
+        // What a small one leaves over is for the next.
+        const most = way.show ? Math.max(1, Math.floor(room / (list.length - i))) : 0
+        const { views } = await page.ask<{ views: string[] }>({ do: 'sheet', product, name, rows, most })
+        for (const v of views) room -= v.length
         way.show?.(views)
         files.push(join(folder, 'exports', 'previews', name))
       }
@@ -588,27 +594,14 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
       return 0
     }
     case 'template': {
-      if (rest[0] === 'show' && rest[1] === FILMS) {
-        const all = [...films, ...(await mine()).films]
-        way.text(
-          JSON.stringify(
-            known('film', rest[2] ?? '', all, (f) => f.id),
-            null,
-            1,
-          ),
-        )
-        return 0
-      }
       if (rest[0] === 'show') {
-        const kit = knownKit(rest[1] ?? stop('Name a kit and a template.'))
+        const kit = rest[1] === FILMS ? undefined : knownKit(rest[1] ?? stop('Name a kit and a template.'))
         const blank = { types: [], assets: [], documents: {}, brand: {} } as unknown as Product
-        way.text(
-          JSON.stringify(
-            known(`${kit.id} template`, rest[2] ?? '', templatesOf(blank, kit, (await mine()).templates), (t) => t.id),
-            null,
-            1,
-          ),
-        )
+        const { templates, films: own } = await mine()
+        const found = kit
+          ? known(`${kit.id} template`, rest[2] ?? '', templatesOf(blank, kit, templates), (t) => t.id)
+          : known('film', rest[2] ?? '', [...films, ...own], (f) => f.id)
+        give(found, JSON.stringify(found, null, 1))
         return 0
       }
       if (rest[0] !== 'save' || !rest[1]) return stop('Use "template show <kit> <id>" or "template save <file>".')

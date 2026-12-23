@@ -24,7 +24,7 @@ export type Task =
   | { do: 'inspect'; file: string; name: string; mime: string; logo: boolean }
   | { do: 'kit'; product: Product; folder: string; kit: string; plan: Plan }
   | { do: 'film'; product: Product; folder: string; planned: PlannedFilm; still?: { format: FormatId; frame: number } }
-  | { do: 'sheet'; product: Product; name: string; rows: SheetRow[]; views: boolean }
+  | { do: 'sheet'; product: Product; name: string; rows: SheetRow[]; most: number }
 
 const post = (path: string, body: unknown) => call(`agent/${path}`, { method: 'POST', body: JSON.stringify(body) })
 let told = 0
@@ -49,11 +49,22 @@ const GAP = 16
 const TITLE = 30
 /** Longest side of a picture that an agent sees as it is. Larger ones are made smaller on the way to it. */
 const VIEW = 1568
+/** Size and JPEG quality, from the best to the lightest. Words stay readable longest when quality goes first. */
+const LIGHTER = [
+  [1, 0.9],
+  [1, 0.8],
+  [1, 0.65],
+  [0.85, 0.6],
+  [0.7, 0.55],
+  [0.55, 0.5],
+  [0.4, 0.45],
+  [0.25, 0.4],
+] as const
 /**
- * A sheet as pictures an agent can look at, cut between rows, each as JPEG in base64. They are only looked at: files are
- * always written by our own PNG writer.
+ * A sheet as pictures an agent can look at, cut between rows, each as JPEG in base64, together at most `most` characters
+ * long. They are only looked at: files are always written by our own PNG writer.
  */
-function viewsOf(sheet: OffscreenCanvas, rows: { y: number; height: number }[]): Promise<string[]> {
+async function viewsOf(sheet: OffscreenCanvas, rows: { y: number; height: number }[], most: number): Promise<string[]> {
   const scale = Math.min(1, VIEW / sheet.width)
   const parts: { y: number; height: number }[] = []
   for (const { y, height } of rows) {
@@ -61,13 +72,24 @@ function viewsOf(sheet: OffscreenCanvas, rows: { y: number; height: number }[]):
     if (last && (y + height - last.y) * scale <= VIEW) last.height = y + height - last.y
     else parts.push({ y, height })
   }
+  let files: Blob[] = []
+  for (const [size, quality] of LIGHTER) {
+    files = await Promise.all(
+      parts.map(({ y, height }) => {
+        const view = new OffscreenCanvas(
+          Math.round(sheet.width * scale * size),
+          Math.max(1, Math.round(height * scale * size)),
+        )
+        const ctx = view.getContext('2d', { alpha: false })!
+        ctx.imageSmoothingQuality = 'high'
+        ctx.drawImage(sheet, 0, y, sheet.width, height, 0, 0, view.width, view.height)
+        return view.convertToBlob({ type: 'image/jpeg', quality })
+      }),
+    )
+    if (files.reduce((n, f) => n + Math.ceil(f.size / 3) * 4, 0) <= most) break
+  }
   return Promise.all(
-    parts.map(async ({ y, height }) => {
-      const view = new OffscreenCanvas(Math.round(sheet.width * scale), Math.round(height * scale))
-      const ctx = view.getContext('2d', { alpha: false })!
-      ctx.imageSmoothingQuality = 'high'
-      ctx.drawImage(sheet, 0, y, sheet.width, height, 0, 0, view.width, view.height)
-      const file = await view.convertToBlob({ type: 'image/jpeg', quality: 0.9 })
+    files.map(async (file) => {
       const url = await new Promise<string>((done, fail) => {
         const reader = new FileReader()
         reader.onload = () => done(reader.result as string)
@@ -80,7 +102,7 @@ function viewsOf(sheet: OffscreenCanvas, rows: { y: number; height: number }[]):
 }
 
 /** Pictures in rows, each with its name above, to look at before exporting. */
-async function sheet(product: Product, name: string, rows: SheetRow[], views: boolean) {
+async function sheet(product: Product, name: string, rows: SheetRow[], most: number) {
   await document.fonts.load('600 15px "Inter Variable"')
   const drawn: { label: string; height: number; cells: { image: ImageBitmap; w: number; note: string }[] }[] = []
   for (const row of rows) {
@@ -136,7 +158,7 @@ async function sheet(product: Product, name: string, rows: SheetRow[], views: bo
   const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height)
   const png = encodePng(data, canvas.width, canvas.height, false)
   await api.writeExport(product.id, 'previews', name, new Blob([png as BlobPart], { type: 'image/png' }))
-  return { views: views ? await viewsOf(canvas, placed) : [] }
+  return { views: most ? await viewsOf(canvas, placed, most) : [] }
 }
 
 async function work(task: Task): Promise<unknown> {
@@ -153,7 +175,7 @@ async function work(task: Task): Promise<unknown> {
     }
   }
   if (task.do === 'kit') return exportKit(task.product, task.kit, task.plan, task.folder)
-  if (task.do === 'sheet') return sheet(task.product, task.name, task.rows, task.views)
+  if (task.do === 'sheet') return sheet(task.product, task.name, task.rows, task.most)
   const { product, planned, folder, still } = task
   if (still) return exportStill(product, planned, still.format, still.frame, folder)
   return exportFilm(product, planned, step, folder)
