@@ -173,7 +173,8 @@ export function Kits() {
               <details className="text-xs">
                 <summary className="cursor-pointer text-dim">
                   {kit.artifacts.length} {kit.artifacts.length === 1 ? 'kind' : 'kinds'} of picture · {count} template
-                  {count === 1 ? '' : 's'} · rules checked {kit.artifacts[0]!.checkedOn}
+                  {count === 1 ? '' : 's'} ·{' '}
+                  <span className="whitespace-nowrap">rules checked {kit.artifacts[0]!.checkedOn}</span>
                 </summary>
                 <ul>
                   {kit.artifacts.map((a) => (

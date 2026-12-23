@@ -444,7 +444,10 @@ test('mockups fill themselves, take another device and are exported beside each 
   await page.getByRole('button', { name: 'Export mockup' }).click()
   const refused = page.getByRole('dialog', { name: 'Export result' })
   await expect(refused).toContainText('0 files written')
-  await expect(refused.getByText(/Not exported: needs a desktop screenshot/)).toHaveCount(3)
+  // Said once, with the three pictures it is about.
+  const remark = refused.getByRole('listitem').filter({ hasText: 'Not exported: needs a desktop screenshot' })
+  await expect(remark).toHaveCount(1)
+  await expect(remark.locator('span')).toHaveText(/^[^,]+, [^,]+, [^,]+$/)
   await refused.getByRole('button', { name: 'Close' }).click()
   await page.getByRole('button', { name: 'Duo', exact: true }).click()
 

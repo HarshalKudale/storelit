@@ -70,6 +70,7 @@ This section replaces anything below that disagrees with it (sections 2, 5, 6 an
   4. _Kits._ The page shows the kit's own pictures, what is missing and when it was exported; the product's own stores come first; all kits can be exported in one go.
   5. _Presets._ One's own templates can be renamed. Films get the same as kits: keep a changed film as one's own preset, in `~/Assetkit/_templates/cinematics/`, for every product. The command line can show and save films too, so an agent can write camera moves; they are checked like any film.
   - **Done when** each point has a test, all checks pass, and the app was used once more from an empty project to exported files. **Stop and show Harshal.**
+  - _Built 2026-12-23, waits for Harshal._ The run from an empty product to 50 files for five kits took 45 seconds. It showed the same remark 43 times in the result, which now says each once.
 
 ## 1. What we are building
 

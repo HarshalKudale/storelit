@@ -129,18 +129,29 @@ export function Rail({
   )
 }
 
-export const Issues = ({ issues }: { issues: Exported['issues'] }) => (
-  <ul className="space-y-1 text-xs">
-    {[...new Map(issues.map((i) => [`${i.level}${i.where}${i.message}`, i])).values()].map((i) => (
-      <li
-        key={`${i.level}${i.where}${i.message}`}
-        className={i.level === 'error' ? 'text-bad' : i.level === 'warning' ? 'text-warn' : 'text-dim'}
-      >
-        <b className="capitalize">{i.level}</b> · {i.where}: {i.message}
-      </li>
-    ))}
-  </ul>
-)
+/** Every remark once, with the pictures it is about. */
+export function Issues({ issues }: { issues: Exported['issues'] }) {
+  const said = new Map<string, { level: string; message: string; where: string[] }>()
+  for (const { level, message, where } of issues) {
+    const key = `${level}${message}`
+    const one = said.get(key) ?? { level, message, where: [] }
+    if (!one.where.includes(where)) one.where.push(where)
+    said.set(key, one)
+  }
+  return (
+    <ul className="space-y-1 text-xs">
+      {[...said].map(([key, { level, message, where }]) => (
+        <li key={key} className={level === 'error' ? 'text-bad' : level === 'warning' ? 'text-warn' : 'text-dim'}>
+          <b className="capitalize">{level}</b> ·{' '}
+          <span title={where.join('\n')}>
+            {where.length > 3 ? `${where.slice(0, 2).join(', ')} and ${where.length - 2} more` : where.join(', ')}
+          </span>
+          : {message}
+        </li>
+      ))}
+    </ul>
+  )
+}
 
 export function ExportResult({ result, onClose }: { result: Exported; onClose(): void }) {
   return (
