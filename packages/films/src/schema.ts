@@ -46,7 +46,13 @@ export const LOOK_NAMES: Record<LookId, string> = {
 /** The last three are lamps for something that stands still. Flat colours have no light, which a studio picture is about. */
 export const FILM_LOOKS: readonly LookId[] = ['soft', 'dark', 'glow', 'flat']
 export const STUDIO_LOOKS: readonly LookId[] = ['clean', 'black', 'sun', 'soft', 'dark', 'glow']
-export const looksOf = (film: { kit?: 'studio' }) => (film.kit === STUDIO ? STUDIO_LOOKS : FILM_LOOKS)
+const PLAIN: readonly LookId[] = ['flat']
+/**
+ * The light a film can stand in. Shots with colours of their own need plain light: any other darkens a colour here and
+ * there, and the words on it are chosen for the colour as it is.
+ */
+export const looksOf = (film: { kit?: 'studio'; shots?: readonly { sky?: string }[] }): readonly LookId[] =>
+  film.kit === STUDIO ? STUDIO_LOOKS : film.shots?.some((s) => s.sky) ? PLAIN : FILM_LOOKS
 
 /** What a floor or a thing is made of. Each comes in any colour. */
 export const SurfaceId = z.enum(['matte', 'gloss', 'plaster', 'concrete', 'stone', 'marble', 'wood', 'metal'])
@@ -329,7 +335,7 @@ export const FilmSchema = Plain.superRefine((film, ctx) => {
   if (!looks.includes(film.stage.look))
     say(
       ['stage', 'look'],
-      `${film.kit ? 'A studio scene' : 'A film'} cannot have the look "${film.stage.look}". These can be: ${looks.join(', ')}.`,
+      `${film.kit ? 'A studio scene' : looks === PLAIN ? 'A film whose shots have colours of their own' : 'A film'} cannot have the look "${film.stage.look}". These can be: ${looks.join(', ')}.`,
     )
   if (film.stage.wall && film.stage.wall.z >= 0) say(['stage', 'wall', 'z'], 'A wall stands behind: z is below 0.')
   for (const [i, s] of film.shots.entries()) {

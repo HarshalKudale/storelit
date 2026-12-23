@@ -1,4 +1,4 @@
-import { allFilms, type Film, films, stories } from '@storelit/films'
+import { allFilms, type Film, films, parseFilm, stories } from '@storelit/films'
 import { type Asset, contrast, hexToRgb, type Product, parseProduct } from '@storelit/schema'
 import { describe, expect, it } from 'vitest'
 import {
@@ -220,6 +220,19 @@ describe('colours', () => {
           )
         }
       }
+  })
+  it('of a scene stay as they are: no light darkens them under the words', () => {
+    expect(() => applyChange(product(three), { cinematics: { film: 'poster', look: 'dark' } })).toThrow(
+      /look for poster "dark".*flat/,
+    )
+    // Also where a project holds one from elsewhere.
+    const p = product(three)
+    const lit = planFilm(p, film('poster'), { ...filmDocument(p), looks: { poster: 'glow' } })
+    expect(lit.job.film.stage.look).toBe('flat')
+    expect(() => parseFilm({ ...film('poster'), stage: { ...film('poster').stage, look: 'dark' } })).toThrow(
+      /colours of their own/,
+    )
+    expect(planned(set(p, { look: 'soft' })).job.film.stage.look).toBe('soft')
   })
   it('are named when they make words hard to read', () => {
     const p = set(product(three), { theme: { ink: '#1a1a1a' } })

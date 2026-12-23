@@ -153,7 +153,10 @@ test('the words of a promo film are its own, and come back with undo and after a
   // Another film still says what the project says.
   await promo.getByRole('button', { name: /^Poster, phone/ }).click()
   await expect(first).toHaveValue('From the project')
+  // It stands in plain colours, so there is no light to choose.
+  await expect(page.getByRole('combobox', { name: 'Light' })).toHaveCount(0)
   await promo.getByRole('button', { name: /^Story, phone/ }).click()
+  await expect(page.getByRole('combobox', { name: 'Light' })).toHaveValue('dark')
   await expect(first).toHaveValue('For this film alone')
 
   // A capture that is left out takes its scene with it.

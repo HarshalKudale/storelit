@@ -56,6 +56,7 @@ What can be changed for one film alone, in `cinematics` of `storelit set`, for t
 - `screens`: another capture for a scene, or `null` to leave its scene out. The film gets shorter by it.
 - `taps`: where a finger taps on the screen in that scene, from its upper left corner (`[0, 0]`) to the lower right (`[1, 1]`). Only on
   what is a button there. `null` takes it out.
+- `look`: `story` can stand in any light. `poster` is made of plain colours and has no other.
 - `theme`: a promo film follows the `brand` colours of the project. Set the brand first, and a colour here only if one does not suit.
 
 ## A film without words

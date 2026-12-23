@@ -216,22 +216,25 @@ export function Settings({
   const product = useStore((s) => s.product)!
   const setColours = (colours: Record<string, string>, merge?: string) =>
     change((d) => ({ ...d, theme: { ...d.theme, [film.id]: colours } }), merge)
+  const looks = looksOf(film)
   return (
     <>
-      <Section title="Light">
-        <select
-          aria-label="Light"
-          className="field py-0.5 text-xs"
-          value={planned.job.film.stage.look}
-          onChange={(e) => change((d) => ({ ...d, looks: { ...d.looks, [film.id]: e.target.value } }))}
-        >
-          {looksOf(film).map((id) => (
-            <option key={id} value={id}>
-              {LOOK_NAMES[id]}
-            </option>
-          ))}
-        </select>
-      </Section>
+      {looks.length > 1 && (
+        <Section title="Light">
+          <select
+            aria-label="Light"
+            className="field py-0.5 text-xs"
+            value={planned.job.film.stage.look}
+            onChange={(e) => change((d) => ({ ...d, looks: { ...d.looks, [film.id]: e.target.value } }))}
+          >
+            {looks.map((id) => (
+              <option key={id} value={id}>
+                {LOOK_NAMES[id]}
+              </option>
+            ))}
+          </select>
+        </Section>
+      )}
       <Section title="Colours">
         <div className="flex justify-between text-[11px] text-[#c4c4c4]">
           {(['ground', 'ink', 'accent', 'alt'] as const).map((key) => (
