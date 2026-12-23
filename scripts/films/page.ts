@@ -41,9 +41,9 @@ const APPLE: Partial<Record<DeviceId, DeviceId>> = {
 }
 async function job(id: string, slots: Record<string, string>) {
   const own = films.find((f) => f.id === id)!
-  const found = asked.get('apple')
-    ? { ...own, devices: own.devices.map((d) => ({ ...d, device: APPLE[d.device] ?? d.device })) }
-    : own
+  const always = asked.get('device') as DeviceId | null
+  const swap = (device: DeviceId) => always || (asked.get('apple') && APPLE[device]) || device
+  const found = { ...own, devices: own.devices.map((d) => ({ ...d, device: swap(d.device) })) }
   const film = look.success ? { ...found, stage: { ...found.stage, look: look.data } } : found
   for (const url of new Set(Object.values(slots)))
     if (!media.has(url)) media.set(url, await openMedia(await (await fetch(url)).blob()))
