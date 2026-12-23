@@ -69,9 +69,13 @@ Chromium, also without a display; not yet on macOS or Windows.
 
 Screenshots in the 3D templates sit on solid devices. Pick another device or angle in the bar above the canvas, or drag
 the round cube handle to turn it freely (Shift moves in steps of 15°). Any phone or window in the other templates can be
-made solid the same way. Templates start with plain devices; Apple-style ones are in the menu, and Apple's marketing
-guidelines object to 3D imitations of its products, so check them before publishing one. A logo can become a tile too.
-The App Store kit has no devices, because Apple does not allow pictures of them there.
+made solid the same way. A logo can become a tile too.
+
+Each kit offers the devices that belong in it: iPhones and iPads for the App Store, Macs for the Mac App Store, Android
+phones for Play, laptops, monitors and windows for extensions and the desktop stores. Launch kits, mockups and films
+follow the platform a screenshot came from. Apple's marketing guidelines ask for Apple's own device pictures and object
+to drawn or 3D ones, so the app says so wherever an Apple-style device is shown. The App Store template "No device" has
+none.
 
 Background shapes move only once selected, so dragging a background moves the canvas. "Save as new template" keeps the
 layout, colours and font for every product, in `~/Assetkit/_templates/<kit>/`. Words and screenshots stay with the

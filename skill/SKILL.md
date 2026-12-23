@@ -77,8 +77,9 @@ or from standard input with `-`. Wrong names are refused, with the right ones li
 - `words`, `theme` and `layers` belong to the template chosen in the same change, or else the current one. Words keep
   their place when the template changes. A template without subheadings has no `sub` words.
 - `use` puts one device on every screen of its kind (`phone`, `tablet`, `desktop`) in that kit or film. `layers` and
-  `devices` do it one by one. A layer with `"pose": null` is drawn flat, without a device; `check` then says `flat`. `assetkit list devices` shows them. Templates start with Android phones: for an iOS app
-  use `phone`, which has no maker, or an Apple-style one if the user agrees (below).
+  `devices` do it one by one. A layer with `"pose": null` is drawn flat, without a device; `check` then says `flat`. `assetkit list devices` shows them.
+  Usually leave devices alone: each store kit starts with the ones that belong in it and refuses others, and launch kits,
+  mockups and films follow the platform a capture came from.
 - `theme` has the colours `ground`, `ink`, `accent` and `alt`, and in kits also `font`, `textScale` (1 is usual), `radius`
   (corners of screens, 0 to 0.2) and `shadow` (0 to 1). What each colour paints differs by template: look at a preview.
 - `screens` takes a file name, `"auto"` to fill it automatically, or `null` to leave it empty.
@@ -136,8 +137,10 @@ words clear of devices and of the edges.
 
 ## Apple-style devices
 
-Apple objects to 3D imitations of its products. No template starts with one, and store kits for phones refuse them. In
-mockups and films they are allowed: use one only when the user wants it, and tell them about Apple's guidelines.
+App Store pictures start with iPhone and iPad styles, Mac App Store pictures with Macs, and iOS captures get them in
+launch kits, mockups and films too. We drew them. Apple's marketing guidelines ask for Apple's own device pictures and
+object to drawn or 3D ones, so `check` prints a note: pass it on to the user. If they would rather not use one, choose
+the App Store template `no-device`, or `"use": { "phone": "phone" }` (no maker) in launch kits, mockups and films.
 
 ## When something is wrong
 
