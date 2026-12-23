@@ -77,7 +77,7 @@ This section replaces anything below that disagrees with it (sections 2, 5, 6 an
   3. _Headlines are written once._ Today each kit has its own words, so the same headline is typed again for every store. A capture can carry a headline and a line below it, and every kit that shows the capture uses them until the kit has words of its own.
   4. _Whatever else point 2 shows_ that stops an upload.
   5. _Tablet screenshots for Google Play_, optional, without devices or added words, as Google's page asks for large screens.
-  - _Built 2026-12-23, waiting for Harshal's eye._ What the release showed, and what was made of it:
+  - _Built and shown 2026-12-23. Harshal: "Looks good"._ What the release showed, and what was made of it:
     - A headline and a line below it are kept on the capture (`headline`, `subline`). A kit's own words win, also empty ones. A capture without words borrows none from its neighbour: the picture says "no headline" instead.
     - An extension's popup ran off the picture, so extensions could not show it. A narrow capture in place of a window is now as tall as the window, whole, and is placed automatically after the wide ones.
     - A logo that is an app icon was framed twice. Its plate is now part of the logo layer (`plate`), and is drawn only for a logo without a ground of its own.
@@ -85,7 +85,17 @@ This section replaces anything below that disagrees with it (sections 2, 5, 6 an
     - Point 5 became two kinds of picture, upright and sideways (1440×2560 and 2560×1440), since tablet apps are mostly used sideways. They are left out until a capture from a tablet is there (`whenCaptured`), so a phone app sees nothing new. A wide capture of a product that also has a website counts as the website's until it is marked as Android's. Google takes 8 for each tablet size, both ways together; the export says so.
     - Left as it is: words such as "before" and "after" on two windows, since a template's texts are fixed. The line below the headline says it.
   - **Done when** the extension's pictures lie beside its present ones at full size, each point has a test and all checks pass. **Stop and show Harshal**, who decides whether they would upload them (test 3 of section 1).
-  - Next after it: languages, which then translate one list of headlines. Scripts other than Latin need more fonts, each with a clear licence.
+  - Added on Harshal's word after that: spinners where a preview is still being drawn. The list of films had waited for the player, which repeats a film without end; missing previews now come first.
+- **Next (proposed 2026-12-23, none started; Harshal picks, each is a milestone of its own):**
+  1. _SVG logos._ They cannot be imported today. The extension's 128 pixel logo is soft in Edge's 300 pixel logo and Product Hunt's thumbnail.
+  2. _Labels on pictures:_ "Before" and "After" on two windows, and a short line above the headline. The extension's present pictures have both, templates have no place for them.
+  3. _Languages:_ a translation under each headline and the line below it, and one export folder for each language. The nine bundled font packages all write Western and Central European languages and Turkish; Inter and JetBrains Mono also Russian and Greek, Nunito and Unbounded also Russian. `apps/web/src/worker/fonts.ts` loads only the Latin files, so the others must be added there. Hindi, Japanese, Chinese, Korean and Arabic need new fonts: ask first.
+  4. _App Store preview videos_ (section 12), trimmed from a real recording, without devices.
+  5. _Own fonts and brand colours_ for all projects.
+  6. _Listing preview:_ the pictures as they would look on the store's page.
+  7. _Films:_ titles, zooms and tap highlights on recordings. Sound needs a new package: ask first.
+  8. _More kits,_ such as Shopify, WordPress, Slack or Figma, each from its official page.
+  - Still open: whether the App Store template "No device" stays now that devices can be switched off, a larger logo for the extension, the name, and trials on macOS and Windows.
 
 ## 1. What we are building
 
