@@ -19,7 +19,7 @@ You need Node 22 or newer and Chrome, Chromium, Brave or Edge. Tested on Linux; 
 Open your agent in your app's folder and say what you want:
 
 ```
-/storelit create me Play Store mockups for our app
+/storelit create Play Store mockups for our app
 ```
 
 ![Four Google Play pictures of a tide app: its screens on 3D phones, with headlines, in the app's own colours](docs/images/play-store.webp)

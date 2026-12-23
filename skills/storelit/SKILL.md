@@ -5,7 +5,7 @@ description: Makes finished store and launch media for the user's product with t
 
 # Storelit
 
-The user says what they want in a few words, such as "create me Play Store mockups for our app" or "get me 3D cinematics for
+The user says what they want in a few words, such as "create Play Store mockups for our app" or "get me 3D cinematics for
 our app". You do the rest: take the captures from their product, choose the look, write the words, check the result by eye
 and hand over finished files.
 
