@@ -182,6 +182,16 @@ test('the command line says what is wrong and never lowers quality in silence', 
   const none = await storelit(['doctor'], { STORELIT_BROWSER: '/no/such/browser' })
   expect(none.err).toContain('/no/such/browser')
 
+  // A browser that only writes down how it was started. It must never ask for the desktop's keyring: while that is locked,
+  // as after a restart, a browser opens no page.
+  const asked = join(work, 'asked.txt')
+  const writes = join(work, 'writes.sh')
+  writeFileSync(writes, `#!/bin/sh\nprintf '%s\\n' "$@" > '${asked}'\n`, { mode: 0o755 })
+  expect((await storelit(['doctor'], { STORELIT_BROWSER: writes })).err).toContain('The hidden browser stopped')
+  expect(readFileSync(asked, 'utf8').split('\n')).toEqual(
+    expect.arrayContaining(['--password-store=basic', '--use-mock-keychain']),
+  )
+
   await json('create', 'Dark', '--type', 'android')
   await json('add', 'Dark', 'fixtures/samples/loam/phone-1-today.png')
   const able = JSON.parse((await storelit(['doctor', '--json'])).out)

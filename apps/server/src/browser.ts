@@ -75,6 +75,10 @@ const ALWAYS = [
   '--metrics-recording-only',
   '--mute-audio',
   '--force-color-profile=srgb',
+  // The profile keeps no passwords. Without these, the browser asks the desktop's keyring for a key first, and while
+  // that is locked, as after a restart, no page opens.
+  '--password-store=basic',
+  '--use-mock-keychain',
   // Nothing but our own server can be reached, whatever the browser would like to look up.
   '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1',
   '--proxy-server=direct://',
