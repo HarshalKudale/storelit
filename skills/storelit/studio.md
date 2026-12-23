@@ -63,8 +63,11 @@ tablet 1.7 by 2.3, a laptop 3.2 wide and 2.2 deep, a monitor 5.4 wide.
 
 - `clean`: a bright studio without dark corners. `light` says from which side: `[-4, 6, 4]` left, `[4, 6, 4]` right.
 - `black`: nothing but the edges of the device. Use `"ground": "#000000"`, `"alt": "#040405"`, `"floor": "alt"`, and a dark `body`.
-- `sun`: sunlight on a wall and a table. Give it a `wall` 1.5 to 2 behind and a `surface` for both. `through` is what the sun falls
-  through: `window`, `blinds`, `leaves` or `nothing`. Keep `light` well to one side, such as `[-5, 5, 6]`; lower is later in the day.
+- `sun`: sunlight on a wall and a table. Give it a `wall` 1.5 to 2 behind and a `surface` for both. `through` is what
+  the sun falls through: `window`, `blinds`, `leaves` or `nothing`. `light` is where the sun stands: `[-5, 5, 6]` for
+  the day, `[-5, 3, 6]` for the evening. Keep its third number (towards the camera) at least as large as the first (to
+  the side): from further round, it grazes the wall, which then looks crumpled, and the device's shadow falls outside
+  the picture.
 - `soft`, `dark` and `glow` are the looks of films.
 
 **Things and materials.** `props` are a `box`, `cylinder`, `sphere` or `rock` (flat on top), each with a `size` (width, height, depth) and the
@@ -84,6 +87,8 @@ block under it lies about 0.9 further forward. `"body": "ink"` gives a device th
 | Seen from above           | the device at `pitch` 90, the camera at `pitch` 60 to 75, `blur` 0.1                                 |
 | A close-up                | `on` the device, `fill` 2 to 3.5, `focus` on the corner to show, `yaw` 25 to 40, `roll` -4 to -8, `blur` 0.5 to 0.7 |
 
+- `fill` counts only the devices, not what they stand on. To show a rock or a block as well, take 0.5 to 0.65, and
+  look: the thing under the device should be easy to recognise, with air above the device.
 - `blur` is how shallow the focus is: 0.1 to 0.3 for a whole device, more only for a close-up. `sharp` is the point of the picture that stays sharp:
   `[0, 0]` the middle, `[1, 1]` the upper right corner. Put it on what matters on the screen.
 - `shift` moves the subject in the picture. Leave room on one side when they want to put words there.

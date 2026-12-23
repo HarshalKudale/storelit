@@ -132,6 +132,12 @@ This section replaces anything below that disagrees with it (sections 2, 5, 6 an
   - A clean studio shows the ground in the colour that was asked for. The lamp on the backdrop of films lifts dark colours, which turned a brand's green into mint.
   - `check` and `preview` name faults that can be measured: a screen hidden, turned away, too small or out of the picture; devices in each other or in a thing; devices that float. It takes half a second.
   - _Films and mockups:_ all twelve mockups in every size and a still of all eleven films in quick light are byte for byte the same as before. Stills with traced light cannot be compared like that: the older version, run twice, differs from itself by as much as it differs from this one (2 to 8 % of all values, nearly all by 1 of 255). So a test compares every shape, place, material and lamp of the films and every device instead, against a record made with the older code.
+- **Proposed as the next milestone, L1 Promo films (2026-12-23, after Harshal asked what tools with "just screenshot in, video out" have; not started, waiting for Harshal's word):**
+  - A film told in scenes: an opening line, the product's screens with their own headlines, a close look at one part of a screen, and an end card with logo and name. Every such tool has this (`docs/existing-tools.md`, "Screenshots in, video out"); our films show devices and say nothing.
+  - The words are there already: each capture has a headline and a line below it. So a project with screenshots gives a finished film without any further work, in every size at once.
+  - New in it: words that move, changes between scenes, zooms into a part of a screen, a mark where someone taps. The nine bundled fonts, our own movement. No new dependency.
+  - The eleven films and the studio scenes stay. A promo film can use them as scenes.
+  - Not in it: sound (needs a package: ask first), store badges (brand logos), hands and watches.
 - **Next (proposed 2026-12-23; Harshal picks, each is a milestone of its own):**
   1. _SVG logos._ Now G1.
   2. _Labels on pictures:_ "Before" and "After" on two windows, and a short line above the headline. The extension's present pictures have both, templates have no place for them. With it, a part of a headline in another colour or weight (AppShots).

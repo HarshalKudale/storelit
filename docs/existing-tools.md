@@ -71,6 +71,38 @@ its 36 templates in a browser. Nothing was signed in to, installed or saved into
 - Now K1 in `PLAN.md`: looks, focus, surfaces and scenes of our own in that quality.
 - Not here: hands that hold a phone, watches, folding phones, moving backgrounds, music.
 
+## Screenshots in, video out
+
+Read on 2026-12-23, at Harshal's word, on the tools' own pages. Nothing was installed, signed in to or tried, so this is what they say about
+themselves. MockRocket and craft could not be read.
+
+| Tool                                    | In                                       | Out                                                      | Price, and where it runs                             |
+| --------------------------------------- | ---------------------------------------- | -------------------------------------------------------- | ---------------------------------------------------- |
+| Control: Mockup Video Maker             | Screenshots, a recording, a web address  | Promo videos up to 40 s in four sizes at once            | Free, $8.99 once for all of it. Apple devices only   |
+| StoreCut                                | Recordings and a headline for each scene | App Store previews as MP4                                | $9.99 once. Apple devices only                       |
+| AppLaunchFlow                           | Screenshots or recordings                | Store previews and posts, MP4 and WebM                   | $9 for a week. Online                                |
+| ShipTeaser                              | A web address, nothing else              | One 30 s film in 1080p                                   | First free, then from $99 a month. Online            |
+| HyperFrames (HeyGen)                    | HTML that an agent writes                | MP4                                                      | Free, Apache 2.0. Local                              |
+| Rotato, Shots.so, Screenhance, FlexClip | Screenshots, recordings                  | Device pictures and films                                | Partly paid. Mac, or online                          |
+| Monkr, animockup                        | Screenshots                              | Pictures and films with a few ready-made moves           | Free, AGPL and MIT. In the browser                   |
+| Screen Studio, Recordly, Cursorful, Cap | A screen recording                       | The recording with zooms and a smooth cursor             | From free (Recordly, Cursorful) to $29 a month. Local |
+
+**What they have and Storelit does not**
+
+1. _A whole promo film, not one shot of a device._ Control has over 80 templates; StoreCut, AppLaunchFlow and ShipTeaser make nothing else. All build the
+   same row: an opening line, a few screens with a short line each, and an end card with icon and name. This is the largest gap: our films show a
+   device from all sides, and say nothing.
+2. _Words that move_ (Control, StoreCut, Shots, FlexClip, HyperFrames), and changes from one scene to the next.
+3. _Zooms into a part of the screen, and marks where someone taps_ (Screen Studio, Recordly, Cursorful, Screenhance). They find the place from the clicks.
+   Our agent makes the recording itself with a script, so it knows every click already.
+4. _App Store previews_ in Apple's sizes and lengths (StoreCut, AppLaunchFlow).
+5. _Transparent pictures and films, GIFs that loop_ (Rotato, Screenhance, Monkr, Recordly, Cap, Cursorful).
+6. _Music, and cuts on its beat_ (Control, StoreCut, Shots, FlexClip).
+7. _Hands, watches, folding phones_ (Mockuuups, Screenhance, Control, Rotato, Monkr).
+
+**What none of them says it has:** store pictures, photographed-looking stills and films from one project, on one's own computer, on Linux too, without a
+watermark or an account.
+
 ## What we build from this
 
 Every export here is free, clean, full size and checked. Features, in rough order of value:
