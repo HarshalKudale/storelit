@@ -222,16 +222,13 @@ node scripts/make-fixtures.ts    # redraw the sample files in fixtures/
 
 ## Status
 
-`PLAN.md` section 0. Milestone D1, the mockups section, is done and approved. D2, 3D cinematics, is built and waits for
-approval by eye. Of ten kits there are four: Play
-Store (18 templates), Chrome Web Store and Firefox Add-ons (17 each) and App Store (14). Thirteen styles run through all
-four, and three 3D styles through all but the App Store. Press, Cutout, Ledger, Signal, Toybox,
-Horizon, Arcade and Close Up are approved. Billboard, Blueprint, Gumdrop, Groove and Ticket, and the new fonts in
-Cutout, Ledger, Arcade and Field Notes, wait for approval by eye. Still to come: the
-other kits (B2), then a command line and a skill for agents (A1).
+`PLAN.md` section 0 has every milestone. There are eleven kits with 8 to 18 templates each, twelve mockup presets, eleven
+films, and a command line with a skill for agents. The mockups and traced light are approved. The newer kits and
+templates, the films, the command line and the last round of work on projects, assets and presets wait for approval by
+eye.
 
 - Not built: stills from recordings, SVG logos, sound and titles in films, WebM where a browser cannot write MP4.
 - The Apple and Firefox rules were confirmed through summaries of the official pages, not their exact text.
-  Apple's marketing guidelines page was not read again, although the specs carry that date.
+  What Google Play and Apple say about device frames was read on their pages on 2026-12-23.
 - Not tested: Safari, Windows, macOS, and installing as an app. CI has not run.
 - The licence will be MIT. It goes in with the name, which is not decided.
