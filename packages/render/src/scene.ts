@@ -348,6 +348,8 @@ export function renderScene(
       // Without its device a capture has nothing to fill up, so it keeps its own shape in the same place.
       const body = bare && image ? contain(image.width, image.height, screen, 'center', 'center') : screen
       const device = deviceOf(layer)
+      // On anything else `bar` is only how much wider the edge is above the screen than beside it.
+      const titled = bar > 0 && frameOf(layer) === 'window'
       const tint = layer.body
         ? colour(theme, layer.body)
         : SPECS[device ?? (layer.frame === 'phone' ? 'phone' : 'window')].body
@@ -407,12 +409,12 @@ export function renderScene(
             // Under a bar the screen's upper corners are square, as the bar has the round ones.
             c.beginPath()
             const round = Math.max(0, Math.min(radius - bezel, body.w / 2, body.h / 2))
-            c.roundRect(body.x, body.y, body.w, body.h, bar && !bare ? [0, 0, round, round] : round)
+            c.roundRect(body.x, body.y, body.w, body.h, titled && !bare ? [0, 0, round, round] : round)
             c.fill()
           },
         )
         // Behind the screen from here on.
-        if (bar && !bare) {
+        if (titled && !bare) {
           flat.c.fillStyle = dots
           for (let i = 0; i < 3; i++) {
             flat.c.beginPath()
