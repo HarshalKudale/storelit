@@ -180,7 +180,8 @@ export function Studio({ tab, go }: { tab: Tab; go(place: Place, tab: Tab): void
         await exportScene(
           product,
           planned,
-          able ? 'traced' : 'quick',
+          // Asked here again: the answer may not have come when the button is pressed.
+          (await canTrace()) ? 'traced' : 'quick',
           (part) => {
             if (!stopped.current) setProgress(part)
             return !stopped.current
@@ -226,7 +227,7 @@ export function Studio({ tab, go }: { tab: Tab; go(place: Place, tab: Tab): void
         <button
           type="button"
           className="btn btn-go"
-          disabled={exporting || planned.files.length === 0 || able === undefined}
+          disabled={exporting || planned.files.length === 0}
           onClick={runExport}
         >
           {exporting

@@ -123,11 +123,15 @@ This section replaces anything below that disagrees with it (sections 2, 5, 6 an
   - Its own place in the rail and its own name for agents, `studio`, since a set cannot be taken apart into layers like a mockup. Sizes: 3840×2160, 2880×2880 and 2400×3000, in `exports/studio/`.
   - Light: a clean studio without dark corners, a true black with bright edges, and sun through a window. Named looks, not lamps, so nobody has to light a set.
   - Focus: a scene says how much is blurred and what stays sharp. Screens in focus keep their exact colours and small print.
-  - Surfaces for floors and things: concrete, stone, marble, wood, brushed metal, fabric. All computed from a fixed seed. No downloaded textures, light maps or models.
+  - Surfaces for floors and things: concrete, plaster, stone, marble, wood and brushed metal, matte and gloss. All computed from a fixed seed. No downloaded textures, light maps or models.
   - Devices get detail that only shows close up. Films and mockups keep the devices they have.
   - Agents: the same commands and tools as for films. A preview of a scene is drawn with traced light, since that is what will be exported. `check` names what can be measured: a screen that is mostly hidden or out of the picture, devices that stand in each other or in a thing. A page of the skill says how to build a scene.
   - Not in it: hands, watches and folding phones. They would need modelled files, or devices we do not have: ask first.
   - **Done when** at least eight scenes hold up at full size beside the reference in all three sizes, with bright and dark captures, Android and iOS; the twelve mockups and all films are unchanged pixel for pixel; an agent with nothing but the tools makes a good scene of its own from one sentence; and each point has a test. **Stop and show Harshal.**
+  - _Built 2026-12-23, on the branch `studio-mockups` (from `mcp`), waiting for Harshal's eye._ Ten scenes: Concrete plinth, Dark boulder, Edge of night, Close at night, Leaf shade, On marble, White desk, Behind blinds, Stone steps, Clay trio.
+  - A clean studio shows the ground in the colour that was asked for. The lamp on the backdrop of films lifts dark colours, which turned a brand's green into mint.
+  - `check` and `preview` name faults that can be measured: a screen hidden, turned away, too small or out of the picture; devices in each other or in a thing; devices that float. It takes half a second.
+  - _Films and mockups:_ all twelve mockups in every size and a still of all eleven films in quick light are byte for byte the same as before. Stills with traced light cannot be compared like that: the older version, run twice, differs from itself by as much as it differs from this one (2 to 8 % of all values, nearly all by 1 of 255). So a test compares every shape, place, material and lamp of the films and every device instead, against a record made with the older code.
 - **Next (proposed 2026-12-23; Harshal picks, each is a milestone of its own):**
   1. _SVG logos._ Now G1.
   2. _Labels on pictures:_ "Before" and "After" on two windows, and a short line above the headline. The extension's present pictures have both, templates have no place for them. With it, a part of a headline in another colour or weight (AppShots).

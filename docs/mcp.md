@@ -29,13 +29,13 @@ terminal cannot take screenshots of your app, so tell it where they are.
 | Tool                             | Does                                                                          |
 | -------------------------------- | ----------------------------------------------------------------------------- |
 | `guide`                          | The guide for agents, the same as the skill's                                 |
-| `list`                           | Projects, kits, templates, films, devices, fonts                              |
+| `list`                           | Projects, kits, templates, studio scenes, films, devices, fonts               |
 | `create`, `add`, `show`          | A project, its captures and logo, what is in it                               |
-| `set`                            | Changes words, colours, templates, devices, layers, films                     |
+| `set`                            | Changes words, colours, templates, devices, layers, scenes, films             |
 | `check`                          | What an export would write, and what is missing                               |
 | `preview`                        | Draws the pictures and hands them to the agent                                |
 | `export`                         | Writes the files to `~/Storelit/<project>/exports/`                           |
-| `template_show`, `template_save` | Templates and films of your own                                               |
+| `template_show`, `template_save` | Templates, studio scenes and films of your own                                |
 | `job`                            | Waits for work that takes long, such as a film with traced light, or stops it |
 | `doctor`                         | Which browser draws, and what it can do                                       |
 
