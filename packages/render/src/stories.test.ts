@@ -120,6 +120,21 @@ describe.each(stories.map((s) => [s.id, s] as const))('film %s', (_, film) => {
     const { film: made, aspects } = planned(film, given)
     expect(clashesOf(made, aspects, FORMAT_IDS)).toEqual([])
   })
+  it('is found out when a device comes into the words, in the scene and the format where it does', () => {
+    const { film: made, aspects } = planned(film)
+    for (const format of FORMAT_IDS) {
+      // The words of the first capture's scene are laid over the middle of the picture, where its device is.
+      const shots = made.shots.map((s) => {
+        if (s.id !== 'one') return s
+        const at = { x: 0.3, y: 0.35, w: 0.4, h: 0.6 }
+        const words = format === 'wide' ? { ...s.words!, at } : { ...s.words!, [format]: { ...s.words![format], at } }
+        return { ...s, words }
+      })
+      const found = clashesOf({ ...made, shots }, aspects, FORMAT_IDS)
+      expect(found.map((c) => [c.format, c.shot])).toEqual([[format, 'one']])
+      expect(found[0]!.deep).toBeGreaterThan(0.05)
+    }
+  })
   it.each(all)('sets all of its words, inside their place: %s', (_, given) => {
     const { film: made, say } = planned(film, given)
     const image = { width: 512, height: 512 } as ImageBitmap

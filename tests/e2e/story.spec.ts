@@ -111,6 +111,32 @@ test('an agent hears what is missing, changes words by the names it reads, and i
   ])
 })
 
+test('a promo film of one’s own is measured too: words over a device are named', async () => {
+  await run('create', 'Own', '--type', 'android')
+  await run('add', 'Own', 'fixtures/samples/loam/phone-1-today.png')
+  await run('set', 'Own', '{"captures":{"phone-1-today.png":{"headline":"Water on time"}}}')
+  const story = JSON.parse(readFileSync('packages/films/stories/story.json', 'utf8'))
+  const mine = { ...story, id: 'my-story', name: 'Mine' }
+  const save = async (film: object) => {
+    writeFileSync(join(work, 'mine.json'), JSON.stringify(film))
+    expect((await run('template', 'save', join(work, 'mine.json'))).saved).toBe('my-story')
+  }
+  const faults = async (command: string) => {
+    const made = await run(command, 'Own', 'cinematics', '--film', 'my-story', '--format', 'wide')
+    return ((command === 'check' ? made[0] : made).faults as string[]).join()
+  }
+  await save({
+    ...mine,
+    shots: mine.shots.map((s: { id: string; words: object }) =>
+      s.id === 'one' ? { ...s, words: { ...s.words, at: { x: 0.5, y: 0.3, w: 0.4, h: 0.4 } } } : s,
+    ),
+  })
+  expect(await faults('check')).toMatch(/one.*phone|phone.*one/)
+  expect(await faults('preview')).toMatch(/one.*phone|phone.*one/)
+  await save(mine)
+  expect(await faults('check')).toBe('')
+})
+
 async function start(page: Page, name: string, files: string[]) {
   await page.goto('/#/new')
   await page.getByLabel('Product name').fill(name)
