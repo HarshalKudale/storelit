@@ -67,10 +67,16 @@ const exists = (path: string) =>
   )
 
 /** Write beside the target, then rename, so a crash never leaves half a file. */
-async function writeAtomic(path: string, data: Uint8Array | string) {
+async function writeAtomic(path: string, data: Uint8Array | string | AsyncIterable<Uint8Array>) {
   const temp = join(dirname(path), `.${basename(path)}.${randomUUID()}.tmp`)
-  await writeFile(temp, data, { flag: 'wx' })
-  await rename(temp, path)
+  try {
+    await writeFile(temp, data, { flag: 'wx' })
+    await rename(temp, path)
+  } catch (e) {
+    // What came only in part is of no use to anyone.
+    await rm(temp, { force: true })
+    throw e
+  }
 }
 
 /**
@@ -364,7 +370,8 @@ export function createStore(home: string) {
       }
       return all
     },
-    async writeExport(id: string, kit: string, name: string, data: Uint8Array) {
+    /** Written as it comes in: a long film in 4K has more than fits a request that is read whole. */
+    async writeExport(id: string, kit: string, name: string, data: Uint8Array | AsyncIterable<Uint8Array>) {
       if (!KIT_NAME.test(kit) || !EXPORT_NAME.test(name)) throw new Fail(400, 'Bad file name.')
       await writeAtomic(await inside(await folderOf(id), ['exports', kit], name), data)
     },

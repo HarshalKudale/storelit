@@ -89,8 +89,9 @@ have no screenshots for come last. What you change in one is kept when you pick 
 **Realistic** ones look photographed: devices among concrete, stone, wood or marble, with real light, shadows and focus.
 They show at once in a simpler light, and a few seconds later in the light they are exported with. You can change the
 light, the colours, the devices, where they stand and what each screen shows. They are written as PNG in 3840×2160, 2880×2880 and
-2400×3000, and each takes 10 to 25 seconds on a fast graphics card. Real light needs WebGPU; without it pictures are made
-with the simpler light, and the editor says so. Without WebGL there are only the simple ones.
+2400×3000, and each takes 10 to 25 seconds on a fast graphics card. **Export mockup** first asks how good they should be, as for
+films: see [Quality](#quality). Real light needs WebGPU; without it pictures are made with the simpler light, and the editor
+says so. Without WebGL there are only the simple ones.
 
 **Position**, on the right of a realistic one, turns each device, leans it back and moves it left, right, back and to the
 front. Camera and light stay where they are. A device stays on what it stands on, so the sliders end where its block or the
@@ -120,8 +121,8 @@ Pick a film and it plays; recordings go on the screens first, then screenshots. 
 devices, what is on each screen and where a recording starts. The preview shows every picture and waits for each, so on a slower
 computer it plays slower than the film, never with gaps. It is small while it moves and full size once it rests; the
 exported film always runs at full speed. **Save this moment as PNG** keeps the picture on show as a
-still, twice the size. **Export film** writes MP4 files (H.264, 30 frames a second, no sound) in
-1920×1080, 1080×1080 and 1080×1920 to `exports/cinematics/`, beside the films you exported before.
+still, twice the size. **Export film** writes MP4 files (H.264, no sound), wide, square and tall, to `exports/cinematics/`,
+beside the films you exported before.
 
 "Save as new film" keeps a film with your light, colours and devices for every product, in
 `~/Storelit/_templates/cinematics/`. The file also holds the camera moves, so you or an agent can write new ones: see
@@ -129,6 +130,29 @@ still, twice the size. **Export film** writes MP4 files (H.264, 30 frames a seco
 
 They are for YouTube, which Play and Chrome Web Store listings link to, and for websites and posts. They are not App
 Store previews: Apple wants only footage of the app itself there. A GIF does not move in a film.
+
+## Quality
+
+**Export film**, and **Export mockup** for a realistic one, open a window that asks how good the files should be:
+
+| Preset   | A film                                  | A realistic mockup      |
+| -------- | --------------------------------------- | ----------------------- |
+| Quick    | Full HD in simple light, in seconds     | Simple light            |
+| Standard | Full HD, 64 samples                     | 128 samples             |
+| High     | Full HD, 128 samples                    | 256 samples             |
+| Best     | 4K, 128 samples                         | 512 samples             |
+| Custom   | Your own light, size, samples and speed | Light, size and samples |
+
+Samples are the paths of light followed for each pixel. More of them make a film calmer, above all small text and thin
+edges, and take longer in proportion. 4K has four times the pixels of Full HD, and takes four times as long.
+
+**Preview this frame** draws one frame exactly as the export will. Click it to see every pixel. The line at the bottom then says how
+long the whole export takes on your computer, also when you choose something else. For scale: on an RTX 4080 SUPER one frame of
+a film takes 1 to 2 seconds in Standard, 2 to 4 in High and 8 to 15 in Best, and a film of seven seconds has 210 frames for each
+shape. A single frame cannot show how calm a film is: for that, export one shape first.
+
+While it exports you see the frames as they are made, how many are done and the time left. **Cancel** stops at once; files that were
+finished before stay. The choice is kept with the product.
 
 `STORELIT_HOME` changes where new projects go, and `STORELIT_PORT` changes the port. "Remove from list" never
 deletes a folder. A backup from the first version can be brought in with "Import old backup".

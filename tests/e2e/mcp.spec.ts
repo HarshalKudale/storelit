@@ -140,6 +140,17 @@ test('many pictures in one answer get lighter, and none is left out', async () =
   await end()
 })
 
+test('an agent sees one frame of a film as the export will have it', async () => {
+  const { call, end } = await connect()
+  await call('create', { name: 'Loam', type: ['android'] })
+  await call('add', { project: 'Loam', files: [`${loam}/phone-1-today.png`] })
+  const settings = { quality: 'quick', resolution: '720p', fps: 24 }
+  const { data, pictures } = await call('preview', { ...FILM, ...settings, film: 'hero', still: 1 })
+  expect(data).toMatchObject({ size: '720×720', light: 'quick', export: { files: ['hero-square-720p-24fps.mp4'] } })
+  expect(pictures).toHaveLength(1)
+  await end()
+})
+
 /** Whether a program is there, or with a minus any of its group. */
 const running = (pid: number) => {
   try {

@@ -231,6 +231,51 @@ test('screens have smooth round corners', async () => {
   expect(smoothRows(readFileSync(first))).toBeGreaterThan(5)
 })
 
+test('one frame is tried in the quality of the export, which the project can keep', async () => {
+  await json('create', 'Fine', '--type', 'android')
+  await json('add', 'Fine', 'fixtures/samples/loam/phone-1-today.png')
+  const film = ['Fine', 'cinematics', '--film', 'hero', '--format', 'square']
+  const small = ['--quality', 'quick', '--resolution', '720p', '--fps', '24']
+  const tried = await json('preview', ...film, ...small, '--still', '1')
+  expect(tried).toMatchObject({ size: '720×720', quality: 'custom', light: 'quick', fps: 24 })
+  expect(tried.export).toEqual({ files: ['hero-square-720p-24fps.mp4'], frames: expect.any(Number) })
+  expect(tried.files[0]).toMatch(/exports.previews.hero-square-030-custom\.png$/)
+  const png = readFileSync(tried.files[0])
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([720, 720])
+  const [checked] = await json('check', ...film, '--quality', 'best')
+  expect(checked.export).toBe('best: traced light, 128 samples, 30 fps')
+  expect(checked.files[0]).toMatch(/^hero-square-4k\.mp4 \(2160×2160, \d+ frames\)$/)
+
+  // Also for a mockup that is only named here, while the project shows a simple one.
+  const named = await json('check', 'Fine', 'mockups', '--template', 'leaf-shade', '--quality', 'best')
+  expect(named[0].export).toBe('best: traced light, 512 samples')
+
+  // Kept for films and for mockups apart.
+  const kept = {
+    cinematics: { quality: 'high' },
+    kits: { mockups: { template: 'night-edge', quality: 'best', samples: 300 } },
+  }
+  await json('set', 'Fine', JSON.stringify(kept))
+  const [own, mockup] = await json('check', 'Fine', 'cinematics', 'mockups')
+  expect(own.export).toBe('high: traced light, 128 samples, 30 fps')
+  expect(mockup.export).toBe('custom: traced light, 300 samples')
+
+  for (const [args, said] of [
+    [['export', ...film, '--quality', 'ultra'], '"standard"'],
+    [['export', ...film, '--samples', '9999'], '1024'],
+    [['export', ...film, '--quality', 'quick', '--samples', '64'], 'no samples'],
+    [['export', 'Fine', 'cinematics', '--film', 'poster', '--samples', '64'], 'plain colours'],
+    [['export', 'Fine', 'play-store', '--samples', '64'], 'realistic mockups only'],
+    [['export', 'Fine', 'mockups', '--template', 'solo', '--quality', 'best'], 'realistic mockups only'],
+    [['export', 'Fine', 'mockups', '--fps', '60'], 'cinematics only'],
+    [['preview', ...film, '--quality', 'best'], '--still'],
+  ] as const) {
+    const wrong = await storelit([...args])
+    expect(wrong.code, args.join(' ')).toBe(1)
+    expect(wrong.err).toContain(said)
+  }
+})
+
 test('the command line says what is wrong and never lowers quality in silence', async () => {
   const wrong = await storelit(['export', 'Nobody', 'mockups'])
   expect(wrong.code).toBe(1)

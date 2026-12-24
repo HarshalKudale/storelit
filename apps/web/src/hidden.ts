@@ -1,14 +1,13 @@
 /** The page nobody sees. It draws and exports for the command line with the same code as the editor. */
 import '@fontsource-variable/inter'
-import type { Faults, Plan, PlannedFilm, PlannedScene } from '@storelit/core'
+import type { Faults, Plan, PlannedFilm, PlannedScene, Progress } from '@storelit/core'
 import { encodePng } from '@storelit/export'
 import { FORMATS, type FormatId, PICTURES } from '@storelit/films'
-import type { Light } from '@storelit/render/film'
 import type { Product } from '@storelit/schema'
 import { api, call } from './api'
 import { brandColours, inspect } from './ingest'
 import { svgRemark } from './svg'
-import { exportFilm, exportScene, exportStill } from './ui/exportFilm'
+import { exportFilm, exportStill, tryPicture } from './ui/exportFilm'
 import { exportKit } from './ui/exportKit'
 import { renderer, supply } from './worker/client'
 import { canStage, canTrace, filmWorker, supplyFilm } from './worker/film'
@@ -29,18 +28,25 @@ export type Task =
   | { do: 'inspect'; file: string; name: string; mime: string; logo: boolean }
   | { do: 'kit'; product: Product; folder: string; kit: string; plan: Plan }
   | { do: 'film'; product: Product; folder: string; planned: PlannedFilm; still?: { format: FormatId; frame: number } }
-  | { do: 'scene'; product: Product; folder: string; planned: PlannedFilm; light: Light }
+  | {
+      do: 'trial'
+      product: Product
+      planned: PlannedFilm
+      name: string
+      format: FormatId
+      time: number
+      most: number
+    }
   | { do: 'faults'; product: Product; planned: PlannedFilm; formats: FormatId[] }
   | { do: 'sheet'; product: Product; name: string; rows: SheetRow[]; most: number }
 
 const post = (path: string, body: unknown) => call(`agent/${path}`, { method: 'POST', body: JSON.stringify(body) })
 let told = 0
-const step = (part: number) => {
+const step = (progress: Progress) => {
   // Often enough to see that it moves.
-  if (performance.now() - told < 500) return true
+  if (performance.now() - told < 500) return
   told = performance.now()
-  void post('step', { part }).catch(() => {})
-  return true
+  void post('step', progress).catch(() => {})
 }
 
 async function able() {
@@ -174,6 +180,18 @@ async function sheet(product: Product, name: string, rows: SheetRow[], most: num
   return { views: most ? await viewsOf(canvas, placed, most) : [] }
 }
 
+/** One picture of a film or mockup exactly as an export will have it. */
+async function trial({ product, planned, name, format, time, most }: Extract<Task, { do: 'trial' }>) {
+  const { file, seconds, light } = (await tryPicture(product, planned, format, time))!
+  await api.writeExport(product.id, 'previews', name, file)
+  if (!most) return { seconds, light, views: [] }
+  const image = await createImageBitmap(file)
+  const canvas = new OffscreenCanvas(image.width, image.height)
+  canvas.getContext('2d', { alpha: false })!.drawImage(image, 0, 0)
+  image.close()
+  return { seconds, light, views: await viewsOf(canvas, [{ y: 0, height: canvas.height }], most) }
+}
+
 async function work(task: Task): Promise<unknown> {
   if (task.do === 'able') return able()
   if (task.do === 'inspect') {
@@ -193,10 +211,10 @@ async function work(task: Task): Promise<unknown> {
     await supplyFilm(task.product, task.planned)
     return filmWorker().faults(task.planned.job, task.formats) satisfies Promise<Faults>
   }
-  if (task.do === 'scene') return exportScene(task.product, task.planned, task.light, step, task.folder)
+  if (task.do === 'trial') return trial(task)
   const { product, planned, folder, still } = task
   if (still) return exportStill(product, planned, still.format, still.frame, folder)
-  return exportFilm(product, planned, step, folder)
+  return exportFilm(product, planned, folder, { step })
 }
 
 for (;;) {
