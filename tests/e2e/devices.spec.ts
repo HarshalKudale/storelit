@@ -61,7 +61,13 @@ test('mockups and films need no kit, and each device shows only captures of its 
   const rail = page.getByRole('navigation', { name: 'Sections' })
   await rail.getByRole('button', { name: 'cinematics', exact: true }).click()
   await expect(picker).toHaveValue('iphone')
+  // The film on show is as it was, until it is clicked on this list.
+  await list.getByRole('button', { name: /^Turntable/ }).click()
+  await expect(page.getByRole('combobox', { name: 'Device phone' })).toHaveValue('iphone')
+  await expect(uses).toHaveCount(1)
   await picker.selectOption('ipad')
+  await expect(page.getByRole('combobox', { name: 'Device phone' })).toHaveValue('ipad')
+  await expect(list.getByText('Promo films')).toHaveCount(0)
   await list.getByRole('button', { name: /^Hero/ }).click()
   await expect(page.getByRole('combobox', { name: 'Device phone' })).toHaveValue('ipad')
   await expect(page.getByRole('region', { name: 'Screens' })).toContainText('pad.png')

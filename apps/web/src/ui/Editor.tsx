@@ -305,8 +305,8 @@ function Workspace({
     isMockups && current && screen?.type === 'screen'
       ? allowed.filter((a) => {
           const place = placeOf(current.job.key, screen)
-          // With one device chosen for the list, only its captures are offered.
-          const chosen = place.chosen ?? (listedFor && place.choices.includes(listedFor) ? listedFor : undefined)
+          // With one device chosen for the list and on show here, only its captures are offered.
+          const chosen = place.chosen ?? (listedFor === place.shown ? listedFor : undefined)
           return mayBeOn(product, a, { ...place, chosen })
         })
       : allowed

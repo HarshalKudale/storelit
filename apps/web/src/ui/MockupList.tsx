@@ -180,7 +180,10 @@ export function useMockupList({
       chosen={film.id === scene?.id}
       disabled={exporting}
       onClick={() => {
-        if (film.id === scene?.id) return
+        const same = film.id === scene?.id
+        const now = studioDocument(product)
+        // The one on show may still be on another device than the list.
+        if (same && (!device || filmOnDevice(product, film, now, device) === now)) return
         update((p) => {
           const doc = studioDocument(p)
           return withStudioDocument(p, { ...(device ? filmOnDevice(p, film, doc, device) : doc), filmId: film.id })
@@ -199,7 +202,8 @@ export function useMockupList({
       waits={(s) => waits(keyOf(t, s))}
       widthOf={() => CARD}
       onClick={() => {
-        if (t.id !== chosen?.id) editDocument(MOCKUPS.id, t.id, (d) => ({ ...simpleOn(t, d), templateId: t.id }))
+        if (t.id !== chosen?.id || device)
+          editDocument(MOCKUPS.id, t.id, (d) => ({ ...simpleOn(t, d), templateId: t.id }))
       }}
     />
   )
@@ -222,16 +226,18 @@ export function useMockupList({
             {mySimple.map(plain)}
           </Section>
         )}
-        <Section title="Realistic">
-          {canStage() ? (
-            listed.filter(({ film }) => !mine.includes(film)).map(real)
-          ) : (
-            <p className="text-[11px] text-dim">
-              These need WebGL, which this browser does not offer on this computer.
-            </p>
-          )}
-        </Section>
-        <Section title="Simple">{simpleOnes.map(plain)}</Section>
+        {(!canStage() || listed.some(({ film }) => !mine.includes(film))) && (
+          <Section title="Realistic">
+            {canStage() ? (
+              listed.filter(({ film }) => !mine.includes(film)).map(real)
+            ) : (
+              <p className="text-[11px] text-dim">
+                These need WebGL, which this browser does not offer on this computer.
+              </p>
+            )}
+          </Section>
+        )}
+        {simpleOnes.length > 0 && <Section title="Simple">{simpleOnes.map(plain)}</Section>}
       </div>
     ),
   }

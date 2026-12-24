@@ -269,10 +269,10 @@ export function Captures({
   const all = product.assets.filter((a) => a.kind !== 'logo')
   const listed = useStore((s) => s.device)
   const place = placeOfSlot(film, doc, slot)
-  // With one device chosen for the list, only its captures are offered.
-  if (!place.chosen && listed && place.choices.includes(listed)) place.chosen = listed
-  const assets = all.filter((a) => mayBeOn(product, a, place))
   const device = deviceOf(film, planned.job.film, slot)
+  // With one device chosen for the list and on show here, only its captures are offered.
+  if (!place.chosen && listed === device) place.chosen = device
+  const assets = all.filter((a) => mayBeOn(product, a, place))
   const others = all.length - assets.length
   return (
     <Tray

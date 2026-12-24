@@ -67,6 +67,9 @@ export function DevicePicker({ shown, onPick }: { shown: Film | Template; onPick
   const screens = device ? [device, ...(foldingOf(device) ? [foldingOf(device)!.open] : [])] : []
   return (
     <div className="space-y-1.5 border-b border-edge p-2.5 text-[11px] text-dim">
+      <span aria-hidden="true" className="block leading-4">
+        Made for
+      </span>
       <DeviceSelect
         label="Made for"
         ids={DEVICE_IDS}

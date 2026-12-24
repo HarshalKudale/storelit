@@ -140,7 +140,8 @@ export function Cinematics() {
       chosen={f.id === film.id}
       disabled={exporting}
       onClick={() => {
-        if (f.id !== doc.filmId) change((d) => ({ ...onDevice(d, f), filmId: f.id }))
+        // The one on show may still be on another device than the list.
+        if (f.id !== doc.filmId || onDevice(doc, f) !== doc) change((d) => ({ ...onDevice(d, f), filmId: f.id }))
         setRun(run + 1)
       }}
     />
@@ -181,8 +182,16 @@ export function Cinematics() {
           {mine.length > 0 && (
             <Section title="My films">{shown.filter(({ film: f }) => mine.includes(f)).map(card)}</Section>
           )}
-          <Section title="Promo films">{shown.filter(({ film: f }) => f.story && !mine.includes(f)).map(card)}</Section>
-          <Section title="Cinematics">{shown.filter(({ film: f }) => !f.story && !mine.includes(f)).map(card)}</Section>
+          {[true, false].map((promo) => {
+            const some = shown.filter(({ film: f }) => !!f.story === promo && !mine.includes(f))
+            return (
+              some.length > 0 && (
+                <Section key={String(promo)} title={promo ? 'Promo films' : 'Cinematics'}>
+                  {some.map(card)}
+                </Section>
+              )
+            )
+          })}
         </aside>
         <div className="flex min-w-0 grow flex-col">
           <div className="flex h-9 shrink-0 items-center gap-1.5 border-b border-edge bg-panel px-3 text-xs">
