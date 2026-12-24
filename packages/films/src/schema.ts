@@ -314,6 +314,8 @@ const Plain = z.strictObject({
       z.strictObject({
         id: Id,
         device: z.enum(DEVICE_IDS),
+        /** Devices of other sizes that were tried here and fit as well, besides those of its own size. */
+        also: z.array(z.enum(DEVICE_IDS)).optional(),
         /** Named after the kind of screen, as in mockups: `phone.1`, `desktop.2`, `cover.1`, `inner.1`. */
         slot: Slot,
         place: Place,
@@ -351,7 +353,8 @@ export const FilmSchema = Plain.superRefine((film, ctx) => {
   }
   const suits = (id: string, slot: string, path: (string | number)[]) => {
     const own = film.devices.find((d) => d.id === id)
-    if (own && slot.split('.')[0] !== shapeOf(own.device))
+    // Named after the kind it was made with, also once a tablet stands there.
+    if (own && ![own.device, ...(own.also ?? [])].some((id) => shapeOf(id) === slot.split('.')[0]))
       say(path, `"${id}" has a ${shapeOf(own.device)} screen, so it cannot show "${slot}".`)
   }
   for (const [i, d] of film.devices.entries()) {

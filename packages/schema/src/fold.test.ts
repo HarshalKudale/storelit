@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   anglesOf,
-  categoryOf,
   DEVICE_IDS,
   DEVICES,
-  type DeviceId,
   familyOf,
   foldingCapture,
   foldingOf,
@@ -27,15 +25,10 @@ describe('folding phones', () => {
     ])
     expect(foldingOf('iphone-pro')).toBeUndefined()
   })
-  it('are a category of their own, and what is alike in it is a family for each screen', () => {
-    for (const id of DEVICE_IDS.filter(foldingOf))
-      expect([familyOf(id), categoryOf(id)]).toEqual([shapeOf(id), 'foldable'])
-    expect(['iphone', 'ipad', 'laptop', 'monitor'].map((id) => categoryOf(id as DeviceId))).toEqual([
-      'phone',
-      'tablet',
-      'computer',
-      'computer',
-    ])
+  it('share what is made for them with each other alone, for each screen', () => {
+    for (const id of DEVICE_IDS)
+      expect(DEVICE_IDS.filter((other) => familyOf(other) === familyOf(id)).every(foldingOf), id).toBe(!!foldingOf(id))
+    for (const id of DEVICE_IDS.filter(foldingOf)) expect(familyOf(id)).toBe(shapeOf(id))
   })
   it('open only as far as the screen that is on allows', () => {
     expect([foldOf('iphone-duo'), foldOf('iphone-duo-open')]).toEqual([0, 180])

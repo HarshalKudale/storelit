@@ -37,23 +37,25 @@ import {
 import { type Layer, type Scene, type Template, TemplateSchema, Theme, templatesFor } from '@storelit/templates'
 import { FONT_IDS } from '@storelit/templates/fonts'
 import { z } from 'zod'
-import { withAssetAt, withLogo, withoutAsset, withScreenKind } from './assets'
-import { hasScreen, type Placed, placedIn, poseFor, sourceOf, withDevices } from './choose'
-import { alikeIn3d, deviceIn, devicesFor } from './devices'
+import { withAssetAt, withDevice, withLogo, withoutAsset, withScreenKind } from './assets'
+import { choicesFor, hasScreen, type Placed, placedIn, poseFor, sourceOf, withDevices } from './choose'
+import { deviceIn, devicesFor, mayBeOn, type Standing3d } from './devices'
 import { editedLayer } from './edit'
 import {
+  choicesAt,
   type FilmChanges,
   filmDocument,
   filmOf,
   inFilm,
   isVideo,
   type PlannedFilm,
+  placeOfSlot,
   planFilm,
   slotsOf,
   textsOf,
   withFilmDocument,
 } from './film'
-import { emptyDocument, type Plan, placeKey, plan, templateOf, templatesOf, withScreen } from './index'
+import { emptyDocument, type Plan, placeKey, placeOfLayer, plan, templateOf, templatesOf, withScreen } from './index'
 import { isClose, slotIn } from './story'
 import { sceneOf, studioDocument, withStudioDocument } from './studio'
 import { withCaption, withWords } from './words'
@@ -175,6 +177,8 @@ export const Change = only({
         subline: z.string().nullable().optional(),
         /** The kind of screen it came from, where the size was taken for another. null goes by the size again. */
         screen: z.enum(SCREENS).nullable().optional(),
+        /** The device it is for, the only one that mockups and films show it on. null goes by the size again. */
+        device: Device.nullable().optional(),
       }),
     )
     .optional(),
@@ -252,7 +256,14 @@ function madeFor(what: What, shape: Shape): string {
     .join(', ')}.`
 }
 const kindOfPlace = (kit: Kit): What => (kit.id === MOCKUPS.id ? 'mockup' : 'kit')
-/** Refuses a device of another category than a place was made for. */
+/** Refuses a capture that is for another device than the one it is asked on. */
+function suitsDevice(product: Product, asset: Asset, place: Standing3d, at: string) {
+  if (mayBeOn(product, asset, place)) return
+  stop(
+    `${at}: "${asset.name}" is for "${asset.device}", not for "${place.chosen ?? place.own}". Bring one of that device, or say in "captures" which device it is for.`,
+  )
+}
+/** Refuses a device that a place was not made for. */
 function suitsPlace(own: Shape, device: DeviceId, fits: readonly DeviceId[], at: string, what: What) {
   if (fits.includes(device)) return
   const other = shapeOf(device) === own ? '' : madeFor(what, shapeOf(device))
@@ -323,13 +334,17 @@ function changeKit(
     for (const [key, words] of Object.entries(change.words)) doc = withWords(doc, key, words)
   }
   /** With the captures asked for. Which screen one is on goes by the device that is there. */
-  const showing = (own: KitDocument) => {
+  const showing = (own: KitDocument, last = false) => {
     let next = own
     for (const [key, name] of Object.entries(change.screens ?? {})) {
       const { artifact, scene, layer } = find(key)
       const now = editedLayer(layer, own.layers[template.id]?.[key], artifact)
       if (now.type !== 'screen') return stop(`"${key}" is not a screen.`)
-      const id = name === null ? null : name === 'auto' ? undefined : assetNamed(product, name).id
+      const asset = name === null || name === 'auto' ? undefined : assetNamed(product, name)
+      // Its device may only be chosen further on.
+      if (last && asset && artifact.role === 'mockup')
+        suitsDevice(product, asset, placeOfLayer(now, own.layers[template.id]?.[key]), key)
+      const id = name === null ? null : asset?.id
       next = withScreen(kit, next, artifact, now.slot, placeKey(template, artifact, scene.id, now.slot), id)
     }
     return next
@@ -337,12 +352,14 @@ function changeKit(
   for (const [kind, device] of Object.entries(change.use ?? {})) {
     if (!device) continue
     const [shape, what] = [kind as Shape, kindOfPlace(kit)]
-    const [first] = placedIn(product, kit, template, showing(doc)).filter((p) => p.kind === shape)
+    const places = placedIn(product, kit, template, showing(doc)).filter((p) => p.kind === shape)
     const at = `use.${shape}`
     if (shapeOf(device) === shape) belongs(kit, device, at)
     else suitsPlace(shape, device, devicesFor(kit, shape), at, what)
-    if (!first && isFolding(shape)) noneOf(at, template.id, shape, what)
-    doc = withDevices(product, kit, template, showing(doc), kind as Shape, { device })
+    if (!places.length && isFolding(shape)) noneOf(at, template.id, shape, what)
+    const fits = (p: Placed) => choicesFor(kit, p).includes(device)
+    if (places.length && !places.some(fits)) suitsPlace(shape, device, choicesFor(kit, places[0]!), at, what)
+    doc = withDevices(product, kit, template, showing(doc), kind as Shape, { device }, fits)
   }
   if (change.fold !== undefined) {
     const { fold } = change
@@ -392,11 +409,11 @@ function changeKit(
         const device = read.data.device as DeviceId
         belongs(kit, device, key)
         places ??= placedIn(product, kit, template, showing(doc))
-        const own = places.find((p) => p.key === key)?.own
+        const own = places.find((p) => p.key === key)
         // What a project from before this rule has there already may be said again.
         if (own && edits[key]?.device !== device) {
-          const shape = shapeOf(own)
-          suitsPlace(shape, device, devicesFor(kit, shape), key, kindOfPlace(kit))
+          const shape = shapeOf(own.own)
+          suitsPlace(shape, device, choicesFor(kit, { ...own, kind: shape }), key, kindOfPlace(kit))
         }
       }
       const now = drawn.get(key)
@@ -411,7 +428,7 @@ function changeKit(
     }
     doc = { ...doc, layers: { ...doc.layers, [template.id]: edits } }
   }
-  doc = showing(doc)
+  doc = showing(doc, true)
   if (change.off) {
     const frames = [...layers.values()].flatMap(({ artifact, scene }) =>
       Array.from({ length: scene.span }, (_, i) => `${artifact.id}/${scene.id}#${i}`),
@@ -522,7 +539,7 @@ function changeStaged(
     const own = known(`device in ${film.id}`, id, film.devices, (d) => d.id)
     if (moved?.lean && !canLean(own)) stop(`"${id}" stands flat in ${film.id}, so it cannot lean. Use "turn".`)
     if (moved !== undefined) doc.moved = { ...doc.moved, [inFilm(film, id)]: moved ?? NOT_MOVED }
-    if (edit.device) suitsPlace(shapeOf(own.device), edit.device, alikeIn3d(own.device), id, what)
+    if (edit.device) suitsPlace(shapeOf(own.device), edit.device, choicesAt(own), id, what)
     if (edit.fold !== undefined)
       foldable(
         edit.device ?? planFilm(product, film, doc).job.film.devices.find((d) => d.id === id)!.device,
@@ -537,7 +554,9 @@ function changeStaged(
     known(`screen in ${film.id}`, slot, slots, (s) => s)
     const key = inFilm(film, slot)
     const { [key]: _, ...rest } = doc.slots
-    doc.slots = name === 'auto' ? rest : { ...rest, [key]: name === null ? null : assetNamed(product, name).id }
+    const asset = name === null || name === 'auto' ? undefined : assetNamed(product, name)
+    if (asset) suitsDevice(product, asset, placeOfSlot(film, doc, slot), slot)
+    doc.slots = name === 'auto' ? rest : { ...rest, [key]: asset?.id ?? null }
   }
   for (const [slot, at] of Object.entries(change.starts ?? {})) {
     known(`screen in ${film.id}`, slot, slots, (s) => s)
@@ -575,6 +594,7 @@ export function applyChange(product: Product, input: unknown, mine: Partial<Own>
   for (const [file, said] of Object.entries(captures ?? {})) {
     const asset = assetNamed(next, file)
     if (said.screen !== undefined) next = withScreenKind(next, asset.id, said.screen ?? undefined)
+    if (said.device !== undefined) next = withDevice(next, asset.id, said.device ?? undefined)
     if (said.headline === undefined && said.subline === undefined) continue
     if (asset.kind !== 'screenshot') stop(`"${file}" is a ${asset.kind}. Only screenshots have a headline.`)
     for (const field of ['headline', 'subline'] as const)

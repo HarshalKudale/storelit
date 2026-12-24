@@ -2,7 +2,8 @@ import { APP_NAME } from '@storelit/schema'
 import { useEffect, useState } from 'react'
 import { useStore } from '../store'
 import { Assets } from './Assets'
-import { Editor } from './Editor'
+import { Cinematics } from './Cinematics'
+import { Editor, Mockups } from './Editor'
 import { Home, NewProduct, ProjectPage } from './Home'
 import { Kits } from './Kits'
 import { UndoButtons } from './parts'
@@ -80,6 +81,8 @@ export function App() {
 
   const ready = product && product.id === projectId ? product : null
   if (ready && mine && screen === 'kit' && kit) return <Editor kitId={kit} />
+  if (ready && mine && screen === 'mockups') return <Mockups />
+  if (ready && mine && screen === 'cinematics') return <Cinematics />
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -100,6 +103,8 @@ export function App() {
               {[
                 ['assets', 'Assets'],
                 ['kits', 'Kits'],
+                ['mockups', 'Mockups'],
+                ['cinematics', 'Cinematics'],
                 ['project', 'Project'],
               ].map(([key, label]) => (
                 <a
@@ -128,7 +133,7 @@ export function App() {
               Give up those changes
             </button>
           </div>
-        ) : !ready || (screen === 'kits' && !mine) ? (
+        ) : !ready || (['kits', 'kit', 'mockups', 'cinematics'].includes(screen) && !mine) ? (
           // Without the user's own templates a kit would be shown, and exported, with another one.
           <p className="text-dim">Opening…</p>
         ) : screen === 'kits' ? (

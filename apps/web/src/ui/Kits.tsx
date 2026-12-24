@@ -219,7 +219,16 @@ export function Kits() {
           )
         })}
       </div>
-      <p className="text-xs text-dim">Mockups and cinematics are in the bar on the left of every kit.</p>
+      <p className="text-xs text-dim">
+        <a className="underline" href={`#/p/${product.id}/mockups`}>
+          Mockups
+        </a>{' '}
+        and{' '}
+        <a className="underline" href={`#/p/${product.id}/cinematics`}>
+          cinematics
+        </a>{' '}
+        belong to no store, so they are not part of a kit.
+      </p>
       {outcomes && <AllExported outcomes={outcomes} onClose={() => setOutcomes(null)} />}
     </div>
   )

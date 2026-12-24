@@ -13,7 +13,7 @@
   { "id": "column-d", "shape": "cylinder", "size": [0.5, 5, 0.5], "at": [2.4, 0, -2], "color": "ground" }
  ],
  "devices": [
-  { "id": "phone", "device": "android-round", "slot": "phone.1", "place": { "y": 0.32 }, "body": "ink" }
+  { "id": "phone", "device": "android-round", "also": ["android-tablet", "ipad"], "slot": "phone.1", "place": { "y": 0.32 }, "body": "ink" }
  ],
  "shots": [
   { "id": "turn", "seconds": 3.2, "ease": "linear",

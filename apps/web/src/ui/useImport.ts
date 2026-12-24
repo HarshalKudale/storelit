@@ -1,5 +1,5 @@
 import { byName, type Target, withAsset, withDropped, withFile, withLogo } from '@storelit/core'
-import type { Asset, AssetPlatform } from '@storelit/schema'
+import type { Asset, AssetPlatform, DeviceId } from '@storelit/schema'
 import { useState } from 'react'
 import { api } from '../api'
 import { dropped } from '../files'
@@ -28,6 +28,7 @@ export function useImport() {
     from: File[] | DataTransfer,
     platform?: AssetPlatform,
     target?: Target | Promise<Target | undefined>,
+    device?: DeviceId,
   ) {
     const { product, update, fail } = useStore.getState()
     if (!product) return
@@ -54,7 +55,7 @@ export function useImport() {
         const had = now.brand.logoAssetId
         const next: ReturnType<typeof withDropped> = open
           ? withDropped(now, asset, product.assets, open)
-          : withAsset(now, asset, product.assets)
+          : withAsset(now, asset, product.assets, device)
         if (next.replaced) replaced++
         update(() => next.product, step)
         if (next.why) why ||= next.why

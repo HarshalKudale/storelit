@@ -1,17 +1,19 @@
 /** What the places for films and for realistic mockups share. */
 import {
-  alikeIn3d,
+  choicesAt,
   type FilmChanges,
   filmOnOther,
   inFilm,
   isVideo,
+  mayBeOn,
   onOther,
   type PlannedFilm,
+  placeOfSlot,
   planFilm,
   WORD_RULES,
 } from '@storelit/core'
 import { coverOf, type Film, FORMATS, FPS, films, LOOK_NAMES, looksOf, scenes, stories } from '@storelit/films'
-import type { DeviceId, FilmDocument } from '@storelit/schema'
+import { DEVICES, type DeviceId, type FilmDocument, shapeOf } from '@storelit/schema'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { filmWorker, supplyFilm } from '../worker/film'
@@ -23,8 +25,10 @@ import { Thumb } from './Thumb'
 import { Tray } from './Tray'
 
 const CARD = 204
-const slotName = (slot: string) => {
-  const [kind, n] = slot.split('.')
+/** By the kind of device that is there now, which need not be the one that the slot was named after. */
+const slotName = (slot: string, on?: DeviceId) => {
+  const [made, n] = slot.split('.')
+  const kind = on ? shapeOf(on) : made
   if (kind === 'cover' || kind === 'inner') return `${kind === 'cover' ? 'Outer' : 'Inner'} screen ${n}`
   return `${kind![0]!.toUpperCase()}${kind!.slice(1)} ${n}`
 }
@@ -138,6 +142,10 @@ export function FilmCard({
   )
 }
 
+/** The device that a slot is on, as the film is drawn. */
+const deviceOf = (film: Film, slot: string) =>
+  film.devices.find((d) => d.slot === slot || film.shots.some((s) => s.slots[d.id] === slot))!.device
+
 /** Which slot is being changed, and what puts another capture on it. */
 export function useScreens(film: Film, slots: string[], change: Change) {
   const [picked, setPicked] = useState('')
@@ -168,7 +176,7 @@ const slotAt = (list: Outlines, x: number, y: number) => list.find(({ outline })
  * that is selected. The picture is found by its `data-stage`, and says in `data-frame` which moment of the film it is.
  * Where its devices are takes a moment to be known, longer than some people need to drop a file.
  */
-export function useStageAim(film: Film, { job }: PlannedFilm, slot: string) {
+export function useStageAim(film: Film, { job }: PlannedFilm, slot: string, doc: FilmDocument) {
   const [seen, setSeen] = useState<{ key: string; list: Outlines }>({ key: '', list: [] })
   const asked = useRef<{ key: string; list: Promise<Outlines> }>({ key: '', list: Promise.resolve([]) })
   /** Measured when something is dragged, and again only once the picture is another one. */
@@ -202,8 +210,13 @@ export function useStageAim(film: Film, { job }: PlannedFilm, slot: string) {
   const made = (on = slot): Aim & { slot: string } => ({
     key: on,
     slot: on,
-    name: slotName(on),
-    target: { on: 'film', film, slot: on },
+    name: slotName(on, deviceOf(job.film, on)),
+    target: {
+      on: 'film',
+      film,
+      slot: on,
+      place: { ...placeOfSlot(film, doc, on), shown: deviceOf(job.film, on) },
+    },
   })
   return {
     aim(at: Pointed) {
@@ -234,25 +247,38 @@ export const Aimed = ({ shapes, ratio }: { shapes: Outlines[number]['outline'][]
   </svg>
 )
 
-/** Every capture of the product, to put on the screen that is being changed. */
+/** The captures that can be on the screen that is being changed. */
 export function Captures({
+  film,
+  doc,
   planned,
   slot,
   disabled,
   assign,
 }: {
+  film: Film
+  doc: FilmDocument
   planned: PlannedFilm
   slot: string
   disabled: boolean
   assign(id: string): void
 }) {
   const product = useStore((s) => s.product)!
-  const assets = product.assets.filter((a) => a.kind !== 'logo')
+  const all = product.assets.filter((a) => a.kind !== 'logo')
+  const place = placeOfSlot(film, doc, slot)
+  const assets = all.filter((a) => mayBeOn(product, a, place))
+  const device = deviceOf(planned.job.film, slot)
+  const others = all.length - assets.length
   return (
     <Tray
       assets={assets}
       used={planned.media[slot]?.id}
-      note={assets.length === 0 ? 'No recordings or screenshots yet.' : `Click one to show it on ${slotName(slot)}.`}
+      note={`${
+        assets.length === 0
+          ? `No recordings or screenshots for “${DEVICES[device].name}” yet.`
+          : `Click one to show it on ${slotName(slot, device)}.`
+      }${others ? ` ${others} ${others === 1 ? 'is' : 'are'} for other devices.` : ''}`}
+      device={device}
       disabled={disabled}
       onPick={assign}
     />
@@ -344,7 +370,7 @@ export function Settings({
             >
               <button
                 type="button"
-                aria-label={`Change ${slotName(s)}`}
+                aria-label={`Change ${slotName(s, deviceOf(planned.job.film, s))}`}
                 aria-pressed={s === slot}
                 className="shrink-0 cursor-pointer rounded bg-edge"
                 onClick={() => {
@@ -354,7 +380,7 @@ export function Settings({
                 {asset ? <Thumb asset={asset} className="h-14 w-14" /> : <span className="block h-14 w-14" />}
               </button>
               <div className="min-w-0 grow space-y-1">
-                <b className="block">{slotName(s)}</b>
+                <b className="block">{slotName(s, deviceOf(planned.job.film, s))}</b>
                 <span className="block truncate text-dim">{asset?.name ?? (film.story ? 'Left out' : 'Empty')}</span>
                 {asset && isVideo(asset) && (
                   <label className="flex items-center gap-1 text-dim">
@@ -421,7 +447,7 @@ export function Settings({
               <span className="block capitalize">{name}</span>
               <DeviceSelect
                 label={`Device ${d.id}`}
-                ids={alikeIn3d(d.device)}
+                ids={choicesAt(d)}
                 value={now.device}
                 onChange={(id) => set({ device: id as DeviceId })}
               />

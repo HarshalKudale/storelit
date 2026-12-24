@@ -1,5 +1,5 @@
 /** One device for all pictures of a kind: every iPhone picture, every tablet picture, and so on. */
-import { devicesFor, inCommon, mockupOnOther, onOther, type Plan, placedIn, withDevices } from '@storelit/core'
+import { choicesFor, inCommon, mockupOnOther, onOther, type Plan, placedIn, withDevices } from '@storelit/core'
 import type { Kit } from '@storelit/kits'
 import { type DeviceId, type KitDocument, type Product, SCREENS, type Shape } from '@storelit/schema'
 import { type Template, templatesFor } from '@storelit/templates'
@@ -35,6 +35,8 @@ export function KitDevices({
     const own = placed.filter((p) => p.kind === kind)
     if (!own.length) return null
     const { device, fold } = inCommon(own)
+    // A mockup may hold a laptop beside a window: those are changed one by one.
+    const ids = choicesFor(kit, own[0]!).filter((id) => own.every((p) => choicesFor(kit, p).includes(id)))
     const chosen = own.some((p) => edits[p.key]?.device)
     const set = (to: { device?: DeviceId | null; fold?: number }, merge?: string) =>
       change((d) => withDevices(product, kit, template, d, kind, to), merge)
@@ -44,15 +46,17 @@ export function KitDevices({
         {other && (
           <ScreenChoice device={own[0]!.own} onOther={() => change((d) => mockupOnOther(d, template, other))} />
         )}
-        <DeviceSelect
-          label={`Device in ${NAMES[kind].toLowerCase()}`}
-          ids={devicesFor(kit, kind)}
-          value={chosen ? (device ?? 'mixed') : 'own'}
-          onChange={(id) => id !== 'mixed' && set({ device: id === 'own' ? null : (id as DeviceId) })}
-        >
-          <option value="own">From the template</option>
-          {chosen && !device && <option value="mixed">Several devices</option>}
-        </DeviceSelect>
+        {ids.length > 0 && (
+          <DeviceSelect
+            label={`Device in ${NAMES[kind].toLowerCase()}`}
+            ids={ids}
+            value={chosen ? (device ?? 'mixed') : 'own'}
+            onChange={(id) => id !== 'mixed' && set({ device: id === 'own' ? null : (id as DeviceId) })}
+          >
+            <option value="own">From the template</option>
+            {chosen && !device && <option value="mixed">Several devices</option>}
+          </DeviceSelect>
+        )}
         {device && (
           <Folding
             of={NAMES[kind].toLowerCase()}

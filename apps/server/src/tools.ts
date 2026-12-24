@@ -120,15 +120,16 @@ export const tools = (): Tool[] => [
     {
       project: Project,
       files: z.array(Path).min(1).describe('Full paths of pictures, recordings, or folders of them'),
-      platform: AssetPlatform.optional().describe('For captures of a product with both an Android and an iOS app'),
+      platform: AssetPlatform.optional().describe('If the product has both an Android and an iOS app'),
       as: z.enum(['logo', 'screenshot', 'recording']).optional().describe('What they are, when that was guessed wrong'),
+      device: z.string().optional().describe('Id of their device, if their size does not tell'),
     },
     {
       name: 'add',
       title: 'Bring in captures and a logo',
       description:
-        "Copies screenshots, recordings and a logo into a project and finds out what each is. A file with the name of one that is there takes its place everywhere. The user's own files are not touched.",
-      command: (g) => ['add', ...options(g, 'platform', 'as'), '--', g.project, ...g.files],
+        "Copies screenshots, recordings and a logo into a project and finds out what each is. A file named like one that is there takes its place. The user's own files are not touched.",
+      command: (g) => ['add', ...options(g, 'platform', 'as', 'device'), '--', g.project, ...g.files],
     },
   ),
   tool(

@@ -1,7 +1,19 @@
 /** Choosing a device: one list for pictures, mockups and films, and what a folding phone has besides. */
-import { groupsOf } from '@storelit/core'
-import { anglesOf, DEVICES, type DeviceId, foldingOf, foldOf, SCREEN_NAMES, shapeOf } from '@storelit/schema'
+import { capturesOf, isForEither, listedOnce } from '@storelit/core'
+import type { Film } from '@storelit/films'
+import {
+  anglesOf,
+  DEVICE_IDS,
+  DEVICES,
+  type DeviceId,
+  foldingOf,
+  foldOf,
+  SCREEN_NAMES,
+  shapeOf,
+} from '@storelit/schema'
+import type { Template } from '@storelit/templates'
 import type { ReactNode } from 'react'
+import { useStore } from '../store'
 import { Slider } from './parts'
 
 export function DeviceSelect({
@@ -21,13 +33,6 @@ export function DeviceSelect({
   onChange(id: DeviceId | string): void
 }) {
   const known = value in DEVICES ? (value as DeviceId) : undefined
-  const groups = groupsOf(ids)
-  const options = (of: DeviceId[]) =>
-    of.map((id) => (
-      <option key={id} value={id}>
-        {DEVICES[id].name}
-      </option>
-    ))
   return (
     <select
       aria-label={label}
@@ -36,16 +41,54 @@ export function DeviceSelect({
       onChange={(e) => onChange(e.target.value)}
     >
       {children}
-      {/* From before devices kept to their category: still shown, and gone once another is chosen. */}
+      {/* From before mockups kept to devices of one size: still shown, and gone once another is chosen. */}
       {known && !ids.includes(known) && <option value={known}>{DEVICES[known].name}</option>}
-      {groups.length > 1
-        ? groups.map((g) => (
-            <optgroup key={g.name} label={g.name}>
-              {options(g.ids)}
-            </optgroup>
-          ))
-        : options(groups[0]?.ids ?? [])}
+      {listedOnce(ids).map((id) => (
+        <option key={id} value={id}>
+          {DEVICES[id].name}
+        </option>
+      ))}
     </select>
+  )
+}
+
+/** What to bring for a device, in pixels. */
+const sizeOf = (id: DeviceId) => {
+  const it = DEVICES[id]
+  return 'screen' in it ? `${it.screen[0]} × ${it.screen[1]}` : 'any size'
+}
+/**
+ * Every mockup or film is on the list. With a device chosen here, only those for that one are, and they show it. `onPick`
+ * hears of a device that what is on show can have.
+ */
+export function DevicePicker({ shown, onPick }: { shown: Film | Template; onPick(id: DeviceId): void }) {
+  const product = useStore((s) => s.product)!
+  const device = useStore((s) => s.device)
+  const screens = device ? [device, ...(foldingOf(device) ? [foldingOf(device)!.open] : [])] : []
+  return (
+    <div className="space-y-1.5 border-b border-edge p-2.5 text-[11px] text-dim">
+      <DeviceSelect
+        label="Device"
+        ids={DEVICE_IDS}
+        value={device ?? ''}
+        onChange={(id) => {
+          useStore.setState({ device: (id || undefined) as DeviceId | undefined })
+          if (id && isForEither(shown, id as DeviceId)) onPick(id as DeviceId)
+        }}
+      >
+        <option value="">All devices</option>
+      </DeviceSelect>
+      {screens.map((id) => {
+        const n = capturesOf(product, id).length
+        const which = screens.length > 1 ? (foldingOf(id)!.isOpen ? 'Inner screen: ' : 'Outer screen: ') : ''
+        return (
+          <p key={id} className={n ? '' : 'text-warn'}>
+            {which}
+            {n ? `${n} ${n === 1 ? 'capture' : 'captures'}` : `no captures yet. Add some of ${sizeOf(id)}.`}
+          </p>
+        )
+      })}
+    </div>
   )
 }
 

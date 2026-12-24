@@ -22,6 +22,7 @@
   {
    "id": "phone",
    "device": "android-round",
+   "also": ["android-tablet", "ipad"],
    "slot": "phone.1",
    "place": {}
   }

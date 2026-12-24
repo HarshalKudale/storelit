@@ -1,5 +1,5 @@
 /** For `spacing.*.test.ts`: every device that can be chosen in a film or scene, and whether it goes into something. */
-import { alikeIn3d } from '@storelit/core'
+import { choicesAt } from '@storelit/core'
 import type { Film } from '@storelit/films'
 import { anglesOf, type DeviceId, foldingOf, isFolding, screenOf, shapeOf } from '@storelit/schema'
 import { describe, expect, it, vi } from 'vitest'
@@ -33,7 +33,7 @@ type Cast = { name: string; film: Film; turned: boolean }
 /** A film with every device it can have: all alike, and each beside every other one. */
 function castsOf(film: Film): Cast[] {
   const choices = film.devices.map((d) =>
-    alikeIn3d(d.device).flatMap((device) => anglesFor(device).map((fold) => ({ device, fold }))),
+    choicesAt(d).flatMap((device) => anglesFor(device).map((fold) => ({ device, fold }))),
   )
   const most = Math.max(...choices.map((c) => c.length))
   const casts = new Map<string, Cast>()

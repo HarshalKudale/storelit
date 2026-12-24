@@ -5,9 +5,9 @@ import { mkdir, readdir, readFile, realpath, stat, writeFile } from 'node:fs/pro
 import { basename, extname, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import {
+  alikeIn3d,
   applyChange,
   byName,
-  categoryFor,
   describeFilm,
   describePlan,
   describeScene,
@@ -24,6 +24,7 @@ import {
   mockupNamed,
   type Own,
   type PlannedFilm,
+  placesOf,
   plan,
   planFilm,
   planScene,
@@ -35,6 +36,7 @@ import {
   templatesOf,
   textsOf,
   withAsset,
+  withDevice,
 } from '@storelit/core'
 import {
   allFilms,
@@ -59,8 +61,7 @@ import {
   type Asset,
   AssetPlatform,
   anglesOf,
-  CATEGORIES,
-  categoryOf,
+  DEVICE_IDS,
   DEVICES,
   type DeviceId,
   FILE_NAMES,
@@ -84,7 +85,8 @@ const HELP = `storelit                            Open the editor.
 
 Projects
   create <name> --type <id>...      Make a project. --tagline <words>, --folder <path>
-  add <project> <file|folder>...    Bring in captures, recordings and a logo. --platform android|ios, --as logo|screenshot|recording
+  add <project> <file|folder>...    Bring in captures, recordings and a logo. --platform android|ios, --as logo|screenshot|recording,
+                                   --device <id> for the device they are for, when their size does not say it
   open <folder>                     Put a project folder from elsewhere on the list.
   copy <project>                    A second project beside it, with the same files and settings.
   show <project>                    What is in it and what it can make.
@@ -120,6 +122,7 @@ const OPTIONS = {
   folder: { type: 'string' },
   platform: { type: 'string' },
   as: { type: 'string' },
+  device: { type: 'string' },
   all: { type: 'boolean' },
   template: { type: 'string' },
   film: { type: 'string' },
@@ -238,6 +241,7 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
       id: a.id,
       kind: a.kind,
       ...(a.kind === 'logo' ? {} : { screen: shapeOfAsset(product, a) }),
+      ...(a.device ? { device: a.device } : {}),
       ...(a.platform ? { platform: a.platform } : {}),
       size: `${a.width}×${a.height}`,
       ...(a.headline ? { headline: a.headline } : {}),
@@ -251,7 +255,7 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
       `Logo: ${s.logo ?? 'none'} · colours ${s.brand.primary} ${s.brand.accent}`,
       ...s.files.map(
         (f) =>
-          `  ${f.name}  ${f.kind}${f.screen ? `, ${f.screen}` : ''}${f.platform ? `, ${f.platform}` : ''}  ${f.size}${f.headline ? `  ${JSON.stringify(f.headline)}` : ''}`,
+          `  ${f.name}  ${f.kind}${f.device ? `, for ${f.device}` : f.screen ? `, ${f.screen}` : ''}${f.platform ? `, ${f.platform}` : ''}  ${f.size}${f.headline ? `  ${JSON.stringify(f.headline)}` : ''}`,
       ),
       `Kits: ${[...s.kits, MOCKUPS.id, FILMS].join(', ')}`,
     ].join('\n')
@@ -362,6 +366,7 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
     case 'add': {
       const { id, folder } = await find(rest[0])
       const platform = o.platform === undefined ? undefined : one('platform', o.platform, AssetPlatform.options)
+      const device = o.device === undefined ? undefined : one('device', o.device, DEVICE_IDS)
       const as = o.as === undefined ? undefined : one('kind', o.as, ['logo', 'screenshot', 'recording'] as const)
       const paths: string[] = []
       for (const given of rest.slice(1)) {
@@ -374,7 +379,7 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
       paths.sort((a, b) => byName(basename(a), basename(b)))
       const before = (await store.open(id)).product.assets
       const page = await browser()
-      const added: { name: string; kind: string; replaced: boolean; remark?: string }[] = []
+      const added: { name: string; kind: string; device?: DeviceId; replaced: boolean; remark?: string }[] = []
       const problems: string[] = []
       for (const path of paths) {
         const name = basename(path)
@@ -406,16 +411,22 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
             mime,
           }
           let replaced = false
+          let target: DeviceId | undefined
           await change(id, (p) => {
             const next = withAsset(p, asset, before)
             replaced = next.replaced
+            const shot = next.product.assets.find((a) => a.hash === asset.hash && a.kind !== 'logo')
+            if (device && shot) next.product = withDevice(next.product, shot.id, device)
+            target = next.product.assets.find((a) => a.id === shot?.id)?.device
             // The first logo is the product's, and so is one that was named as such.
             const own = next.product.assets.find((a) => a.hash === asset.hash && a.kind === 'logo')
             if (!own || (p.brand.logoAssetId && as !== 'logo')) return next.product
             return { ...next.product, brand: { ...next.product.brand, ...colours, logoAssetId: own.id } }
           })
-          added.push({ name, kind, replaced, ...(remark ? { remark } : {}) })
-          step(`${replaced ? 'Replaced' : 'Added'} ${name} (${kind}, ${seen.width}×${seen.height})`)
+          added.push({ name, kind, ...(target ? { device: target } : {}), replaced, ...(remark ? { remark } : {}) })
+          step(
+            `${replaced ? 'Replaced' : 'Added'} ${name} (${kind}, ${seen.width}×${seen.height}${target ? `, for ${target}` : ''})`,
+          )
           if (remark) step(`${name}: ${remark}`)
         } catch (e) {
           problems.push(`${name}: ${e instanceof Error ? e.message : e}`)
@@ -707,11 +718,11 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
           Object.entries(DEVICES).map(([id, d]) => {
             const angles = anglesOf(id as DeviceId)
             const screen = foldingOf(id as DeviceId)?.isOpen ? 'inner screen' : 'outer screen'
-            const category = CATEGORIES[categoryOf(id as DeviceId)]
             return {
               id,
               name: d.name,
-              category,
+              captures: 'screen' in d ? `${d.screen[0]}×${d.screen[1]}` : 'any size',
+              shares: alikeIn3d(id as DeviceId).filter((other) => other !== id),
               ...(angles ? { fold: `${screen}, "fold" ${angles[0]} to ${angles[1]}` } : {}),
             }
           }),
@@ -897,12 +908,11 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
   }
 }
 
-/** Which category of devices a mockup or film is for. One for foldables has a layout for each screen. */
+/** The devices that a mockup or film is for. One for foldables has a layout for each screen. */
 function madeFor(made: Film | Template) {
-  const category = categoryFor(made)
   const screen = hasScreen(made, 'inner') ? 'inner' : 'outer'
   return {
-    category: category === 'several' ? 'Several together' : CATEGORIES[category],
+    for: [...new Set(placesOf(made).flat())],
     ...(made.otherScreen ? { screen: `${screen} screen, the other one is ${made.otherScreen}` } : {}),
   }
 }

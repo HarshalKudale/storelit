@@ -46,7 +46,7 @@ const APPLE: Record<string, string> = {
 
 interface Scene {
   id: string
-  devices: { device: string; slot: string }[]
+  devices: { device: string; also?: string[]; slot: string }[]
 }
 const files = option('file', '')
 const scenes: Scene[] = (
@@ -60,11 +60,15 @@ const scenes: Scene[] = (
 const chosen = option('device', '')
 const duo = captures === 'ios' || chosen.startsWith('iphone-duo')
 for (const kind of ['cover', 'inner']) kinds[kind] = shots(duo ? 'halfpace' : 'loam', kind, duo ? [2, 1, 3] : [1, 2, 3])
-/** That device in every place for such a screen. */
+// A tablet in a phone's place shows what a tablet shows.
+if (/tablet|ipad/.test(chosen)) kinds.phone = [...kinds.tablet!, kinds.tablet![0]!]
+/** That device in every place for it. */
 const fold = option('fold', '')
 for (const s of scenes)
   for (const d of s.devices) {
-    if (chosen && shapeOf(chosen as DeviceId) === shapeOf(d.device as DeviceId)) d.device = chosen
+    const alike = !!chosen && shapeOf(chosen as DeviceId) === shapeOf(d.device as DeviceId)
+    if (alike) d.device = chosen
+    else if (d.also?.includes(chosen)) Object.assign(d, { device: chosen, also: [d.device] })
     if (fold && foldingOf(d.device as DeviceId)) Object.assign(d, { fold: Number(fold) })
   }
 if (captures === 'ios') for (const s of scenes) for (const d of s.devices) d.device = APPLE[d.device] ?? d.device

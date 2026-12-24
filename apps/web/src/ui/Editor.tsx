@@ -2,13 +2,17 @@ import {
   allowedOn,
   assetForLayer,
   captionField,
-  devicesFor,
+  choicesFor,
+  deviceIn,
   emptyDocument,
+  mayBeOn,
   type Plan,
   type PlannedScene,
   placedIn,
   placeKey,
+  placeOfLayer,
   plan,
+  type ScreenLayer,
   sceneOf,
   swapScale,
   templatesOf,
@@ -24,7 +28,6 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { editDocument, useStore } from '../store'
 import { ErrorBar } from './App'
 import { Canvas, type Selected, type Spot } from './Canvas'
-import { Cinematics } from './Cinematics'
 import { type Aim, type Pointed, useDrops } from './Drop'
 import { type Exported, exportKit } from './exportKit'
 import { KeepTemplate } from './Keep'
@@ -52,18 +55,18 @@ const numbersOf = ({ frames }: PlannedScene) =>
 const nameOf = (scene: PlannedScene & { artifact: Artifact }) => `${scene.artifact.label} ${numbersOf(scene)}`
 
 const NO_TEMPLATES: Template[] = []
-/** A kit and, one click away, the product's mockups and films. */
 export function Editor({ kitId }: { kitId: string }) {
-  const [place, setPlace] = useState<Place>('kit')
-  // Both kinds of mockup are one screen, so that going from one to the other can be undone.
-  useUndoKeys(place === 'kit' ? kitId : place)
-  if (place === 'cinematics') return <Cinematics go={setPlace} />
-  if (place === 'mockups') return <Mockups go={setPlace} />
-  return <Workspace key={kitId} kitId={kitId} go={setPlace} />
+  useUndoKeys(kitId)
+  return <Workspace key={kitId} kitId={kitId} />
 }
 
-/** The mockup on show: a scene in real light, or a simple one that can be taken apart. Both are on one list. */
-function Mockups({ go }: { go(place: Place): void }) {
+/**
+ * Mockups belong to the project and to no store. The one on show is a scene in real light, or a simple one that can be
+ * taken apart. Both are on one list.
+ */
+export function Mockups() {
+  // Both kinds are one screen, so that going from one to the other can be undone.
+  useUndoKeys('mockups')
   const product = useStore((s) => s.product)!
   const all = useStore((s) => s.myFilms)
   const mine = useMemo(() => all.filter((f) => f.kit), [all])
@@ -71,7 +74,7 @@ function Mockups({ go }: { go(place: Place): void }) {
   /** What is on show is being drawn or exported, so the list waits. */
   const [busy, setBusy] = useState<{ drawing: Drawing; exporting: boolean }>({ drawing: undefined, exporting: false })
   const { list, drawn } = useMockupList({ scene, mine, ...busy })
-  const parts = { go, list, onBusy: setBusy }
+  const parts = { list, onBusy: setBusy }
   return scene ? (
     <Realistic {...parts} scene={scene} own={mine.includes(scene)} listDrawn={drawn} />
   ) : (
@@ -81,12 +84,10 @@ function Mockups({ go }: { go(place: Place): void }) {
 
 function Workspace({
   kitId,
-  go,
   list,
   onBusy,
 }: {
   kitId: string
-  go(place: Place): void
   /** Stands in for the kit's own list of templates. */
   list?: ReactNode
   onBusy?(busy: { drawing: undefined; exporting: boolean }): void
@@ -155,6 +156,9 @@ function Workspace({
   const platform =
     kit?.screenshots && product.types.includes('android') && product.types.includes('ios') ? kit.screenshots : undefined
   const spot = useRef<Spot>(() => undefined)
+  const editIn = (key: string, id: string) => (template ? doc?.layers[template.id]?.[`${key}/${id}`] : undefined)
+  /** The device of a mockup's layer. A capture for it is one for its place. */
+  const placeOf = (key: string, l: ScreenLayer) => ({ ...placeOfLayer(l, editIn(key, l.id)), shown: deviceIn(l) })
   /** The device under the pointer, else that of the slide there, else what is selected. */
   function aim(at: Pointed, own: boolean): Aim & { on: Selected } {
     const under = spot.current(at, own ? ['screen'] : ['screen', 'logo'])
@@ -179,6 +183,7 @@ function Workspace({
               artifact,
               slot: layer.slot,
               key: placeKey(template, artifact, job.scene.id, layer.slot),
+              ...(isMockups ? { place: placeOf(job.key, layer) } : {}),
             }
           : layer && { on: 'logo' },
     }
@@ -255,7 +260,7 @@ function Workspace({
       : undefined
   const inSlot =
     current && screen?.type === 'screen' && place
-      ? assetForLayer(kit, product, current.artifact, doc, screen, place)
+      ? assetForLayer(kit, product, current.artifact, doc, screen, place, editIn(current.job.key, screen.id))
       : undefined
   const assign = (assetId: string | null | undefined) => {
     if (!current || screen?.type !== 'screen' || !place) return
@@ -294,7 +299,11 @@ function Workspace({
     if (stored) useStore.getState().update((p) => withWordsForAll(p, kit, template, p.documents[kit.id] ?? doc, only))
   }
   const ownWords = all.some((s) => Object.keys(s.captions).some((key) => doc.texts[key]?.trim()))
-  const usable = product.assets.filter((a) => allowedOn(kit, product, a))
+  const allowed = product.assets.filter((a) => allowedOn(kit, product, a))
+  const usable =
+    isMockups && current && screen?.type === 'screen'
+      ? allowed.filter((a) => mayBeOn(product, a, placeOf(current.job.key, screen)))
+      : allowed
   const named = current && nameOf(current)
   const screens = layers.filter((l) => l.type === 'screen').length
 
@@ -325,14 +334,14 @@ function Workspace({
   return (
     <div className="flex h-screen flex-col bg-back" {...drops.spread}>
       {drops.note}
-      <TopBar title={kit.name} note={lastMs > 0 ? `redraw ${lastMs} ms` : ''}>
+      <TopBar title={kit.name} place={here} note={lastMs > 0 ? `redraw ${lastMs} ms` : ''}>
         <button type="button" className="btn btn-go ml-3" disabled={exporting} onClick={runExport}>
           {exporting ? 'Rendering…' : isMockups ? 'Export mockup' : 'Export'}
         </button>
       </TopBar>
       <ErrorBar />
       <div className="flex min-h-0 grow">
-        <Rail place={here} busy={exporting} go={go} />
+        <Rail place={here} busy={exporting} />
         <aside className="w-60 shrink-0 overflow-auto border-r border-edge bg-panel">
           <KeepTemplate
             kit={kit}
@@ -378,7 +387,7 @@ function Workspace({
                     ? current.artifact.role !== 'icon'
                     : layer.type === 'screen' && layer.frame !== 'plain' && !current.artifact.forbid.includes('device')
                 }
-                devices={spotFor ? devicesFor(kit, spotFor.kind) : []}
+                devices={spotFor ? choicesFor(kit, spotFor) : []}
                 bare={!!current.job.bare}
                 words={
                   layer.type === 'text' && doc.texts[layer.text] !== undefined
@@ -626,13 +635,14 @@ function Workspace({
         used={inSlot?.id}
         note={
           usable.length === 0
-            ? `No screenshots for ${isMockups ? 'mockups' : 'this kit'} yet.`
+            ? `No screenshots for ${isMockups ? 'this device' : 'this kit'} yet.`
             : screen?.type === 'screen'
               ? `Click one to put it in ${named}${screens > 1 && layer === screen ? ', where the selected one is' : ''}.`
               : `${named} has no place for a screenshot.`
         }
         disabled={screen?.type !== 'screen'}
         platform={platform}
+        device={isMockups && screen?.type === 'screen' ? deviceIn(screen) : undefined}
         onPick={assign}
       />
       {result && <ExportResult result={result} onClose={() => setResult(null)} />}

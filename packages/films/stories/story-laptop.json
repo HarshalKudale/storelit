@@ -30,6 +30,7 @@
     {
       "id": "laptop",
       "device": "laptop",
+      "also": ["imac", "monitor"],
       "slot": "desktop.1",
       "place": {
         "y": 1,

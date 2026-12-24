@@ -160,22 +160,28 @@ describe('the tools', () => {
     expect((await call('show', { project: made.data.id })).data.name).toBe('Line\u2028break')
     await end()
   })
-  it('tells which category a mockup, a film and a device are for, and refuses a device of another one', async () => {
+  it('tells which devices a mockup and a film are for, and refuses any other', async () => {
     const { call, end } = await connect()
     const of = async (args: object, id: string) => (await call('list', args)).data.find((m: Any) => m.id === id)
     const mockups = { what: 'templates', kit: 'mockups' }
-    expect(await of(mockups, 'solo')).toMatchObject({ kind: 'simple', category: 'Phones' })
-    expect(await of(mockups, 'every-screen')).toMatchObject({ category: 'Several together' })
+    expect(await of(mockups, 'solo')).toMatchObject({
+      kind: 'simple',
+      for: ['android-round', 'android-square', 'phone', 'iphone-pro', 'iphone', 'iphone-notch'],
+    })
+    expect((await of(mockups, 'every-screen')).for).toEqual(expect.arrayContaining(['phone', 'ipad', 'laptop']))
     expect(await of(mockups, 'fold-night-open')).toMatchObject({
       kind: 'realistic',
-      category: 'Foldables',
+      for: ['iphone-duo-open', 'android-fold-open'],
       screen: 'inner screen, the other one is fold-night',
     })
     expect(await of({ what: 'films' }, 'fold-podium')).toMatchObject({
-      category: 'Foldables',
+      for: ['iphone-duo', 'android-fold'],
       screen: 'outer screen, the other one is fold-podium-open',
     })
-    expect(await of({ what: 'devices' }, 'ipad')).toMatchObject({ category: 'Tablets' })
+    expect(await of({ what: 'devices' }, 'ipad')).toMatchObject({
+      captures: '2064×2752',
+      shares: ['android-tablet'],
+    })
     const { data: made } = await call('create', { name: 'Kinds', type: ['android'] })
     const set = (kits: object) => call('set', { project: made.id, change: { kits } })
     expect((await set({ mockups: { template: 'solo', use: { phone: 'iphone-pro' } } })).wrong).toBeFalsy()

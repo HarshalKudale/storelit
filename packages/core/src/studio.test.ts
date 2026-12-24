@@ -65,7 +65,7 @@ describe('a studio picture', () => {
     ])
   })
   it('says what is missing, and comes after those that miss nothing', () => {
-    expect(planScene(phones, byId('plinth')).missing).toBe('needs a desktop screenshot')
+    expect(planScene(phones, byId('plinth')).missing).toBe('needs a screenshot for “Laptop, silver”, 2880 × 1800')
     const missing = listScenes(phones).map((s) => !!s.missing)
     expect(missing).toEqual([...missing].sort())
     // A product is shown a simple one until someone chooses.

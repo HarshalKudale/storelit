@@ -1,6 +1,5 @@
 /** Parts that the kit editor and the cinematics share. */
-import { CATEGORIES, CATEGORY_IDS, type Category } from '@storelit/schema'
-import { Fragment, type ReactNode, useEffect } from 'react'
+import { type ReactNode, useEffect } from 'react'
 import { useStore } from '../store'
 import type { Exported } from './exportKit'
 
@@ -14,28 +13,6 @@ export const Section = ({ title, children }: { title: string; children: ReactNod
     <div className="space-y-2 p-2.5">{children}</div>
   </section>
 )
-
-/** Cards under the category of the devices they were made for. A list with a single category needs no heading. */
-export function ByCategory<T>({
-  list,
-  of,
-  children,
-}: {
-  list: readonly T[]
-  of(item: T): Category | 'several'
-  children(item: T): ReactNode
-}) {
-  const groups = [...CATEGORY_IDS, 'several' as const].flatMap((id) => {
-    const own = list.filter((item) => of(item) === id)
-    return own.length ? [{ name: id === 'several' ? 'Several devices' : CATEGORIES[id], own }] : []
-  })
-  return groups.map(({ name, own }) => (
-    <Fragment key={name}>
-      {groups.length > 1 && <h3 className="pt-1 text-[11px] text-dim">{name}</h3>}
-      {own.map(children)}
-    </Fragment>
-  ))
-}
 
 export function Slider({
   name,
@@ -116,12 +93,26 @@ export function UndoButtons() {
   )
 }
 
-export function TopBar({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
+export function TopBar({
+  title,
+  note,
+  place = 'kit',
+  children,
+}: {
+  title: string
+  note?: string
+  place?: Place
+  children: ReactNode
+}) {
   const product = useStore((s) => s.product)!
   const status = useStore((s) => (s.pending ? 'Saving…' : s.unsaved ? 'Not saved' : 'Saved'))
   return (
     <header className="flex h-10 shrink-0 items-center gap-3 border-b border-edge bg-panel px-3 text-xs">
-      <a href={`#/p/${product.id}/kits`}>← Kits</a>
+      {place === 'kit' ? (
+        <a href={`#/p/${product.id}/kits`}>← Kits</a>
+      ) : (
+        <a href={`#/p/${product.id}/assets`}>← Assets</a>
+      )}
       <b>
         {product.name} · {title}
       </b>
@@ -141,35 +132,36 @@ export function TopBar({ title, note, children }: { title: string; note?: string
 }
 
 const ICONS = {
-  templates: 'M3 3h7v18H3zM14 3h7v18h-7z',
+  kits: 'M3 3h7v18H3zM14 3h7v18h-7z',
   mockups: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9',
   cinematics: 'M3 5h12v14H3zM15 10l6-3v10l-6-3',
 }
-const PLACES = { templates: 'kit', mockups: 'mockups', cinematics: 'cinematics' } as const
+const PLACES = { kits: 'kit', mockups: 'mockups', cinematics: 'cinematics' } as const
 
-/** What can be made. The captures it is made from are in the tray at the bottom, whichever place is open. */
+/** What can be made of a project. The captures it is made from are in the tray at the bottom, whichever place is open. */
 export function Rail({
   place,
   busy,
-  go,
 }: {
   place: Place
   /** While exporting, no other place can be opened: the result is shown where it was started. */
   busy: boolean
-  go(place: Place): void
 }) {
+  const id = useStore((s) => s.product!.id)
   return (
     <nav
       aria-label="Sections"
       className="flex w-16 shrink-0 flex-col items-center gap-1 border-r border-edge bg-panel pt-2"
     >
-      {(['templates', 'mockups', 'cinematics'] as const).map((key) => (
+      {(['kits', 'mockups', 'cinematics'] as const).map((key) => (
         <button
           key={key}
           type="button"
           disabled={busy}
           aria-pressed={place === PLACES[key]}
-          onClick={() => go(PLACES[key])}
+          onClick={() => {
+            if (place !== PLACES[key]) location.hash = `#/p/${id}/${key}`
+          }}
           className="flex h-12 w-15 cursor-pointer flex-col items-center justify-center gap-1 rounded text-[10px] text-dim capitalize aria-pressed:bg-[#4a4a4a] aria-pressed:text-white"
         >
           <svg

@@ -3,13 +3,9 @@
  * only devices like the one it was made for.
  */
 import type { Film } from '@storelit/films'
-import type { Artifact, Kit } from '@storelit/kits'
+import { type Artifact, type Kit, MOCKUPS } from '@storelit/kits'
 import {
   anglesOf,
-  CATEGORIES,
-  CATEGORY_IDS,
-  type Category,
-  categoryOf,
   type DeviceId,
   foldingOf,
   foldOf,
@@ -22,23 +18,14 @@ import {
   stands,
 } from '@storelit/schema'
 import type { Template } from '@storelit/templates'
-import { deviceIn, type ScreenLayer } from './devices'
-import { type FilmChanges, inFilm } from './film'
+import { alikeIn3d, deviceIn, devicesFor, type ScreenLayer } from './devices'
+import { choicesAt, type FilmChanges, inFilm, planFilm } from './film'
 import { type Plan, plan } from './index'
 
-/** A folding phone stands here once, shut. Its screen is a choice of its own. */
-export interface DeviceGroup {
-  name: string
-  ids: DeviceId[]
-}
-export function groupsOf(ids: readonly DeviceId[]): DeviceGroup[] {
+/** Devices for people to choose from. A folding phone is there once, shut: its screen is a choice of its own. */
+export const listedOnce = (ids: readonly DeviceId[]) =>
   // Where only the inner screen will do, the open ones stand for themselves.
-  const listed = ids.filter((id) => !foldingOf(id)?.isOpen || !ids.includes(foldingOf(id)!.shut))
-  return CATEGORY_IDS.flatMap((category) => {
-    const own = listed.filter((id) => categoryOf(id) === category)
-    return own.length ? [{ name: CATEGORIES[category], ids: own }] : []
-  })
-}
+  ids.filter((id) => !foldingOf(id)?.isOpen || !ids.includes(foldingOf(id)!.shut))
 
 /** The devices that a film or a mockup was made for. */
 const castOf = (made: Film | Template): DeviceId[] =>
@@ -49,11 +36,51 @@ const castOf = (made: Film | Template): DeviceId[] =>
           s.layers.flatMap((l) => (l.type === 'screen' && l.frame !== 'plain' ? [deviceIn(l)] : [])),
         ),
       )
-/** What a film or a mockup is for: devices of one category, or several together. */
-export function categoryFor(made: Film | Template): Category | 'several' {
-  const [first, ...more] = new Set(castOf(made).map(categoryOf))
-  return first && !more.length ? first : 'several'
+/** For each place in a film or a mockup, every device that can be there. */
+export const placesOf = (made: Film | Template): DeviceId[][] =>
+  'shots' in made ? made.devices.map(choicesAt) : castOf(made).map(alikeIn3d)
+/** Whether a film or a mockup is for a device. A foldable's screens each have their own. */
+export const isFor = (made: Film | Template, device: DeviceId) => placesOf(made).some((ids) => ids.includes(device))
+/** The same for a device on a list for people, where a foldable stands for both of its screens. */
+export const isForEither = (made: Film | Template, device: DeviceId) =>
+  isFor(made, device) || isFor(made, otherOf(device))
+/** What is for one device: first where nothing else is needed, then where it stands among others. Otherwise as they were. */
+export function madeForDevice<T>(list: readonly T[], of: (t: T) => Film | Template, device: DeviceId): T[] {
+  const own = list.filter((t) => isForEither(of(t), device))
+  const alone = (t: T) => placesOf(of(t)).every((ids) => ids.includes(device) || ids.includes(otherOf(device)))
+  return [...own.filter(alone), ...own.filter((t) => !alone(t))]
 }
+/** Changes to a film with a device wherever it can be. Nothing is written where it is there by itself. */
+export function filmOnDevice(product: Product, film: Film, doc: FilmChanges, device: DeviceId): FilmChanges {
+  const id = isFor(film, device) ? device : otherOf(device)
+  const now = planFilm(product, film, doc).job.film.devices
+  const next = film.devices.filter((d) => choicesAt(d).includes(id) && now.find((n) => n.id === d.id)?.device !== id)
+  if (!next.length) return doc
+  const devices = { ...doc.devices }
+  for (const { id: place } of next) {
+    // How far one phone was open says nothing about the next.
+    const { fold: _, ...was } = devices[inFilm(film, place)] ?? {}
+    devices[inFilm(film, place)] = { ...was, device: id }
+  }
+  return { ...doc, devices }
+}
+/** The same for a simple mockup. */
+export function mockupOnDevice(product: Product, kit: Kit, template: Template, doc: KitDocument, device: DeviceId) {
+  const id = isFor(template, device) ? device : otherOf(device)
+  return withDevices(
+    product,
+    kit,
+    template,
+    doc,
+    undefined,
+    { device: id },
+    (p) => p.device !== id && canBe(kit, p, id),
+  )
+}
+/** What else can be in a place: in a mockup devices of the same size, in a store's picture all of its kind. */
+export const choicesFor = (kit: Kit, { own, kind }: Pick<Placed, 'own' | 'kind'>): DeviceId[] =>
+  kit.id === MOCKUPS.id ? alikeIn3d(own) : devicesFor(kit, kind)
+const canBe = (kit: Kit, place: Placed, device: DeviceId) => choicesFor(kit, place).includes(device)
 /** Whether a film or a mockup has a place for such a screen. */
 export const hasScreen = (made: Film | Template, shape: Shape) => castOf(made).some((id) => shapeOf(id) === shape)
 /** The same film or mockup for the other screen of its folding phones. */
@@ -195,10 +222,12 @@ export function withDevices(
   doc: KitDocument,
   kind: Shape | undefined,
   to: { device?: DeviceId | null; fold?: number },
+  only: (place: Placed) => boolean = () => true,
 ): KitDocument {
   const edits = { ...doc.layers[template.id] }
-  for (const { key, layer, device: now, kind: its } of placedIn(product, kit, template, doc)) {
-    if (kind && its !== kind) continue
+  for (const place of placedIn(product, kit, template, doc)) {
+    const { key, layer, device: now, kind: its } = place
+    if ((kind && its !== kind) || !only(place)) continue
     const { fold: before, ...was }: LayerEdit = { ...NO_EDIT, ...edits[key] }
     const device = to.device ?? now
     if (to.device === null) {

@@ -28,6 +28,8 @@ const duo = has('apple') || option('device', '').startsWith('iphone-duo')
 for (const kind of ['cover', 'inner']) kinds[kind] = shots(duo ? 'halfpace' : 'loam', kind)
 if (!has('stills'))
   for (const kind of ['phone', 'tablet', 'desktop']) kinds[kind]![0] = `/fixtures/recordings/${kind}.mp4`
+// A tablet in a phone's place shows what a tablet shows.
+if (/tablet|ipad/.test(option('device', ''))) kinds.phone = kinds.tablet!
 const capture = option('capture', '')
 if (capture) for (const kind of Object.keys(kinds)) kinds[kind] = Array(9).fill(`/${capture}`)
 

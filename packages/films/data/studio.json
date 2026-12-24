@@ -8,7 +8,7 @@
   { "id": "plinth", "shape": "cylinder", "size": [6, 0.35, 6], "at": [0, 0, 0], "color": "alt" }
  ],
  "devices": [
-  { "id": "laptop", "device": "laptop", "slot": "desktop.1", "body": "#6b6462", "place": { "y": 0.35, "pitch": 20 } }
+  { "id": "laptop", "device": "laptop", "also": ["imac", "monitor"], "slot": "desktop.1", "body": "#6b6462", "place": { "y": 0.35, "pitch": 20 } }
  ],
  "shots": [
   { "id": "edge", "seconds": 2.2, "ease": "linear",

@@ -51,20 +51,9 @@ export const shapeOf = (id: DeviceId): Shape => {
 }
 export const isFolding = (shape: Shape): shape is 'cover' | 'inner' => shape === 'cover' || shape === 'inner'
 /**
- * Kinds of devices that have store pictures, mockups and films of their own. A device only ever gives way to one of its
- * own category, as spacing, props and cameras are made for that. Foldables have everything twice, for a shut one and for
- * an open one, which is up to three times as wide: see `otherScreen` of a template and of a film.
- */
-export const CATEGORIES = { phone: 'Phones', foldable: 'Foldables', tablet: 'Tablets', computer: 'Computers' } as const
-export type Category = keyof typeof CATEGORIES
-export const CATEGORY_IDS = Object.keys(CATEGORIES) as Category[]
-export const categoryOf = (id: DeviceId): Category => {
-  const shape = shapeOf(id)
-  return isFolding(shape) ? 'foldable' : shape === 'desktop' ? 'computer' : shape
-}
-/**
- * Devices that can take each other's place in a 3D scene: they stand the same way and are about as large. It is a part of
- * a category: a laptop never stands where a monitor does.
+ * Devices of about the same size, which share mockups and films: each is made for one of them and measured with all.
+ * Those are the bar phones, the tablets, the laptops, and monitor and iMac. A foldable has everything twice, for a shut
+ * one and for an open one, which is twice as wide: see `otherScreen` of a template and of a film.
  */
 export const familyOf = (id: DeviceId) =>
   id === 'window' ? 'window' : id === 'monitor' || id === 'imac' ? 'monitor' : stands(id) ? 'laptop' : shapeOf(id)
@@ -105,6 +94,29 @@ const CAPTURES: readonly (readonly ['cover' | 'inner', number, number])[] = [
   ['inner', 2016, 2688],
   ['inner', 2106, 2106],
 ]
+/** Sizes of captures from other models that a device here stands for, in pixels, upright. */
+const MODELS: Partial<Record<DeviceId, readonly (readonly [number, number])[]>> = {
+  'iphone-pro': [[1290, 2796]],
+  iphone: [
+    [1179, 2556],
+    [1260, 2736],
+  ],
+  'iphone-notch': [
+    [1284, 2778],
+    [1242, 2688],
+    [1125, 2436],
+    [1080, 2340],
+    [828, 1792],
+  ],
+}
+/** The devices whose captures have exactly this size, either way up. */
+export function devicesOfSize(width: number, height: number): DeviceId[] {
+  const is = ([w, h]: readonly [number, number]) => (w === width && h === height) || (h === width && w === height)
+  return DEVICE_IDS.filter((id) => {
+    const device = DEVICES[id]
+    return ('screen' in device && is(device.screen)) || MODELS[id]?.some(is)
+  })
+}
 /** The screen of a folding phone that a capture of this size came from. */
 export function foldingCapture(width: number, height: number): 'cover' | 'inner' | undefined {
   const [short, long] = [Math.min(width, height), Math.max(width, height)]
@@ -138,6 +150,14 @@ export function stripOf(id: DeviceId): number {
   const device = DEVICES[id]
   return 'strip' in device ? device.strip / device.screen[1] : 0
 }
+/** Whether a capture for one fills the other to the pixel once it is scaled, as with two laptops of 16:10. */
+export function sameScreen(a: DeviceId, b: DeviceId): boolean {
+  if (a === b) return true
+  const [one, two] = [DEVICES[a], DEVICES[b]]
+  if (familyOf(a) !== familyOf(b) || !('screen' in one) || !('screen' in two)) return false
+  return one.screen[0] * two.screen[1] === one.screen[1] * two.screen[0]
+}
+
 /** How much of a device's screen a capture leaves empty, from 0 to 1. */
 export function emptyOn(id: DeviceId, aspect: number) {
   const part = aspect / screenOf(id, aspect)

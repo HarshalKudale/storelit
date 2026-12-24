@@ -1,6 +1,15 @@
 /** What can be done with the files of a project, the same for the editor and the command line. */
 import { kitById, MOCKUPS } from '@storelit/kits'
-import type { Asset, AssetPlatform, Product, Shape } from '@storelit/schema'
+import {
+  type Asset,
+  type AssetPlatform,
+  DEVICES,
+  type DeviceId,
+  type Product,
+  type Shape,
+  shapeOf,
+} from '@storelit/schema'
+import { withItsDevice } from './devices'
 import { allowedOn } from './index'
 
 /**
@@ -80,8 +89,25 @@ export function withPlatform(product: Product, id: string, platform: AssetPlatfo
 /** The product with a file from another kind of screen than its size says. Without one the size tells again. */
 export const withScreenKind = (product: Product, id: string, screen: Shape | undefined): Product => ({
   ...product,
-  assets: changed(product, id, ({ screen: _, ...a }) => ({ ...a, ...(screen ? { screen } : {}) })),
+  assets: changed(product, id, ({ screen: _, device, ...a }) => {
+    const plain = { ...a, ...(screen ? { screen } : {}) }
+    return device ? withItsDevice({ ...product, assets: [] }, plain) : plain
+  }),
 })
+/** The product with a file for another device. Without one its size tells again. */
+export function withDevice(product: Product, id: string, device: DeviceId | undefined): Product {
+  const both = product.types.includes('android') && product.types.includes('ios')
+  return {
+    ...product,
+    assets: changed(product, id, ({ device: _, screen: __, ...a }) => {
+      if (!device) return withItsDevice({ ...product, assets: [] }, a)
+      const { of } = DEVICES[device]
+      // Of a product for both, an iPhone's capture belongs in the App Store.
+      const handheld = shapeOf(device) !== 'desktop' && of !== 'any'
+      return { ...a, ...(both && handheld ? { platform: of === 'apple' ? 'ios' : 'android' } : {}), device }
+    }),
+  }
+}
 
 /** The product with another file in the place of one: same order, same words, same choices, on every picture and film. */
 export function withFile(product: Product, id: string, file: Asset): Product {
@@ -91,7 +117,7 @@ export function withFile(product: Product, id: string, file: Asset): Product {
     throw new Error(
       old.kind === 'recording' ? 'A recording can only be replaced by a recording.' : 'Choose a picture, not a video.',
     )
-  const { platform: _, ...rest } = file
+  const { platform: _, device: __, ...rest } = file
   return {
     ...product,
     assets: changed(product, id, () => ({
@@ -100,6 +126,7 @@ export function withFile(product: Product, id: string, file: Asset): Product {
       kind: old.kind,
       ...(old.platform ? { platform: old.platform } : {}),
       ...(old.screen ? { screen: old.screen } : {}),
+      ...(old.device ? { device: old.device } : {}),
       ...(old.headline ? { headline: old.headline } : {}),
       ...(old.subline ? { subline: old.subline } : {}),
     })),

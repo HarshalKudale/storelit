@@ -57,7 +57,8 @@ describe('planFilm', () => {
     expect(missing).toBeUndefined()
     expect(files.map((f) => f.name)).toEqual(['f-wide.mp4', 'f-square.mp4', 'f-tall.mp4'])
   })
-  it('says what is missing', () => expect(planFilm(product([shot]), film, doc()).missing).toMatch(/desktop/))
+  it('says what is missing', () =>
+    expect(planFilm(product([shot]), film, doc()).missing).toMatch(/recording or screenshot for “.*”, \d+ × \d+/))
   it('keeps to what was chosen', () => {
     const { job } = planFilm(
       product([shot, gif, video, desk]),

@@ -1,8 +1,10 @@
 // Draws films with the same code as the app: strips of frames to judge by eye, or whole files.
 
+import { choicesAt } from '../../packages/core/src/film.ts'
 import { encodePng } from '../../packages/export/src/index.ts'
 import { openRecording } from '../../packages/export/src/video.ts'
 import {
+  type Film,
   FORMATS,
   type FormatId,
   FPS,
@@ -14,7 +16,7 @@ import {
 } from '../../packages/films/src/index.ts'
 import { filmDrawer, type Light, type Media, makeFilm, openMedia } from '../../packages/render/src/film.ts'
 import { loadModels } from '../../packages/render/src/models.ts'
-import { type DeviceId, familyOf } from '../../packages/schema/src/index.ts'
+import type { DeviceId } from '../../packages/schema/src/index.ts'
 
 const media = new Map<string, Media>()
 await loadModels(async (id) => (await fetch(`/packages/render/models/${id}.glb`)).arrayBuffer())
@@ -50,11 +52,13 @@ async function job(id: string, slots: Record<string, string>) {
   const always = asked.get('device') as DeviceId | null
   const fold = asked.get('fold')
   // Only what someone could choose there too.
-  const swap = (device: DeviceId) =>
-    (always && familyOf(always) === familyOf(device) && always) || (asked.get('apple') && APPLE[device]) || device
+  const swap = (place: Film['devices'][number]) =>
+    (always && choicesAt(place).includes(always) && always) ||
+    (asked.get('apple') && APPLE[place.device]) ||
+    place.device
   const found = {
     ...own,
-    devices: own.devices.map((d) => ({ ...d, device: swap(d.device), ...(fold ? { fold: Number(fold) } : {}) })),
+    devices: own.devices.map((d) => ({ ...d, device: swap(d), ...(fold ? { fold: Number(fold) } : {}) })),
   }
   const film = look.success ? { ...found, stage: { ...found.stage, look: look.data } } : found
   for (const url of new Set(Object.values(slots)))

@@ -1,27 +1,29 @@
 import {
-  categoryFor,
   type FilmChanges,
   filmDocument,
   filmOf,
+  filmOnDevice,
   listFilms,
+  madeForDevice,
   onePerPair,
   planFilm,
   slotsOf,
   withFilmDocument,
 } from '@storelit/core'
-import { FORMAT_IDS, FORMATS, type FormatId, framesOf } from '@storelit/films'
+import { type Film, FORMAT_IDS, FORMATS, type FormatId, framesOf } from '@storelit/films'
 import type { FilmDocument } from '@storelit/schema'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { canTrace } from '../worker/film'
 import { ErrorBar } from './App'
+import { DevicePicker } from './Devices'
 import { useDrops } from './Drop'
 import { exportFilm, exportStill } from './exportFilm'
 import type { Exported } from './exportKit'
 import { FilmWords } from './FilmWords'
 import { KeepFilm } from './Keep'
 import { Player } from './Player'
-import { ByCategory, ExportResult, type Place, Rail, Section, TopBar } from './parts'
+import { ExportResult, Rail, Section, TopBar, useUndoKeys } from './parts'
 import { Aimed, Captures, FilmCard, Settings, useCards, useScreens, useStageAim } from './Staged'
 import { toAssets } from './Tray'
 
@@ -33,7 +35,9 @@ function left(part: number, began: number) {
   return seconds < 90 ? `, ${Math.ceil(seconds / 10) * 10} s left` : `, ${Math.round(seconds / 60)} min left`
 }
 
-export function Cinematics({ go }: { go(place: Place): void }) {
+/** Films belong to the project, as mockups do. Every one is on the list, whichever captures there are. */
+export function Cinematics() {
+  useUndoKeys('cinematics')
   const product = useStore((s) => s.product)!
   const { update, fail } = useStore.getState()
   const doc = useMemo(() => filmDocument(product), [product])
@@ -66,9 +70,21 @@ export function Cinematics({ go }: { go(place: Place): void }) {
   const at = useRef(0)
   const jump = useRef<(second: number) => void>(() => {})
   const [saving, setSaving] = useState(false)
+  const device = useStore((s) => s.device)
+  /** A film with the device that the list is for. */
+  const onDevice = (d: FilmChanges, f: Film) => (device ? filmOnDevice(product, f, d, device) : d)
+  const inList = useMemo(
+    // The one on show stays as it is, whatever is on its other devices.
+    () =>
+      device
+        ? listed.reduce((d, { film: f }) => (f.id === film.id ? d : filmOnDevice(product, f, d, device)), doc)
+        : doc,
+    [listed, doc, device, product, film.id],
+  )
   const shown = useMemo(() => {
     const own = listed.filter(({ film: f }) => mine.includes(f))
-    const ours = listed.filter(({ film: f }) => !mine.includes(f))
+    const all = listed.filter(({ film: f }) => !mine.includes(f))
+    const ours = device ? madeForDevice(all, ({ film: f }) => f, device) : all
     return [
       ...own,
       ...onePerPair(
@@ -78,16 +94,16 @@ export function Cinematics({ go }: { go(place: Place): void }) {
         ({ missing }) => !!missing,
       ),
     ]
-  }, [listed, mine, film.id])
+  }, [listed, mine, film.id, device])
   const list = useMemo(() => shown.map(({ film: f }) => f), [shown])
 
   const change = (patch: (d: FilmChanges) => FilmChanges, merge?: string) =>
     update((p) => withFilmDocument(p, patch({ ...filmDocument(p), filmId: film.id })), merge)
   const { slot, setPicked, assign } = useScreens(film, slots, change)
-  const { aim, shapesOf } = useStageAim(film, planned, slot)
+  const { aim, shapesOf } = useStageAim(film, planned, slot, doc)
   const drops = useDrops({ aim, held: exporting, onDrop: (on) => setPicked(on.slot) })
   // The list also waits for a drag, or the device under the pointer would be found seconds later.
-  const cards = useCards(list, doc, exporting || !!drops.over, drawing)
+  const cards = useCards(list, inList, exporting || !!drops.over, drawing)
   // The best light on one picture takes longer than the whole list.
   const listDrawn = list.every((f) => cards.has(f.id))
 
@@ -114,17 +130,17 @@ export function Cinematics({ go }: { go(place: Place): void }) {
     setProgress(null)
   }
 
-  const card = ({ film: f, missing, seconds }: (typeof listed)[number]) => (
+  const card = ({ film: f, seconds }: (typeof listed)[number]) => (
     <FilmCard
       key={f.id}
       film={f}
       card={cards.get(f.id)}
       note={`${seconds.toFixed(1)} s`}
-      missing={missing}
+      missing={planFilm(product, f, inList).missing}
       chosen={f.id === film.id}
       disabled={exporting}
       onClick={() => {
-        if (f.id !== doc.filmId) change((d) => ({ ...d, filmId: f.id }))
+        if (f.id !== doc.filmId) change((d) => ({ ...onDevice(d, f), filmId: f.id }))
         setRun(run + 1)
       }}
     />
@@ -133,7 +149,7 @@ export function Cinematics({ go }: { go(place: Place): void }) {
   return (
     <div className="flex h-screen flex-col bg-back" {...drops.spread}>
       {drops.note}
-      <TopBar title="Cinematics">
+      <TopBar title="Cinematics" place="cinematics">
         {exporting && (
           <button
             type="button"
@@ -156,30 +172,17 @@ export function Cinematics({ go }: { go(place: Place): void }) {
       </TopBar>
       <ErrorBar />
       <div className="flex min-h-0 grow">
-        <Rail place="cinematics" busy={exporting} go={go} />
+        <Rail place="cinematics" busy={exporting} />
         <aside className="w-60 shrink-0 overflow-auto border-r border-edge bg-panel">
           <fieldset disabled={exporting} className="min-w-0">
             <KeepFilm film={film} doc={doc} own={mine.includes(film)} change={change} />
+            <DevicePicker shown={film} onPick={(id) => change((d) => filmOnDevice(product, film, d, id))} />
           </fieldset>
           {mine.length > 0 && (
             <Section title="My films">{shown.filter(({ film: f }) => mine.includes(f)).map(card)}</Section>
           )}
-          <Section title="Promo films">
-            <ByCategory
-              list={shown.filter(({ film: f }) => f.story && !mine.includes(f))}
-              of={({ film: f }) => categoryFor(f)}
-            >
-              {card}
-            </ByCategory>
-          </Section>
-          <Section title="Cinematics">
-            <ByCategory
-              list={shown.filter(({ film: f }) => !f.story && !mine.includes(f))}
-              of={({ film: f }) => categoryFor(f)}
-            >
-              {card}
-            </ByCategory>
-          </Section>
+          <Section title="Promo films">{shown.filter(({ film: f }) => f.story && !mine.includes(f)).map(card)}</Section>
+          <Section title="Cinematics">{shown.filter(({ film: f }) => !f.story && !mine.includes(f)).map(card)}</Section>
         </aside>
         <div className="flex min-w-0 grow flex-col">
           <div className="flex h-9 shrink-0 items-center gap-1.5 border-b border-edge bg-panel px-3 text-xs">
@@ -345,7 +348,7 @@ export function Cinematics({ go }: { go(place: Place): void }) {
           </fieldset>
         </aside>
       </div>
-      <Captures planned={planned} slot={slot} disabled={exporting} assign={assign} />
+      <Captures film={film} doc={doc} planned={planned} slot={slot} disabled={exporting} assign={assign} />
       {result && <ExportResult result={result} onClose={() => setResult(null)} />}
     </div>
   )
