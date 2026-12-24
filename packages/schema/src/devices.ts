@@ -1,17 +1,19 @@
 /**
  * The solid things a screenshot can be shown on. Shared by templates, the user's changes and the drawing.
  * `screen` is the real device's, in pixels, held upright. Its shape never follows the capture. Only a window has none.
+ * `strip` is how much of its upper edge lies beside the camera, where a Mac has its menu bar: a full-screen app, and so
+ * a screenshot for the store, begins below it.
  */
 export const DEVICES = {
   'android-round': { name: 'Android phone, round corners', of: 'android', screen: [1080, 2400] },
   'android-square': { name: 'Android phone, square corners', of: 'android', screen: [1440, 3120] },
   phone: { name: 'Phone, no camera', of: 'any', screen: [1440, 3200] },
-  'iphone-pro': { name: 'iPhone Pro style', of: 'apple', screen: [1290, 2796] },
+  'iphone-pro': { name: 'iPhone Pro style', of: 'apple', screen: [1320, 2868] },
   iphone: { name: 'iPhone style', of: 'apple', screen: [1179, 2556] },
   'iphone-notch': { name: 'iPhone style, notch', of: 'apple', screen: [1170, 2532] },
   'android-tablet': { name: 'Android tablet', of: 'android', screen: [1600, 2560] },
   ipad: { name: 'iPad style', of: 'apple', screen: [2048, 2732] },
-  'macbook-pro': { name: 'MacBook Pro style', of: 'apple', screen: [3456, 2160], stands: true },
+  'macbook-pro': { name: 'MacBook Pro style', of: 'apple', screen: [3472, 2266], strip: 96, stands: true },
   'macbook-air': { name: 'MacBook style, 13 inch', of: 'apple', screen: [2560, 1600], stands: true },
   laptop: { name: 'Laptop, silver', of: 'any', screen: [2560, 1600], stands: true },
   'laptop-dark': { name: 'Laptop, black', of: 'any', screen: [1920, 1080], stands: true },
@@ -42,6 +44,11 @@ export function screenOf(id: DeviceId, aspect?: number): number {
   if (!('screen' in device)) return aspect ?? WINDOW
   const [w, h] = device.screen
   return aspect !== undefined && isSideways(id, aspect) ? h / w : w / h
+}
+/** The part of a screen's height that lies beside the camera, from 0 to 1. */
+export function stripOf(id: DeviceId): number {
+  const device = DEVICES[id]
+  return 'strip' in device ? device.strip / device.screen[1] : 0
 }
 /** How much of a device's screen a capture leaves empty, from 0 to 1. */
 export function emptyOn(id: DeviceId, aspect: number) {

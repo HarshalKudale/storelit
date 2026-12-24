@@ -3,7 +3,7 @@
  * glass and the screen on them are ours, and so are the Android tablet, the browser window and the tile.
  * Kept apart from the package's index so that only the drawing thread loads three.js.
  */
-import type { DeviceId, Pose } from '@storelit/schema'
+import { type DeviceId, type Pose, stripOf } from '@storelit/schema'
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -11,7 +11,7 @@ import { type DeviceSpec, SPECS } from './devices'
 import type { Rect } from './geometry'
 import { type MadeOf, type ModelId, modelOf, shapeOfModel } from './models'
 import { pixelReader } from './pixels'
-import { paintWhole } from './whole'
+import { paintWhole, wholeOn } from './whole'
 
 /** Everything in pixels of the picture being drawn, measured on the device seen from the front. */
 export interface Solid {
@@ -52,23 +52,24 @@ const LARGEST = 4096
 const ROOM = new THREE.MeshBasicMaterial()
 const KEPT = 16
 
-function outline(w: number, h: number, radius: number) {
-  const r = Math.max(0.01, Math.min(radius, w / 2, h / 2))
+/** `below` is the radius of the lower corners, where they have one of their own. */
+function outline(w: number, h: number, radius: number, below = radius) {
+  const [r, q] = [radius, below].map((v) => Math.max(0.01, Math.min(v, w / 2, h / 2))) as [number, number]
   const s = new THREE.Shape()
-  s.moveTo(-w / 2 + r, -h / 2)
-  s.lineTo(w / 2 - r, -h / 2)
-  s.absarc(w / 2 - r, -h / 2 + r, r, -Math.PI / 2, 0, false)
+  s.moveTo(-w / 2 + q, -h / 2)
+  s.lineTo(w / 2 - q, -h / 2)
+  s.absarc(w / 2 - q, -h / 2 + q, q, -Math.PI / 2, 0, false)
   s.lineTo(w / 2, h / 2 - r)
   s.absarc(w / 2 - r, h / 2 - r, r, 0, Math.PI / 2, false)
   s.lineTo(-w / 2 + r, h / 2)
   s.absarc(-w / 2 + r, h / 2 - r, r, Math.PI / 2, Math.PI, false)
-  s.lineTo(-w / 2, -h / 2 + r)
-  s.absarc(-w / 2 + r, -h / 2 + r, r, Math.PI, Math.PI * 1.5, false)
+  s.lineTo(-w / 2, -h / 2 + q)
+  s.absarc(-w / 2 + q, -h / 2 + q, q, Math.PI, Math.PI * 1.5, false)
   return s
 }
 /** A flat face whose picture runs from its upper left corner. */
-function face(w: number, h: number, radius: number) {
-  const g = new THREE.ShapeGeometry(outline(w, h, radius), 24)
+function face(w: number, h: number, radius: number, below?: number) {
+  const g = new THREE.ShapeGeometry(outline(w, h, radius, below), 24)
   const p = g.getAttribute('position')
   const uv = new Float32Array(p.count * 2)
   for (let i = 0; i < p.count; i++) {
@@ -184,12 +185,12 @@ export function buildSolid(s: Solid, light: THREE.Texture, picture: (aspect: num
   const satin = (color: THREE.ColorRepresentation) =>
     new THREE.MeshPhysicalMaterial({
       color,
-      roughness: 0.5,
-      metalness: 0.1,
-      clearcoat: 0.35,
-      clearcoatRoughness: 0.35,
+      roughness: 0.55,
+      metalness: 0.15,
+      clearcoat: 0.2,
+      clearcoatRoughness: 0.4,
       envMap: light,
-      envMapIntensity: 0.45,
+      envMapIntensity: 0.5,
     })
   const lens = () =>
     new THREE.MeshPhysicalMaterial({
@@ -198,7 +199,7 @@ export function buildSolid(s: Solid, light: THREE.Texture, picture: (aspect: num
       clearcoat: 1,
       clearcoatRoughness: 0.02,
       envMap: light,
-      envMapIntensity: 1.4,
+      envMapIntensity: 0.2,
     })
 
   const spec = s.kind === 'tile' ? TILE : SPECS[s.kind]
@@ -225,9 +226,9 @@ export function buildSolid(s: Solid, light: THREE.Texture, picture: (aspect: num
 
   let depth: number
   /** The screen's middle and size, and the radius of its corners. */
-  let screenAt: { x: number; y: number; z: number; w: number; h: number; radius: number }
+  let screenAt: { x: number; y: number; z: number; w: number; h: number; radius: number; below?: number }
   /** A flat shape on the front, as wide and high as the picture shows it. */
-  let plate = (w: number, h: number, radius: number): THREE.BufferGeometry => face(w, h, radius)
+  let plate = (w: number, h: number, radius: number, below?: number): THREE.BufferGeometry => face(w, h, radius, below)
   if (shape) {
     // Held upright, whatever way the capture is turned.
     const turned = spec.form === 'slab' && s.w > s.h
@@ -240,10 +241,11 @@ export function buildSolid(s: Solid, light: THREE.Texture, picture: (aspect: num
     screenAt = {
       ...(turned ? { x: -screen.y, y: 0, w: screen.h, h: screen.w } : { x: 0, y: screen.y, w: screen.w, h: screen.h }),
       z: depth / 2 - (shape.sunk ?? 0) * k,
-      radius: Math.max(0, corner - side) * k,
+      radius: (shape.round?.[0] ?? Math.max(0, corner - side)) * k,
+      below: shape.round && shape.round[1] * k,
     }
     const { at, knots } = bendOf(shape.bend ?? [], w / 2)
-    plate = (w, h, radius) => {
+    plate = (w, h, radius, below) => {
       const [across, up] = turned ? [h, w] : [w, h]
       const g = shape.bend
         ? bent(
@@ -253,7 +255,7 @@ export function buildSolid(s: Solid, light: THREE.Texture, picture: (aspect: num
             knots.map((x) => x * k),
             (x) => at(x / k) * k,
           )
-        : face(across, up, radius)
+        : face(across, up, radius, below)
       return turned ? laid(g, w, h) : g
     }
     if (!s.bare) {
@@ -266,14 +268,18 @@ export function buildSolid(s: Solid, light: THREE.Texture, picture: (aspect: num
       const { r, g, b } = tone
       const keys = new THREE.Color(spec.keys)
       const looks: Record<MadeOf, () => THREE.Material> = {
-        body: () => lit(tone, spec.metal),
+        // Blasted metal: it catches light in broad, soft bands.
+        body: () => lit(tone, spec.metal, 0.5),
         back: () => satin(tone),
         // Strips for the aerials are a little lighter or darker than the metal.
-        seam: () => lit(tone.clone().lerp(new THREE.Color(r + g + b > 1 ? '#000000' : '#ffffff'), 0.16), 0, 0.6),
+        seam: () => lit(tone.clone().lerp(new THREE.Color(r + g + b > 1 ? '#000000' : '#ffffff'), 0.09), 0.2, 0.6),
         ring: () => lit(tone, 0.9, 0.25),
         lens,
-        iris: () => lit('#17191f', 0.4, 0.4),
-        flash: () => lit('#efe8d6', 0, 0.4),
+        // The coat on a lens, which shines violet and blue.
+        coat: () => lit('#20204a', 0.7, 0.1),
+        iris: () => lit('#15161b', 0.3, 0.45),
+        flash: () => lit('#b9b6ae', 0.1, 0.35),
+        lamp: () => lit('#e8c37a', 0, 0.5),
         dark: () => lit('#0a0a0c', 0, 0.6),
         chrome: () => lit('#c2c5ca', 1, 0.2),
         front: () => flat(spec.glass ?? s.body),
@@ -367,17 +373,23 @@ export function buildSolid(s: Solid, light: THREE.Texture, picture: (aspect: num
   }
 
   const { x, y, z, w, h } = screenAt
+  const strip = s.kind === 'tile' ? 0 : stripOf(s.kind)
   const on = (above: number) => (o: THREE.Mesh) => o.position.set(x, y, z + above * step)
   if (s.bare) {
     // No device to fill up with bars, so it takes the capture's own shape in the same place.
-    const own = s.image ? s.image.width / s.image.height : w / h
-    const [cw, ch] = Math.abs(own / (w / h) - 1) > 0.02 ? [Math.min(w, h * own), Math.min(h, w / own)] : [w, h]
+    const all = { x: 0, y: 0, w, h }
+    const own = s.image ? wholeOn(s.image.width, s.image.height, all, strip) : all
+    const { w: cw, h: ch } = Math.min(own.w / w, own.h / h) < 0.98 ? own : all
     // On a square screen the corners are the theme's.
     const corner = Math.min(screenAt.radius || (spec.form === 'slab' ? 0 : s.radius), Math.min(cw, ch) * 0.2)
-    const screen = solid(face(cw, ch, corner), picture(cw / ch), on(4))
+    const screen = solid(face(cw, ch, corner), picture(cw / ch), (o) => {
+      on(4)(o)
+      // Down to where the camera leaves room for it.
+      if (ch < h) o.position.y += h / 2 - own.y - ch / 2
+    })
     return { device, made, hull, back: -depth / 2, screen }
   }
-  const screen = add(plate(w, h, screenAt.radius), picture(w / h), on(4))
+  const screen = add(plate(w, h, screenAt.radius, screenAt.below), picture(w / h), on(4))
   if (s.whole && s.kind !== 'window') {
     // Glass over the picture: it adds what it reflects and takes nothing away.
     const glass = new THREE.MeshStandardMaterial({
@@ -398,10 +410,17 @@ export function buildSolid(s: Solid, light: THREE.Texture, picture: (aspect: num
         'outgoingLight = outgoingLight / (1.0 + outgoingLight / 0.014);\n#include <opaque_fragment>',
       )
     }
-    add(plate(w, h, screenAt.radius), glass, on(7))
+    add(plate(w, h, screenAt.radius, screenAt.below), glass, on(7))
   }
-  // Only an upright capture has a status bar with room for these.
-  if (spec.cut && s.h > s.w * 1.5) {
+  // Beside these a Mac has its menu bar. On a phone only an upright capture has a status bar with room for them.
+  if (shape?.cut && spec.cut && (strip || s.h > s.w * 1.5)) {
+    const k = s.w / shape.size[0]
+    const [wide, high, below] = shape.cut.map((v) => v * k) as [number, number, number]
+    const middle = y + h / 2 - below
+    const place = (o: THREE.Mesh) => o.position.set(0, middle, z + 5 * step)
+    const black = flat('#050506')
+    add(spec.cut === 'notch' ? chin(wide, high, high * 0.55) : face(wide, high, Math.min(wide, high) / 2), black, place)
+  } else if (spec.cut && s.h > s.w * 1.5) {
     const top = y + h / 2
     const black = flat('#050506')
     const over = (from: number) => (o: THREE.Mesh) => o.position.set(0, top - w * from, z + 5 * step)
@@ -442,19 +461,19 @@ export function solidDrawer(): DrawSolid {
     return gl
   }
   /** The capture, whole, on a face of the given shape. */
-  function textureOf(image: ImageBitmap, aspect: number, renderer: THREE.WebGLRenderer) {
+  function textureOf(image: ImageBitmap, aspect: number, strip: number, renderer: THREE.WebGLRenderer) {
     if (!names.has(image)) names.set(image, named++)
-    const key = `${names.get(image)}/${aspect.toFixed(3)}`
+    const key = `${names.get(image)}/${aspect.toFixed(3)}/${strip.toFixed(3)}`
     const found = textures.get(key)
     textures.delete(key)
     // Drawn onto a canvas first: browsers differ in how they treat see-through bitmaps.
     const limit = Math.min(1, renderer.capabilities.maxTextureSize / Math.max(image.width, image.height))
     const make = () => {
-      const w = Math.max(image.width, image.height * aspect) * limit
+      const w = Math.max(image.width, (image.height * aspect) / (1 - strip)) * limit
       const c = new OffscreenCanvas(Math.round(w), Math.round(w / aspect))
       // Kept in ordinary memory: some cards start drawing before a picture has arrived from another canvas on the card.
       const ctx = c.getContext('2d', { willReadFrequently: true })!
-      paintWhole(ctx, image, { x: 0, y: 0, w: c.width, h: c.height })
+      paintWhole(ctx, image, { x: 0, y: 0, w: c.width, h: c.height }, strip)
       const t = new THREE.Texture(c)
       t.flipY = false
       t.colorSpace = THREE.SRGBColorSpace
@@ -480,7 +499,7 @@ export function solidDrawer(): DrawSolid {
     const { device, made, hull, back } = buildSolid(s, light, (aspect) =>
       s.image
         ? new THREE.MeshBasicMaterial({
-            map: textureOf(s.image, aspect, renderer),
+            map: textureOf(s.image, aspect, s.kind === 'tile' ? 0 : stripOf(s.kind), renderer),
             toneMapped: false,
             transparent: s.kind === 'tile',
           })

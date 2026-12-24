@@ -1,5 +1,5 @@
 import type { SceneJob } from '@storelit/core'
-import type { DeviceId } from '@storelit/schema'
+import { type DeviceId, stripOf } from '@storelit/schema'
 import type { Layer, Theme } from '@storelit/templates'
 import { FONTS, type FontId, fontId } from '@storelit/templates/fonts'
 import { contrast, hexToRgb, luminance, type Rgb } from './color'
@@ -7,7 +7,7 @@ import { faceOf, SPECS } from './devices'
 import { contain, type Rect } from './geometry'
 import type { DrawSolid, Solid } from './solid'
 import { fitText } from './text'
-import { paintWhole } from './whole'
+import { paintWhole, wholeOn } from './whole'
 
 /** The name a bundled font is loaded under, so a copy installed on the computer is never used instead. */
 export const fontFamily = (id: FontId) => `${FONTS[id].name} Kit`
@@ -346,7 +346,9 @@ export function renderScene(
         h: local.h - bezel * 2 - bar - chin,
       }
       // Without its device a capture has nothing to fill up, so it keeps its own shape in the same place.
-      const body = bare && image ? contain(image.width, image.height, screen, 'center', 'center') : screen
+      const as = frameOf(layer)
+      const strip = as ? stripOf(as) : 0
+      const body = bare && image ? wholeOn(image.width, image.height, screen, strip) : screen
       const device = deviceOf(layer)
       // On anything else `bar` is only how much wider the edge is above the screen than beside it.
       const titled = bar > 0 && frameOf(layer) === 'window'
@@ -395,7 +397,7 @@ export function renderScene(
           ctx,
           local,
           (ctx) => {
-            if (image) return paintWhole(ctx, image, body)
+            if (image) return paintWhole(ctx, image, body, strip)
             ctx.fillStyle = '#c9cad0'
             ctx.fillRect(body.x, body.y, body.w, body.h)
             if (!options.placeholders) return

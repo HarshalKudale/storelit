@@ -14,7 +14,21 @@ export const shapeOfModel = (id: string): DeviceShape | undefined => (id in SHAP
 
 /** What a part is made of. */
 export type MadeOf =
-  'body' | 'back' | 'seam' | 'ring' | 'lens' | 'iris' | 'flash' | 'dark' | 'chrome' | 'front' | 'key' | 'print' | 'well'
+  | 'body'
+  | 'back'
+  | 'seam'
+  | 'ring'
+  | 'lens'
+  | 'coat'
+  | 'iris'
+  | 'flash'
+  | 'lamp'
+  | 'dark'
+  | 'chrome'
+  | 'front'
+  | 'key'
+  | 'print'
+  | 'well'
 export interface Model {
   /** In millimetres. The matrix places the piece that the part belongs to: a lid, a base, a foot. */
   parts: { of: MadeOf; geometry: THREE.BufferGeometry; matrix: THREE.Matrix4 }[]

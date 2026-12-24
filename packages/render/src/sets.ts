@@ -15,6 +15,7 @@ import {
   shotAt,
   type Vec,
 } from '@storelit/films'
+import { stripOf } from '@storelit/schema'
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { frontOf } from './devices'
@@ -506,7 +507,8 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
     }
     // As sharp as the capture is, in the shape of the screen.
     const k = Math.min(1, LARGEST / Math.max(picture.width, picture.height))
-    const w = Math.round(Math.max(picture.width, picture.height * d.aspect) * k)
+    const strip = stripOf(d.spec.device)
+    const w = Math.round(Math.max(picture.width, (picture.height * d.aspect) / (1 - strip)) * k)
     const h = Math.round(w / d.aspect)
     let c = d.texture?.image as OffscreenCanvas | undefined
     if (!c || c.width !== w || c.height !== h) {
@@ -520,7 +522,7 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
     // Kept in ordinary memory: some cards start drawing before a picture has arrived from another canvas on the card.
     const ctx = c.getContext('2d', { willReadFrequently: true })!
     ctx.imageSmoothingQuality = 'high'
-    paintPicture(ctx, picture, { x: 0, y: 0, w, h }, picture.moves)
+    paintPicture(ctx, picture, { x: 0, y: 0, w, h }, picture.moves, strip)
     d.texture!.needsUpdate = true
     if (d.lamp) {
       dot.drawImage(c, 0, 0, 4, 4)

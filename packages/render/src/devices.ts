@@ -34,7 +34,7 @@ export const SPECS: Record<DeviceId, DeviceSpec> = {
   phone: { form: 'slab', body: '#141416', glass: BLACK, metal: 0.35 },
   'android-round': { form: 'slab', body: '#3b4046', glass: BLACK, metal: 0.55, cut: 'hole' },
   'android-square': { form: 'slab', body: '#77736c', glass: BLACK, metal: 0.7, cut: 'hole' },
-  'iphone-pro': { form: 'slab', body: '#8e8880', glass: BLACK, metal: 0.75, cut: 'island' },
+  'iphone-pro': { form: 'slab', body: '#55555a', glass: BLACK, metal: 0.7, cut: 'island' },
   iphone: { form: 'slab', body: '#a9c0cf', glass: BLACK, metal: 0.45, cut: 'island' },
   'iphone-notch': { form: 'slab', body: '#e6e2da', glass: BLACK, metal: 0.45, cut: 'notch' },
   'android-tablet': {
@@ -45,7 +45,7 @@ export const SPECS: Record<DeviceId, DeviceSpec> = {
     drawn: { depth: 0.04, round: 0.3, bezel: 0.026, radius: 0.035 },
   },
   ipad: { form: 'slab', body: '#c5c8cc', glass: BLACK, metal: 0.6 },
-  'macbook-pro': { form: 'laptop', body: '#a6aab0', glass: BLACK, metal: 0.6, keys: '#1b1c1f' },
+  'macbook-pro': { form: 'laptop', body: '#b9bbbf', glass: BLACK, metal: 0.6, keys: '#17181a', cut: 'island' },
   'macbook-air': { form: 'laptop', body: '#ddd5c6', glass: BLACK, metal: 0.5, keys: '#1c1d20' },
   laptop: { form: 'laptop', body: '#c2c6ca', glass: '#121316', metal: 0.4, keys: '#33363b' },
   'laptop-dark': { form: 'laptop', body: '#26282c', glass: BLACK, metal: 0.1, keys: '#0e0f11' },
