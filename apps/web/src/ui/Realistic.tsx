@@ -8,8 +8,9 @@ import { ErrorBar } from './App'
 import { exportScene } from './exportFilm'
 import type { Exported } from './exportKit'
 import { KeepFilm } from './Keep'
-import { ExportResult, type Place, Rail, Section, type Tab, TopBar } from './parts'
+import { ExportResult, type Place, Rail, Section, TopBar } from './parts'
 import { Captures, type Change, Settings, useScreens } from './Staged'
+import { toAssets } from './Tray'
 
 /** What is being drawn: the picture in quick light, or its real light, which can wait for more. */
 export type Drawing = 'quick' | 'traced' | undefined
@@ -131,7 +132,6 @@ export function Realistic({
   own,
   list,
   listDrawn,
-  tab,
   go,
   onBusy,
 }: {
@@ -142,8 +142,7 @@ export function Realistic({
   list: ReactNode
   /** The light on one picture takes longer than the whole list, so it comes after. */
   listDrawn: boolean
-  tab: Tab
-  go(place: Place, tab: Tab): void
+  go(place: Place): void
   onBusy(busy: { drawing: Drawing; exporting: boolean }): void
 }) {
   const product = useStore((s) => s.product)!
@@ -225,18 +224,12 @@ export function Realistic({
       </TopBar>
       <ErrorBar />
       <div className="flex min-h-0 grow">
-        <Rail place="mockups" tab={tab} busy={exporting} go={go} />
+        <Rail place="mockups" busy={exporting} go={go} />
         <aside className="w-60 shrink-0 overflow-auto border-r border-edge bg-panel">
-          {tab === 'templates' ? (
-            <>
-              <fieldset disabled={exporting} className="min-w-0">
-                <KeepFilm film={scene} doc={doc} own={own} change={change} />
-              </fieldset>
-              {list}
-            </>
-          ) : (
-            <Captures planned={planned} slot={slot} disabled={exporting} assign={assign} />
-          )}
+          <fieldset disabled={exporting} className="min-w-0">
+            <KeepFilm film={scene} doc={doc} own={own} change={change} />
+          </fieldset>
+          {list}
         </aside>
         <div className="flex min-w-0 grow flex-col">
           <div className="flex h-9 shrink-0 items-center gap-1.5 border-b border-edge bg-panel px-3 text-xs">
@@ -283,7 +276,7 @@ export function Realistic({
               change={change}
               choose={(s) => {
                 setPicked(s)
-                go('mockups', 'assets')
+                toAssets()
               }}
             />
             <Section title="Export">
@@ -314,6 +307,7 @@ export function Realistic({
           </fieldset>
         </aside>
       </div>
+      <Captures planned={planned} slot={slot} disabled={exporting} assign={assign} />
       {result && <ExportResult result={result} onClose={() => setResult(null)} />}
     </div>
   )

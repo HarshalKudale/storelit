@@ -70,7 +70,7 @@ wherever one is used. Store and launch kits can also be made without devices.
 Type `storelit` and your projects open in the browser. Words, colours, devices and positions can all be changed there, and your
 agent sees the changes. See [the editor](docs/editor.md).
 
-![The editor: templates on the left, the whole Google Play kit on the canvas, colours and layers on the right](docs/images/editor.webp)
+![The editor: templates on the left, the whole Google Play kit on the canvas, colours and layers on the right, and the app's screenshots along the bottom](docs/images/editor.webp)
 
 Storelit runs only on your computer: no account, no upload, no analytics. The `skills` installer is a separate tool that counts
 installs anonymously; `DISABLE_TELEMETRY=1` in front of the command turns that off.

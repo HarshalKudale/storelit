@@ -19,20 +19,17 @@ import { type Artifact, kitById, MOCKUPS } from '@storelit/kits'
 import { type KitDocument, type LayerEdit, NO_EDIT } from '@storelit/schema'
 import { FONT_IDS, FONTS, fontId, type Layer, type Template, templatesFor } from '@storelit/templates'
 import { type ReactNode, useEffect, useMemo, useState } from 'react'
-import { ACCEPT } from '../files'
 import { editDocument, useStore } from '../store'
 import { ErrorBar } from './App'
-import { label } from './Assets'
 import { Canvas, type Selected } from './Canvas'
 import { Cinematics } from './Cinematics'
 import { type Exported, exportKit } from './exportKit'
 import { KeepTemplate } from './Keep'
 import { LayerOptions } from './LayerOptions'
 import { TemplateCard, useMockupList } from './MockupList'
-import { ExportResult, type Place, Rail, Section, type Tab, TopBar, useUndoKeys } from './parts'
+import { ExportResult, type Place, Rail, Section, TopBar, useUndoKeys } from './parts'
 import { type Drawing, Realistic } from './Realistic'
-import { Thumb } from './Thumb'
-import { useImport } from './useImport'
+import { Tray, toAssets } from './Tray'
 import { usePreviews, type Wanted } from './usePreviews'
 import { shown, swapScale } from './view'
 
@@ -42,6 +39,10 @@ const sample = (p: Plan) =>
 
 const layerName = (l: Layer) =>
   l.type === 'text' ? 'Text' : l.type === 'screen' ? 'Screenshot' : l.type === 'logo' ? 'Logo' : 'Shape'
+
+/** One slide's number, or the first and last of a picture that runs over several. */
+const numbersOf = ({ frames }: PlannedScene) =>
+  frames.length > 1 ? `${frames[0]!.number}–${frames.at(-1)!.number}` : `${frames[0]!.number}`
 
 const NO_TEMPLATES: Template[] = []
 function Slider({
@@ -78,28 +79,23 @@ function Slider({
 /** A kit and, one click away, the product's mockups and films. */
 export function Editor({ kitId }: { kitId: string }) {
   const [place, setPlace] = useState<Place>('kit')
-  const [tab, setTab] = useState<Tab>('templates')
-  const go = (to: Place, open: Tab) => {
-    setPlace(to)
-    setTab(open)
-  }
   // Both kinds of mockup are one screen, so that going from one to the other can be undone.
   useUndoKeys(place === 'kit' ? kitId : place)
-  if (place === 'cinematics') return <Cinematics tab={tab} go={go} />
-  if (place === 'mockups') return <Mockups tab={tab} go={go} />
-  return <Workspace key={kitId} kitId={kitId} tab={tab} go={go} />
+  if (place === 'cinematics') return <Cinematics go={setPlace} />
+  if (place === 'mockups') return <Mockups go={setPlace} />
+  return <Workspace key={kitId} kitId={kitId} go={setPlace} />
 }
 
 /** The mockup on show: a scene in real light, or a simple one that can be taken apart. Both are on one list. */
-function Mockups({ tab, go }: { tab: Tab; go(place: Place, tab: Tab): void }) {
+function Mockups({ go }: { go(place: Place): void }) {
   const product = useStore((s) => s.product)!
   const all = useStore((s) => s.myFilms)
   const mine = useMemo(() => all.filter((f) => f.kit), [all])
   const scene = sceneOf(product, mine)
   /** What is on show is being drawn or exported, so the list waits. */
   const [busy, setBusy] = useState<{ drawing: Drawing; exporting: boolean }>({ drawing: undefined, exporting: false })
-  const { list, drawn } = useMockupList({ tab, scene, mine, ...busy })
-  const parts = { tab, go, list, onBusy: setBusy }
+  const { list, drawn } = useMockupList({ scene, mine, ...busy })
+  const parts = { go, list, onBusy: setBusy }
   return scene ? (
     <Realistic {...parts} scene={scene} own={mine.includes(scene)} listDrawn={drawn} />
   ) : (
@@ -109,14 +105,12 @@ function Mockups({ tab, go }: { tab: Tab; go(place: Place, tab: Tab): void }) {
 
 function Workspace({
   kitId,
-  tab,
   go,
   list,
   onBusy,
 }: {
   kitId: string
-  tab: Tab
-  go(place: Place, tab: Tab): void
+  go(place: Place): void
   /** Stands in for the kit's own list of templates. */
   list?: ReactNode
   onBusy?(busy: { drawing: undefined; exporting: boolean }): void
@@ -125,7 +119,6 @@ function Workspace({
   const product = useStore((s) => s.product)!
   const { fail } = useStore.getState()
   const here: Place = isMockups ? 'mockups' : 'kit'
-  const { busy, add } = useImport()
   const [sight, setSight] = useState<{ zoom: number; keys: string[] }>({ zoom: 1, keys: [] })
   /** The words being typed on the canvas. */
   const [writing, setWriting] = useState<Selected | null>(null)
@@ -151,9 +144,8 @@ function Workspace({
     [product, kit, template, doc],
   )
   const thumbs = useMemo(
-    () =>
-      tab === 'templates' && !list && kit && doc ? templates.map((t) => ({ t, p: plan(product, kit, t, doc) })) : [],
-    [tab, list, product, kit, templates, doc],
+    () => (!list && kit && doc ? templates.map((t) => ({ t, p: plan(product, kit, t, doc) })) : []),
+    [list, product, kit, templates, doc],
   )
   const ratio = Math.min(2, devicePixelRatio)
 
@@ -276,6 +268,9 @@ function Workspace({
   }
   const ownWords = all.some((s) => Object.keys(s.captions).some((key) => doc.texts[key]?.trim()))
   const usable = product.assets.filter((a) => allowedOn(kit, product, a))
+  /** The picture that is selected, as the canvas and the layers call it. */
+  const named = current && `${current.artifact.label} ${numbersOf(current)}`
+  const screens = layers.filter((l) => l.type === 'screen').length
 
   async function runExport() {
     setExporting(true)
@@ -310,70 +305,24 @@ function Workspace({
       </TopBar>
       <ErrorBar />
       <div className="flex min-h-0 grow">
-        <Rail place={here} tab={tab} busy={exporting} go={go} />
+        <Rail place={here} busy={exporting} go={go} />
         <aside className="w-60 shrink-0 overflow-auto border-r border-edge bg-panel">
-          {tab === 'templates' ? (
+          <KeepTemplate
+            kit={kit}
+            template={template}
+            doc={doc}
+            own={own.some((t) => t.id === template.id)}
+            change={change}
+          />
+          {list ?? (
             <>
-              <KeepTemplate
-                kit={kit}
-                template={template}
-                doc={doc}
-                own={own.some((t) => t.id === template.id)}
-                change={change}
-              />
-              {list ?? (
-                <>
-                  {own.length > 0 && (
-                    <Section title="My templates">{thumbs.filter(({ t }) => own.includes(t)).map(card)}</Section>
-                  )}
-                  <Section title={`Templates · ${kit.name}`}>
-                    {thumbs.filter(({ t }) => !own.includes(t)).map(card)}
-                  </Section>
-                </>
+              {own.length > 0 && (
+                <Section title="My templates">{thumbs.filter(({ t }) => own.includes(t)).map(card)}</Section>
               )}
+              <Section title={`Templates · ${kit.name}`}>
+                {thumbs.filter(({ t }) => !own.includes(t)).map(card)}
+              </Section>
             </>
-          ) : (
-            <Section title="Assets">
-              <p className="text-[11px] text-dim">
-                Click a screenshot to place it {isMockups ? 'on the selected device' : 'in the selected frame'}.
-              </p>
-              <div className="grid grid-cols-3 gap-1.5">
-                {usable.map((a) => (
-                  <button
-                    key={a.id}
-                    type="button"
-                    title={`${a.name} · ${label(a)}`}
-                    aria-label={`Use ${a.name}`}
-                    aria-pressed={inSlot?.id === a.id}
-                    disabled={screen?.type !== 'screen'}
-                    onClick={() => assign(a.id)}
-                    className="cursor-pointer rounded bg-edge p-1 aria-pressed:outline-2 aria-pressed:outline-pick"
-                  >
-                    <Thumb asset={a} className="h-20 w-full" />
-                    <span className="block truncate text-[10px]">{a.name}</span>
-                  </button>
-                ))}
-              </div>
-              <label className="btn">
-                {busy ? 'Adding…' : 'Add assets…'}
-                <input
-                  type="file"
-                  multiple
-                  accept={ACCEPT}
-                  className="sr-only"
-                  onChange={(e) => {
-                    void add(
-                      [...(e.target.files ?? [])],
-                      kit.screenshots && product.types.includes('android') && product.types.includes('ios')
-                        ? kit.screenshots
-                        : undefined,
-                    )
-                    // Or choosing the same file again would do nothing.
-                    e.target.value = ''
-                  }}
-                />
-              </label>
-            </Section>
           )}
         </aside>
         <Canvas
@@ -419,7 +368,7 @@ function Workspace({
                   editLayer(`${current.job.key}/${layer.id}`, { color }, `${current.job.key}/${layer.id}-color`)
                 }
                 onWrite={() => setWriting({ ...selected, key: current.job.key })}
-                onPick={() => go(here, 'assets')}
+                onPick={toAssets}
                 onAssign={assign}
                 onReset={() => resetLayer(`${current.job.key}/${layer.id}`)}
               />
@@ -556,9 +505,7 @@ function Workspace({
           )}
           {current && (
             <>
-              <Section
-                title={`Layers · ${current.artifact.label} ${current.frames[0]!.number}${current.frames.length > 1 ? `–${current.frames.at(-1)!.number}` : ''}`}
-              >
+              <Section title={`Layers · ${named}`}>
                 <label className="flex items-center gap-2 text-xs">
                   <input
                     type="checkbox"
@@ -641,6 +588,24 @@ function Workspace({
           )}
         </aside>
       </div>
+      <Tray
+        assets={usable}
+        used={inSlot?.id}
+        note={
+          usable.length === 0
+            ? `No screenshots for ${isMockups ? 'mockups' : 'this kit'} yet.`
+            : screen?.type === 'screen'
+              ? `Click one to put it in ${named}${screens > 1 && layer === screen ? ', where the selected one is' : ''}.`
+              : `${named} has no place for a screenshot.`
+        }
+        disabled={screen?.type !== 'screen'}
+        platform={
+          kit.screenshots && product.types.includes('android') && product.types.includes('ios')
+            ? kit.screenshots
+            : undefined
+        }
+        onPick={assign}
+      />
       {result && <ExportResult result={result} onClose={() => setResult(null)} />}
     </div>
   )
