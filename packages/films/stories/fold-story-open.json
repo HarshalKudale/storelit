@@ -206,19 +206,19 @@
         }
       },
       "to": {
-        "on": "phone/screen",
+        "on": "phone",
         "yaw": 14,
         "pitch": 2,
         "lens": 24,
-        "fill": 0.56,
-        "shift": [0.295, 0],
+        "fill": 0.635,
+        "shift": [0.255, 0],
         "square": {
-          "fill": 0.88,
+          "fill": 0.84,
           "focus": [0, 0.94],
           "shift": [0, 0.15]
         },
         "tall": {
-          "fill": 1.0,
+          "fill": 0.92,
           "focus": [0, 0.94],
           "shift": [0, 0.13]
         }
@@ -269,19 +269,19 @@
         "phone": "inner.3"
       },
       "from": {
-        "on": "phone/screen",
+        "on": "phone",
         "yaw": 14,
         "pitch": 2,
         "lens": 24,
-        "fill": 0.56,
-        "shift": [0.295, 0],
+        "fill": 0.635,
+        "shift": [0.255, 0],
         "square": {
-          "fill": 0.88,
+          "fill": 0.84,
           "focus": [0, 0.94],
           "shift": [0, 0.15]
         },
         "tall": {
-          "fill": 1.0,
+          "fill": 0.92,
           "focus": [0, 0.94],
           "shift": [0, 0.13]
         }
@@ -447,19 +447,19 @@
         }
       },
       "to": {
-        "on": "phone/screen",
+        "on": "phone",
         "yaw": -16,
         "pitch": 2,
         "lens": 24,
-        "fill": 0.56,
-        "shift": [-0.295, 0],
+        "fill": 0.635,
+        "shift": [-0.255, 0],
         "square": {
-          "fill": 0.88,
+          "fill": 0.84,
           "focus": [0, 0.94],
           "shift": [0, 0.15]
         },
         "tall": {
-          "fill": 1.0,
+          "fill": 0.92,
           "focus": [0, 0.94],
           "shift": [0, 0.13]
         }

@@ -232,11 +232,11 @@
     "yaw": 0,
     "pitch": 3,
     "roll": -7,
-    "fill": 0.95,
+    "fill": 0.93,
     "lens": 22,
     "square": {
      "roll": -7,
-     "fill": 0.9
+     "fill": 0.86
     },
     "tall": {
      "roll": 0,
