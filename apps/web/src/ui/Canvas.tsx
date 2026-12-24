@@ -31,6 +31,8 @@ export interface Selected {
   layer: string
   index: number
 }
+/** Finds the slide at a point of the screen, and the topmost of its layers of some types. */
+export type Spot = (at: { clientX: number; clientY: number }, types: Layer['type'][]) => Selected | undefined
 interface Props {
   artifacts: PlannedArtifact[]
   drawn: Record<string, Drawn>
@@ -51,6 +53,10 @@ interface Props {
   options: ReactNode
   /** The zoom and the slides in sight, once movement stops. */
   onSettle(zoom: number, inSight: string[]): void
+  /** Filled by the canvas. */
+  spot: RefObject<Spot>
+  /** Where something that is being dragged would go. */
+  aimed: Selected | undefined
 }
 type Drag =
   | { kind: 'pan'; from: Point; view: View }
@@ -245,8 +251,8 @@ export function Canvas(props: Props) {
     const r = area.current!.getBoundingClientRect()
     return { x: e.clientX - r.left, y: e.clientY - r.top }
   }
-  /** The slide under a point of the canvas, and the layer on it. */
-  function find(p: Point) {
+  /** The slide under a point of the canvas, and the topmost layer there, of some types only if told so. */
+  function find(p: Point, types?: Layer['type'][]) {
     const on = items.find((i) => holds(i, p))
     if (!on) return undefined
     const d = drawn[on.key]
@@ -254,9 +260,22 @@ export function Canvas(props: Props) {
     return {
       item: on,
       index: Math.min(on.scene.job.scene.span - 1, Math.floor((p.x - on.x) / on.frame)),
-      layer: d && hit(d.report.layers, (p.x - on.x) * s, (p.y - on.y) * s)?.id,
+      layer:
+        d &&
+        hit(
+          types ? d.report.layers.filter((l) => types.includes(l.type)) : d.report.layers,
+          (p.x - on.x) * s,
+          (p.y - on.y) * s,
+        )?.id,
     }
   }
+  props.spot.current = (point, types) => {
+    const p = local(point)
+    const found = p.x >= 0 && p.y >= 0 && p.x <= size.w && p.y <= size.h && find(toCanvas(view, p), types)
+    return found ? { key: found.item.key, layer: found.layer ?? '', index: found.index } : undefined
+  }
+  const aimedAt = items.find((i) => i.key === props.aimed?.key)
+  const aimedBox = aimedAt && drawn[aimedAt.key] && boxOf(aimedAt, drawn[aimedAt.key]!, props.aimed!.layer)
 
   function press(e: React.PointerEvent) {
     if ((e.target as HTMLElement).closest('textarea')) return
@@ -481,6 +500,8 @@ export function Canvas(props: Props) {
                             ? 'off'
                             : (frame.missing ?? (frame.file ? '' : 'over the store limit'))
                           const note = status || frame.unfinished
+                          // What only lacks a screenshot says so itself, and stays as it will look.
+                          const faded = status && !(frame.enabled && frame.missing)
                           const bitmap = d?.frames[frame.index]
                           return (
                             <figure
@@ -501,7 +522,7 @@ export function Canvas(props: Props) {
                                   const screen = i.scene.job.scene.layers.find((l) => l.type === 'screen')
                                   if (!e.detail) onSelect({ key: i.key, layer: screen?.id ?? '', index: frame.index })
                                 }}
-                                className={`relative block overflow-hidden bg-[repeating-conic-gradient(#555_0_25%,#444_0_50%)] bg-size-[12px_12px] ${status ? 'opacity-60' : ''}`}
+                                className={`relative block overflow-hidden bg-[repeating-conic-gradient(#555_0_25%,#444_0_50%)] bg-size-[12px_12px] ${faded ? 'opacity-60' : ''}`}
                                 style={{ width: i.frame, height: i.h }}
                               >
                                 {bitmap && <Picture bitmap={bitmap} width={i.frame} />}
@@ -559,7 +580,8 @@ export function Canvas(props: Props) {
               }}
             />
           )}
-          {box && layer && !space && !props.writing && (
+          {aimedBox && <Aimed box={aimedBox.seen ?? aimedBox} rotation={aimedBox.rotation} view={view} />}
+          {box && layer && !space && !props.writing && !props.aimed && (
             <Grips
               box={box.seen ?? box}
               solid={!!box.seen}
@@ -685,6 +707,27 @@ function Words({
   )
 }
 
+/** Lies over a box on the canvas, at a constant thickness. */
+const over = (box: Box, rotation: number, { x, y, z }: View) => {
+  const c = middle(box)
+  const [width, height] = [box.w * z, box.h * z]
+  return {
+    left: c.x * z + x - width / 2,
+    top: c.y * z + y - height / 2,
+    width,
+    height,
+    transform: `rotate(${rotation}deg)`,
+  }
+}
+/** What a drop would fill. */
+const Aimed = ({ box, rotation, view }: { box: Box; rotation: number; view: View }) => (
+  <div
+    data-testid="aim"
+    className="pointer-events-none absolute rounded border-2 border-pick bg-pick/30"
+    style={over(box, rotation, view)}
+  />
+)
+
 const CURSORS = ['ew-resize', 'nwse-resize', 'ns-resize', 'nesw-resize']
 /** Outline and handles, drawn above the slides at a constant size. */
 function Grips({
@@ -700,10 +743,8 @@ function Grips({
   handles: Handle[]
   view: View
 }) {
-  const { z } = view
-  const c = middle(box)
-  const w = box.w * z
-  const h = box.h * z
+  const w = box.w * view.z
+  const h = box.h * view.z
   const grip = 'absolute size-2.5 -translate-x-1/2 -translate-y-1/2 border border-pick bg-white'
   // Sides of a small layer would leave nothing to hold it by.
   const room = Math.min(w, h) > 40
@@ -711,13 +752,7 @@ function Grips({
     <div
       data-testid="grips"
       className="pointer-events-none absolute border border-pick"
-      style={{
-        left: c.x * z + view.x - w / 2,
-        top: c.y * z + view.y - h / 2,
-        width: w,
-        height: h,
-        transform: `rotate(${rotation}deg)`,
-      }}
+      style={over(box, rotation, view)}
     >
       {handles
         .filter(([x, y]) => (x && y) || room)

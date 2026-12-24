@@ -6,6 +6,7 @@ import type { DeviceId, Pose } from '@storelit/schema'
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { blankPicture, DROP } from './blank'
 import { type DeviceSpec, SPECS } from './devices'
 import type { Rect } from './geometry'
 import { type Legend, legends, PAD, ROWS } from './legends'
@@ -26,7 +27,7 @@ export interface Solid {
   body: string
   dots: string
   image?: ImageBitmap
-  /** Quicker and a little softer, for the screen. */
+  /** For the editor: quicker and a little softer, and a screen without a capture asks for one. */
   draft?: boolean
   /** Only the capture, exactly where it is on the device. */
   bare?: boolean
@@ -467,7 +468,7 @@ export function solidDrawer(): DrawSolid {
   let gl: { renderer: THREE.WebGLRenderer; light: THREE.Texture; canvas: OffscreenCanvas } | undefined
   let tries = 0
   const textures = new Map<string, THREE.Texture>()
-  const names = new WeakMap<ImageBitmap, number>()
+  const names = new WeakMap<ImageBitmap | OffscreenCanvas, number>()
   let named = 0
   const read = pixelReader()
 
@@ -491,7 +492,7 @@ export function solidDrawer(): DrawSolid {
     return gl
   }
   /** The capture, whole, on a face of the given shape. Where the shapes differ, dark bars fill the rest. */
-  function textureOf(image: ImageBitmap, aspect: number, renderer: THREE.WebGLRenderer) {
+  function textureOf(image: ImageBitmap | OffscreenCanvas, aspect: number, renderer: THREE.WebGLRenderer) {
     if (!names.has(image)) names.set(image, named++)
     const bars = Math.abs(image.width / image.height / aspect - 1) > 0.02
     const key = `${names.get(image)}/${bars ? aspect.toFixed(3) : ''}`
@@ -533,15 +534,16 @@ export function solidDrawer(): DrawSolid {
     if (!on) return undefined
     const { renderer, light, canvas } = on
     // The capture's own colours: no light falls on it.
-    const { device, made, hull, back } = buildSolid(s, light, (aspect) =>
-      s.image
+    const { device, made, hull, back } = buildSolid(s, light, (aspect) => {
+      const image = s.image ?? (s.draft ? blankPicture(aspect, DROP.screenshot) : undefined)
+      return image
         ? new THREE.MeshBasicMaterial({
-            map: textureOf(s.image, aspect, renderer),
+            map: textureOf(image, aspect, renderer),
             toneMapped: false,
             transparent: s.kind === 'tile',
           })
-        : new THREE.MeshBasicMaterial({ color: '#c9cad0', toneMapped: false }),
-    )
+        : new THREE.MeshBasicMaterial({ color: '#c9cad0', toneMapped: false })
+    })
 
     const rad = Math.PI / 180
     device.rotation.set(-s.pose.pitch * rad, s.pose.yaw * rad, s.pose.spin * rad, 'XYZ')
