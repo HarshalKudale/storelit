@@ -12,11 +12,13 @@ import {
   SCHEMA_VERSION,
   SCREENS,
   type Shape,
+  shapeOf,
 } from '@storelit/schema'
 import { type Template, templatesFor } from '@storelit/templates'
 import { describe, expect, it } from 'vitest'
 import {
   applyChange,
+  choicesAt,
   describeFilm,
   describePlan,
   emptyDocument,
@@ -364,7 +366,10 @@ describe('changes by an agent', () => {
             // A window on a desk is no laptop either.
             const alike = f.devices.some((d) => familyOf(d.device) === familyOf(SWAPS[to]))
             if (alike) expect(film(f.id, { use }), `${f.id} ${own}`).not.toThrow()
-          } else if (hasScreen(f, own))
+          } else if (f.devices.some((d) => shapeOf(d.device) === own && choicesAt(d).includes(SWAPS[to])))
+            // One that was tried there.
+            expect(film(f.id, { use }), `${f.id} ${own} ${to}`).not.toThrow()
+          else if (hasScreen(f, own))
             expect(film(f.id, { use }), `${f.id} ${own} ${to}`).toThrow(/cannot stand where|Invalid option/)
           else if (own === 'cover' || own === 'inner')
             expect(film(f.id, { use }), `${f.id} ${own}`).toThrow(/has no place for|cannot stand|Invalid option/)

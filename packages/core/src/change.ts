@@ -38,7 +38,7 @@ import { type Layer, type Scene, type Template, TemplateSchema, Theme, templates
 import { FONT_IDS } from '@storelit/templates/fonts'
 import { z } from 'zod'
 import { withAssetAt, withDevice, withLogo, withoutAsset, withScreenKind } from './assets'
-import { choicesFor, hasScreen, type Placed, placedIn, poseFor, sourceOf, withDevices } from './choose'
+import { choicesFor, hasScreen, type Placed, placedIn, placesOf, poseFor, sourceOf, withDevices } from './choose'
 import { deviceIn, devicesFor, mayBeOn, type Standing3d } from './devices'
 import { editedLayer } from './edit'
 import {
@@ -251,7 +251,7 @@ function madeFor(what: What, shape: Shape): string {
   if (what === 'kit') return ''
   const all = what === 'film' ? allFilms : [...scenes, ...templatesFor(MOCKUPS.id)]
   return ` The ${what}s for ${STANDS[shape]}: ${all
-    .filter((m) => hasScreen(m, shape))
+    .filter((m) => placesOf(m).some((ids) => ids.some((id) => shapeOf(id) === shape)))
     .map((m) => m.id)
     .join(', ')}.`
 }
@@ -512,7 +512,10 @@ function changeStaged(
   for (const [kind, device] of Object.entries(change.use ?? {})) {
     if (!device) continue
     const [shape, at] = [kind as Shape, `use.${kind}`]
-    if (shapeOf(device) !== shape)
+    // A tablet in a film made with a phone, where one was tried: by the kind it takes the place of, or by its own.
+    const own = film.devices.filter((d) => shapeOf(d.device) === shape)
+    const places = own.length ? own : film.devices.filter((d) => choicesAt(d).includes(device))
+    if (shapeOf(device) !== shape && !places.some((d) => choicesAt(d).includes(device)))
       suitsPlace(
         shape,
         device,
@@ -521,7 +524,7 @@ function changeStaged(
         what,
       )
     if (isFolding(shape) && !hasScreen(film, shape)) noneOf(at, film.id, shape, what)
-    for (const d of film.devices) if (shapeOf(d.device) === shape) devices[d.id] = { device, ...devices[d.id] }
+    for (const d of places) devices[d.id] = { device, ...devices[d.id] }
   }
   if (change.fold !== undefined) {
     const { fold } = change

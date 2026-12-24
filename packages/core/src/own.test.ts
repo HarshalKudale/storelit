@@ -277,6 +277,15 @@ describe('mockups and films', () => {
     expect(FilmSchema.safeParse(mine).success).toBe(true)
     expect(new Set(choicesAt(mine.devices[0]!))).toEqual(new Set(choicesAt(film('hero').devices[0]!)))
   })
+  it('made with a phone take a tablet by `use`, where one was tried', () => {
+    const p = bring(empty('ios'), file('pad.png', size('ipad')))
+    const on = (id: string, use: object) => shows(applyChange(p, { cinematics: { film: id, use } }), id)
+    for (const use of [{ phone: 'ipad' }, { tablet: 'ipad' }])
+      expect(on('hero', use)).toMatchObject({ on: ['ipad'], files: ['pad.png'], missing: undefined })
+    const marble = applyChange(p, { kits: { mockups: { template: 'marble', use: { phone: 'ipad' } } } })
+    expect(planScene(marble, scenes.find((s) => s.id === 'marble')!).job.film.devices[0]!.device).toBe('ipad')
+    expect(() => on('glide', { phone: 'ipad' })).toThrow(/cannot stand where a phone does.*films for a tablet:.*hero/)
+  })
   it('need no store: a product of any type has them, once it has captures', () => {
     for (const type of ['android', 'ios', 'web', 'desktop']) {
       const p = bring(empty(type), file('pad.png', [1000, 1400]))
