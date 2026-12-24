@@ -1,5 +1,5 @@
 // Draws the studio scenes with the sample products into out/studio/, to judge by eye.
-// Run: STORELIT_BROWSER=/usr/bin/brave node scripts/studio.ts [scene ...] [--file=my.json,other.json] [--format=wide,square,tall] [--width=1920] [--samples=64] [--captures=dark|bright|ios] [--quick] [--port=4198]
+// Run: STORELIT_BROWSER=/usr/bin/brave node scripts/studio.ts [scene ...] [--file=my.json,other.json] [--format=wide,square,tall] [--width=1920] [--samples=64] [--captures=dark|bright|ios] [--quick] [--device=iphone-duo-open [--fold=120]] [--port=4198]
 // Traced light needs the graphics card; --quick draws the way the editor does while something moves.
 import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -53,6 +53,18 @@ const scenes: Scene[] = (
         .filter((f) => f.endsWith('.json') && (!wanted.length || wanted.includes(f.replace('.json', ''))))
         .map((f) => `packages/films/studio/${f}`)
 ).map((f) => JSON.parse(readFileSync(f, 'utf8')))
+/** A folding phone in place of every phone, with its own captures. */
+const folding = option('device', '')
+if (folding) {
+  const sample = folding.startsWith('iphone') ? 'halfpace' : 'loam'
+  kinds.phone = readSample(sample, { folding: true })
+    .files.filter((f) => f.asset.name.startsWith(folding.endsWith('-open') ? 'inner' : 'cover'))
+    .map((f) => `/${f.path}`)
+  const fold = option('fold', '')
+  for (const s of scenes)
+    for (const d of s.devices.filter((d) => d.slot.startsWith('phone')))
+      Object.assign(d, { device: folding, ...(fold ? { fold: Number(fold) } : {}) })
+}
 if (captures === 'ios') for (const s of scenes) for (const d of s.devices) d.device = APPLE[d.device] ?? d.device
 
 const vite = await createServer({
@@ -116,7 +128,7 @@ try {
           (window as unknown as { still(...a: unknown[]): Promise<{ data: string; ms: number }> }).still(a, b, c, d, e),
         [scene, slots, width, height, Number(option('samples', '64'))] as const,
       )
-      const name = `out/studio/${scene.id}-${format}${captures === 'dark' ? '' : `-${captures}`}${quick ? '-quick' : ''}.png`
+      const name = `out/studio/${scene.id}-${format}${captures === 'dark' ? '' : `-${captures}`}${folding && `-${folding}`}${quick ? '-quick' : ''}.png`
       writeFileSync(name, Buffer.from(data, 'base64'))
       console.log(`${name} ${width}×${height} ${(ms / 1000).toFixed(1)} s`)
     }

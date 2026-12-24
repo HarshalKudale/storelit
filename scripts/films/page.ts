@@ -14,7 +14,7 @@ import {
 } from '../../packages/films/src/index.ts'
 import { filmDrawer, type Light, type Media, makeFilm, openMedia } from '../../packages/render/src/film.ts'
 import { loadModels } from '../../packages/render/src/models.ts'
-import type { DeviceId } from '../../packages/schema/src/index.ts'
+import { type DeviceId, foldingOf, kindOf } from '../../packages/schema/src/index.ts'
 
 const media = new Map<string, Media>()
 await loadModels(async (id) => (await fetch(`/packages/render/models/${id}.glb`)).arrayBuffer())
@@ -46,8 +46,16 @@ const APPLE: Partial<Record<DeviceId, DeviceId>> = {
 async function job(id: string, slots: Record<string, string>) {
   const own = films.find((f) => f.id === id)!
   const always = asked.get('device') as DeviceId | null
-  const swap = (device: DeviceId) => always || (asked.get('apple') && APPLE[device]) || device
-  const found = { ...own, devices: own.devices.map((d) => ({ ...d, device: swap(d.device) })) }
+  const fold = asked.get('fold')
+  // A folding phone stands only where a phone did.
+  const swap = (device: DeviceId) =>
+    (always && (!foldingOf(always) || kindOf(device) === 'phone') && always) ||
+    (asked.get('apple') && APPLE[device]) ||
+    device
+  const found = {
+    ...own,
+    devices: own.devices.map((d) => ({ ...d, device: swap(d.device), ...(fold ? { fold: Number(fold) } : {}) })),
+  }
   const film = look.success ? { ...found, stage: { ...found.stage, look: look.data } } : found
   for (const url of new Set(Object.values(slots)))
     if (!media.has(url)) media.set(url, await openMedia(await (await fetch(url)).blob()))

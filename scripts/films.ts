@@ -1,5 +1,5 @@
 // Draws the films with the sample products into out/films/, to judge by eye.
-// Run: node scripts/films.ts [film ...] [--format=wide,tall] [--every=0.4] [--width=320] [--across=5] [--make [--check]] [--look=dark] [--steady] [--stills] [--traced [--samples=32]] [--apple] [--device=imac] [--capture=out/odd.png] [--port=4197]
+// Run: node scripts/films.ts [film ...] [--format=wide,tall] [--every=0.4] [--width=320] [--across=5] [--make [--check]] [--look=dark] [--steady] [--stills] [--traced [--samples=32]] [--apple] [--device=imac] [--fold=120] [--capture=out/odd.png] [--port=4197]
 // --make also writes the MP4 files, --check compares them with their frames drawn again, --look lights them another way, --steady checks that frames do not depend on each other, --stills uses screenshots
 // in place of recordings, --traced follows real light and needs the graphics card. STORELIT_BROWSER=/usr/bin/brave draws with the graphics card.
 // --apple shows Apple-style devices, --device that one on every place, and --capture puts one picture on every screen, to see what a wrong shape does.
@@ -15,7 +15,7 @@ const has = (name: string) => args.includes(`--${name}`)
 const port = Number(option('port', '4197'))
 
 const shots = (id: string, kind: string) =>
-  readSample(id)
+  readSample(id, { folding: true })
     .files.filter((f) => f.asset.name.startsWith(kind))
     .map((f) => `/${f.path}`)
 const kinds: Record<string, string[]> = {
@@ -23,7 +23,10 @@ const kinds: Record<string, string[]> = {
   tablet: shots('halfpace', 'tablet'),
   desktop: shots('penmark', 'desktop'),
 }
-if (!has('stills')) for (const kind of Object.keys(kinds)) kinds[kind]![0] = `/fixtures/recordings/${kind}.mp4`
+/** A folding phone's own captures, for the screen that is on. */
+const folding = /^(iphone-duo|android-fold)(-open)?$/.exec(option('device', ''))
+if (folding) kinds.phone = shots(folding[1] === 'iphone-duo' ? 'halfpace' : 'loam', folding[2] ? 'inner' : 'cover')
+else if (!has('stills')) for (const kind of Object.keys(kinds)) kinds[kind]![0] = `/fixtures/recordings/${kind}.mp4`
 const capture = option('capture', '')
 if (capture) for (const kind of Object.keys(kinds)) kinds[kind] = Array(9).fill(`/${capture}`)
 
@@ -57,7 +60,7 @@ async function openPage() {
   page.on('pageerror', (e) => console.error(e))
   page.on('console', (m) => m.type() === 'error' && console.error(m.text()))
   await page.goto(
-    `http://127.0.0.1:${port}/scripts/films/index.html?look=${option('look', '')}&light=${has('traced') ? 'traced' : ''}&samples=${option('samples', '')}&apple=${has('apple') ? 1 : ''}&device=${option('device', '')}`,
+    `http://127.0.0.1:${port}/scripts/films/index.html?look=${option('look', '')}&light=${has('traced') ? 'traced' : ''}&samples=${option('samples', '')}&apple=${has('apple') ? 1 : ''}&device=${option('device', '')}&fold=${option('fold', '')}`,
   )
   await page.waitForFunction(() => 'list' in window, undefined, { timeout: 15000 })
   return page
