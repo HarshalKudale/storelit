@@ -3,7 +3,19 @@
 import type { Faults, Looked, Said } from '@storelit/core'
 import { encodePng } from '@storelit/export'
 import { openRecording, type Recording, writeFilm } from '@storelit/export/video'
-import { eased, type Film, FORMATS, type FormatId, FPS, framesOf, PICTURES, shotAt, startsOf } from '@storelit/films'
+import {
+  eased,
+  type Film,
+  FORMATS,
+  type FormatId,
+  FPS,
+  framesOf,
+  isWorded,
+  PICTURES,
+  restingShot,
+  shotAt,
+  startsOf,
+} from '@storelit/films'
 import { type DeviceId, foldingOf, screenOf } from '@storelit/schema'
 import { blankPicture, DROP } from './blank'
 import { clashesOf, outliner } from './clash'
@@ -11,8 +23,9 @@ import { createExaminer, type Examiner, faultsOf } from './faults'
 import type { Point } from './geometry'
 import type { ScreenPicture } from './sets'
 import { createStage } from './stage'
+import { Stopped } from './stopped'
 import type { Tracer, TracerOptions } from './trace'
-import { isWorded, overlay } from './words'
+import { overlay } from './words'
 
 /** What can be on a screen. */
 export type Media = { image: ImageBitmap } | { recording: Recording }
@@ -76,10 +89,10 @@ export interface FrameSize {
   samples?: number
   /** For the editor: a screen without a capture asks for one. Files never do. */
   placeholders?: boolean
-  /** Asked while light is traced. True ends the drawing with `Stopped`. */
-  stop?: () => boolean
+  /** Asked while light is traced, with the part of it that was followed, 0 to 1. True ends the drawing with `Stopped`. */
+  stop?: (part: number) => boolean
 }
-export { Stopped } from './stopped'
+export { Stopped }
 
 /** `tracing` fetches what traced light needs. Without it every film is drawn the quick way. */
 export function filmDrawer(media: (key: string) => Media | undefined, tracing?: () => Promise<TracerOptions>) {
@@ -286,9 +299,8 @@ export function filmDrawer(media: (key: string) => Media | undefined, tracing?: 
       // Letters have smooth edges by themselves, so they are drawn in the size asked for, on the finer picture made smaller.
       const { width: w, height: h, light, samples, placeholders } = size
       const set = shot.sky ? { ...film, stage: { ...film.stage, sky: shot.sky } } : film
-      const empty = film.devices.every((d) => shot.hide.includes(d.id))
       let below: OffscreenCanvas
-      if (empty && !shot.to) {
+      if (restingShot(film, time)) {
         // Only the words move, so what is behind them is drawn once.
         const key = JSON.stringify([set.theme, set.stage, set.props, shot.from, w, h, light, samples, placeholders])
         if (resting?.key !== key) {
@@ -321,37 +333,68 @@ export function filmDrawer(media: (key: string) => Media | undefined, tracing?: 
 }
 export type FilmDrawer = ReturnType<typeof filmDrawer>
 
+const pngOf = (drawn: OffscreenCanvas) => {
+  const { width, height } = drawn
+  const { data } = drawn.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, width, height)
+  return encodePng(data, width, height, false)
+}
+/** What a picture is drawn with, where it is not the usual. */
+type Drawn = Pick<FrameSize, 'light' | 'samples' | 'stop'>
+
 /** One moment as a PNG, twice the size of the film. */
-export async function makeStill(
+export async function makeStill(drawer: FilmDrawer, job: FilmJob, format: FormatId, time: number, options: Drawn = {}) {
+  const [width, height] = [FORMATS[format].width * 2, FORMATS[format].height * 2]
+  return pngOf(await drawer.draw(job, time, { ...options, width, height, fine: 1 }))
+}
+
+/** A studio picture as a PNG. */
+export async function makePicture(
   drawer: FilmDrawer,
   job: FilmJob,
-  format: FormatId,
-  time: number,
-  light: Light = 'quick',
+  { width, height }: { width: number; height: number },
+  options: Drawn = {},
 ) {
-  const [width, height] = [FORMATS[format].width * 2, FORMATS[format].height * 2]
-  const drawn = await drawer.draw(job, time, { width, height, fine: 1, light })
-  const { data } = drawn.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, width, height)
-  return encodePng(data, width, height, false)
+  return pngOf(await drawer.draw(job, 0, { ...options, width, height, fine: 1 }))
 }
 
-/** Paths of light for each pixel of a finished studio picture: what is out of focus needs more than a film does. */
-const FINISHED = 128
-/** A studio picture as a PNG, in its full size. */
-export async function makePicture(drawer: FilmDrawer, job: FilmJob, format: FormatId, light: Light) {
-  const { width, height } = PICTURES[format]
-  const drawn = await drawer.draw(job, 0, { width, height, fine: 1, light, samples: FINISHED })
-  const { data } = drawn.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, width, height)
-  return encodePng(data, width, height, false)
+/** One frame of a film as a PNG, drawn as `makeFilm` draws it. */
+export async function makeFrame(
+  drawer: FilmDrawer,
+  job: FilmJob,
+  time: number,
+  { width, height }: { width: number; height: number },
+  options: Drawn = {},
+) {
+  const drawn = await drawer.draw(job, time, { ...options, width, height })
+  if (drawn.width === width) return pngOf(drawn)
+  const canvas = new OffscreenCanvas(width, height)
+  smaller(canvas).drawImage(drawn, 0, 0, width, height)
+  return pngOf(canvas)
+}
+function smaller(canvas: OffscreenCanvas) {
+  const ctx = canvas.getContext('2d', { alpha: false, willReadFrequently: true })!
+  ctx.imageSmoothingQuality = 'high'
+  return ctx
 }
 
-/** Writes a whole film. `step` hears how many frames are done and stops it by returning false. */
+/**
+ * Writes a whole film. `step` hears how many frames are done, sees the last one, and stops it by returning false.
+ * `stop` is asked while light is traced: true ends the film in the middle of a frame.
+ */
 export async function makeFilm(
   drawer: FilmDrawer,
   job: FilmJob,
   format: FormatId,
-  step: (done: number, all: number) => boolean | Promise<boolean> = () => true,
-  options: { width?: number; fine?: number; light?: Light; fps?: number } = {},
+  step: (done: number, all: number, frame: OffscreenCanvas) => boolean | Promise<boolean> = () => true,
+  options: {
+    width?: number
+    fine?: number
+    light?: Light
+    samples?: number
+    fps?: number
+    /** Hears how many frames are done, the last one in part. */
+    stop?: (done: number) => boolean
+  } = {},
 ): Promise<Uint8Array<ArrayBuffer> | null> {
   const full = FORMATS[format]
   const width = options.width ?? full.width
@@ -360,15 +403,16 @@ export async function makeFilm(
   const canvas = new OffscreenCanvas(width, height)
   const ctx = canvas.getContext('2d', { alpha: false })!
   ctx.imageSmoothingQuality = 'high'
-  const { fps = FPS } = options
+  const { fps = FPS, fine, light, samples, stop } = options
   const file = await writeFilm(canvas, fps)
   const all = framesOf(job.film, fps)
   try {
     for (let i = 0; i < all; i++) {
-      const drawn = await drawer.draw(job, i / fps, { width, height, fine: options.fine, light: options.light })
+      const inside = stop && ((part: number) => stop(i + part))
+      const drawn = await drawer.draw(job, i / fps, { width, height, fine, light, samples, stop: inside })
       ctx.drawImage(drawn, 0, 0, width, height)
       await file.add(i)
-      if (!(await step(i + 1, all))) {
+      if (!(await step(i + 1, all, canvas))) {
         await file.cancel()
         return null
       }
@@ -376,6 +420,7 @@ export async function makeFilm(
     return await file.finish()
   } catch (e) {
     await file.cancel().catch(() => {})
+    if (e instanceof Stopped) return null
     throw e
   }
 }

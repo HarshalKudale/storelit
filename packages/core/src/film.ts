@@ -31,6 +31,7 @@ import {
 import { fontId } from '@storelit/templates/fonts'
 import { alikeIn3d, appleNote, asItComes, capturesOn, mayBeOn, misfits, neededOn, type Standing3d } from './devices'
 import { emptyDocument } from './index'
+import { type Kind, kindOf, type Quality, qualityOf, sizeOf, withQuality } from './quality'
 import { brandColours, type Said, toldFor } from './story'
 
 /**
@@ -46,12 +47,15 @@ export interface FilmChanges extends FilmDocument {
   points?: Record<string, { x: number; y: number }>
   /** How far a device of a studio scene was moved, on top of what the scene itself says. Read by `studioDocument`. */
   moved?: Record<string, Moved>
+  /** How it is exported. Stands above `quality`, `resolution` and `fps`, which hold what a version before it can read. */
+  export?: Quality
 }
 export function filmDocument(product: Product): FilmChanges {
   const kept = product.documents[CINEMATICS]
-  if (!kept) return product.cinematics
+  const own = { ...product.cinematics, export: qualityOf(product, 'film') }
+  if (!kept) return own
   return {
-    ...product.cinematics,
+    ...own,
     words: kept.texts,
     fonts: Object.fromEntries(Object.entries(kept.theme).flatMap(([id, t]) => (t.font ? [[id, String(t.font)]] : []))),
     points: Object.fromEntries(
@@ -62,8 +66,10 @@ export function filmDocument(product: Product): FilmChanges {
   }
 }
 /** The product with such changes kept. */
-export function withFilmDocument(product: Product, changes: FilmChanges): Product {
-  const { words = {}, fonts = {}, points = {}, moved: _, ...cinematics } = changes
+export function withFilmDocument(before: Product, changes: FilmChanges): Product {
+  const { words = {}, fonts = {}, points = {}, moved: _, export: quality, ...rest } = changes
+  const product = quality ? withQuality({ ...before, cinematics: rest }, 'film', quality) : before
+  const cinematics = quality ? product.cinematics : rest
   const kept = product.documents[CINEMATICS]
   if (!kept && ![words, fonts, points].some((all) => Object.keys(all).length)) return { ...product, cinematics }
   const layers: Record<string, Record<string, LayerEdit>> = {}
@@ -108,7 +114,16 @@ export interface PlannedFilm {
   missing?: string
   /** What to know before publishing. */
   issues: Issue[]
-  files: { format: FormatId; name: string }[]
+  kind: Kind
+  /** How it is exported. Plain colours have no light to follow, whatever was chosen. */
+  quality: Quality
+  files: PlannedFile[]
+}
+export interface PlannedFile {
+  format: FormatId
+  name: string
+  width: number
+  height: number
 }
 
 /** Every text of a film, by the name its words are kept under: `title.` or `line.` and the shot's id. */
@@ -321,6 +336,14 @@ export function planFilm(product: Product, film: Film, doc: FilmChanges): Planne
     ? product.assets.find((a) => a.id === product.brand.logoAssetId)
     : undefined
   const still = film.kit === STUDIO
+  const kind = kindOf(film)
+  const chosen = doc.export ?? qualityOf({ documents: {}, cinematics: doc }, kind)
+  const quality: Quality = made.stage.look === 'flat' ? { ...chosen, light: 'quick' } : chosen
+  const { resolution, fps } = quality
+  // Each size and speed has its own file, so one never replaces another. The usual ones go without a name.
+  const as = still
+    ? `${resolution === '4k' ? '' : `-${resolution}`}.png`
+    : `${resolution === '1080p' ? '' : `-${resolution}`}${fps === 30 ? '' : `-${fps}fps`}.mp4`
   return {
     job: { film: made, slots, starts, ...(told ? { say: told.say } : {}), ...(logo ? { logo: logo.hash } : {}) },
     media,
@@ -343,12 +366,12 @@ export function planFilm(product: Product, film: Film, doc: FilmChanges): Planne
         still ? 'this picture' : 'this film',
       ),
     ],
+    kind,
+    quality,
     files: FORMAT_IDS.filter((f) => !doc.skip.includes(f)).map((format) => ({
       format,
-      // Each size and speed has its own file, so one never replaces another.
-      name: still
-        ? `${film.id}-${format}.png`
-        : `${film.id}-${format}${doc.resolution === '4k' ? '-4k' : ''}${doc.fps === 60 ? '-60fps' : ''}.mp4`,
+      name: `${film.id}-${format}${as}`,
+      ...sizeOf(kind, format, resolution),
     })),
   }
 }

@@ -382,7 +382,7 @@ importers:
         specifier: ~0.188.0
         version: 0.188.0
       three-gpu-pathtracer:
-        specifier: ~0.0.31
+        specifier: 0.0.31
         version: 0.0.31(react@19.3.1)(three-mesh-bvh@0.10.1(three@0.188.0))(three@0.188.0)
       three-mesh-bvh:
         specifier: ~0.10.1

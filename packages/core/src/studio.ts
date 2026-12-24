@@ -8,6 +8,7 @@ import { MOCKUPS } from '@storelit/kits'
 import { type KitDocument, LayerEdit, type Product } from '@storelit/schema'
 import { type FilmChanges, inFilm, type PlannedFilm, planFilm } from './film'
 import { emptyDocument } from './index'
+import { qualityOf, withQuality } from './quality'
 
 /** How a device is seen in a picture, measured on the set by the page that draws it. */
 export interface Seen {
@@ -115,9 +116,11 @@ export const studioDocument = (product: Product): FilmChanges => ({
   quality: 'traced',
   resolution: '1080p',
   fps: 30,
+  export: qualityOf(product, 'mockup'),
 })
 /** The product with such a document kept, and its scene as the mockup on show. Films stay as they are. */
-export function withStudioDocument(product: Product, doc: FilmChanges): Product {
+export function withStudioDocument(before: Product, doc: FilmChanges): Product {
+  const product = doc.export ? withQuality(before, 'mockup', doc.export) : before
   const { theme, looks, devices, slots, starts, moved = {} } = doc
   const layers: KitDocument['layers'] = {}
   for (const [key, m] of Object.entries(moved)) {

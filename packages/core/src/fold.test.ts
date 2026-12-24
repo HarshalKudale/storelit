@@ -385,6 +385,9 @@ describe('changes by an agent', () => {
     expect(mockup('fold-one', { use: { cover: 'iphone-duo' }, fold: 60 })).not.toThrow()
     expect(mockup('fold-one', { layers: { 'wide/main/phone': { device: 'iphone' } } })).toThrow(/cannot stand/)
     expect(() => kits({ use: { phone: 'ipad' } })).toThrow(/cannot stand where a phone does/)
+    expect(() => kits({ use: { watch: 'ipad' } })).toThrow(
+      /no "watch" here. There are: phone, tablet, desktop, cover, inner/,
+    )
   })
   it('are refused with what is possible', () => {
     expect(() => kits({ use: { cover: 'android-fold' } })).toThrow(/iphone-duo/)

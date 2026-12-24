@@ -6,13 +6,12 @@ import {
   type Film,
   FilmSchema,
   FORMAT_IDS,
-  FORMATS,
+  framesOf,
   isMoved,
   LookId,
   looksOf,
   Moved,
   NOT_MOVED,
-  PICTURES,
   scenes,
   secondsOf,
 } from '@storelit/films'
@@ -56,6 +55,7 @@ import {
   withFilmDocument,
 } from './film'
 import { emptyDocument, type Plan, placeKey, placeOfLayer, plan, templateOf, templatesOf, withScreen } from './index'
+import { changedQuality, kindOf, PRESET_IDS, qualityInWords, RESOLUTION_IDS, SAMPLES, SPEEDS } from './quality'
 import { isClose, slotIn } from './story'
 import { sceneOf, studioDocument, withStudioDocument } from './studio'
 import { withCaption, withWords } from './words'
@@ -74,12 +74,12 @@ export const only = <T extends z.ZodRawShape>(shape: T) =>
   })
 const Device = z.enum(DEVICE_IDS)
 /** Kind of screen to the device that shows it, everywhere in a kit or film. `cover` and `inner` are those of foldables. */
-const Devices = only({
-  phone: Device.optional(),
-  tablet: Device.optional(),
-  desktop: Device.optional(),
-  cover: Device.optional(),
-  inner: Device.optional(),
+const Devices = z.partialRecord(z.enum(SCREENS), Device, {
+  // A record and not an object, so that the tools an agent reads list the devices once and not for each kind.
+  error: (e) =>
+    e.code === 'unrecognized_keys'
+      ? `There is no ${e.keys.map((k) => `"${k}"`).join(' or ')} here. There are: ${SCREENS.join(', ')}.`
+      : undefined,
 })
 
 const KitChange = only({
@@ -121,10 +121,17 @@ const Staged = {
     .record(z.string(), only({ device: Device.optional(), body: Color.optional(), fold: Fold.optional() }))
     .optional(),
 }
+/** How it is exported. A preset stands for all of it, and what is named beside one changes only that. */
+const Exported = {
+  quality: z.enum([...PRESET_IDS, 'custom', 'traced']).optional(),
+  resolution: z.enum(RESOLUTION_IDS).optional(),
+  samples: z.number().int().min(SAMPLES.least).max(SAMPLES.most).optional(),
+}
 /** For a mockup in real light. */
 const SceneChange = only({
   template: z.string().optional(),
   ...Staged,
+  ...Exported,
   /** `moved` replaces what was set before, and null puts the device back where the scene has it. */
   devices: z
     .record(
@@ -148,9 +155,8 @@ const InKit = z.looseObject({
 const FilmChange = only({
   film: z.string().optional(),
   ...Staged,
-  quality: z.enum(['traced', 'quick']).optional(),
-  resolution: z.enum(['1080p', '4k']).optional(),
-  fps: z.union([z.literal(30), z.literal(60)]).optional(),
+  ...Exported,
+  fps: z.literal(SPEEDS).optional(),
   /** Words of this film alone, by `title.` or `line.` and the shot. null goes back to those of the project, "" says nothing. */
   words: z.record(z.string(), z.string().nullable()).optional(),
   font: z.enum(FONT_IDS).optional(),
@@ -442,9 +448,6 @@ function changeKit(
 function changeFilm(product: Product, change: z.infer<typeof FilmChange>, mine: readonly Film[]): Product {
   const film = change.film ? known('film', change.film, [...allFilms, ...mine], (f) => f.id) : filmOf(product, mine)
   const doc = changeStaged(product, film, filmDocument(product), change)
-  if (change.quality) doc.quality = change.quality
-  if (change.resolution) doc.resolution = change.resolution
-  if (change.fps) doc.fps = change.fps
   const texts = textsOf(film)
   if (!texts.length && (change.words || change.font || change.taps)) {
     const told = [...allFilms, ...mine].filter((f) => textsOf(f).length).map((f) => f.id)
@@ -496,7 +499,7 @@ function changeStaged(
   product: Product,
   film: Film,
   was: FilmChanges,
-  change: Omit<z.infer<typeof SceneChange>, 'template'>,
+  change: Omit<z.infer<typeof SceneChange>, 'template'> & Pick<z.infer<typeof FilmChange>, 'fps'>,
 ): FilmChanges {
   const doc: FilmChanges = { ...was, filmId: film.id }
   if (change.look) {
@@ -504,6 +507,11 @@ function changeStaged(
     doc.looks = { ...doc.looks, [film.id]: change.look }
   }
   if (change.formats) doc.skip = FORMAT_IDS.filter((f) => !change.formats?.includes(f))
+  const { quality, resolution, samples, fps } = change
+  if (samples !== undefined && planFilm(product, film, doc).job.film.stage.look === 'flat')
+    stop(`"${film.id}" stands in plain colours, which have no light to follow. Leave "samples" out.`)
+  if ([quality, resolution, samples, fps].some((v) => v !== undefined))
+    doc.export = changedQuality(kindOf(film), doc.export!, { quality, resolution, samples, fps })
   // Colours that follow the brand are left out, so that they go on following it.
   const base = film.story?.colours ? {} : film.theme
   if (change.theme) doc.theme = { ...doc.theme, [film.id]: { ...base, ...doc.theme[film.id], ...change.theme } }
@@ -666,6 +674,8 @@ const foldsOf = ({ job }: PlannedFilm) => {
   const folds = job.film.devices.flatMap((d) => Object.values(foldIn(d.device, d.fold)).map((fold) => [d.id, fold]))
   return folds.length ? { fold: Object.fromEntries(folds) as Record<string, number> } : {}
 }
+const framesIn = ({ kind, job, quality }: PlannedFilm) =>
+  kind === 'film' ? `, ${framesOf(job.film, quality.fps)} frames` : ''
 export const describeFilm = (planned: PlannedFilm) => ({
   id: planned.job.film.id,
   look: planned.job.film.stage.look,
@@ -690,16 +700,16 @@ export const describeFilm = (planned: PlannedFilm) => ({
         notes: planned.issues.map((i) => i.message),
       }
     : {}),
-  files: planned.files.map((f) => `${f.name} (${FORMATS[f.format].width}×${FORMATS[f.format].height})`),
+  export: `${planned.quality.id}: ${qualityInWords(planned.kind, planned.quality)}`,
+  files: planned.files.map((f) => `${f.name} (${f.width}×${f.height}${framesIn(planned)})`),
 })
 export const describeScene = (planned: PlannedFilm) => {
-  const { shots: _, files: __, ...rest } = describeFilm(planned)
+  const { shots: _, ...rest } = describeFilm(planned)
   const moved = planned.job.film.devices.flatMap((d) => (isMoved(d.moved) ? [[d.id, d.moved] as const] : []))
   return {
     ...rest,
     ...(moved.length ? { moved: Object.fromEntries(moved) } : {}),
     theme: planned.job.film.theme,
-    files: planned.files.map((f) => `${f.name} (${PICTURES[f.format].width}×${PICTURES[f.format].height})`),
   }
 }
 

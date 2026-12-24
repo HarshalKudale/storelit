@@ -9,16 +9,17 @@ import {
   planFilm,
   slotsOf,
   withFilmDocument,
+  withoutTracing,
 } from '@storelit/core'
 import { type Film, FORMAT_IDS, FORMATS, type FormatId, framesOf } from '@storelit/films'
-import type { FilmDocument } from '@storelit/schema'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { canTrace } from '../worker/film'
 import { ErrorBar } from './App'
 import { DevicePicker } from './Devices'
 import { useDrops } from './Drop'
-import { exportFilm, exportStill } from './exportFilm'
+import { ExportDialog } from './ExportDialog'
+import { exportStill } from './exportFilm'
 import type { Exported } from './exportKit'
 import { FilmWords } from './FilmWords'
 import { KeepFilm } from './Keep'
@@ -27,20 +28,20 @@ import { ExportResult, Rail, Section, TopBar, useUndoKeys } from './parts'
 import { Aimed, Captures, FilmCard, Settings, useCards, useScreens, useStageAim } from './Staged'
 import { toAssets } from './Tray'
 
-/** Time to go, once enough is done to tell. */
-function left(part: number, began: number) {
-  const gone = (performance.now() - began) / 1000
-  if (part < 0.02 || gone < 5) return ''
-  const seconds = (gone / part) * (1 - part)
-  return seconds < 90 ? `, ${Math.ceil(seconds / 10) * 10} s left` : `, ${Math.round(seconds / 60)} min left`
-}
-
 /** Films belong to the project, as mockups do. Every one is on the list, whichever captures there are. */
 export function Cinematics() {
   useUndoKeys('cinematics')
   const product = useStore((s) => s.product)!
   const { update, fail } = useStore.getState()
-  const doc = useMemo(() => filmDocument(product), [product])
+  /** undefined until the browser has said. */
+  const [able, setAble] = useState<boolean>()
+  useEffect(() => {
+    void canTrace().then(setAble, () => setAble(false))
+  }, [])
+  const doc = useMemo(() => {
+    const own = filmDocument(product)
+    return able === false ? { ...own, export: withoutTracing('film', own.export!) } : own
+  }, [product, able])
   const all = useStore((s) => s.myFilms)
   const mine = useMemo(() => all.filter((f) => !f.kit), [all])
   const listed = useMemo(() => listFilms(product, mine), [product, mine])
@@ -49,23 +50,9 @@ export function Cinematics() {
   const [format, setFormat] = useState<FormatId>('wide')
   const [run, setRun] = useState(0)
   const slots = slotsOf(film)
-  /** Part done, 0 to 1. */
-  const [progress, setProgress] = useState<number | null>(null)
+  /** From the settings to the last file. Nothing else can be done meanwhile, as they need the graphics card. */
+  const [exporting, setExporting] = useState(false)
   const [result, setResult] = useState<Exported | null>(null)
-  const stopped = useRef(false)
-  useEffect(() => {
-    stopped.current = false
-    return () => {
-      stopped.current = true
-    }
-  }, [])
-  const exporting = progress !== null
-  const began = useRef(0)
-  /** undefined until the browser has said. */
-  const [able, setAble] = useState<boolean>()
-  useEffect(() => {
-    void canTrace().then(setAble, () => setAble(false))
-  }, [])
   const [drawing, setDrawing] = useState(false)
   const at = useRef(0)
   const jump = useRef<(second: number) => void>(() => {})
@@ -107,29 +94,6 @@ export function Cinematics() {
   // The best light on one picture takes longer than the whole list.
   const listDrawn = list.every((f) => cards.has(f.id))
 
-  async function runExport() {
-    stopped.current = false
-    setProgress(0)
-    began.current = performance.now()
-    setResult(null)
-    try {
-      setResult(
-        await exportFilm(
-          product,
-          planned,
-          (part) => {
-            if (!stopped.current) setProgress(part)
-            return !stopped.current
-          },
-          useStore.getState().folder,
-        ),
-      )
-    } catch (e) {
-      fail(e)
-    }
-    setProgress(null)
-  }
-
   const card = ({ film: f, seconds }: (typeof listed)[number]) => (
     <FilmCard
       key={f.id}
@@ -151,24 +115,8 @@ export function Cinematics() {
     <div className="flex h-screen flex-col bg-back" {...drops.spread}>
       {drops.note}
       <TopBar title="Cinematics" place="cinematics">
-        {exporting && (
-          <button
-            type="button"
-            className="btn"
-            onClick={() => {
-              stopped.current = true
-            }}
-          >
-            Cancel
-          </button>
-        )}
-        <button
-          type="button"
-          className="btn btn-go"
-          disabled={exporting || planned.files.length === 0}
-          onClick={runExport}
-        >
-          {exporting ? `Rendering… ${Math.round(progress * 100)} %${left(progress, began.current)}` : 'Export film'}
+        <button type="button" className="btn btn-go" disabled={exporting} onClick={() => setExporting(true)}>
+          Export film
         </button>
       </TopBar>
       <ErrorBar />
@@ -227,7 +175,7 @@ export function Cinematics() {
             onBusy={setDrawing}
             at={at}
             jump={jump}
-            traced={!!able && listDrawn && doc.quality === 'traced' && planned.job.film.stage.look !== 'flat'}
+            traced={!!able && listDrawn && planned.quality.light === 'traced'}
           />
         </div>
         <aside className="w-68 shrink-0 overflow-auto border-l border-edge bg-panel">
@@ -253,78 +201,7 @@ export function Cinematics() {
                 toAssets()
               }}
             />
-            <Section title="Export">
-              <label className="block text-[11px] text-[#c4c4c4]">
-                Quality
-                <select
-                  aria-label="Quality"
-                  className="field mt-0.5 py-0.5 text-xs"
-                  value={able === false ? 'quick' : doc.quality}
-                  disabled={!able}
-                  onChange={(e) => change((d) => ({ ...d, quality: e.target.value as FilmDocument['quality'] }))}
-                >
-                  <option value="traced">Traced light: best, minutes for a film</option>
-                  <option value="quick">Quick: seconds for a film</option>
-                </select>
-              </label>
-              {able === false && (
-                <p className="text-[11px] text-dim">
-                  Traced light needs WebGPU, which this browser does not offer on this computer.
-                </p>
-              )}
-              <div className="grid grid-cols-2 gap-2">
-                <label className="block text-[11px] text-[#c4c4c4]">
-                  Size
-                  <select
-                    aria-label="Size"
-                    className="field mt-0.5 py-0.5 text-xs"
-                    value={doc.resolution}
-                    onChange={(e) =>
-                      change((d) => ({ ...d, resolution: e.target.value as FilmDocument['resolution'] }))
-                    }
-                  >
-                    <option value="1080p">Full HD</option>
-                    <option value="4k">4K</option>
-                  </select>
-                </label>
-                <label className="block text-[11px] text-[#c4c4c4]">
-                  Speed
-                  <select
-                    aria-label="Speed"
-                    className="field mt-0.5 py-0.5 text-xs"
-                    value={doc.fps}
-                    onChange={(e) => change((d) => ({ ...d, fps: Number(e.target.value) as FilmDocument['fps'] }))}
-                  >
-                    <option value={30}>30 fps</option>
-                    <option value={60}>60 fps</option>
-                  </select>
-                </label>
-              </div>
-              {doc.quality === 'traced' && able && (doc.resolution === '4k' || doc.fps === 60) && (
-                <p className="text-[11px] text-dim">
-                  About {(doc.resolution === '4k' ? 4 : 1) * (doc.fps === 60 ? 2 : 1)} times the wait of Full HD at 30
-                  fps.
-                </p>
-              )}
-              {FORMAT_IDS.map((f) => (
-                <label key={f} className="flex items-center gap-2 text-xs">
-                  <input
-                    type="checkbox"
-                    checked={!doc.skip.includes(f)}
-                    onChange={(e) =>
-                      change((d) => ({
-                        ...d,
-                        skip: e.target.checked ? d.skip.filter((x) => x !== f) : [...d.skip, f],
-                      }))
-                    }
-                  />
-                  {FORMATS[f].name}
-                  <span className="text-dim">
-                    {FORMATS[f].width * (doc.resolution === '4k' ? 2 : 1)} ×{' '}
-                    {FORMATS[f].height * (doc.resolution === '4k' ? 2 : 1)}
-                  </span>
-                </label>
-              ))}
+            <Section title="Still">
               <button
                 type="button"
                 className="btn w-full"
@@ -349,15 +226,25 @@ export function Cinematics() {
               >
                 {saving ? 'Saving…' : 'Save this moment as PNG'}
               </button>
-              <p className="text-[11px] text-dim">
-                MP4 without sound, for YouTube, websites and posts. Not for App Store previews, which must show only the
-                app itself.
-              </p>
             </Section>
           </fieldset>
         </aside>
       </div>
       <Captures film={film} doc={doc} planned={planned} slot={slot} disabled={exporting} assign={assign} />
+      {exporting && (
+        <ExportDialog
+          planned={planned}
+          doc={doc}
+          able={able}
+          format={format}
+          at={at.current}
+          change={change}
+          onDone={(made) => {
+            setExporting(false)
+            setResult(made ?? null)
+          }}
+        />
+      )}
       {result && <ExportResult result={result} onClose={() => setResult(null)} />}
     </div>
   )

@@ -38,6 +38,25 @@ export function coverOf(film: Film, fps = FPS) {
   const nth = film.story ? film.shots.findIndex((s) => film.devices.some((d) => !s.hide.includes(d.id))) : -1
   return nth < 0 ? framesOf(film, fps) - 1 : Math.round((startsOf(film)[nth]! + film.shots[nth]!.seconds * 0.8) * fps)
 }
+/** Whether anything lies over a film's pictures. A film without words is left exactly as it is drawn. */
+export const isWorded = (film: Film) => film.shots.some((s) => s.words || s.enter)
+/** The shot of a moment in which only words move, over a picture that stands still. */
+export function restingShot(film: Film, time: number): Shot | undefined {
+  const { shot } = shotAt(film, time)
+  return isWorded(film) && !shot.to && film.devices.every((d) => shot.hide.includes(d.id)) ? shot : undefined
+}
+/** For every frame, whether its picture is drawn. Where one rests below the words, it is drawn once and used again. */
+export function drawnFrames(film: Film, fps = FPS): boolean[] {
+  let kept = ''
+  return Array.from({ length: framesOf(film, fps) }, (_, i) => {
+    const shot = restingShot(film, i / fps)
+    if (!shot) return true
+    const key = JSON.stringify([shot.sky, shot.from])
+    const drawn = key !== kept
+    kept = key
+    return drawn
+  })
+}
 type Offsets = Required<Offset>
 const REST: Offsets = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, spin: 0, fold: 0 }
 /** How far each device is from its place. */

@@ -19,15 +19,18 @@ import {
   isScene,
   known,
   knownKit,
+  lasting,
   listFilms,
   listScenes,
   mockupNamed,
   type Own,
   type PlannedFilm,
+  type Progress,
   placesOf,
   plan,
   planFilm,
   planScene,
+  qualityInWords,
   readFilm,
   readTemplate,
   sceneOf,
@@ -35,6 +38,7 @@ import {
   templateOf,
   templatesOf,
   textsOf,
+  wholeTime,
   withAsset,
   withDevice,
 } from '@storelit/core'
@@ -96,12 +100,20 @@ Making pictures and films
   check <project> <kit>...          What a kit will write, what is missing, and the names used in changes.
   preview <project> <kit>...        A picture of everything in it, to look at. --all shows every template, mockup or film.
                                     --picture <id> shows one kind of picture, larger (ids are in "check").
+                                    --still <second> draws one frame of a film exactly as the export will, in the
+                                    quality asked for, and says how long the whole export takes.
   export <project> <kit>...         Write the files.
   <kit> is a kit's id, "mockups" or "cinematics".
   --template <id>                   Another template or mockup for this run only.
-  For mockups: --format wide|square|tall, and --quality traced|quick for realistic ones
-  For cinematics: --film <id>, --format wide|square|tall, --quality traced|quick, --resolution 1080p|4k, --fps 30|60,
+  For mockups: --format wide|square|tall, and for realistic ones --quality, --resolution and --samples
+  For cinematics: --film <id>, --format wide|square|tall, --quality, --resolution, --samples, --fps,
                   --still <second> for one picture
+
+  --quality quick|standard|high|best  A preset. "quick" takes seconds; the others follow real light, each longer than
+                                      the one before. Without it, the project's own. The options below change parts of it.
+  --samples 8 to 1024               Paths of light for each pixel. More are smoother and take longer in proportion.
+  --resolution 720p|1080p|1440p|4k  Size. 4k has four times the pixels of 1080p, and takes four times as long.
+  --fps 24|30|60                    Frames a second.
 
 What there is
   list projects|types|kits|templates <kit>|films|devices|fonts
@@ -130,6 +142,7 @@ const OPTIONS = {
   quality: { type: 'string' },
   resolution: { type: 'string' },
   fps: { type: 'string' },
+  samples: { type: 'string' },
   still: { type: 'string' },
   picture: { type: 'string' },
   to: { type: 'string' },
@@ -265,20 +278,23 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
     const { id, folder } = await find(name)
     let { product } = await store.open(id)
     const own = await mine()
-    if (o.film || o.format || o.quality || o.resolution || o.fps)
+    const number = (given: string | undefined) => (given === undefined ? undefined : Number(given))
+    const quality = { quality: o.quality, resolution: o.resolution, samples: number(o.samples) }
+    const asks = Object.values(quality).some((v) => v !== undefined)
+    const [films, mockups] = [FILMS, MOCKUPS.id].map((id) => rest.slice(1).includes(id))
+    if (o.film || o.format || (films && (asks || o.fps)))
       product = applyChange(
         product,
-        {
-          cinematics: {
-            film: o.film,
-            formats: o.format,
-            quality: o.quality,
-            resolution: o.resolution,
-            fps: o.fps === undefined ? undefined : Number(o.fps),
-          },
-        },
+        { cinematics: { film: o.film, formats: o.format, ...(films ? { ...quality, fps: number(o.fps) } : {}) } },
         own,
       )
+    const scene = mockups ? sceneRun(product, MOCKUPS.id, own)?.job.film.id : undefined
+    if (scene && asks) product = applyChange(product, { kits: { mockups: { template: scene, ...quality } } }, own)
+    // Said rather than passed over in silence. Flat pictures are always quick, so that much may be asked of them.
+    const idle =
+      !films && !scene && (['samples', 'resolution', 'quality'] as const).find((k) => o[k] && o[k] !== 'quick')
+    if (idle) stop(`--${idle} goes with cinematics and realistic mockups only.`)
+    if (o.fps && !films) stop('--fps goes with cinematics only.')
     // The sizes of a realistic mockup are kept apart from those of films.
     if (o.format) {
       const skip = FORMAT_IDS.filter((f) => !o.format?.includes(f))
@@ -316,6 +332,70 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
     for (const id of list) if (id !== FILMS) knownKit(id)
     if (o.template && list.length > 1) stop('--template goes with one kit at a time.')
     return list
+  }
+  /** Whether a film or realistic mockup can be made here. */
+  function ready(planned: PlannedFilm, page: Hidden) {
+    const { film } = planned.job
+    const what = planned.kind === 'mockup' ? 'mockup' : 'film'
+    if (planned.missing) stop(`${film.id} ${planned.missing}. Add one, or choose another ${what}.`)
+    const { light } = planned.quality
+    if (light === 'traced' && !page.able.trace)
+      stop(
+        `Traced light needs WebGPU on a graphics card, which ${page.browser} does not give here. Add --quality quick to export with the quick light.`,
+      )
+    return { light }
+  }
+  /** The frame of a film that --still names. */
+  function frameAt({ job: { film } }: PlannedFilm) {
+    const second = Number(o.still)
+    if (!(second >= 0 && second <= secondsOf(film))) stop(`--still is a second between 0 and ${secondsOf(film)}.`)
+    return Math.min(framesOf(film) - 1, Math.round(second * FPS))
+  }
+  const farIn = (kind: PlannedFilm['kind'], p: Progress) =>
+    [
+      kind === 'film' ? `Frame ${p.frame} of ${p.frames}` : `Picture ${p.file} of ${p.files}`,
+      ...(kind === 'film' && p.files > 1 ? [`${p.format}, film ${p.file} of ${p.files}`] : []),
+      `${Math.floor(p.part * 100)}%`,
+      ...(p.left === undefined ? [] : [`about ${lasting(p.left)} left`]),
+    ].join(', ')
+  /** One frame of a film as the export will have it, and what that says about the whole. */
+  async function trial(product: Product, folder: string, own: Own, list: string[]) {
+    if (list.length !== 1 || list[0] !== FILMS) return stop('--still goes with cinematics only.')
+    const planned = filmRun(product, own)
+    const page = await browser()
+    const { light } = ready(planned, page)
+    const { job, kind, quality, files } = planned
+    const frame = frameAt(planned)
+    const { format, width, height } = files[0] ?? stop('No shape of it is switched on. Name one with --format.')
+    const name = `${job.film.id}-${format}-${String(frame).padStart(3, '0')}-${quality.id}.png`
+    step(`Drawing one frame of ${width}×${height}: ${qualityInWords(kind, quality)}…`)
+    const most = way.show ? (way.room ?? 1) : 0
+    const task = { do: 'trial', product, planned, name, format, time: frame / FPS, most }
+    const { seconds, views } = await page.ask<{ seconds: number; views: string[] }>(task)
+    way.show?.(views)
+    const whole =
+      light === 'traced' ? wholeTime(planned, { size: width * height, samples: quality.samples, seconds }) : undefined
+    const file = join(folder, 'exports', 'previews', name)
+    const frames = files.length * framesOf(job.film, quality.fps)
+    const said = whole === undefined ? 'takes seconds to a minute or two' : `takes about ${lasting(whole)}`
+    give(
+      {
+        files: [file],
+        size: `${width}×${height}`,
+        quality: quality.id,
+        light,
+        ...(light === 'traced' ? { samples: quality.samples } : {}),
+        fps: quality.fps,
+        seconds: Math.round(seconds * 10) / 10,
+        export: {
+          files: files.map((f) => f.name),
+          frames,
+          ...(whole === undefined ? {} : { seconds: Math.round(whole) }),
+        },
+      },
+      `${file}\nDrawn in ${seconds.toFixed(1)} s. The export has ${frames} frames in ${files.length} ${files.length === 1 ? 'file' : 'files'} and ${said}.`,
+    )
+    return 0
   }
   /** The same remark about several files is said once. */
   const issueLines = (issues: (Issue & { where: string })[]) => {
@@ -511,6 +591,7 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
                       ...(k.notes ?? []).map((n) => `  Note: ${n}`),
                     ]
                   : []),
+                `  export: ${k.export}`,
                 ...k.files.map((f) => `  ${f}`),
               ].join('\n')
             const lines = k.pictures.flatMap((a) => [
@@ -544,6 +625,9 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
       const faults: string[] = []
       let looked = false
       let room = way.room ?? 0
+      if (o.still !== undefined) return await trial(product, folder, own, list)
+      if (o.quality ?? o.samples ?? o.resolution ?? o.fps)
+        stop('Add --still <second> to see one frame of a film in that quality. The usual preview is always the same.')
       for (const [i, id] of list.entries()) {
         const scene = sceneRun(product, id, own)
         const rows =
@@ -581,57 +665,39 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
       const page = await browser()
       if (page.able.software) say('No graphics card can be used here, so the processor draws. That is slow for films.')
       for (const id of list) {
-        const scene = sceneRun(product, id, own)
-        if (scene) {
-          const { film } = scene.job
-          if (scene.missing) stop(`${film.id} ${scene.missing}. Add one, or choose another mockup.`)
-          const light = o.quality === 'quick' ? 'quick' : 'traced'
-          if (light === 'traced' && !page.able.trace)
-            stop(
-              `Traced light needs WebGPU on a graphics card, which ${page.browser} does not give here. Add --quality quick to export with the quick light.`,
-            )
-          step(`Making ${scene.files.map((f) => f.name).join(', ')} with ${light} light…`)
-          const made = await page.ask<Exported>({ do: 'scene', product, folder, planned: scene, light })
-          results.push({ kit: id, light, ...made })
-          continue
-        }
-        if (id !== FILMS) {
+        const planned = sceneRun(product, id, own) ?? (id === FILMS ? filmRun(product, own) : undefined)
+        if (!planned) {
           step(`Exporting ${id}…`)
           const { planned } = kitRun(product, id, own)
           const made = await page.ask<Exported>({ do: 'kit', product, folder, kit: id, plan: planned })
           results.push({ kit: id, ...made })
           continue
         }
-        const planned = filmRun(product, own)
-        const { film } = planned.job
-        if (planned.missing) stop(`${film.id} ${planned.missing}. Add one, or choose another film.`)
-        const traced = product.cinematics.quality === 'traced' && film.stage.look !== 'flat'
-        if (traced && !page.able.trace)
-          stop(
-            `Traced light needs WebGPU on a graphics card, which ${page.browser} does not give here. Add --quality quick to export with the quick light.`,
-          )
+        const { light } = ready(planned, page)
         if (o.still !== undefined) {
-          const second = Number(o.still)
-          if (!(second >= 0 && second <= secondsOf(film))) stop(`--still is a second between 0 and ${secondsOf(film)}.`)
-          const frame = Math.min(framesOf(film) - 1, Math.round(second * FPS))
+          const frame = frameAt(planned)
           for (const format of o.format ? FORMAT_IDS.filter((f) => o.format?.includes(f)) : (['wide'] as const))
             results.push({
               kit: id,
-              light: traced ? 'traced' : 'quick',
+              light,
               ...(await page.ask<Exported>({ do: 'film', product, folder, planned, still: { format, frame } })),
             })
           continue
         }
-        if (!page.able.h264) stop(`${page.browser} cannot write H.264 video. Use Chrome, Brave or Edge.`)
-        step(`Making ${planned.files.map((f) => f.name).join(', ')} with ${traced ? 'traced' : 'quick'} light…`)
-        const began = Date.now()
-        let told = began
-        const made = await page.ask<Exported>({ do: 'film', product, folder, planned }, (part) => {
-          if (Date.now() - told < 10_000 || part <= 0) return
-          told = Date.now()
-          step(`${Math.round(part * 100)}%, about ${Math.ceil((((told - began) / part) * (1 - part)) / 1000)} s left`)
+        if (id === FILMS && !page.able.h264)
+          stop(`${page.browser} cannot write H.264 video. Use Chrome, Brave or Edge.`)
+        const { kind, quality, files } = planned
+        step(
+          `Making ${files.map((f) => `${f.name} (${f.width}×${f.height})`).join(', ')}: ${qualityInWords(kind, quality)}…`,
+        )
+        let told = 0
+        const made = await page.ask<Exported>({ do: 'film', product, folder, planned }, (p) => {
+          // The first word as soon as there is something to say, and then now and again.
+          if (p.left === undefined || (told && p.gone - told < 10)) return
+          told = p.gone
+          step(farIn(kind, p))
         })
-        results.push({ kit: id, light: traced ? 'traced' : 'quick', ...made })
+        results.push({ kit: id, light, ...made })
       }
       const full = results.map((r) => ({ ...r, files: r.files.map((f) => join(r.folder, f)) }))
       const ok = full.every((r) => r.files.length > 0 && !r.issues.some((i) => i.level === 'error'))

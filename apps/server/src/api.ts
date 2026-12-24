@@ -34,7 +34,8 @@ export interface Agent {
   next(): Promise<unknown>
   /** A file the page is asked to look at. */
   file(id: string): Uint8Array | undefined
-  step(part: number): void
+  /** Hears how far it is. */
+  step(progress: unknown): void
   done(answer: { result?: unknown; error?: string }): void
 }
 
@@ -47,7 +48,7 @@ export function createApi(store: Store, token: string, agent?: Agent) {
     if (!sameToken(req.headers['x-storelit-token'], token)) throw new Fail(401, 'This page is out of date. Reload it.')
     if (id === 'agent' && agent) {
       if (section === 'next' && method === 'GET') return agent.next()
-      if (section === 'step' && method === 'POST') return agent.step(Number((await json(req)).part))
+      if (section === 'step' && method === 'POST') return agent.step(await json(req))
       if (section === 'done' && method === 'POST') return agent.done(await json(req))
       const file = section === 'file' && method === 'GET' && agent.file(a ?? '')
       if (file) return Buffer.from(file)
@@ -83,7 +84,7 @@ export function createApi(store: Store, token: string, agent?: Agent) {
     } else if (a === 'exports' && b) {
       const file = url.pathname.split('/')[6]
       if (method === 'POST') return store.finishExport(project, b, (await json(req)).files)
-      if (method === 'PUT' && file) return store.writeExport(project, b, decodeURIComponent(file), await body(req))
+      if (method === 'PUT' && file) return store.writeExport(project, b, decodeURIComponent(file), req)
     }
     throw new Fail(404, 'Not found.')
   }

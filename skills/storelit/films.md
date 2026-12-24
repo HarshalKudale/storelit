@@ -7,13 +7,32 @@ which is which, with devices and seconds. `storelit preview Loam cinematics --al
 
 ```
 storelit export Loam cinematics --film turntable --format wide --quality quick     # a draft, in seconds
-storelit export Loam cinematics --film turntable --format wide                     # final, light is traced
+storelit preview Loam cinematics --film turntable --format wide --still 2.5 --quality high   # one frame of the final film, and how long all of it takes
+storelit export Loam cinematics --film turntable --format wide --quality high      # final
 storelit export Loam cinematics --film turntable --still 2.5                       # one moment as a large PNG
 ```
 
-- Traced light takes about a second a frame on a fast graphics card, so minutes for a film and much longer in 4K. **Run
-  it in the background**, one format at a time, and do not set a short time limit. It prints the time left.
-- If traced light cannot be used, the command stops and says so. Use `--quality quick`, and tell the user.
+## Quality
+
+| `--quality` | What it is                             | One frame on a fast graphics card |
+| ----------- | -------------------------------------- | --------------------------------- |
+| `quick`     | 1080p in simple light                  | next to nothing                   |
+| `standard`  | 1080p in real light, 64 samples        | 1 to 2 seconds                    |
+| `high`      | 1080p in real light, 128 samples       | 2 to 4 seconds                    |
+| `best`      | 4K in real light, 128 samples          | 8 to 15 seconds                   |
+
+- A film has 30 frames a second, so 210 for seven seconds, **for each shape**. `preview --still` with the same options says how long
+  yours takes on this computer. Tell the user before you start anything over ten minutes, and offer the preset below it.
+- To change a part of a preset: `--samples 8` to `1024` (paths of light for each pixel: more are calmer and take longer in
+  proportion), `--resolution 720p|1080p|1440p|4k`, `--fps 24|30|60`. For example `--quality high --resolution 1440p --fps 60`.
+- Without any of these the project's own settings count, which the user may have chosen in the editor. If the user has said
+  what they want, keep it: `storelit set Loam '{ "cinematics": { "quality": "high", "fps": 60 } }'`.
+- **Run a film in real light in the background**, one shape at a time, and do not set a short time limit. It prints the frames done and
+  the time left.
+- If real light cannot be used, the command stops and says so. Use `--quality quick`, and tell the user.
+
+## Good to know
+
 - Looks: `soft` bright studio, `dark` dark studio, `glow` lit by the screens, `flat` plain colours.
 - A still is named after its picture number, 30 for each second.
 - Films have no sound. They suit websites, posts and YouTube. They cannot be App Store previews: Apple
@@ -37,7 +56,7 @@ For a "promo", "launch video", "trailer", "ad" or "explainer". Everything in it 
 3. `storelit check Loam cinematics --film story` lists every scene and every word under the name it is changed by, and says what is missing.
 4. `storelit preview Loam cinematics --film story --format wide`, then `tall`: open them. Each scene is there twice, as it begins and as it stands.
 5. `storelit export Loam cinematics --film story --quality quick` makes all three sizes, in about twenty seconds each with a graphics card.
-   A film begins on an empty ground: for a cover picture add `--still` with a second at which its words stand. `poster` is always quick. Traced light makes `story` a little softer and takes many minutes: only if the user asks for the best quality.
+   A film begins on an empty ground: for a cover picture add `--still` with a second at which its words stand. `poster` is always quick. Real light makes `story` a little softer and takes many minutes: only if the user asks for the best quality.
 
 What can be changed for one film alone, in `cinematics` of `storelit set`, for the `film` named beside it:
 

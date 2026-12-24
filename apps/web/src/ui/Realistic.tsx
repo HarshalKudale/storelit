@@ -1,16 +1,24 @@
 /** A mockup in real light: a scene that is seen, changed and exported whole. */
-import { type Looked, type PlannedFilm, planScene, slotsOf, studioDocument, withStudioDocument } from '@storelit/core'
+import {
+  type Looked,
+  type PlannedFilm,
+  planFilm,
+  slotsOf,
+  studioDocument,
+  withoutTracing,
+  withStudioDocument,
+} from '@storelit/core'
 import { type Film, FORMAT_IDS, type FormatId, PICTURES } from '@storelit/films'
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { canStage, canTrace, filmWorker, supplyFilm } from '../worker/film'
 import { ErrorBar } from './App'
 import { useDrops } from './Drop'
-import { exportScene } from './exportFilm'
+import { ExportDialog } from './ExportDialog'
 import type { Exported } from './exportKit'
 import { KeepFilm } from './Keep'
 import { Position } from './Position'
-import { ExportResult, Rail, Section, TopBar } from './parts'
+import { ExportResult, Rail, TopBar } from './parts'
 import { Aimed, Captures, type Change, Settings, useScreens, useStageAim } from './Staged'
 import { toAssets } from './Tray'
 
@@ -64,7 +72,7 @@ function Sight({
   useEffect(() => {
     if (running.current) {
       // Nobody waits for the light on a picture that is no longer wanted.
-      if (tracing.current && tracing.current !== key) void filmWorker().stop()
+      if (tracing.current && (held || tracing.current !== key)) void filmWorker().stop()
       return
     }
     if (held) return
@@ -108,6 +116,7 @@ function Sight({
         onBusy(light)
         // Said only when there is something to wait for.
         const late = setTimeout(() => setDoing(light === 'quick' ? 'Loading…' : 'Adding light…'), 200)
+        let ended = false
         try {
           if (light === 'quick') {
             await supplyFilm(useStore.getState().product!, now.planned)
@@ -118,7 +127,7 @@ function Sight({
             if (bitmap && wish.current.key === now.key) show(bitmap, light)
             else bitmap?.close()
             // Stopped: whatever is wanted now comes next.
-            if (!bitmap && wish.current.key === now.key) break
+            ended = !bitmap && wish.current.key === now.key
           }
         } catch (e) {
           if (!gone.current) useStore.getState().fail(e)
@@ -126,6 +135,7 @@ function Sight({
         clearTimeout(late)
         setDoing('')
         tracing.current = ''
+        if (ended) break
         shown.current[light] = now.key
       }
       running.current = false
@@ -175,26 +185,22 @@ export function Realistic({
   onBusy(busy: { drawing: Drawing; exporting: boolean }): void
 }) {
   const product = useStore((s) => s.product)!
-  const { update, fail } = useStore.getState()
-  const doc = useMemo(() => studioDocument(product), [product])
-  const planned = planScene(product, scene)
-  const [format, setFormat] = useState<FormatId>('wide')
-  const [looked, setLooked] = useState<{ job: PlannedFilm['job']; found: Looked }>()
-  const [progress, setProgress] = useState<number | null>(null)
-  const [result, setResult] = useState<Exported | null>(null)
-  const exporting = progress !== null
-  const stopped = useRef(false)
-  useEffect(() => {
-    stopped.current = false
-    return () => {
-      stopped.current = true
-    }
-  }, [])
+  const { update } = useStore.getState()
   /** undefined until the browser has said. */
   const [able, setAble] = useState<boolean>()
   useEffect(() => {
     void canTrace().then(setAble, () => setAble(false))
   }, [])
+  const doc = useMemo(() => {
+    const own = studioDocument(product)
+    return able === false ? { ...own, export: withoutTracing('mockup', own.export!) } : own
+  }, [product, able])
+  const planned = planFilm(product, scene, doc)
+  const [format, setFormat] = useState<FormatId>('wide')
+  const [looked, setLooked] = useState<{ job: PlannedFilm['job']; found: Looked }>()
+  /** From the settings to the last file. Nothing else can be done meanwhile, as they need the graphics card. */
+  const [exporting, setExporting] = useState(false)
+  const [result, setResult] = useState<Exported | null>(null)
   const [drawing, setDrawing] = useState<Drawing>()
   const change: Change = (patch, merge) =>
     update((p) => withStudioDocument(p, patch({ ...studioDocument(p), filmId: scene.id })), merge)
@@ -206,54 +212,17 @@ export function Realistic({
   const busy = drops.over ? 'quick' : drawing
   useEffect(() => onBusy({ drawing: busy, exporting }), [onBusy, busy, exporting])
 
-  async function runExport() {
-    stopped.current = false
-    setProgress(0)
-    setResult(null)
-    try {
-      setResult(
-        await exportScene(
-          product,
-          planned,
-          // Asked here again: the answer may not have come when the button is pressed.
-          (await canTrace()) ? 'traced' : 'quick',
-          (part) => {
-            if (!stopped.current) setProgress(part)
-            return !stopped.current
-          },
-          useStore.getState().folder,
-        ),
-      )
-    } catch (e) {
-      fail(e)
-    }
-    setProgress(null)
-  }
-
-  const doneOf = Math.min(planned.files.length, Math.round((progress ?? 0) * planned.files.length) + 1)
-
   return (
     <div className="flex h-screen flex-col bg-back" {...drops.spread}>
       {drops.note}
       <TopBar title="Mockups" place="mockups">
-        {exporting && (
-          <button
-            type="button"
-            className="btn"
-            onClick={() => {
-              stopped.current = true
-            }}
-          >
-            Cancel
-          </button>
-        )}
         <button
           type="button"
           className="btn btn-go"
-          disabled={exporting || planned.files.length === 0 || !canStage()}
-          onClick={runExport}
+          disabled={exporting || !canStage()}
+          onClick={() => setExporting(true)}
         >
-          {exporting ? `Making picture ${doneOf} of ${planned.files.length}…` : 'Export mockup'}
+          Export mockup
         </button>
       </TopBar>
       <ErrorBar />
@@ -330,35 +299,24 @@ export function Realistic({
                 change={change}
               />
             )}
-            <Section title="Export">
-              {FORMAT_IDS.map((f) => (
-                <label key={f} className="flex items-center gap-2 text-xs">
-                  <input
-                    type="checkbox"
-                    checked={!doc.skip.includes(f)}
-                    onChange={(e) =>
-                      change((d) => ({
-                        ...d,
-                        skip: e.target.checked ? d.skip.filter((x) => x !== f) : [...d.skip, f],
-                      }))
-                    }
-                  />
-                  {PICTURES[f].name}
-                  <span className="text-dim">
-                    {PICTURES[f].width} × {PICTURES[f].height}
-                  </span>
-                </label>
-              ))}
-              <p className="text-[11px] text-dim">
-                {able === false
-                  ? 'Real light needs WebGPU, which this browser does not offer on this computer. Pictures are made with a simpler light.'
-                  : 'PNG, with real light. Each takes 10 to 25 seconds on a fast graphics card.'}
-              </p>
-            </Section>
           </fieldset>
         </aside>
       </div>
       <Captures film={scene} doc={doc} planned={planned} slot={slot} disabled={exporting} assign={assign} />
+      {exporting && (
+        <ExportDialog
+          planned={planned}
+          doc={doc}
+          able={able}
+          format={format}
+          at={0}
+          change={change}
+          onDone={(made) => {
+            setExporting(false)
+            setResult(made ?? null)
+          }}
+        />
+      )}
       {result && <ExportResult result={result} onClose={() => setResult(null)} />}
     </div>
   )

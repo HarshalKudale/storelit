@@ -1,4 +1,4 @@
-import { FORMATS, type FormatId } from '@storelit/films'
+import type { FormatId } from '@storelit/films'
 import {
   type FilmJob,
   type FrameSize,
@@ -6,6 +6,7 @@ import {
   type Light,
   type Media,
   makeFilm,
+  makeFrame,
   makePicture,
   makeStill,
   openMedia,
@@ -54,6 +55,18 @@ const lettersOf = async ({ film, say, slots }: FilmJob) => {
 }
 /** Goes up when a traced preview is no longer wanted. */
 let wishes = 0
+/** Goes up when an export, or a picture on the way to one, is to end. Apart, as previews come and go beside it. */
+let halts = 0
+/** Milliseconds between two words about how far a film is, and between two looks at it. */
+const TOLD = 250
+const SHOWN = 1000
+/** What something is exported with. */
+export interface Making {
+  width: number
+  height: number
+  light: Light
+  samples: number
+}
 async function preview(from: typeof drawer, job: FilmJob, time: number, size: FrameSize) {
   const { width, height } = size
   await lettersOf(job)
@@ -116,37 +129,116 @@ const api = {
   stop() {
     wishes++
   },
-  still: (job: FilmJob, format: FormatId, time: number, light: Light) =>
+  still: (job: FilmJob, format: FormatId, time: number, { light, samples }: Pick<Making, 'light' | 'samples'>) =>
     inTurn(async () => {
       await lettersOf(job)
-      const bytes = await makeStill(drawer, job, format, time, light)
+      const bytes = await makeStill(drawer, job, format, time, { light, samples })
       return transfer(bytes, [bytes.buffer])
     }),
-  /** A realistic mockup in full size, as a PNG. */
-  finished: (job: FilmJob, format: FormatId, light: Light) =>
-    inTurn(async () => {
-      const bytes = await makePicture(drawer, job, format, light)
-      return transfer(bytes, [bytes.buffer])
-    }),
-  /** An MP4, or null when `step` stopped it. */
+  /** Ends what is being exported, also in the middle of a picture. */
+  halt() {
+    halts++
+  },
+  /** One picture as a PNG, exactly as an export will have it, and the seconds it took. Null when `halt` came first. */
+  trial: (job: FilmJob, time: number, { width, height, light, samples }: Making) => {
+    const mine = halts
+    const stop = () => halts !== mine
+    return inTurn(async () => {
+      await lettersOf(job)
+      try {
+        // The first one holds the loading too, which an export has once and not with every picture.
+        await drawer.draw(job, time, { width, height, light, samples: 1, stop })
+        let seconds = 0
+        const watched: typeof drawer = {
+          ...drawer,
+          // Only the drawing counts. Writing it as a PNG is no part of a film.
+          async draw(...what) {
+            const began = performance.now()
+            const drawn = await drawer.draw(...what)
+            seconds = (performance.now() - began) / 1000
+            return drawn
+          },
+        }
+        const bytes = await (job.film.kit
+          ? makePicture(watched, job, { width, height }, { light, samples, stop })
+          : makeFrame(watched, job, time, { width, height }, { light, samples, stop }))
+        return transfer({ bytes, seconds }, [bytes.buffer])
+      } catch (e) {
+        if (e instanceof Stopped) return null
+        throw e
+      }
+    })
+  },
+  /** A realistic mockup as a PNG, or null when `halt` came first. `step` hears how much of its light was followed. */
+  finished: (job: FilmJob, { width, height, light, samples }: Making, step: (part: number) => void) => {
+    const mine = halts
+    let told = performance.now()
+    const stop = (part: number) => {
+      if (performance.now() - told > TOLD) {
+        told = performance.now()
+        step(part)
+      }
+      return halts !== mine
+    }
+    return inTurn(async () => {
+      try {
+        const bytes = await makePicture(drawer, job, { width, height }, { light, samples, stop })
+        return transfer(bytes, [bytes.buffer])
+      } catch (e) {
+        if (e instanceof Stopped) return null
+        throw e
+      }
+    })
+  },
+  /**
+   * An MP4, or null when `halt` came first. `step` hears how many frames are done, the last one perhaps in part, and
+   * now and then sees one, if `shown` says how wide.
+   */
   make: (
     job: FilmJob,
     format: FormatId,
-    { light, times, fps }: { light: Light; times: number; fps: number },
-    step: (part: number) => Promise<boolean>,
-  ) =>
-    inTurn(async () => {
+    { width, light, samples, fps, shown }: Omit<Making, 'height'> & { fps: number; shown?: number },
+    step: (done: number, frame?: ImageBitmap) => void,
+  ) => {
+    const mine = halts
+    return inTurn(async () => {
       await lettersOf(job)
+      let [told, seen] = [0, 0]
       const bytes = await makeFilm(
         drawer,
         job,
         format,
-        // Quick frames would spend more time asking than drawing.
-        (done, all) => (light === 'quick' && done % 5 ? true : step(done / all)),
-        { light, fps, width: FORMATS[format].width * times },
+        async (done, all, frame) => {
+          const now = performance.now()
+          if (shown && (now - seen > SHOWN || done === all)) {
+            seen = told = now
+            const small = { resizeWidth: shown, resizeHeight: Math.round((shown * frame.height) / frame.width) }
+            const bitmap = await createImageBitmap(frame, { ...small, resizeQuality: 'medium' })
+            step(done, transfer(bitmap, [bitmap]))
+          } else if (light === 'traced' || now - told > TOLD || done === all) {
+            // Quick frames would spend more time telling than drawing.
+            told = now
+            step(done)
+          }
+          return halts === mine
+        },
+        {
+          width,
+          light,
+          samples,
+          fps,
+          stop(done) {
+            if (performance.now() - told > TOLD) {
+              told = performance.now()
+              step(done)
+            }
+            return halts !== mine
+          },
+        },
       )
       return bytes && transfer(bytes, [bytes.buffer])
-    }),
+    })
+  },
 }
 export type FilmApi = typeof api
 expose(api)
