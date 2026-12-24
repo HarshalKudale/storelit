@@ -1,5 +1,5 @@
 import { type ChildProcess, spawn } from 'node:child_process'
-import { existsSync, mkdtempSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { chromium, expect, test } from '@playwright/test'
@@ -15,14 +15,22 @@ test.afterAll(() => {
   for (const child of children) child.kill('SIGKILL')
 })
 
-async function connect({ wait = 300, home }: { wait?: number; home?: string } = {}) {
+async function connect({
+  wait = 300,
+  home,
+  browser = chromium.executablePath(),
+}: {
+  wait?: number
+  home?: string
+  browser?: string
+} = {}) {
   const work = mkdtempSync(join(tmpdir(), 'ak-mcp-'))
   const child = spawn('node', [`${app}/server/main.js`, 'mcp'], {
     env: {
       ...process.env,
       STORELIT_HOME: home ?? join(work, 'home'),
       STORELIT_WEB: `${app}/web`,
-      STORELIT_BROWSER: chromium.executablePath(),
+      STORELIT_BROWSER: browser,
       STORELIT_WAIT: String(wait),
       TMPDIR: work,
       DISPLAY: '',
@@ -58,6 +66,13 @@ async function connect({ wait = 300, home }: { wait?: number; home?: string } = 
     const pictures = more.filter((c) => c.type === 'image')
     return { data: /^[[{]/.test(first.text) ? JSON.parse(first.text) : first.text, pictures }
   }
+  /** Waits for the result, however often the answer is that the work goes on. */
+  const whole = async (name: string, given: object) => {
+    let { data } = await call(name, given)
+    const waited = !!data.working
+    while (data.working) data = (await call('job', { id: data.job })).data
+    return { data, waited }
+  }
   await ask('initialize', { protocolVersion: '2025-11-25', capabilities: {} }).reply
   const end = async () => {
     const exit = new Promise((done) => child.once('exit', done))
@@ -66,7 +81,7 @@ async function connect({ wait = 300, home }: { wait?: number; home?: string } = 
     // The hidden browser and its profile are gone too.
     expect(readdirSync(work).filter((f) => f.startsWith('storelit-'))).toEqual([])
   }
-  return { ask, send, call, steps, end }
+  return { ask, send, call, whole, steps, end }
 }
 
 test('from captures to a finished kit, seeing every preview', async () => {
@@ -125,17 +140,19 @@ test('many pictures in one answer get lighter, and none is left out', async () =
   await end()
 })
 
+/** Whether a program is there, or with a minus any of its group. */
+const running = (pid: number) => {
+  try {
+    return process.kill(pid, 0)
+  } catch {
+    return false
+  }
+}
 const FILM = { project: 'Loam', kits: ['cinematics'], format: ['square'], quality: 'quick' }
 
 test('work that takes longer than an agent waits goes on, and arrives or is stopped', async () => {
   // So short that all drawing takes longer, on any computer.
-  const { call, end } = await connect({ wait: 0.02 })
-  const whole = async (name: string, given: object) => {
-    let { data } = await call(name, given)
-    const waited = !!data.working
-    while (data.working) data = (await call('job', { id: data.job })).data
-    return { data, waited }
-  }
+  const { call, whole, end } = await connect({ wait: 0.02 })
   await whole('create', { name: 'Loam', type: ['android'] })
   expect((await whole('add', { project: 'Loam', files: [`${loam}/phone-1-today.png`] })).data.added).toHaveLength(1)
   // As short a film as there can be: drawing without a graphics card is slow.
@@ -153,6 +170,27 @@ test('work that takes longer than an agent waits goes on, and arrives or is stop
   await Promise.all(Array.from({ length: 30 }, () => whole('show', { project: 'Loam' })))
   expect((await call('job', { id: data.job, stop: true })).data).toBe('Stopped export.')
   await end()
+})
+
+test('a browser that does not end when it is asked to is ended all the same', async () => {
+  const folder = mkdtempSync(join(tmpdir(), 'ak-stubborn-'))
+  const [browser, pid] = [join(folder, 'browser'), join(folder, 'pid')]
+  const script = `#!/bin/sh\necho $$ > "${pid}"\ntrap '' TERM\n"${chromium.executablePath()}" "$@"\n`
+  writeFileSync(browser, script, { mode: 0o755 })
+  const { call, whole, end } = await connect({ wait: 0.02, browser })
+  try {
+    await whole('create', { name: 'Loam', type: ['android'] })
+    await whole('add', { project: 'Loam', files: [`${loam}/phone-1-today.png`] })
+    let { data } = await call('export', { ...FILM, film: 'hero' })
+    while (!data.now.startsWith('Making')) data = (await call('job', { id: data.job })).data
+    await call('job', { id: data.job, stop: true })
+    // The program ends while the browser is still being ended.
+    await end()
+    await expect.poll(() => running(-Number(readFileSync(pid, 'utf8')))).toBe(false)
+  } finally {
+    const left = existsSync(pid) && Number(readFileSync(pid, 'utf8'))
+    if (left && running(-left)) process.kill(-left, 'SIGKILL')
+  }
 })
 
 test('a call that is taken back ends, says nothing more and leaves the next one its turn', async () => {
