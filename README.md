@@ -62,8 +62,9 @@ Files land in `~/Storelit/<your app>/exports/`.
 
 ![Four realistic mockups: a laptop on a concrete block, a phone in the shade of leaves, a laptop close up in the dark, and three phones among terracotta blocks](docs/images/studio.webp)
 
-Apple-style devices are our own drawings. Apple's marketing guidelines ask for Apple's own device pictures, so the app says so
-wherever one is used. Store and launch kits can also be made without devices.
+The devices are our own drawings of phones, tablets and computers that were on sale in December 2026, without logos, so no picture
+or film needs a credit. A device keeps its real shape whatever is on its screen. Apple's marketing guidelines ask for Apple's own device pictures and
+object to 3D models, so the app says so wherever one is used. Store and launch kits can also be made without devices.
 
 ## Change things yourself
 
@@ -148,5 +149,9 @@ them realistic, four promo films, eleven films without words, and a command line
 
 ## Licence
 
-MIT, see `LICENSE`. The bundled fonts, libraries and the weights of the noise remover keep their own licences, which come
-with the build in `licences.txt` and stand in `packages/render/weights/LICENSE`.
+MIT, see `LICENSE`. That includes the 3D models of the devices, which we drew ourselves. The bundled fonts, libraries and the weights
+of the noise remover keep their own licences, which come with the build in `licences.txt` and stand in
+`packages/render/weights/LICENSE`.
+
+The devices show products of their makers, who have nothing to do with Storelit. Apple, iPhone, iPad, MacBook and iMac are trademarks
+of Apple Inc., Pixel of Google LLC, and Galaxy of Samsung Electronics.

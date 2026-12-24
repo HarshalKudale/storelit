@@ -7,6 +7,7 @@
     "./solid": "./src/solid.ts",
     "./stage": "./src/stage.ts",
     "./film": "./src/film.ts",
+    "./models": "./src/models.ts",
     "./weights/*": "./weights/*"
   },
   "dependencies": {

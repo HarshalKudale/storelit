@@ -15,6 +15,7 @@ import weights from '@storelit/render/weights/rt_hdr_alb_nrm.tza?url'
 import { fontId } from '@storelit/templates/fonts'
 import { expose, transfer } from 'comlink'
 import { fontReady } from './fonts'
+import { modelsReady } from './models'
 
 const media = new Map<string, Media>()
 /** For the small pictures in the list. Apart, so that they never take the film on show off its stage. */
@@ -33,7 +34,7 @@ const second: (() => Promise<void>)[] = []
 let working = false
 function inTurn<T>(work: () => Promise<T>, later = false): Promise<T> {
   return new Promise<T>((done, fail) => {
-    ;(later ? second : first).push(() => work().then(done, fail))
+    ;(later ? second : first).push(() => modelsReady().then(work).then(done, fail))
     if (working) return
     working = true
     void (async () => {
@@ -93,7 +94,11 @@ const api = {
   picture: (job: FilmJob, width: number, height: number, light: Light, samples: number) =>
     inTurn(() => preview(drawer, job, 0, { width, height, light, samples })),
   /** Not in turn: it draws nothing, and whoever drags a file over the picture does not wait for its light. */
-  outlines: async (job: FilmJob, time: number, ratio: number) => drawer.outlines(job, time, ratio),
+  outlines: async (job: FilmJob, time: number, ratio: number) => {
+    // The file may be dropped before anything was drawn.
+    await modelsReady()
+    return drawer.outlines(job, time, ratio)
+  },
   faults: (job: FilmJob, formats: FormatId[]) => inTurn(async () => drawer.faults(job, formats)),
   /** What is wrong with a realistic mockup, and how far its devices can be moved. */
   look: (job: FilmJob, formats: FormatId[]) => inTurn(async () => drawer.look(job, formats)),

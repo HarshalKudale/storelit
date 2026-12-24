@@ -425,7 +425,7 @@ export function Settings({
         {planned.issues
           .filter((i) => !WORD_RULES.includes(i.rule))
           .map((i) => (
-            <p key={i.rule} className="text-[11px] text-warn">
+            <p key={i.message} className="text-[11px] text-warn">
               {i.message}
             </p>
           ))}

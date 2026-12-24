@@ -82,6 +82,25 @@ only offers it when started with `--enable-unsafe-webgpu --enable-features=Vulka
 
 The contact sheets also list text that is hard to read, text that does not fit, and frames that break a store rule.
 
+## Device models
+
+The devices in `packages/render/models/` are drawn by `scripts/models/draw.py`, which needs [Blender](https://www.blender.org/) and runs
+only when a device is added or changed. All of them take two seconds:
+
+    blender -b --factory-startup --python scripts/models/draw.py                          # every device
+    blender -b --factory-startup --python scripts/models/draw.py -- iphone-pro measures   # one, and the list of measures
+
+What a device looks like is in `phones.py`, `laptops.py` and `screens.py`, in millimetres; what they are made from (outlines, edges,
+lenses, keys, letters) is in `shapes.py`. The script writes the model and its measures (`packages/render/src/shapes.ts`). Then give the
+device its screen in `packages/schema/src/devices.ts` and its colours in `packages/render/src/devices.ts`. To look at one from every side:
+
+    STORELIT_BROWSER=/usr/bin/brave node scripts/models/look.ts macbook-pro --sides=front,left,back,behind,top
+    STORELIT_BROWSER=/usr/bin/brave node scripts/models/look.ts iphone-pro --pose=156,8,0 --size=3600 --crop=0,0,1,0.34
+
+Take sizes, resolution and pixel density from the maker's public specifications: the edge round the screen follows from them. Judge by
+eye where cameras, buttons, keys and stands sit. Use no file and no technical drawing that a maker publishes, since those come with terms
+of their own, and nobody else's model. No logos and no maker's names, also not on keys.
+
 ## Fonts
 
 Headlines can use nine fonts, chosen per template and changeable in the editor under Theme: Inter, Fraunces,

@@ -17,6 +17,7 @@ import {
   shotAt,
   type Vec,
 } from '@storelit/films'
+import { stripOf } from '@storelit/schema'
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { frontOf } from './devices'
@@ -24,6 +25,7 @@ import { bendOf, type Foot, type Footing, footingOf, footOf, settled } from './f
 import { LOOKS, type Look, mirrorFloor, spot } from './looks'
 import { buildSolid } from './solid'
 import { rock, shade as shadeOf, surfaceOf, turnOf, wrapped } from './surfaces'
+import { paintPicture } from './whole'
 
 /** What a screen shows. `stamp` says when it is another picture than before. */
 export interface ScreenPicture {
@@ -32,8 +34,10 @@ export interface ScreenPicture {
   width: number
   height: number
   stamp: string
+  /** A frame of a recording. */
+  moves?: boolean
 }
-/** Width / height of each device's capture, by device id. It shapes the device. */
+/** Width / height of each device's capture, by device id. Says how a phone is held, and shapes a window. */
 export type Aspects = Record<string, number>
 /** Devices are built this wide and scaled down, since their parts are measured in pixels. */
 const BUILT = 1000
@@ -171,7 +175,6 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
           body: spec.body ? colourIn(film, spec.body) : front.body,
           dots: '#b9b7c2',
           whole: !!look,
-          detail: film.kit === 'studio',
         },
         light,
         (a) => {
@@ -537,12 +540,11 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
       d.screen.needsUpdate = true
       return
     }
+    // As sharp as the capture is, in the shape of the screen.
     const k = Math.min(1, LARGEST / Math.max(picture.width, picture.height))
-    const pw = picture.width * k
-    const ph = picture.height * k
-    const bars = Math.abs(picture.width / picture.height / d.aspect - 1) > 0.02
-    const w = Math.round(bars ? Math.max(pw, ph * d.aspect) : pw)
-    const h = Math.round(bars ? Math.max(ph, pw / d.aspect) : ph)
+    const strip = stripOf(d.spec.device)
+    const w = Math.round(Math.max(picture.width, (picture.height * d.aspect) / (1 - strip)) * k)
+    const h = Math.round(w / d.aspect)
     let c = d.texture?.image as OffscreenCanvas | undefined
     if (!c || c.width !== w || c.height !== h) {
       d.texture?.dispose()
@@ -555,9 +557,7 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
     // Kept in ordinary memory: some cards start drawing before a picture has arrived from another canvas on the card.
     const ctx = c.getContext('2d', { willReadFrequently: true })!
     ctx.imageSmoothingQuality = 'high'
-    ctx.fillStyle = '#0b0c0e'
-    ctx.fillRect(0, 0, w, h)
-    picture.paint(ctx, (w - pw) / 2, (h - ph) / 2, pw, ph)
+    paintPicture(ctx, picture, { x: 0, y: 0, w, h }, picture.moves, strip)
     d.texture!.needsUpdate = true
     if (d.lamp) {
       dot.drawImage(c, 0, 0, 4, 4)

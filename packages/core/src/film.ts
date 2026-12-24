@@ -29,7 +29,7 @@ import {
   shapeOf,
 } from '@storelit/schema'
 import { fontId } from '@storelit/templates/fonts'
-import { appleNote, asItComes } from './devices'
+import { appleNote, asItComes, misfits } from './devices'
 import { emptyDocument, shapeOfAsset } from './index'
 import { brandColours, type Said, toldFor } from './story'
 
@@ -295,6 +295,14 @@ export function planFilm(product: Product, film: Film, doc: FilmChanges): Planne
     ...(logo ? { logo } : {}),
     ...(empty ? { missing: `needs a ${shapeIn(empty)} ${still ? '' : 'recording or '}screenshot` } : {}),
     issues: [
+      ...misfits(
+        made.shots.flatMap((shot) =>
+          made.devices.flatMap(({ id, slot, device }) => {
+            const asset = media[shot.slots[id] ?? slot]
+            return asset && !shot.hide.includes(id) ? [{ asset, device }] : []
+          }),
+        ),
+      ),
       ...(told && !empty ? told.issues : []),
       ...appleNote(
         made.devices.map((d) => d.device),

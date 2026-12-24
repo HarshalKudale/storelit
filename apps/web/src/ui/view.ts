@@ -1,7 +1,7 @@
 /** Arithmetic of the canvas: pan and zoom, where every slide lies, and what dragging a handle means. No DOM. */
 import type { PlannedArtifact, PlannedScene } from '@storelit/core'
 import type { Artifact } from '@storelit/kits'
-import { type DeviceId, type LayerEdit, type Pose, shapeOf, USUAL } from '@storelit/schema'
+import { type DeviceId, type LayerEdit, type Pose, screenOf } from '@storelit/schema'
 import type { Layer } from '@storelit/templates'
 
 export interface Point {
@@ -124,7 +124,7 @@ export const handlesFor = (layer: Layer): Handle[] => [
 /** How much larger another device must be drawn in the same box to look as big as the one it replaces. */
 export function swapScale(box: { w: number; h?: number }, from: DeviceId, to: DeviceId) {
   const size = (id: DeviceId) => {
-    const aspect = USUAL[shapeOf(id)]
+    const aspect = screenOf(id)
     if (box.h === undefined) return Math.sqrt(aspect)
     const ratio = aspect / (box.w / box.h)
     return Math.sqrt(Math.max(ratio, 1 / ratio))

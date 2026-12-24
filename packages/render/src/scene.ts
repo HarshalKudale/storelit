@@ -1,12 +1,13 @@
 import type { SceneJob } from '@storelit/core'
-import { contrast, type DeviceId, hexToRgb, luminance, type Rgb, shapeOf, USUAL } from '@storelit/schema'
+import { contrast, type DeviceId, hexToRgb, luminance, type Rgb, stripOf } from '@storelit/schema'
 import type { Layer, Theme } from '@storelit/templates'
 import { FONTS, type FontId, fontId } from '@storelit/templates/fonts'
 import { DROP, paintBlank } from './blank'
-import { SPECS, WIDE } from './devices'
+import { faceOf, SPECS } from './devices'
 import { contain, type Rect } from './geometry'
 import type { DrawSolid, Solid } from './solid'
 import { fitText } from './text'
+import { paintWhole, wholeOn } from './whole'
 
 /** The name a bundled font is loaded under, so a copy installed on the computer is never used instead. */
 export const fontFamily = (id: FontId) => `${FONTS[id].name} Kit`
@@ -196,21 +197,14 @@ type Size = Pick<ImageBitmap, 'width' | 'height'>
 export const deviceOf = (layer: Layer): DeviceId | undefined =>
   layer.type === 'screen' && layer.pose && layer.frame !== 'plain' ? (layer.device ?? layer.frame) : undefined
 
-const staysWide = (id: DeviceId | undefined, image?: Size) =>
-  !!id && SPECS[id].form !== 'slab' && !!image && image.width < image.height * 1.2
-
-/** Thickness of the device's edge, the window's bar and the part below the screen, as fractions of the outer width. */
-const trim = (layer: ScreenLayer, image?: Size) => {
-  const as = deviceOf(layer) ?? layer.frame
-  if (as === 'plain') return { bezel: 0, bar: 0, chin: 0 }
-  const { bezel, chin = 0, bar = 0 } = SPECS[as]
-  return { bezel, chin, bar: image && image.width >= image.height ? bar : 0 }
-}
-/** Outer width/height that leaves the capture its own shape inside the frame, so nothing is trimmed off it. */
-function aspectOf(layer: ScreenLayer, image: Size) {
-  const { bezel, bar, chin } = trim(layer, image)
-  const screen = staysWide(deviceOf(layer), image) ? 1 / WIDE : image.height / image.width
-  return 1 / ((1 - bezel * 2) * screen + bezel * 2 + bar + chin)
+/** What a layer's edges are drawn after, or undefined for a capture without a frame. */
+const frameOf = (layer: ScreenLayer): DeviceId | undefined =>
+  deviceOf(layer) ?? (layer.frame === 'plain' ? undefined : layer.frame)
+/** The layer from the front, one unit wide: a device with its edges, or the capture alone. */
+function shapeOn(layer: ScreenLayer, image?: Size) {
+  const as = frameOf(layer)
+  const aspect = image && image.width / image.height
+  return as ? faceOf(as, aspect) : { h: 1 / (aspect ?? 1), bezel: 0, bar: 0, chin: 0 }
 }
 
 /** Narrower than this and a capture is no page in a window but a popup or a panel. */
@@ -225,19 +219,19 @@ export function boxOf(layer: Layer, image: Size | undefined, frame: Rect): Rect 
     const h = layer.h !== undefined ? layer.h * frame.h : layer.type === 'logo' ? w : frame.h * (1 - layer.y)
     return { x, y, w, h }
   }
-  const device = deviceOf(layer)
-  // A solid device without a capture keeps its usual shape.
-  const size = image ?? (device && { width: USUAL[shapeOf(device)], height: 1 })
-  // A screen with a fixed box shows the whole capture inside it, whatever its shape.
+  const face = shapeOn(layer, image)
+  // A place without a capture: a device is as it always is, and a window or a bare picture fills what was planned.
+  const free = !image && (layer.frame === 'plain' || frameOf(layer) === 'window')
+  // A screen with a fixed box shows the whole device or capture inside it, whatever its shape.
   if (layer.h !== undefined) {
     const box = { x, y, w, h: layer.h * frame.h }
-    return size ? contain(aspectOf(layer, size), 1, box, 'center', 'center') : box
+    return free && !deviceOf(layer) ? box : contain(1, face.h, box, 'center', 'center')
   }
   // A popup in place of a window is as tall as the window was. As wide, it would run off the picture.
-  const narrow = layer.frame === 'window' && !!image && aspectOf(layer, image) < NARROW
-  const h = w / (image && !narrow ? aspectOf(layer, image) : frame.w < frame.h ? 0.47 : 1.6)
+  const narrow = layer.frame === 'window' && !!image && 1 / face.h < NARROW
+  const h = free || narrow ? w / (frame.w < frame.h ? 0.47 : 1.6) : w * face.h
   const box = { x, y: layer.anchor === 'bottom' ? y - h : y, w, h }
-  return narrow ? contain(aspectOf(layer, image!), 1, box, 'center', 'center') : box
+  return narrow ? contain(1, face.h, box, 'center', 'center') : box
 }
 
 /** How much of its plate a logo takes up, along each side. */
@@ -341,17 +335,23 @@ export function renderScene(
       if (layer.frame !== 'plain' && !bare) report.hasDevice = true
       const radius = theme.radius * layer.round * Math.min(local.w, local.h)
       const line = W * 0.009
-      const edge = trim(layer, image)
+      const edge = shapeOn(layer, image)
       const bezel = edge.bezel * local.w
       const bar = edge.bar * local.w
       const chin = edge.chin * local.w
-      const body: Rect = {
+      const screen: Rect = {
         x: local.x + bezel,
         y: local.y + bezel + bar,
         w: local.w - bezel * 2,
         h: local.h - bezel * 2 - bar - chin,
       }
+      // Without its device a capture has nothing to fill up, so it keeps its own shape in the same place.
+      const as = frameOf(layer)
+      const strip = as ? stripOf(as) : 0
+      const body = bare && image ? wholeOn(image.width, image.height, screen, strip) : screen
       const device = deviceOf(layer)
+      // On anything else `bar` is only how much wider the edge is above the screen than beside it.
+      const titled = bar > 0 && frameOf(layer) === 'window'
       const tint = layer.body
         ? colour(theme, layer.body)
         : SPECS[device ?? (layer.frame === 'phone' ? 'phone' : 'window')].body
@@ -397,7 +397,7 @@ export function renderScene(
           ctx,
           local,
           (ctx) => {
-            if (image) return ctx.drawImage(image, body.x, body.y, body.w, body.h)
+            if (image) return paintWhole(ctx, image, body, strip)
             if (options.placeholders) return paintBlank(ctx, body, DROP.screenshot)
             ctx.fillStyle = '#c9cad0'
             ctx.fillRect(body.x, body.y, body.w, body.h)
@@ -406,12 +406,12 @@ export function renderScene(
             // Under a bar the screen's upper corners are square, as the bar has the round ones.
             c.beginPath()
             const round = Math.max(0, Math.min(radius - bezel, body.w / 2, body.h / 2))
-            c.roundRect(body.x, body.y, body.w, body.h, bar && !bare ? [0, 0, round, round] : round)
+            c.roundRect(body.x, body.y, body.w, body.h, titled && !bare ? [0, 0, round, round] : round)
             c.fill()
           },
         )
         // Behind the screen from here on.
-        if (bar && !bare) {
+        if (titled && !bare) {
           flat.c.fillStyle = dots
           for (let i = 0; i < 3; i++) {
             flat.c.beginPath()

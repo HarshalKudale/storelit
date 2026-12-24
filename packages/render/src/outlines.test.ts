@@ -1,5 +1,6 @@
 import { PICTURES, scenes } from '@storelit/films'
 import { describe, expect, it, vi } from 'vitest'
+import { modelsFromDisk } from '../../../scripts/models/read'
 import { filmDrawer } from './film'
 
 vi.mock('./surfaces', async (original) => {
@@ -17,6 +18,8 @@ vi.stubGlobal(
     getContext = () => ({ createLinearGradient: () => ({ addColorStop() {} }), fillRect() {}, drawImage() {} })
   },
 )
+
+await modelsFromDisk()
 
 describe('where a drop on a picture goes', () => {
   const drawer = filmDrawer(() => undefined)

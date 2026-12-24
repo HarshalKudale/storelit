@@ -106,5 +106,5 @@ it('draws another device as large as the one it replaces, and back again', () =>
   // Fitted into the box, the laptop's area is now that of the phone.
   expect((box.w * there) ** 2 / 1.55 / (box.w * box.h)).toBeCloseTo(1, 1)
   expect(there * swapScale(box, 'laptop', 'phone')).toBeCloseTo(1)
-  expect(swapScale(box, 'phone', 'android-round')).toBe(1)
+  expect(swapScale(box, 'phone', 'android-round')).toBeCloseTo(1, 1)
 })

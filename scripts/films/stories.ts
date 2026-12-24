@@ -3,11 +3,17 @@ import { fontReady } from '../../apps/web/src/worker/fonts.ts'
 import { applyChange, filmDocument, planFilm } from '../../packages/core/src/index.ts'
 import { FORMATS, type FormatId, FPS, framesOf, secondsOf, stories } from '../../packages/films/src/index.ts'
 import { filmDrawer, type Light, type Media, makeFilm, openMedia } from '../../packages/render/src/film.ts'
+import { loadModels } from '../../packages/render/src/models.ts'
 import type { Product } from '../../packages/schema/src/index.ts'
 
 const media = new Map<string, Media>()
+await loadModels(async (id) => (await fetch(`/packages/render/models/${id}.glb`)).arrayBuffer())
 const asked = new URLSearchParams(location.search)
 const light: Light = asked.get('light') === 'traced' ? 'traced' : 'quick'
+if (light === 'traced')
+  // A browser that has just started offers no graphics card for the first half second.
+  for (let tries = 0; navigator.gpu && !(await navigator.gpu.requestAdapter()) && tries < 20; tries++)
+    await new Promise((done) => setTimeout(done, 300))
 const drawer = filmDrawer(
   (key) => media.get(key),
   async () => ({

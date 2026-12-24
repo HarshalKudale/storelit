@@ -3,6 +3,7 @@ import { type FilmChanges, inFilm, isClose, planFilm, slotsOf } from '@storelit/
 import { type Film, FORMAT_IDS, FORMATS, startsOf, stories, wordsFor } from '@storelit/films'
 import { type Asset, parseProduct, type Shape, shapeOf } from '@storelit/schema'
 import { describe, expect, it, vi } from 'vitest'
+import { modelsFromDisk } from '../../../scripts/models/read'
 import { clashesOf, outliner } from './clash'
 import { layOut, sheetOf } from './words'
 
@@ -21,6 +22,8 @@ vi.stubGlobal(
     getContext = () => ({ createLinearGradient: () => ({ addColorStop() {} }), fillRect() {}, drawImage() {} })
   },
 )
+
+await modelsFromDisk()
 
 const SIZE: Record<Shape, [number, number]> = { phone: [1080, 2400], tablet: [1600, 2400], desktop: [2560, 1600] }
 const LONG = 'Plan every single training run of the coming nine weeks without ever thinking about it'

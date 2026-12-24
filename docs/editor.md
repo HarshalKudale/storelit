@@ -55,6 +55,9 @@ Each kit offers the devices that belong in it: iPhones and iPads for the App Sto
 phones for Play, laptops, monitors and windows for extensions and the desktop stores. Launch kits, mockups and films
 follow the platform a screenshot came from.
 
+A device keeps its own shape. A screenshot of another shape is shown whole, with bars in the colour of its edge, and when much of
+the screen stays empty the kit or film names the size that fits. A wide one turns a phone or tablet on its side.
+
 A narrow capture, such as an extension's popup, takes the place of a window without being cut or stretched: it is as tall
 as the window would be. Google Play's tablet pictures appear as soon as there is a screenshot from a tablet, upright or
 sideways, and show it without devices or words, as Google asks. If the product also has a website, a wide screenshot

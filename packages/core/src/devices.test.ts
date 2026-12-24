@@ -143,3 +143,40 @@ describe('devices in a store', () => {
     expect(plan(none, store, clean, emptyDocument(clean.id)).issues.map((i) => i.rule)).toContain('device-frames')
   })
 })
+
+describe('a capture that no such device could have made', () => {
+  const square = eight({ width: 1000, height: 1000, orientation: 'square', platform: 'ios' })
+  const rules = <T extends { rule: string }>(issues: T[]) => issues.filter((i) => i.rule === 'screen-shape')
+  const film = films.find((f) => f.devices.some((d) => d.slot === 'phone.1'))!
+  const chosen = (p: Product) => ({ ...p.cinematics, slots: { [inFilm(film, 'phone.1')]: 'a1' } })
+  it('is told about in a film, with the size of the real screen', () => {
+    const p = product(['ios'], square)
+    const [said] = planFilm(p, film, chosen(p)).issues.filter((i) => i.rule === 'screen-shape')
+    expect(said!.message).toContain('1000 × 1000')
+    expect(said!.message).toContain('1320 × 2868')
+  })
+  it('is told about once for each picture of a kit, and not on a laptop, which shows windows of any shape', () => {
+    // Too short for a phone, a square capture from iOS lands on iPads.
+    const p = product(['ios'], square.slice(0, 1))
+    const said = templatesFor(MOCKUPS.id).flatMap((t) =>
+      rules(plan(p, MOCKUPS, t, emptyDocument(t.id)).issues).map((i) => `${t.id} ${i.artifactId}`),
+    )
+    expect(said.length).toBeGreaterThan(0)
+    expect(new Set(said).size).toBe(said.length)
+    const desk = product(['web'], eight({ width: 400, height: 900 }))
+    const store = kit('chrome-web-store')
+    for (const t of templatesFor(store.id)) expect(rules(plan(desk, store, t, emptyDocument(t.id)).issues)).toEqual([])
+  })
+  it('says nothing of an ordinary phone screenshot, new or old', () => {
+    for (const size of [
+      { width: 1206, height: 2622 },
+      { width: 1080, height: 2400 },
+      { width: 1080, height: 1920 },
+      { width: 2622, height: 1206, orientation: 'landscape' as const },
+    ])
+      for (const f of films) {
+        const p = product(['ios'], eight({ ...size, platform: 'ios' }))
+        expect(rules(planFilm(p, f, p.cinematics).issues), `${f.id} ${size.width}`).toEqual([])
+      }
+  })
+})

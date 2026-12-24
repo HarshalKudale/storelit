@@ -204,7 +204,12 @@ function Workspace({
   const layers = current?.job.scene.layers ?? []
   /** Whether this template has devices to switch off. */
   const framed = all.some((s) => s.job.scene.layers.some((l) => l.type === 'screen' && l.frame !== 'plain'))
-  const deviceNotes = planned.issues.filter((i) => i.rule === 'apple-style' || i.rule === 'device-frames')
+  // Each picture says it for itself. Here once is enough.
+  const deviceNotes = planned.issues.filter(
+    (i, n, all) =>
+      ['apple-style', 'device-frames', 'screen-shape'].includes(i.rule) &&
+      all.findIndex((other) => other.message === i.message) === n,
+  )
   const layer = layers.find((l) => l.id === selected.layer)
 
   const change = (patch: (d: KitDocument) => KitDocument, merge?: string) =>
@@ -508,7 +513,7 @@ function Workspace({
                 </>
               )}
               {deviceNotes.map((i) => (
-                <p key={i.rule} className="text-[11px] text-warn">
+                <p key={i.message} className="text-[11px] text-warn">
                   {i.message}
                   {i.rule === 'device-frames' && kit.deviceNote && (
                     <span className="block text-dim">

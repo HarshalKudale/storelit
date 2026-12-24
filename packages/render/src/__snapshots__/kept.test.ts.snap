@@ -2,37 +2,37 @@
 
 exports[`films stand, move and are lit as they were 1`] = `
 {
-  "desk": "8629649478c80817 aef5448225571313 697c7da59c7850f6",
-  "family": "7a6a6b55e4bfcf99 659a752ed3343301 9d8e54bf9088f4d7",
-  "glide": "49e9a5f54fa9cbe8 0dfc2ec49eef92fa faa4e1236d0d7226",
-  "hero": "41a0bd22696d07b7 9e246d0e5ed8d493 d5fe3bdb87d5c1f2",
-  "pair": "607d0d1953f1762a 499986ac48d14cb7 c39483a3db131b87",
-  "steps": "7fb47b61614955ea a8b4cd44a7123334 391e7ac153ca893d",
-  "studio": "29eb664355db26d3 7cf9f35ff1280468 e483cd5185321033",
-  "tablet": "02ece97349e111c9 581dda218ff7f082 6edc472fa3d60c14",
-  "trio": "7de7da61648acf2b 2542de5fb4d9bdc9 d39d29e8ed78bfd7",
-  "turntable": "35643b85d80376d4 044cf1d1a1d91ca7 150293ab788572bb",
-  "windows": "9f57a12818ee764c eb19f0e24d771599 cdcb2209e8371555",
+  "desk": "38f4d3557dc7316d cf2cad580daec4fe 450b44ee36e250a2",
+  "family": "1cb21dbc7c3f8bbd 24b36f7f121b6991 aa5cd05c45a67552",
+  "glide": "4f94a85f7bdff6e5 e167f9b68bc7a028 ef0372b1103ff295",
+  "hero": "2279fe62b87c3775 c42e32f1ada8d819 82f6430f2d90c565",
+  "pair": "742a5b9bfc87237c 790decc2fbfd683c 9851ee18e67a9fa4",
+  "steps": "f9b1bd8eec225ab1 f5937462a250b0d3 cb8ce8d39377e2c9",
+  "studio": "cdbc3c55e64872d0 fb2f6f0197417509 f6a73b7a07db9de3",
+  "tablet": "41619a95d7fe394b 75f94b19a98a7833 7155ed6918a73a97",
+  "trio": "ef39cd04a45ba034 a8c3b799c959f7f8 2daa64209a3e68bd",
+  "turntable": "0da2b1cad2b00898 5cb95fc7e1a5a72b a247f79a345d1d68",
+  "windows": "198683ef2476dbbb 74b900920d7b37c9 ad51002a09607059",
 }
 `;
 
 exports[`mockups have the devices they had 1`] = `
 {
-  "android-round": "b0097a2472746deb",
-  "android-square": "9d06e588e4d1b6b9",
-  "android-tablet": "33ce0a131f061095",
-  "imac": "29919dd77f8130dd",
-  "ipad": "9854d0924b87806a",
-  "iphone": "bdba70401cf7dd0c",
-  "iphone-notch": "00036cc5a91b5dd4",
-  "iphone-pro": "6b4a7bcce965837a",
-  "laptop": "b9ef154cb5e208ef",
-  "laptop-dark": "a02cf0d1c8442608",
-  "macbook-air": "2b2364f1d78505bd",
-  "macbook-pro": "002ba0344ce0b4ae",
-  "monitor": "810b28190103a6c0",
-  "phone": "baaa73d1b60783d2",
-  "window": "a383728b8e6afeb4",
+  "android-round": "7d08154dc3ea4337",
+  "android-square": "dfabbceb556e7bfa",
+  "android-tablet": "f830f8aeb392eee3",
+  "imac": "b00f2a701974b3f0",
+  "ipad": "677726bf2cb5e456",
+  "iphone": "877c1602c66b7737",
+  "iphone-notch": "31c13a77b960bf4d",
+  "iphone-pro": "4546ccac210e2097",
+  "laptop": "90aa6a861778d746",
+  "laptop-dark": "2bc31f705ed19a2a",
+  "macbook-air": "f288867b6794f0d9",
+  "macbook-pro": "a7e79b58081e732e",
+  "monitor": "9db65ff7e06c2000",
+  "phone": "2c43f2b9fbb0f437",
+  "window": "7ec54cd3ab9088b6",
 }
 `;
 

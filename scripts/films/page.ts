@@ -13,10 +13,17 @@ import {
   secondsOf,
 } from '../../packages/films/src/index.ts'
 import { filmDrawer, type Light, type Media, makeFilm, openMedia } from '../../packages/render/src/film.ts'
+import { loadModels } from '../../packages/render/src/models.ts'
+import type { DeviceId } from '../../packages/schema/src/index.ts'
 
 const media = new Map<string, Media>()
+await loadModels(async (id) => (await fetch(`/packages/render/models/${id}.glb`)).arrayBuffer())
 const asked = new URLSearchParams(location.search)
 const light: Light = asked.get('light') === 'traced' ? 'traced' : 'quick'
+if (light === 'traced')
+  // A browser that has just started offers no graphics card for the first half second.
+  for (let tries = 0; navigator.gpu && !(await navigator.gpu.requestAdapter()) && tries < 20; tries++)
+    await new Promise((done) => setTimeout(done, 300))
 const drawer = filmDrawer(
   (key) => media.get(key),
   async () => ({
@@ -27,8 +34,20 @@ const drawer = filmDrawer(
 
 const look = LookId.safeParse(asked.get('look'))
 let written: Uint8Array<ArrayBuffer> | undefined
+const APPLE: Partial<Record<DeviceId, DeviceId>> = {
+  'android-round': 'iphone-pro',
+  'android-square': 'iphone',
+  phone: 'iphone-notch',
+  'android-tablet': 'ipad',
+  laptop: 'macbook-pro',
+  'laptop-dark': 'macbook-air',
+  monitor: 'imac',
+}
 async function job(id: string, slots: Record<string, string>) {
-  const found = films.find((f) => f.id === id)!
+  const own = films.find((f) => f.id === id)!
+  const always = asked.get('device') as DeviceId | null
+  const swap = (device: DeviceId) => always || (asked.get('apple') && APPLE[device]) || device
+  const found = { ...own, devices: own.devices.map((d) => ({ ...d, device: swap(d.device) })) }
   const film = look.success ? { ...found, stage: { ...found.stage, look: look.data } } : found
   for (const url of new Set(Object.values(slots)))
     if (!media.has(url)) media.set(url, await openMedia(await (await fetch(url)).blob()))

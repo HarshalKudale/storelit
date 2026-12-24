@@ -2,6 +2,7 @@ import { type Film, FORMAT_IDS, films, PICTURES, parseFilm, scenes } from '@stor
 import { shapeOf } from '@storelit/schema'
 import { Texture } from 'three'
 import { describe, expect, it, vi } from 'vitest'
+import { modelsFromDisk } from '../../../scripts/models/read'
 import { faultsOf } from './faults'
 import { lensOf } from './lamps'
 import { createSets } from './sets'
@@ -22,6 +23,8 @@ vi.stubGlobal(
     getContext = () => ({ createLinearGradient: () => ({ addColorStop() {} }), fillRect() {}, drawImage() {} })
   },
 )
+await modelsFromDisk()
+
 const sizes = FORMAT_IDS.map((format) => ({ format, ratio: PICTURES[format].width / PICTURES[format].height }))
 const ASPECT = { phone: 0.46, tablet: 0.75, desktop: 1.6 }
 const faults = (film: Film) =>

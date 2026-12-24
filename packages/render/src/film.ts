@@ -4,6 +4,7 @@ import type { Faults, Looked, Said } from '@storelit/core'
 import { encodePng } from '@storelit/export'
 import { openRecording, type Recording, writeFilm } from '@storelit/export/video'
 import { eased, type Film, FORMATS, type FormatId, FPS, framesOf, PICTURES, shotAt, startsOf } from '@storelit/films'
+import { screenOf } from '@storelit/schema'
 import { blankPicture, DROP } from './blank'
 import { clashesOf, outliner } from './clash'
 import { createExaminer, type Examiner, faultsOf } from './faults'
@@ -155,11 +156,12 @@ export function filmDrawer(media: (key: string) => Media | undefined, tracing?: 
         width: found.recording.width,
         height: found.recording.height,
         stamp: `${key}@${frame.timestamp}`,
+        moves: true,
       }
     }
     try {
-      for (const { id, slot } of film.devices) {
-        // The device takes the shape of its own capture and keeps it when a shot shows another.
+      for (const { id, slot, device } of film.devices) {
+        // The device is held as its own capture needs, and stays so when a shot shows another.
         const own = find(slot)
         const { width, height } = own
           ? sizeOf(own.found)
@@ -170,7 +172,7 @@ export function filmDrawer(media: (key: string) => Media | undefined, tracing?: 
         if (!on) {
           if (!size.placeholders) continue
           const words = film.kit ? DROP.screenshot : DROP.capture
-          const blank = blankPicture(aspects[id], words)
+          const blank = blankPicture(screenOf(device, aspects[id]), words)
           screens[id] = {
             paint: (ctx, x, y, w, h) => ctx.drawImage(blank, x, y, w, h),
             width: blank.width,

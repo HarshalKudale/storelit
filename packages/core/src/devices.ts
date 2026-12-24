@@ -5,10 +5,12 @@ import {
   DEVICE_IDS,
   DEVICES,
   type DeviceId,
+  emptyOn,
   familyOf,
   type LayerEdit,
   type Product,
   type Shape,
+  screenOf,
   shapeOf,
   stands,
 } from '@storelit/schema'
@@ -72,14 +74,35 @@ export function belonging(
   return { ...layer, device, ...(pose ? { pose } : {}) }
 }
 
-/** What to know before publishing pictures or films with a device drawn after Apple's. */
+/** So much of a phone's or tablet's screen may stay empty. An old phone's 16:9 leaves less, a square leaves more than half. */
+const EMPTY = 0.2
+/** Captures that no phone or tablet of this kind could have made. The device keeps its shape, so much of it stays empty. */
+export function misfits(shown: Iterable<{ asset: Asset; device: DeviceId }>): Issue[] {
+  const said = new Map<string, Issue>()
+  for (const { asset, device } of shown) {
+    const aspect = asset.width / asset.height
+    const left = emptyOn(device, aspect)
+    // A desk's screen shows windows of any shape.
+    if (shapeOf(device) === 'desktop' || left <= EMPTY || said.has(asset.id)) continue
+    const { name, screen } = DEVICES[device] as { name: string; screen: readonly [number, number] }
+    const [w, h] = screenOf(device, aspect) > 1 ? [screen[1], screen[0]] : screen
+    said.set(asset.id, {
+      level: 'warning',
+      rule: 'screen-shape',
+      message: `“${asset.name}” is ${asset.width} × ${asset.height}, but the screen of “${name}” is ${w} × ${h}, so ${Math.round(left * 100)}% of it stays empty. Use a screenshot taken on such a ${shapeOf(device)}.`,
+    })
+  }
+  return [...said.values()]
+}
+
+/** What to know before publishing pictures or films that show an Apple device. */
 export function appleNote(devices: readonly DeviceId[], what: string): Issue[] {
   if (!devices.some(isApple)) return []
   return [
     {
       level: 'warning',
       rule: 'apple-style',
-      message: `Shows an Apple-style device that we drew. Apple’s marketing guidelines ask for Apple’s own device pictures and object to drawn or 3D ones, so check them before publishing ${what}.`,
+      message: `Shows a 3D model of an Apple device that is not Apple’s own. Apple’s marketing guidelines ask for Apple’s device pictures and object to drawn or 3D ones, so check them before publishing ${what}.`,
     },
   ]
 }
