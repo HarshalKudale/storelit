@@ -76,10 +76,11 @@ const Device = z.enum(DEVICE_IDS)
 /** Kind of screen to the device that shows it, everywhere in a kit or film. `cover` and `inner` are those of foldables. */
 const Devices = z.partialRecord(z.enum(SCREENS), Device, {
   // A record and not an object, so that the tools an agent reads list the devices once and not for each kind.
-  error: (e) =>
-    e.code === 'unrecognized_keys'
-      ? `There is no ${e.keys.map((k) => `"${k}"`).join(' or ')} here. There are: ${SCREENS.join(', ')}.`
-      : undefined,
+  error: (e) => {
+    // Zod's types do not say that a record can refuse a name, which it does.
+    const { keys } = e as { keys?: string[] }
+    return keys && `There is no ${keys.map((k) => `"${k}"`).join(' or ')} here. There are: ${SCREENS.join(', ')}.`
+  },
 })
 
 const KitChange = only({
