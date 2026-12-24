@@ -167,6 +167,13 @@ This section replaces anything below that disagrees with it (sections 2, 5, 6 an
   - The editor shows what `check` tells agents (hidden, cut off, turned away, one thing inside another), in words for people. Agents can set the same values, for scenes only.
   - Not in it: dragging on the picture, and moving the camera, blocks or lamps.
   - **Done when** every device of the ten scenes can be moved as far as the controls go, on Android and Apple devices, without leaving its surface; the ten scenes, the films and the simple mockups are unchanged; saving, undo, reset and discard keep or drop the position as they do colours; 0.1.0 opens such a project; and each point has a test. **Stop and show Harshal.**
+  - _Built 2026-12-24, on the branch `position-controls` (from `main`), waiting for Harshal's eye._ The last section but one on the right, "Position". `packages/render/src/footing.ts` measures what touches and what it stands on; a test pushes every device of every scene, ours and Apple style, as far as it goes at several angles, and looks at the shapes below it.
+  - The laptops on the plinth and the boulder stuck out over them already (2 and 8 cm). So a device may stick out as far as it does in its scene, on every side, and no further. Turned across a narrow block, it sticks out as little as it can.
+  - A device goes 30 cm each way at most, and comes back to where it was when a turn that pushed it is taken back.
+  - Moving is seen in quick light about ten times a second, in real light about a second after. Measuring takes less than a tenth of a second, a third the first time for the boulder. The last rocks carved are kept, so opening the boulder is about a second faster.
+  - `check` also names a lone device that is partly outside the picture, which it did not before.
+  - _What was there:_ all ten scenes and twelve simple mockups in every size, and a still of all fifteen films, in quick light are byte for byte the same as from `main` before. The record of shapes, places, materials and lamps is unchanged. The released 0.1.0 opened, changed and saved a project with a moved phone, and nothing was lost.
+  - _Not tried:_ macOS and Windows.
 - **Next (proposed 2026-12-23; Harshal picks, each is a milestone of its own):**
   1. _SVG logos._ Now G1.
   2. _Labels on pictures:_ "Before" and "After" on two windows, and a short line above the headline. The extension's present pictures have both, templates have no place for them. With it, a part of a headline in another colour or weight (AppShots).
