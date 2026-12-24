@@ -1,0 +1,152 @@
+{
+ "id": "fold-one-open",
+ "kit": "mockups",
+ "name": "Single",
+ "order": 30,
+ "otherScreen": "fold-one",
+ "theme": {
+  "ground": "#d9c7b0",
+  "ink": "#2b2118",
+  "accent": "#b5654a",
+  "alt": "#f4ead9",
+  "radius": 0.115,
+  "shadow": 0.4
+ },
+ "artifacts": {
+  "wide": [
+   {
+    "id": "main",
+    "layers": [
+     {
+      "id": "disc",
+      "type": "shape",
+      "shape": "ellipse",
+      "x": 0.2244,
+      "y": 0.01,
+      "w": 0.5513,
+      "h": 0.98,
+      "color": "accent",
+      "opacity": 1
+     },
+     {
+      "id": "ring",
+      "type": "shape",
+      "shape": "ellipse",
+      "x": 0.6323,
+      "y": 0.0296,
+      "w": 0.1323,
+      "h": 0.2352,
+      "color": "alt",
+      "opacity": 1
+     },
+     {
+      "id": "phone",
+      "type": "screen",
+      "slot": "inner.1",
+      "x": 0.2582,
+      "y": 0.18,
+      "w": 0.4836,
+      "h": 0.66,
+      "frame": "phone",
+      "device": "android-fold-open",
+      "pose": {
+       "yaw": -24,
+       "pitch": 8,
+       "spin": 3
+      }
+     }
+    ]
+   }
+  ],
+  "square": [
+   {
+    "id": "main",
+    "layers": [
+     {
+      "id": "disc",
+      "type": "shape",
+      "shape": "ellipse",
+      "x": 0.07,
+      "y": 0.07,
+      "w": 0.86,
+      "h": 0.86,
+      "color": "accent",
+      "opacity": 1
+     },
+     {
+      "id": "ring",
+      "type": "shape",
+      "shape": "ellipse",
+      "x": 0.7064,
+      "y": 0.0872,
+      "w": 0.2064,
+      "h": 0.2064,
+      "color": "alt",
+      "opacity": 1
+     },
+     {
+      "id": "phone",
+      "type": "screen",
+      "slot": "inner.1",
+      "x": 0.1483,
+      "y": 0.24,
+      "w": 0.7034,
+      "h": 0.54,
+      "frame": "phone",
+      "device": "android-fold-open",
+      "pose": {
+       "yaw": -24,
+       "pitch": 8,
+       "spin": 3
+      }
+     }
+    ]
+   }
+  ],
+  "tall": [
+   {
+    "id": "main",
+    "layers": [
+     {
+      "id": "disc",
+      "type": "shape",
+      "shape": "ellipse",
+      "x": 0.05,
+      "y": 0.14,
+      "w": 0.9,
+      "h": 0.72,
+      "color": "accent",
+      "opacity": 1
+     },
+     {
+      "id": "ring",
+      "type": "shape",
+      "shape": "ellipse",
+      "x": 0.716,
+      "y": 0.1544,
+      "w": 0.216,
+      "h": 0.1728,
+      "color": "alt",
+      "opacity": 1
+     },
+     {
+      "id": "phone",
+      "type": "screen",
+      "slot": "inner.1",
+      "x": 0.1092,
+      "y": 0.27,
+      "w": 0.7816,
+      "h": 0.48,
+      "frame": "phone",
+      "device": "android-fold-open",
+      "pose": {
+       "yaw": -24,
+       "pitch": 8,
+       "spin": 3
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

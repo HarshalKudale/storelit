@@ -388,6 +388,9 @@ importers:
         specifier: ~0.10.1
         version: 0.10.1(three@0.188.0)
     devDependencies:
+      '@storelit/kits':
+        specifier: workspace:*
+        version: link:../kits
       '@types/three':
         specifier: ~0.188.0
         version: 0.188.0

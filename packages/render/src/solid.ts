@@ -145,6 +145,15 @@ interface Made {
   screen: THREE.Mesh
   bend?: (fold: number, pitch: number) => void
 }
+/** Turns a built solid the way it is seen in a picture. Tells how far away the eye is, on the z axis. */
+export function turnedTo(s: Pick<Solid, 'w' | 'h' | 'pose'>, device: THREE.Object3D, back: number) {
+  const rad = Math.PI / 180
+  device.rotation.set(-s.pose.pitch * rad, s.pose.yaw * rad, s.pose.spin * rad, 'XYZ')
+  device.position.z = back
+  device.updateMatrixWorld()
+  return EYE * Math.max(s.w, s.h)
+}
+
 /**
  * Builds the thing with its screen facing +z. `hull` finds its edges; `made` is thrown away after drawing. `screen` is
  * where the picture is, on a folding phone a flat plate in its place that is never drawn. `bend` opens such a phone as
@@ -638,11 +647,7 @@ export function solidDrawer(): DrawSolid {
         : new THREE.MeshBasicMaterial({ color: '#c9cad0', toneMapped: false })
     })
 
-    const rad = Math.PI / 180
-    device.rotation.set(-s.pose.pitch * rad, s.pose.yaw * rad, s.pose.spin * rad, 'XYZ')
-    device.position.z = back
-    device.updateMatrixWorld()
-    const eye = EYE * Math.max(s.w, s.h)
+    const eye = turnedTo(s, device, back)
     let x0 = Infinity
     let y0 = Infinity
     let x1 = -Infinity
