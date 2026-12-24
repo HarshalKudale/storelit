@@ -83,7 +83,8 @@ test('a changed film is kept, renamed, updated and offered to every product', as
   await cinematics.click()
   await mine.getByRole('button', { name: /^Night/ }).click()
   await expect(light).toHaveValue('dark')
-  await expect(device).toHaveValue('android-square')
+  // A product with captures for another phone sees it on that one.
+  await expect(device).toHaveValue('android-round')
   await current.getByRole('button', { name: 'Delete', exact: true }).click()
   await current.getByRole('button', { name: 'Delete for good?' }).click()
   await expect(page.getByRole('button', { name: /^Night/ })).toHaveCount(0)
@@ -108,7 +109,7 @@ test('both kinds of mockup are on one list, and each keeps what was changed in i
   await ground.fill('#123456')
 
   // Those that this product has no capture for say so.
-  await expect(card(/^Concrete plinth/)).toContainText('needs a desktop screenshot')
+  await expect(card(/^Concrete plinth/)).toContainText('needs a screenshot for “Laptop, silver”')
   await card(/^Edge of night/).click()
   const scene = page.getByTestId('scene')
   await expect(scene).toHaveAttribute('aria-label', 'Edge of night, Wide')

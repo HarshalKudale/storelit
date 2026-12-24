@@ -20,6 +20,9 @@ test('a capture of the wrong shape leaves the device as it is, and the panel say
   await expect(page.getByTestId('asset')).toHaveCount(3)
   await drop.setInputFiles([almostSquare('odd-1.png', 60), almostSquare('odd-2.png', 200)])
   await expect(page.getByTestId('asset')).toHaveCount(5)
+  // By their size they would be a tablet's, and no phone would show them.
+  for (const name of ['odd-1.png', 'odd-2.png'])
+    await page.getByLabel(`Device of ${name}`).selectOption('android-round')
   await page.getByRole('link', { name: 'Show my kits' }).click()
   await page.getByRole('link', { name: 'Open Play Store kit' }).click()
   const sections = page.getByRole('navigation', { name: 'Sections' })

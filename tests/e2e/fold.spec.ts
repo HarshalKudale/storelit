@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
 
-/** Folding phones are a category of their own, with store pictures, mockups and films made for them. */
+/** Folding phones have store pictures, mockups and films made for them. */
 const folder = (of: string) => readdirSync(`fixtures/folding/${of}`).map((f) => `fixtures/folding/${of}/${f}`)
 const samples = (of: string, n = 3) =>
   readdirSync(`fixtures/samples/${of}`)
@@ -49,8 +49,8 @@ test('captures from both displays of an iPhone Duo bring its pictures, in the si
     ...samples('halfpace'),
     ...folder('halfpace'),
   ])
-  await expect(page.getByLabel('Screen of cover-1-today.png')).toContainText('Foldable, outer screen (by its size)')
-  await expect(page.getByLabel('Screen of phone-1-today.png')).toContainText('Phone (by its size)')
+  await expect(page.getByLabel('Device of cover-1-today.png')).toHaveValue('iphone-duo')
+  await expect(page.getByLabel('Device of phone-1-today.png')).toHaveValue('iphone-pro')
   await page.getByRole('link', { name: 'Show my kits' }).click()
   await page.getByRole('link', { name: 'Open App Store kit' }).click()
   await expect(page.getByRole('button', { name: 'iPhone Duo, outer display 1' })).toBeVisible()
@@ -82,9 +82,7 @@ test('Google gets the three shapes it asks of a foldable', async ({ page }) => {
   ])
 })
 
-test('one device goes into all pictures of a kind, opens, and gives way only to one of its category', async ({
-  page,
-}) => {
+test('one device goes into all pictures of a kind, opens, and gives way only to one of its size', async ({ page }) => {
   await create(page, 'Swap', 'Android app', ['fixtures/samples/loam/logo.png', ...samples('loam'), ...folder('loam')])
   await page.getByRole('link', { name: 'Show my kits' }).click()
   await page.getByRole('link', { name: 'Open Play Store kit' }).click()

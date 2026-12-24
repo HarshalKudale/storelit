@@ -163,7 +163,7 @@ export function deviceBySize(product: Pick<Product, 'types'>, asset: Asset): Dev
 /** So much of a phone's or tablet's screen may stay empty. An old phone's 16:9 leaves less, a square leaves more than half. */
 const EMPTY = 0.2
 /** Whether a file of this kind can be from a device: not from an Android phone when it was dropped with the iOS ones. */
-const canCome = ({ platform, width, height }: Asset, shape: Shape, device: DeviceId) =>
+export const canCome = ({ platform, width, height }: Asset, shape: Shape, device: DeviceId) =>
   // Someone who puts an upright capture of a website on a phone says that it is a phone's.
   (shapeOf(device) === shape || (shapeOf(device) !== 'desktop' && emptyOn(device, width / height) <= EMPTY)) &&
   (!platform || DEVICES[device].of === 'any' || (DEVICES[device].of === 'apple') === (platform === 'ios'))

@@ -35,6 +35,7 @@ import {
   withAsset,
   withDevice,
   withDropped,
+  withPlatform,
 } from './index'
 
 let made = 0
@@ -120,6 +121,20 @@ describe('a new capture', () => {
           const p = bring(empty(...types), f)
           expect(shapeOfAsset(p, p.assets[0]!), `${types} ${f.width}×${f.height}`).toBe(shapeOfAsset(p, f))
         }
+  })
+  it('gets another device once it is said to be from another platform', () => {
+    const p = bring(empty('android', 'ios', 'web'), file('wide.png', [1280, 800]), file('tall.png', [1080, 2400]))
+    const [wide, tall] = p.assets
+    const after = (id: string, ...to: ('android' | 'ios' | undefined)[]) =>
+      to.reduce((now, platform) => withPlatform(now, id, platform), p).assets.find((a) => a.id === id)!.device
+    expect(wide!.device).toBe('laptop')
+    expect(after(wide!.id, 'android')).toBe('android-tablet')
+    expect(after(wide!.id, 'ios')).toBe('ipad')
+    expect(after(wide!.id, 'ios', undefined)).toBe('laptop')
+    expect(after(tall!.id, 'ios')).toBe('iphone-pro')
+    // One that someone chose stays where it can be from there.
+    const square = withDevice(p, tall!.id, 'android-square')
+    expect(withPlatform(square, tall!.id, 'android').assets[1]!.device).toBe('android-square')
   })
   it('is for the device it is dropped on, unless it has the size of another', () => {
     const p = empty('ios')

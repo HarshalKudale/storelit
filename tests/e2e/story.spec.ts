@@ -163,7 +163,7 @@ test('the words of a promo film are its own, and come back with undo and after a
   await page.getByLabel('Headline').first().fill('From the project')
   await toFilms(page)
   const promo = page.getByRole('region', { name: 'Promo films', exact: true })
-  await expect(promo.getByRole('button', { name: /^Story, laptop/ })).toContainText('needs a desktop')
+  await expect(promo.getByRole('button', { name: /^Story, laptop/ })).toContainText('for “Laptop, silver”')
   await promo.getByRole('button', { name: /^Story, phone/ }).click()
 
   const words = page.getByRole('region', { name: 'Words' })

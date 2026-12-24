@@ -45,7 +45,7 @@ const KITS = [...kits.map((k) => k.id), MOCKUPS.id, FILMS] as string[] as [strin
 const Kits = z.array(z.enum(KITS)).min(1)
 /** For one run only: the project keeps its own. */
 const forRun = {
-  template: z.string().optional().describe('Another template or mockup for this run only, with a single kit'),
+  template: z.string().optional().describe('Another template or mockup for this run, with one kit'),
   film: z.string().optional().describe('Another film for this run only'),
   format: z.array(z.enum(FORMAT_IDS)).min(1).optional().describe('Shapes of a mockup or film'),
 }
@@ -119,9 +119,9 @@ export const tools = (): Tool[] => [
   tool(
     {
       project: Project,
-      files: z.array(Path).min(1).describe('Full paths of pictures, recordings, or folders of them'),
+      files: z.array(Path).min(1).describe('Full paths of files or folders'),
       platform: AssetPlatform.optional().describe('If the product has both an Android and an iOS app'),
-      as: z.enum(['logo', 'screenshot', 'recording']).optional().describe('What they are, when that was guessed wrong'),
+      as: z.enum(['logo', 'screenshot', 'recording']).optional().describe('What they are, if guessed wrong'),
       device: z.string().optional().describe('Id of their device, if their size does not tell'),
     },
     {

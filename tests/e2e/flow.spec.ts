@@ -82,7 +82,7 @@ test('assets, undo and template changes keep the user’s choices', async ({ pag
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect(page.getByText(/needs a screenshot/)).toHaveCount(5)
   await page.getByRole('button', { name: 'Redo' }).click()
-  await page.getByRole('button', { name: 'templates' }).click()
+  await page.getByRole('button', { name: 'kits', exact: true }).click()
   await page.getByRole('button', { name: 'Night Run' }).click()
   await expect(page.getByText(/needs a screenshot/)).toHaveCount(4)
 })
@@ -398,7 +398,7 @@ test('mockups fill themselves, take another device and are exported beside each 
 
   // A laptop's mockup wants a desktop capture, which this product does not have.
   await page.getByRole('button', { name: /^Laptop(?! and)/ }).click()
-  await expect(lacking.first()).toHaveText(/needs a desktop screenshot/)
+  await expect(lacking.first()).toHaveText('needs a screenshot for “Laptop, silver”, 2880 × 1800')
   await page.getByRole('button', { name: 'Solo', exact: true }).click()
   await expect(lacking).toHaveCount(0)
 
@@ -450,14 +450,16 @@ test('mockups fill themselves, take another device and are exported beside each 
   const refused = page.getByRole('dialog', { name: 'Export result' })
   await expect(refused).toContainText('0 files written')
   // Said once, with the three pictures it is about.
-  const remark = refused.getByRole('listitem').filter({ hasText: 'Not exported: needs a desktop screenshot' })
+  const remark = refused
+    .getByRole('listitem')
+    .filter({ hasText: 'Not exported: needs a screenshot for “Laptop, silver”' })
   await expect(remark).toHaveCount(1)
   await expect(remark.locator('span')).toHaveText(/^[^,]+, [^,]+, [^,]+$/)
   await refused.getByRole('button', { name: 'Close' }).click()
   await page.getByRole('button', { name: 'Duo', exact: true }).click()
 
   // The kit is as it was.
-  await section('templates').click()
+  await section('kits').click()
   await expect(page.getByTestId('frame')).toHaveCount(10)
   expect(await headers(kitFolder)).toEqual(kitFiles)
   await expect(page.getByRole('status')).toHaveText('Saved')
@@ -474,7 +476,7 @@ test('the assets are in sight in every place, beside what is made from them', as
   await expect(page.getByTestId('asset')).toHaveCount(10)
   await openKit(page, 'Play Store')
   const rail = page.getByRole('navigation', { name: 'Sections' })
-  await expect(rail.getByRole('button')).toHaveText(['templates', 'mockups', 'cinematics'])
+  await expect(rail.getByRole('button')).toHaveText(['kits', 'mockups', 'cinematics'])
   const tray = page.getByRole('region', { name: 'Assets' })
   const use = (name: string) => tray.getByRole('button', { name: `Use ${name}`, exact: true })
   const uses = tray.getByRole('button', { name: /^Use / })
@@ -538,7 +540,9 @@ test('cinematics play a recording, and changes to a film are kept', async ({ pag
     page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name, exact: true })
   await section('cinematics').click()
   // Films without a capture for every screen say so.
-  await expect(page.getByRole('button', { name: /^Desk/ })).toContainText('needs a desktop recording')
+  await expect(page.getByRole('button', { name: /^Desk/ })).toContainText(
+    'needs a recording or screenshot for “Laptop, silver”',
+  )
 
   await page.getByRole('button', { name: /^Hero/ }).click()
   const film = page.getByTestId('film')

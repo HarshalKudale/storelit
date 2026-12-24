@@ -9,7 +9,7 @@ import {
   type Shape,
   shapeOf,
 } from '@storelit/schema'
-import { withItsDevice } from './devices'
+import { canCome, withItsDevice } from './devices'
 import { allowedOn } from './index'
 
 /**
@@ -70,14 +70,23 @@ export const withLogo = (product: Product, id: string): Product => ({
  * more fill the places it was chosen for by themselves.
  */
 export function withPlatform(product: Product, id: string, platform: AssetPlatform | undefined): Product {
+  const others = { ...product, assets: product.assets.filter((a) => a.id !== id) }
   const next: Product = {
     ...product,
     brand: noLogo(product, id),
-    assets: changed(product, id, ({ platform: _, ...a }) => ({
-      ...a,
-      kind: a.kind === 'logo' ? 'screenshot' : a.kind,
-      ...(platform ? { platform } : {}),
-    })),
+    assets: changed(product, id, ({ platform: _, device, ...a }) => {
+      const now: Asset = {
+        ...a,
+        kind: a.kind === 'logo' ? 'screenshot' : a.kind,
+        ...(platform ? { platform } : {}),
+      }
+      // One from before files had a device goes on without.
+      if (!device) return a.kind === 'logo' ? withItsDevice(others, now) : now
+      // The device stays where files from there can be of it. A website's wide capture may be a tablet's after all.
+      const guess = withItsDevice({ ...product, assets: [] }, now)
+      const alike = shapeOf(guess.device!) === shapeOf(device) && (!platform || canCome(now, shapeOf(device), device))
+      return alike ? { ...now, device } : guess
+    }),
   }
   const asset = next.assets.find((a) => a.id === id)
   return unchosen(next, id, (kitId) => {
