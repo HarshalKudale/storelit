@@ -153,6 +153,8 @@ const year = frame(
 )
 const screens = { today, route: routeScreen, splits, plan: planScreen, live, shoes, race, year }
 
+const five = { today, route: routeScreen, splits, plan: planScreen, live }
+
 export const halfpace: Sample = {
   id: 'halfpace',
   name: 'Halfpace',
@@ -164,6 +166,11 @@ export const halfpace: Sample = {
   sets: [
     { prefix: 'phone', width: 440, height: 956, scale: 3, screens },
     { prefix: 'tablet', width: 774, height: 1032, scale: 8 / 3, screens },
+  ],
+  // At the sizes Apple takes for iPhone Duo: 1398 x 2034 outside, 2853 x 2007 inside.
+  folding: [
+    { prefix: 'cover', width: 466, height: 678, scale: 3, screens: five },
+    { prefix: 'inner', width: 951, height: 669, scale: 3, screens: five },
   ],
   texts: [
     ['Wake up to a plan', 'The right run for today, never too much.'],

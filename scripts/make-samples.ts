@@ -1,8 +1,9 @@
 // Draws the sample products in fixtures/samples/. The products are invented and drawn by us, so they can be committed.
-// Run: node scripts/make-samples.ts
+// Those of folding phones go to fixtures/folding/. Run: node scripts/make-samples.ts [--folding]
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { chromium } from '@playwright/test'
 import { samples } from './samples/index.ts'
+import type { Sample } from './samples/types.ts'
 
 const font = readFileSync(
   'apps/web/node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2',
@@ -12,12 +13,11 @@ const base = `@font-face{font-family:Inter;src:url(data:font/woff2;base64,${font
 body{font-family:Inter;-webkit-font-smoothing:antialiased;position:relative}i{font-style:normal;display:block}`
 
 const browser = await chromium.launch()
-for (const s of samples) {
-  const folder = `fixtures/samples/${s.id}`
+async function draw(s: Sample, sets: Sample['sets'], folder: string) {
   rmSync(folder, { recursive: true, force: true })
   mkdirSync(folder, { recursive: true })
-  const files: string[] = ['logo.png']
-  for (const set of s.sets) {
+  const files: string[] = []
+  for (const set of sets) {
     const page = await browser.newPage({
       viewport: { width: set.width, height: set.height },
       deviceScaleFactor: set.scale,
@@ -25,7 +25,7 @@ for (const s of samples) {
     let n = 0
     for (const [name, html] of Object.entries(set.screens)) {
       await page.setContent(
-        `<style>${base}${s.css}</style><body class="${set.prefix === 'tablet' ? 'pad' : ''}">${html}</body>`,
+        `<style>${base}${s.css}${set.zoom ? `html{zoom:${set.zoom}}` : ''}</style><body class="${set.prefix === 'tablet' || set.prefix === 'inner' ? 'pad' : ''}">${html}</body>`,
       )
       await page.evaluate(() => document.fonts.ready)
       const file = `${set.prefix}-${++n}-${name}.png`
@@ -34,6 +34,12 @@ for (const s of samples) {
     }
     await page.close()
   }
+  return files
+}
+for (const s of samples) if (s.folding) await draw(s, s.folding, `fixtures/folding/${s.id}`)
+for (const s of process.argv.includes('--folding') ? [] : samples) {
+  const folder = `fixtures/samples/${s.id}`
+  const files = ['logo.png', ...(await draw(s, s.sets, folder))]
   const page = await browser.newPage({ viewport: { width: 512, height: 512 } })
   await page.setContent(`<style>*{margin:0}svg{display:block}</style>${s.logo}`)
   await page.screenshot({ path: `${folder}/logo.png`, omitBackground: true })

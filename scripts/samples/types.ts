@@ -8,7 +8,17 @@ export interface Sample {
   logo: string
   brand: { primary: string; accent: string }
   /** One set per screen shape: CSS size, pixel scale, and the HTML of each screen in slot order. */
-  sets: { prefix: string; width: number; height: number; scale: number; screens: Record<string, string> }[]
+  sets: {
+    prefix: string
+    width: number
+    height: number
+    scale: number
+    /** Larger letters, where the size in pixels leaves no other whole scale. */
+    zoom?: number
+    screens: Record<string, string>
+  }[]
+  /** The same for a folding phone, whose files have a folder of their own: fixtures/folding/. */
+  folding?: Sample['sets']
   /** Headline and subline for each slot. */
   texts: [string, string][]
 }

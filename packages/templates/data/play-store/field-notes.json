@@ -641,6 +641,309 @@
      }
     ]
    }
+  ],
+  "fold-square": [
+   {
+    "id": "s1",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.1",
+      "x": 0.1758,
+      "y": 0.3117,
+      "w": 0.6483,
+      "h": 0.6483,
+      "shadow": true,
+      "frame": "plain",
+      "round": 0.4
+     },
+     {
+      "id": "headline",
+      "type": "text",
+      "text": "head.1",
+      "x": 0.1,
+      "y": 0.05,
+      "w": 0.8,
+      "size": 0.06,
+      "align": "center",
+      "lines": 2,
+      "weight": 700,
+      "upper": false,
+      "valign": "middle",
+      "color": "ink",
+      "h": 0.2217
+     }
+    ]
+   },
+   {
+    "id": "s2",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.2",
+      "x": 0.1897,
+      "y": 0.3394,
+      "w": 0.6206,
+      "h": 0.6206,
+      "shadow": true,
+      "frame": "plain",
+      "round": 0.4
+     },
+     {
+      "id": "headline",
+      "type": "text",
+      "text": "head.2",
+      "x": 0.1,
+      "y": 0.05,
+      "w": 0.8,
+      "size": 0.06,
+      "align": "center",
+      "lines": 2,
+      "weight": 700,
+      "upper": false,
+      "valign": "middle",
+      "color": "ink",
+      "h": 0.2494
+     }
+    ]
+   }
+  ],
+  "fold-wide": [
+   {
+    "id": "s1",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.1",
+      "frame": "phone",
+      "shadow": true,
+      "x": 0.41,
+      "y": 0.2134,
+      "w": 0.56,
+      "h": 0.5732,
+      "device": "android-fold-open",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
+     },
+     {
+      "id": "headline",
+      "type": "text",
+      "text": "head.1",
+      "x": 0.055,
+      "y": 0.2,
+      "w": 0.32,
+      "size": 0.056,
+      "align": "left",
+      "lines": 5,
+      "weight": 700,
+      "upper": false,
+      "valign": "middle",
+      "color": "ink",
+      "h": 0.6
+     }
+    ]
+   },
+   {
+    "id": "s2",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.2",
+      "frame": "phone",
+      "shadow": true,
+      "x": 0.03,
+      "y": 0.2134,
+      "w": 0.56,
+      "h": 0.5732,
+      "device": "android-fold-open",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
+     },
+     {
+      "id": "headline",
+      "type": "text",
+      "text": "head.2",
+      "x": 0.625,
+      "y": 0.2,
+      "w": 0.32,
+      "size": 0.056,
+      "align": "left",
+      "lines": 5,
+      "weight": 700,
+      "upper": false,
+      "valign": "middle",
+      "color": "ink",
+      "h": 0.6
+     }
+    ]
+   },
+   {
+    "id": "s3",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.3",
+      "frame": "phone",
+      "shadow": true,
+      "x": 0.41,
+      "y": 0.2134,
+      "w": 0.56,
+      "h": 0.5732,
+      "device": "android-fold-open",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
+     },
+     {
+      "id": "headline",
+      "type": "text",
+      "text": "head.3",
+      "x": 0.055,
+      "y": 0.2,
+      "w": 0.32,
+      "size": 0.056,
+      "align": "left",
+      "lines": 5,
+      "weight": 700,
+      "upper": false,
+      "valign": "middle",
+      "color": "ink",
+      "h": 0.6
+     }
+    ]
+   }
+  ],
+  "fold-outer": [
+   {
+    "id": "s1",
+    "layers": [
+     {
+      "id": "device",
+      "type": "screen",
+      "slot": "screen.1",
+      "x": 0.1519,
+      "y": 0.2917,
+      "w": 0.6962,
+      "rotation": 0,
+      "frame": "phone",
+      "shadow": true,
+      "h": 0.6583,
+      "device": "android-fold",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
+     },
+     {
+      "id": "headline",
+      "type": "text",
+      "text": "head.1",
+      "x": 0.0741,
+      "y": 0.0625,
+      "w": 0.8519,
+      "size": 0.1056,
+      "align": "left",
+      "lines": 3,
+      "weight": 700,
+      "upper": false,
+      "valign": "top",
+      "color": "ink",
+      "h": 0.2267
+     }
+    ]
+   },
+   {
+    "id": "s2",
+    "layers": [
+     {
+      "id": "device",
+      "type": "screen",
+      "slot": "screen.2",
+      "x": 0.1592,
+      "y": 0.05,
+      "w": 0.6817,
+      "rotation": 0,
+      "frame": "phone",
+      "shadow": true,
+      "h": 0.6445,
+      "device": "android-fold",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
+     },
+     {
+      "id": "headline",
+      "type": "text",
+      "text": "head.2",
+      "x": 0.0741,
+      "y": 0.7708,
+      "w": 0.8519,
+      "size": 0.1,
+      "align": "left",
+      "lines": 3,
+      "weight": 700,
+      "upper": false,
+      "valign": "top",
+      "color": "ink",
+      "h": 0.215
+     }
+    ]
+   },
+   {
+    "id": "s3",
+    "layers": [
+     {
+      "id": "device",
+      "type": "screen",
+      "slot": "screen.3",
+      "x": 0.2963,
+      "y": 0.3194,
+      "w": 0.7531,
+      "rotation": -9,
+      "frame": "phone",
+      "shadow": true,
+      "h": 0.7121,
+      "device": "android-fold",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
+     },
+     {
+      "id": "headline",
+      "type": "text",
+      "text": "head.3",
+      "x": 0.0741,
+      "y": 0.0556,
+      "w": 0.8025,
+      "size": 0.1,
+      "align": "left",
+      "lines": 3,
+      "weight": 700,
+      "upper": false,
+      "valign": "top",
+      "color": "ink",
+      "h": 0.215
+     }
+    ]
+   }
   ]
  }
 }

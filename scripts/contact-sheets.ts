@@ -1,5 +1,6 @@
 // Draws each template with the sample products into out/sheets/, to judge by eye, and lists what the checks found.
-// Run: node scripts/contact-sheets.ts [kit/template ...] [--awkward] [--shape=short|tall] [--brand=<sample>] [--swap] [--font=<id>] [--size=220] [--only=phone,feature] [--bytes] [--long] [--sample=loam] [--bare] [--still] [--port=4197]
+// Run: node scripts/contact-sheets.ts [kit/template ...] [--awkward] [--shape=short|tall] [--brand=<sample>] [--swap] [--font=<id>] [--size=220] [--only=phone,feature] [--bytes] [--long] [--sample=loam] [--bare] [--still] [--folding] [--port=4197]
+// --folding adds the captures from folding phones, which bring the stores' pictures for them.
 // --still draws nothing to look at: it measures that switching device frames off moves no screenshot.
 // Mockups (`mockups/<preset>`) are drawn with Loam's phones, Halfpace's tablets and Penmark's desktops, or one --sample.
 import { mkdirSync } from 'node:fs'
@@ -56,7 +57,8 @@ async function openPage() {
 const first = await openPage()
 const list = await first.evaluate(() => (window as unknown as { list: { kit: string; id: string }[] }).list)
 
-const samples = sampleIds().map(readSample)
+const folding = args.includes('--folding')
+const samples = sampleIds().map((id) => readSample(id, { folding }))
 const forKit: Record<string, string> = {
   'play-store': 'android',
   'app-store': 'ios',
@@ -79,7 +81,7 @@ const flat = (c: string, w: number, h: number) => `flat:${c}:${w}:${h}`
 const kindOf = (name: string) => name.split('-')[0] as 'phone' | 'tablet' | 'desktop'
 
 const logo = samples.find((s) => s.product.id === `sample-${brand}`)?.product.brand
-const folder = `out/sheets${awkward ? '-awkward' : ''}${args.includes('--long') ? '-long' : ''}${shape ? `-${shape}` : ''}${brand ? `-brand-${brand}` : ''}${swap ? '-swap' : ''}${font ? `-font-${font}` : ''}${option('sample') ? `-sample-${option('sample')}` : ''}${args.includes('--bare') ? '-bare' : ''}`
+const folder = `out/sheets${awkward ? '-awkward' : ''}${args.includes('--long') ? '-long' : ''}${shape ? `-${shape}` : ''}${brand ? `-brand-${brand}` : ''}${swap ? '-swap' : ''}${font ? `-font-${font}` : ''}${option('sample') ? `-sample-${option('sample')}` : ''}${args.includes('--bare') ? '-bare' : ''}${folding ? '-folding' : ''}`
 if (!args.includes('--still')) mkdirSync(folder, { recursive: true })
 interface Moved {
   key: string
