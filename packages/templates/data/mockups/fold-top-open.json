@@ -2,7 +2,7 @@
  "id": "fold-top-open",
  "kit": "mockups",
  "name": "From above",
- "order": 33,
+ "order": 33.5,
  "otherScreen": "fold-top",
  "theme": {
   "ground": "#cfd8c4",

@@ -242,7 +242,7 @@ describe('colours', () => {
 
 describe('the films there were before', () => {
   it('are what a project opens on until someone chooses, and none has words', () => {
-    expect(films).toHaveLength(11)
+    expect(films).toHaveLength(22)
     expect(films).toContain(filmOf(product(three)))
     for (const f of films)
       expect([f.story, f.type, f.shots.some((s) => s.words || s.enter || s.tap || s.sky)]).toEqual([
@@ -250,6 +250,15 @@ describe('the films there were before', () => {
         undefined,
         false,
       ])
-    expect(stories.map((f) => f.id)).toEqual(['story', 'story-laptop', 'poster', 'poster-window'])
+    expect(stories.map((f) => f.id)).toEqual([
+      'story',
+      'story-laptop',
+      'poster',
+      'poster-window',
+      'fold-story',
+      'fold-story-open',
+      'fold-poster',
+      'fold-poster-open',
+    ])
   })
 })

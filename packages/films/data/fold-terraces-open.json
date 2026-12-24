@@ -1,7 +1,7 @@
 {
  "id": "fold-terraces-open",
  "name": "Terraces",
- "order": 34,
+ "order": 34.5,
  "otherScreen": "fold-terraces",
  "theme": {
   "ground": "#e4572e",

@@ -2,7 +2,7 @@
  "id": "fold-one-open",
  "kit": "mockups",
  "name": "Single",
- "order": 30,
+ "order": 30.5,
  "otherScreen": "fold-one",
  "theme": {
   "ground": "#d9c7b0",

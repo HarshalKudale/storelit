@@ -3,7 +3,7 @@
   "name": "Under leaves",
   "about": "A folding phone standing half open on a wooden table, in sunlight that falls through leaves.",
   "kit": "studio",
-  "order": 31,
+  "order": 31.5,
   "otherScreen": "fold-leaves",
   "theme": {
     "ground": "#dfe0d2",

@@ -1,7 +1,7 @@
 {
  "id": "fold-revolve-open",
  "name": "Revolve",
- "order": 30,
+ "order": 30.5,
  "otherScreen": "fold-revolve",
  "theme": {
   "ground": "#5b4a63",

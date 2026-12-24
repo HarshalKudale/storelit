@@ -2,7 +2,7 @@
   "id": "fold-poster-open",
   "name": "Poster, foldable",
   "about": "Loud and flat: very large words, a new colour for each screen, and an open folding phone that swings in.",
-  "order": 31,
+  "order": 31.5,
   "otherScreen": "fold-poster",
   "theme": {
     "ground": "#ff6a2b",

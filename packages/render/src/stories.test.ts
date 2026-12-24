@@ -1,15 +1,7 @@
 /** What every film that tells about a product must hold, whatever the product has. */
 import { type FilmChanges, inFilm, isClose, planFilm, slotsOf } from '@storelit/core'
 import { type Film, FORMAT_IDS, FORMATS, startsOf, stories, wordsFor } from '@storelit/films'
-import {
-  type Asset,
-  DEVICES,
-  type DeviceId,
-  isFolding,
-  parseProduct,
-  type Shape,
-  shapeOf,
-} from '@storelit/schema'
+import { type Asset, DEVICES, type DeviceId, isFolding, parseProduct, type Shape, shapeOf } from '@storelit/schema'
 import { describe, expect, it, vi } from 'vitest'
 import { modelsFromDisk } from '../../../scripts/models/read'
 import { clashesOf, outliner } from './clash'

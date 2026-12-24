@@ -3,7 +3,7 @@
   "name": "Clay steps",
   "about": "Three open folding phones among round and square blocks, all in one colour.",
   "kit": "studio",
-  "order": 33,
+  "order": 33.5,
   "otherScreen": "fold-clay",
   "theme": {
     "ground": "#8fa3a0",

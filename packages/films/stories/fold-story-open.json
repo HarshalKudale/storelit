@@ -2,7 +2,7 @@
   "id": "fold-story-open",
   "name": "Story, foldable",
   "about": "Calm and dark: a folding phone that opens in the light, a line about each inner screen, and the logo at the end.",
-  "order": 30,
+  "order": 30.5,
   "otherScreen": "fold-story",
   "theme": {
     "ground": "#101312",

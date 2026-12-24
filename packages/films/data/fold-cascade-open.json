@@ -1,7 +1,7 @@
 {
  "id": "fold-cascade-open",
  "name": "Cascade",
- "order": 32,
+ "order": 32.5,
  "otherScreen": "fold-cascade",
  "theme": {
   "ground": "#47525a",

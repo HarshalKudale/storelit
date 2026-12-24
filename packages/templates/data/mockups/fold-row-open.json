@@ -2,7 +2,7 @@
  "id": "fold-row-open",
  "kit": "mockups",
  "name": "In a row",
- "order": 32,
+ "order": 32.5,
  "otherScreen": "fold-row",
  "theme": {
   "ground": "#3a3450",

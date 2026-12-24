@@ -1,7 +1,7 @@
 {
  "id": "fold-podium-open",
  "name": "Podium",
- "order": 31,
+ "order": 31.5,
  "otherScreen": "fold-podium",
  "theme": {
   "ground": "#4c5b3a",
