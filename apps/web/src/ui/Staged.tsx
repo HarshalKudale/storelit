@@ -1,10 +1,20 @@
 /** What the places for films and for realistic mockups share. */
-import { type FilmChanges, inFilm, isVideo, type PlannedFilm, planFilm, WORD_RULES } from '@storelit/core'
+import {
+  type FilmChanges,
+  inFilm,
+  isVideo,
+  type PlannedFilm,
+  placeInFilm,
+  planFilm,
+  screenOn,
+  WORD_RULES,
+} from '@storelit/core'
 import { coverOf, type Film, FORMATS, FPS, LOOK_NAMES, looksOf } from '@storelit/films'
-import { DEVICES, type DeviceId, type FilmDocument, familyOf } from '@storelit/schema'
+import { DEVICE_IDS, type DeviceId, type FilmDocument, familyOf } from '@storelit/schema'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { filmWorker, supplyFilm } from '../worker/film'
+import { DeviceSelect, Folding } from './Devices'
 import type { Aim, Pointed } from './Drop'
 import { Picture, Spinner } from './Frame'
 import { Section } from './parts'
@@ -133,7 +143,7 @@ export function useScreens(film: Film, slots: string[], change: Change) {
   /** null leaves the screen empty, undefined fills it automatically. */
   const assign = (id: string | null | undefined) =>
     change((d) => {
-      const key = inFilm(film, slot)
+      const key = placeInFilm(film, d, slot)
       const { [key]: _, ...rest } = d.slots
       return { ...d, slots: id === undefined ? rest : { ...rest, [key]: id } }
     })
@@ -323,6 +333,8 @@ export function Settings({
         {slots.map((s) => {
           const asset = planned.media[s]
           const key = inFilm(film, s)
+          const place = placeInFilm(film, doc, s)
+          const screen = screenOn(film, doc, s)
           return (
             <div
               key={s}
@@ -341,7 +353,10 @@ export function Settings({
                 {asset ? <Thumb asset={asset} className="h-14 w-14" /> : <span className="block h-14 w-14" />}
               </button>
               <div className="min-w-0 grow space-y-1">
-                <b className="block">{slotName(s)}</b>
+                <b className="block">
+                  {slotName(s)}
+                  {screen === 'cover' ? ', outer screen' : screen === 'inner' ? ', inner screen' : ''}
+                </b>
                 <span className="block truncate text-dim">{asset?.name ?? (film.story ? 'Left out' : 'Empty')}</span>
                 {asset && isVideo(asset) && (
                   <label className="flex items-center gap-1 text-dim">
@@ -360,13 +375,13 @@ export function Settings({
                     s
                   </label>
                 )}
-                {key in doc.slots && (
+                {place in doc.slots && (
                   <button
                     type="button"
                     className="cursor-pointer underline"
                     onClick={() =>
                       change((d) => {
-                        const { [key]: _, ...rest } = d.slots
+                        const { [place]: _, ...rest } = d.slots
                         return { ...d, slots: rest }
                       })
                     }
@@ -378,7 +393,7 @@ export function Settings({
                   <button
                     type="button"
                     className="ml-2 cursor-pointer underline first-of-type:ml-0"
-                    onClick={() => change((d) => ({ ...d, slots: { ...d.slots, [key]: null } }))}
+                    onClick={() => change((d) => ({ ...d, slots: { ...d.slots, [place]: null } }))}
                   >
                     Leave out
                   </button>
@@ -390,36 +405,34 @@ export function Settings({
       </Section>
       <Section title="Devices">
         {film.devices.map((d) => {
-          const now = planned.job.film.devices.find((x) => x.id === d.id)!.device
+          const now = planned.job.film.devices.find((x) => x.id === d.id)!
+          const key = inFilm(film, d.id)
+          const name = d.id.replace(/-/g, ' ')
+          const set = (to: { device?: DeviceId; fold?: number }, merge?: string) =>
+            change((c) => {
+              const { fold, ...was } = c.devices[key] ?? {}
+              // How far one phone was open says nothing about the next.
+              const next = to.device ? was : { ...was, fold }
+              return { ...c, devices: { ...c.devices, [key]: { ...next, ...to } } }
+            }, merge)
           return (
-            <label key={d.id} className="block text-[11px] text-[#c4c4c4] capitalize">
-              {d.id.replace(/-/g, ' ')}
-              <select
-                aria-label={`Device ${d.id}`}
-                className="field mt-0.5 py-0.5 text-xs"
-                value={now}
-                onChange={(e) =>
-                  change((c) => ({
-                    ...c,
-                    devices: {
-                      ...c.devices,
-                      [inFilm(film, d.id)]: {
-                        ...c.devices[inFilm(film, d.id)],
-                        device: e.target.value as DeviceId,
-                      },
-                    },
-                  }))
-                }
-              >
-                {(Object.keys(DEVICES) as DeviceId[])
-                  .filter((id) => familyOf(id) === familyOf(d.device))
-                  .map((id) => (
-                    <option key={id} value={id}>
-                      {DEVICES[id].name}
-                    </option>
-                  ))}
-              </select>
-            </label>
+            <div key={d.id} className="space-y-1.5 text-[11px] text-[#c4c4c4]">
+              <span className="block capitalize">{name}</span>
+              <DeviceSelect
+                label={`Device ${d.id}`}
+                ids={DEVICE_IDS.filter((id) => familyOf(id) === familyOf(d.device))}
+                value={now.device}
+                wide
+                onChange={(id) => set({ device: id as DeviceId })}
+              />
+              <Folding
+                of={name}
+                device={now.device}
+                fold={now.fold}
+                onDevice={(device) => set({ device })}
+                onFold={(fold) => set({ fold }, `fold-${key}`)}
+              />
+            </div>
           )
         })}
         {planned.issues

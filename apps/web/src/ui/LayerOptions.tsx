@@ -1,6 +1,7 @@
 import { deviceOf } from '@storelit/render'
-import { type Asset, DEVICES, type DeviceId, type LayerEdit, stands } from '@storelit/schema'
+import { type Asset, type DeviceId, type LayerEdit, stands } from '@storelit/schema'
 import type { Layer, Theme } from '@storelit/templates'
+import { DeviceSelect, Folding } from './Devices'
 import { anglesFor } from './view'
 
 /** What a layer has besides its place, which is changed on the slide. */
@@ -15,6 +16,7 @@ export function LayerOptions({
   bare,
   words,
   onPose,
+  onFold,
   onColour,
   onWrite,
   onShare,
@@ -36,7 +38,8 @@ export function LayerOptions({
   bare: boolean
   /** Set where this kit has words of its own for a text. */
   words: { canShare: boolean; canGoBack: boolean } | undefined
-  onPose(change: Pick<LayerEdit, 'pose' | 'device'>): void
+  onPose(change: Pick<LayerEdit, 'pose' | 'device' | 'fold'>): void
+  onFold(degrees: number): void
   onColour(hex: string): void
   onWrite(): void
   /** Puts the words on the screenshot they are about, for every kit. */
@@ -60,7 +63,8 @@ export function LayerOptions({
     const next = id as DeviceId
     // Keeps an angle the user chose, unless the new device cannot be seen well from it.
     const keep = pose && device && stands(device) === stands(next)
-    onPose({ device: next, pose: keep ? pose : anglesFor(stands(next))['Turned left'] })
+    // How far one phone was open says nothing about the next.
+    onPose({ device: next, pose: keep ? pose : anglesFor(stands(next))['Turned left'], fold: undefined })
   }
   return (
     <>
@@ -111,23 +115,25 @@ export function LayerOptions({
         </>
       )}
       {canPose && !(bare && layer.type === 'screen') && (
-        <select
-          aria-label="Device"
-          className="field w-40 py-0.5 text-xs"
+        <DeviceSelect
+          label="Device"
+          className="w-40"
+          ids={layer.type === 'logo' ? [] : devices}
           value={device ?? (pose ? 'tile' : 'flat')}
-          onChange={(e) => choose(e.target.value)}
+          onChange={choose}
         >
           <option value="flat">Flat</option>
-          {layer.type === 'logo' ? (
-            <option value="tile">3D tile</option>
-          ) : (
-            devices.map((id) => (
-              <option key={id} value={id}>
-                {DEVICES[id].name}
-              </option>
-            ))
-          )}
-        </select>
+          {layer.type === 'logo' && <option value="tile">3D tile</option>}
+        </DeviceSelect>
+      )}
+      {canPose && pose && device && !bare && (
+        <Folding
+          of="this device"
+          device={device}
+          fold={layer.type === 'screen' ? layer.fold : undefined}
+          onDevice={choose}
+          onFold={onFold}
+        />
       )}
       {canPose && pose && (
         <select

@@ -5,12 +5,14 @@ import {
   type DeviceId,
   foldingOf,
   foldOf,
+  isFolding,
   type KitDocument,
   kindOf,
   type LayerEdit,
   NO_EDIT,
   type Product,
   type Shape,
+  screenOf,
   shapeOf,
   stands,
 } from '@storelit/schema'
@@ -59,6 +61,17 @@ export const placedIn = (planned: Plan): Placed[] =>
         ),
   )
 
+/** How much larger another device must be drawn in the same box to look as big as the one it replaces. */
+export function swapScale(box: { w: number; h?: number }, from: DeviceId, to: DeviceId) {
+  const size = (id: DeviceId) => {
+    const aspect = screenOf(id)
+    if (box.h === undefined) return Math.sqrt(aspect)
+    const ratio = aspect / (box.w / box.h)
+    return Math.sqrt(Math.max(ratio, 1 / ratio))
+  }
+  return size(to) / size(from)
+}
+
 /** The angle to see another device from. Lying down suits only what does not stand on a desk. */
 export function poseFor(layer: ScreenLayer, device: DeviceId): NonNullable<LayerEdit['pose']> {
   // Without an angle it would be drawn flat, which is no device at all.
@@ -79,27 +92,41 @@ export function withDevices(
   to: { device?: DeviceId | null; fold?: number },
 ): KitDocument {
   const edits = { ...doc.layers[template.id] }
-  for (const { key, layer, device: now, kind: own } of placedIn(plan(product, kit, template, doc))) {
-    if (kind && own !== kind) continue
-    const was = edits[key]
+  const own =
+    to.device === null
+      ? new Map(
+          placedIn(plan(product, kit, template, { ...doc, layers: { ...doc.layers, [template.id]: {} } })).map((p) => [
+            p.key,
+            p.device,
+          ]),
+        )
+      : undefined
+  for (const { key, artifact, layer, device: now, kind: its } of placedIn(plan(product, kit, template, doc))) {
+    if (kind && its !== kind) continue
+    const { fold: before, ...was }: LayerEdit = { ...NO_EDIT, ...edits[key] }
+    const device = to.device === null ? (own?.get(key) ?? now) : (to.device ?? now)
+    // In a mockup the device is the picture, so an opened phone takes up as much room as the one before.
+    const bends = isFolding(shapeOf(now)) || isFolding(shapeOf(device))
+    if (artifact.role === 'mockup' && bends && device !== now) {
+      const { width, height } = artifact.size
+      was.scale *= swapScale({ w: layer.w * width, ...(layer.h ? { h: layer.h * height } : {}) }, now, device)
+    }
     if (to.device === null) {
-      if (!was) continue
-      const { device: _, fold: __, ...rest } = was
+      if (!edits[key]) continue
+      const { device: _, ...rest } = was
       edits[key] = rest
       continue
     }
-    const device = to.device ?? now
-    const angles = anglesOf(device)
-    const next: LayerEdit = { ...NO_EDIT, ...was }
+    const next: LayerEdit = { ...was, ...(before !== undefined && device === now ? { fold: before } : {}) }
     if (to.device) {
       next.device = to.device
-      if (next.pose === undefined) next.pose = poseFor(layer, to.device)
+      if (!next.pose) next.pose = poseFor(layer, to.device)
     }
+    const angles = anglesOf(device)
     if (to.fold !== undefined) {
       // In a kit with pictures of both screens, each keeps to the angles at which its own is on.
-      if (!angles || to.fold < angles[0] || to.fold > angles[1]) {
-        if (!to.device) continue
-      } else next.fold = to.fold
+      if (angles && to.fold >= angles[0] && to.fold <= angles[1]) next.fold = to.fold
+      else if (!to.device) continue
     }
     edits[key] = next
   }

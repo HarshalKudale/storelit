@@ -1,6 +1,14 @@
-import { kitState, withAssetAt, withCaption, withoutAsset, withPlatform } from '@storelit/core'
+import {
+  kitState,
+  shapeOfAsset,
+  withAssetAt,
+  withCaption,
+  withoutAsset,
+  withPlatform,
+  withScreenKind,
+} from '@storelit/core'
 import { kitsFor, productTypes } from '@storelit/kits'
-import { type Asset, AssetPlatform, type Product } from '@storelit/schema'
+import { type Asset, AssetPlatform, type Product, SCREEN_NAMES, SCREENS, type Shape } from '@storelit/schema'
 import { useState } from 'react'
 import { ACCEPT } from '../files'
 import { useStore } from '../store'
@@ -85,6 +93,28 @@ function Use({ asset, types }: { asset: Asset; types: Product['types'] }) {
         </option>
       ))}
       <option value="any">{platforms.length > 1 ? `Other ${noun}` : Noun}</option>
+    </select>
+  )
+}
+
+/** Which screen a capture came from. Its size tells, except where another device has the same. */
+function ScreenKind({ asset, types }: { asset: Asset; types: Product['types'] }) {
+  const { update } = useStore.getState()
+  if (asset.kind === 'logo' || !(types.includes('android') || types.includes('ios'))) return null
+  const { screen: _, ...plain } = asset
+  return (
+    <select
+      aria-label={`Screen of ${asset.name}`}
+      className="field px-1.5 py-0.5 text-xs"
+      value={asset.screen ?? ''}
+      onChange={(e) => update((p) => withScreenKind(p, asset.id, (e.target.value || undefined) as Shape | undefined))}
+    >
+      <option value="">By its size: {SCREEN_NAMES[shapeOfAsset({ types }, plain)]}</option>
+      {SCREENS.map((s) => (
+        <option key={s} value={s}>
+          {SCREEN_NAMES[s]}
+        </option>
+      ))}
     </select>
   )
 }
@@ -216,6 +246,7 @@ export function Assets() {
                 </p>
                 {asset.kind === 'screenshot' && <Caption asset={asset} onTyping={setTyping} />}
                 <Use asset={asset} types={product.types} />
+                <ScreenKind asset={asset} types={product.types} />
                 <div className="flex gap-1">
                   <label className="btn focus-within:border-pick">
                     Replace…

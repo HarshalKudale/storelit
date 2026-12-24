@@ -2,13 +2,14 @@ import {
   allowedOn,
   assetForLayer,
   captionField,
-  choicesFor,
+  devicesFor,
   emptyDocument,
   type Plan,
   type PlannedScene,
-  placeKey,
+  placeOf,
   plan,
   sceneOf,
+  swapScale,
   templatesOf,
   themeFor,
   withScreen,
@@ -26,13 +27,14 @@ import { Cinematics } from './Cinematics'
 import { type Aim, type Pointed, useDrops } from './Drop'
 import { type Exported, exportKit } from './exportKit'
 import { KeepTemplate } from './Keep'
+import { KitDevices } from './KitDevices'
 import { LayerOptions } from './LayerOptions'
 import { TemplateCard, useMockupList } from './MockupList'
 import { ExportResult, type Place, Rail, Section, Slider, TopBar, useUndoKeys } from './parts'
 import { type Drawing, Realistic } from './Realistic'
 import { Tray, toAssets } from './Tray'
 import { usePreviews, type Wanted } from './usePreviews'
-import { shown, swapScale } from './view'
+import { shown } from './view'
 
 /** What a template's card shows. */
 const sample = (p: Plan) =>
@@ -175,7 +177,7 @@ function Workspace({
               templateId: template.id,
               artifact,
               slot: layer.slot,
-              key: placeKey(template, artifact, job.scene.id, layer.slot),
+              key: placeOf(template, artifact, job.scene.id, layer),
             }
           : layer && { on: 'logo' },
     }
@@ -207,7 +209,7 @@ function Workspace({
   // Each picture says it for itself. Here once is enough.
   const deviceNotes = planned.issues.filter(
     (i, n, all) =>
-      ['apple-style', 'device-frames', 'screen-shape'].includes(i.rule) &&
+      ['apple-style', 'device-frames', 'screen-shape', 'other-device', 'set'].includes(i.rule) &&
       all.findIndex((other) => other.message === i.message) === n,
   )
   const layer = layers.find((l) => l.id === selected.layer)
@@ -242,9 +244,7 @@ function Workspace({
 
   const screen = layer?.type === 'screen' ? layer : layers.find((l) => l.type === 'screen')
   const place =
-    current && screen?.type === 'screen'
-      ? placeKey(template, current.artifact, current.job.scene.id, screen.slot)
-      : undefined
+    current && screen?.type === 'screen' ? placeOf(template, current.artifact, current.job.scene.id, screen) : undefined
   const inSlot =
     current && screen?.type === 'screen' && place
       ? assetForLayer(kit, product, current.artifact, doc, screen, place)
@@ -253,7 +253,7 @@ function Workspace({
     if (!current || screen?.type !== 'screen' || !place) return
     change((d) => withScreen(kit, d, current.artifact, screen.slot, place, assetId))
   }
-  const pose = (values: Pick<LayerEdit, 'pose' | 'device'>) => {
+  const pose = (values: Pick<LayerEdit, 'pose' | 'device' | 'fold'>) => {
     if (!current || !layer) return
     const id = `${current.job.key}/${layer.id}`
     const { width, height } = current.artifact.size
@@ -370,7 +370,7 @@ function Workspace({
                     ? current.artifact.role !== 'icon'
                     : layer.type === 'screen' && layer.frame !== 'plain' && !current.artifact.forbid.includes('device')
                 }
-                devices={layer.type === 'screen' ? choicesFor(kit, layer) : []}
+                devices={devicesFor(kit)}
                 bare={!!current.job.bare}
                 words={
                   layer.type === 'text' && doc.texts[layer.text] !== undefined
@@ -383,6 +383,9 @@ function Workspace({
                 onShare={() => layer.type === 'text' && share(layer.text)}
                 onGoBack={() => layer.type === 'text' && change((d) => withWords(d, layer.text, null))}
                 onPose={pose}
+                onFold={(fold) =>
+                  editLayer(`${current.job.key}/${layer.id}`, { fold }, `${current.job.key}/${layer.id}-fold`)
+                }
                 onColour={(color) =>
                   editLayer(`${current.job.key}/${layer.id}`, { color }, `${current.job.key}/${layer.id}-color`)
                 }
@@ -493,8 +496,9 @@ function Workspace({
               </button>
             </div>
           </Section>
-          {(isMockups ? deviceNotes.length > 0 : framed) && (
+          {framed && (
             <Section title="Devices">
+              <KitDevices product={product} kit={kit} template={template} doc={doc} planned={planned} change={change} />
               {!isMockups && (
                 <>
                   <label className="flex cursor-pointer items-center gap-2 text-xs">
