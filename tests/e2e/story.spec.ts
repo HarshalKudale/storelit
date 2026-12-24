@@ -108,6 +108,10 @@ test('an agent hears what is missing, changes words by the names it reads, and i
     'story-laptop',
     'poster',
     'poster-window',
+    'fold-story',
+    'fold-story-open',
+    'fold-poster',
+    'fold-poster-open',
   ])
 })
 

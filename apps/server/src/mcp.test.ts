@@ -160,6 +160,31 @@ describe('the tools', () => {
     expect((await call('show', { project: made.data.id })).data.name).toBe('Line\u2028break')
     await end()
   })
+  it('tells which category a mockup, a film and a device are for, and refuses a device of another one', async () => {
+    const { call, end } = await connect()
+    const of = async (args: object, id: string) => (await call('list', args)).data.find((m: Any) => m.id === id)
+    const mockups = { what: 'templates', kit: 'mockups' }
+    expect(await of(mockups, 'solo')).toMatchObject({ kind: 'simple', category: 'Phones' })
+    expect(await of(mockups, 'every-screen')).toMatchObject({ category: 'Several together' })
+    expect(await of(mockups, 'fold-night-open')).toMatchObject({
+      kind: 'realistic',
+      category: 'Foldables',
+      screen: 'inner screen, the other one is fold-night',
+    })
+    expect(await of({ what: 'films' }, 'fold-podium')).toMatchObject({
+      category: 'Foldables',
+      screen: 'outer screen, the other one is fold-podium-open',
+    })
+    expect(await of({ what: 'devices' }, 'ipad')).toMatchObject({ category: 'Tablets' })
+    const { data: made } = await call('create', { name: 'Kinds', type: ['android'] })
+    const set = (kits: object) => call('set', { project: made.id, change: { kits } })
+    expect((await set({ mockups: { template: 'solo', use: { phone: 'iphone-pro' } } })).wrong).toBeFalsy()
+    for (const device of ['android-fold', 'android-tablet', 'laptop']) {
+      const refused = await set({ mockups: { template: 'solo', use: { phone: device } } })
+      expect(refused, device).toMatchObject({ wrong: true })
+    }
+    await end()
+  })
   it('keeps every one of many changes made at once', async () => {
     const { call, end } = await connect()
     await call('create', { name: 'Busy', type: ['android'] })

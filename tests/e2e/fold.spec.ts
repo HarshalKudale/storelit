@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
 
-/** Folding phones: their own store pictures, and one in place of another device in pictures, mockups and films. */
+/** Folding phones are a category of their own, with store pictures, mockups and films made for them. */
 const folder = (of: string) => readdirSync(`fixtures/folding/${of}`).map((f) => `fixtures/folding/${of}/${f}`)
 const samples = (of: string, n = 3) =>
   readdirSync(`fixtures/samples/${of}`)
@@ -82,55 +82,48 @@ test('Google gets the three shapes it asks of a foldable', async ({ page }) => {
   ])
 })
 
-test('one device goes into all pictures of a kind, opens, and gives way to the template’s own', async ({ page }) => {
-  await create(page, 'Swap', 'iOS app', [
-    'fixtures/samples/halfpace/logo.png',
-    ...samples('halfpace'),
-    ...folder('halfpace'),
-  ])
+test('one device goes into all pictures of a kind, opens, and gives way only to one of its category', async ({
+  page,
+}) => {
+  await create(page, 'Swap', 'Android app', ['fixtures/samples/loam/logo.png', ...samples('loam'), ...folder('loam')])
   await page.getByRole('link', { name: 'Show my kits' }).click()
-  await page.getByRole('link', { name: 'Open App Store kit' }).click()
+  await page.getByRole('link', { name: 'Open Play Store kit' }).click()
   const devices = page.getByRole('region', { name: 'Devices' })
   const select = devices.getByLabel('Device in phone pictures')
   await expect(select).toHaveValue('own')
-  await expect(select.locator('optgroup')).toHaveCount(3)
-  await select.selectOption({ label: 'iPhone Duo style' })
-  const folding = devices.getByRole('group', { name: 'Folding of phone pictures' })
-  await expect(folding.getByRole('button', { name: 'Outer screen' })).toHaveAttribute('aria-pressed', 'true')
-  await expect(
-    devices.getByText(/^These files are for “iPhone, large”, but show “iPhone Duo style”/).first(),
-  ).toBeVisible()
-  await folding.getByRole('button', { name: 'Inner screen' }).click()
-  await folding.getByRole('slider').fill('130')
-  await expect(folding.getByText('130°')).toBeVisible()
+  // Phones are there to choose from, and nothing else.
+  await expect(select.getByRole('option', { name: /fold|tablet|laptop|Duo/i })).toHaveCount(0)
+  await expect(devices.getByRole('group', { name: 'Folding of phone pictures' })).toHaveCount(0)
+  const names = await select.getByRole('option').allTextContents()
+  expect(names.length).toBeGreaterThan(2)
+  await select.selectOption({ label: names.at(-1)! })
+  await saved(page)
+
+  // The inner screen's pictures open as far as is asked, and the phones stay as they were.
+  const inner = devices.getByRole('group', { name: 'Folding of inner screen pictures' })
+  await inner.getByRole('slider').fill('130')
+  await expect(inner.getByText('130°')).toBeVisible()
   await saved(page)
   const edits = () =>
-    Object.values(project('Swap').documents['app-store'].layers).flatMap((t) =>
-      Object.entries(t as Record<string, { device?: string; fold?: number }>).filter(([k]) => k.startsWith('iphone')),
+    Object.values(project('Swap').documents['play-store'].layers).flatMap((t) =>
+      Object.entries(t as Record<string, { device?: string; fold?: number }>),
     )
-  await expect
-    .poll(() => new Set(edits().map(([, e]) => `${e.device} ${e.fold}`)))
-    .toEqual(new Set(['iphone-duo-open 130']))
+  await expect.poll(() => new Set(edits().flatMap(([, e]) => e.fold ?? []))).toEqual(new Set([130]))
+  for (const [key, e] of edits()) if (e.fold) expect(key).toMatch(/^fold-(square|wide)/)
 
-  // One picture can have another one, and the list says that they differ.
-  await page.getByRole('button', { name: 'iPhone, large 1' }).click()
+  // It is the same for one picture alone.
+  await page.getByRole('button', { name: 'Phone screenshots 1' }).click()
   await page
     .getByRole('button', { name: /^Screenshot/ })
     .first()
     .click()
   const bar = page.getByRole('toolbar', { name: 'Layer options' })
-  await expect(bar.getByText('inner-1-today.png')).toBeVisible()
-  await bar.getByRole('button', { name: 'Outer screen' }).click()
-  await expect(bar.getByText('cover-1-today.png')).toBeVisible()
-  await bar.getByLabel('Device').selectOption({ label: 'iPhone Pro style' })
-  await expect(bar.getByText('phone-1-today.png')).toBeVisible()
-  await expect(select).toHaveValue('mixed')
+  await expect(bar.getByLabel('Device').getByRole('option', { name: /fold|tablet/i })).toHaveCount(0)
   await select.selectOption({ label: 'From the template' })
   await expect(select).toHaveValue('own')
-  await expect(folding).toHaveCount(0)
 })
 
-test('a folding phone stands in a film and in a mockup, with its own capture on each screen', async ({ page }) => {
+test('foldables have films and mockups of their own, with a layout and captures for each screen', async ({ page }) => {
   await create(page, 'Reel fold', 'Android app', [
     'fixtures/samples/loam/logo.png',
     ...samples('loam'),
@@ -140,25 +133,43 @@ test('a folding phone stands in a film and in a mockup, with its own capture on 
   await page.getByRole('link', { name: 'Open Play Store kit' }).click()
   const rail = page.getByRole('navigation', { name: 'Sections' })
   await rail.getByRole('button', { name: 'cinematics', exact: true }).click()
-  await page
-    .getByRole('region', { name: 'Cinematics', exact: true })
-    .getByRole('button', { name: /^Turntable/ })
-    .click()
+  const films = page.getByRole('region', { name: 'Cinematics', exact: true })
   const screens = page.getByRole('region', { name: 'Screens' })
   const devices = page.getByRole('region', { name: 'Devices' })
+  await films.getByRole('button', { name: /^Turntable/ }).click()
   await expect(screens.getByText('phone-1-today.png')).toBeVisible()
-  await devices.getByLabel('Device phone').selectOption({ label: 'Android foldable' })
-  await expect(screens.getByText('Phone 1, inner screen')).toBeVisible()
+  await expect(devices.getByLabel('Device phone').getByRole('option', { name: /fold/i })).toHaveCount(0)
+
+  // One card for both screens of a foldable.
+  await expect(films.getByRole('button', { name: /^Podium/ })).toHaveCount(1)
+  await films.getByRole('button', { name: /^Podium/ }).click()
+  await expect(screens.getByText('cover-1-today.png')).toBeVisible()
+  await devices.getByRole('button', { name: 'Inner screen' }).click()
   await expect(screens.getByText('inner-1-today.png')).toBeVisible()
+  await expect(films.getByRole('button', { name: /^Podium/ })).toHaveAttribute('aria-pressed', 'true')
   await devices.getByRole('slider').fill('110')
+  await saved(page)
+  expect(project('Reel fold').cinematics.filmId).toBe('fold-podium-open')
+  expect(Object.values(project('Reel fold').cinematics.devices)).toEqual([{ fold: 110 }])
   await devices.getByRole('button', { name: 'Outer screen' }).click()
   await expect(screens.getByText('cover-1-today.png')).toBeVisible()
-  await saved(page)
-  expect(Object.values(project('Reel fold').cinematics.devices)).toEqual([{ device: 'android-fold' }])
 
   await rail.getByRole('button', { name: 'mockups', exact: true }).click()
-  await page.getByRole('button', { name: /^Solo/ }).first().click()
-  const kit = page.getByRole('region', { name: 'Devices' }).getByLabel('Device in phone pictures')
-  await kit.selectOption({ label: 'Android foldable' })
-  await expect(page.getByRole('group', { name: 'Folding of phone pictures' })).toBeVisible()
+  const simple = page.getByRole('region', { name: 'Simple' })
+  await expect(simple.getByRole('button', { name: /^Together/ })).toHaveCount(1)
+  await simple.getByRole('button', { name: /^Together/ }).click()
+  await expect(devices.getByLabel('Device in outer screen pictures')).toBeVisible()
+  await devices.getByRole('button', { name: 'Inner screen' }).click()
+  await expect(devices.getByRole('group', { name: 'Folding of inner screen pictures' })).toBeVisible()
+  await saved(page)
+  expect(project('Reel fold').documents.mockups.templateId).toBe('fold-two-open')
+
+  // One in real light, too.
+  await page
+    .getByRole('region', { name: 'Realistic' })
+    .getByRole('button', { name: /^Night fold/ })
+    .click()
+  await devices.getByRole('button', { name: 'Inner screen' }).click()
+  await expect(devices.getByRole('slider')).toHaveValue('140')
+  await expect(screens.getByText('inner-1-today.png')).toBeVisible()
 })

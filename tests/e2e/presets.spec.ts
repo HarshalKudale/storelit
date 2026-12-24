@@ -98,8 +98,8 @@ test('both kinds of mockup are on one list, and each keeps what was changed in i
   await place('mockups').click()
   const list = page.locator('aside').first()
   const card = (name: RegExp) => list.getByRole('button', { name })
-  await expect(page.getByRole('region', { name: 'Realistic' }).getByRole('button')).toHaveCount(10)
-  await expect(page.getByRole('region', { name: 'Simple' }).getByRole('button')).toHaveCount(12)
+  await expect(page.getByRole('region', { name: 'Realistic' }).getByRole('button')).toHaveCount(14)
+  await expect(page.getByRole('region', { name: 'Simple' }).getByRole('button')).toHaveCount(16)
   // A simple one is on show at first, and the list opens where it is.
   await expect(card(/^Solo/)).toHaveAttribute('aria-pressed', 'true')
   await expect(card(/^Solo/)).toBeInViewport({ ratio: 1 })
