@@ -209,8 +209,8 @@
         "yaw": -14,
         "pitch": 2,
         "lens": 24,
-        "fill": 0.66,
-        "shift": [-0.253, 0],
+        "fill": 0.71,
+        "shift": [-0.25, 0],
         "square": {
           "fill": 0.8,
           "focus": [0, 0.94],
@@ -272,8 +272,8 @@
         "yaw": -14,
         "pitch": 2,
         "lens": 24,
-        "fill": 0.66,
-        "shift": [-0.253, 0],
+        "fill": 0.71,
+        "shift": [-0.25, 0],
         "square": {
           "fill": 0.8,
           "focus": [0, 0.94],
@@ -451,8 +451,8 @@
         "yaw": -16,
         "pitch": 2,
         "lens": 24,
-        "fill": 0.66,
-        "shift": [-0.253, 0],
+        "fill": 0.71,
+        "shift": [-0.25, 0],
         "square": {
           "fill": 0.8,
           "focus": [0, 0.94],

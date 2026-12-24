@@ -217,6 +217,10 @@ describe('devices of a kit', () => {
         expect(rest).toEqual(was)
       }
       const shows = (d: KitDocument) => plan(p, kit, t, d).artifacts.flatMap((a) => a.scenes.map((s) => s.job.screens))
+      // Another change to the project leaves them alone, and refuses nothing.
+      const saved = parseProduct({ ...p, documents: { [kit.id]: old } })
+      const next = applyChange(saved, { name: 'Other', kits: { [kit.id]: { theme: { ground: '#102030' } } } })
+      expect(next.documents[kit.id]!.layers).toEqual(old.layers)
       // A mockup of a tablet always asked for a tablet's captures.
       if (kit !== MOCKUPS) expect(shows(old)).toEqual(shows(base))
     }

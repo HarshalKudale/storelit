@@ -50,13 +50,22 @@ describe.each(mine.map((f) => [f.id, f] as const))('%s', (_, film) => {
   })
 })
 
-/** Beside the words, a promo film may let a phone run out of the picture below, but not half over its side. */
+/**
+ * Beside the words, a phone may run out of the picture below, but not over its side. As it comes, shut or flat and with
+ * upright captures of the outer screen and wide ones of the inner, it is whole. Half open or turned it takes more room:
+ * then a narrow strip may be missing, as a camera far enough back for that would show the usual phone small.
+ */
+const STRIP = 0.05
 describe.each(stories.filter((f) => f.otherScreen).map((f) => [f.id, f] as const))('%s', (_, film) => {
   it.each(alikeIn3d(film.devices[0]!.device))('keeps %s off the sides', (device) => {
-    const aspects = Object.fromEntries(film.devices.map((d) => [d.id, screenOf(device)]))
     const [least, most] = anglesOf(device)!
     const cut: string[] = []
-    for (const fold of [least, Math.round((least + most) / 2), most]) {
+    for (const [fold, turned] of [least, Math.round((least + most) / 2), most].flatMap((f) => [
+      [f, false] as const,
+      [f, true] as const,
+    ])) {
+      const aspect = turned ? 1 / screenOf(device) : screenOf(device)
+      const aspects = Object.fromEntries(film.devices.map((d) => [d.id, aspect]))
       const { at, clear } = outliner({ ...film, devices: film.devices.map((d) => ({ ...d, device, fold })) }, aspects)
       const starts = startsOf(film)
       for (const format of FORMAT_IDS)
@@ -66,7 +75,9 @@ describe.each(stories.filter((f) => f.otherScreen).map((f) => [f.id, f] as const
             for (const { outline } of at(format, starts[i]! + shot.seconds * part, shot.hide ?? [])) {
               const xs = outline.map((p) => p[0])
               const room = Math.min(...xs, 1 - Math.max(...xs))
-              if (room < 0.005) cut.push(`${format}, ${fold}°, ${shot.id} at ${part}: ${room.toFixed(3)}`)
+              const usual = !turned && fold === (foldingOf(device)!.isOpen ? most : least)
+              if (room < (usual ? 0.005 : -STRIP))
+                cut.push(`${format}, ${fold}°${turned ? ', turned' : ''}, ${shot.id} at ${part}: ${room.toFixed(3)}`)
             }
         }
       clear()

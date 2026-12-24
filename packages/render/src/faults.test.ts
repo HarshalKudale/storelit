@@ -1,5 +1,5 @@
 import { type Film, FORMAT_IDS, films, PICTURES, parseFilm, scenes } from '@storelit/films'
-import { shapeOf } from '@storelit/schema'
+import { anglesOf, foldingOf, screenOf, shapeOf } from '@storelit/schema'
 import { Texture } from 'three'
 import { describe, expect, it, vi } from 'vitest'
 import { modelsFromDisk } from '../../../scripts/models/read'
@@ -42,6 +42,36 @@ describe.each(scenes.map((s) => [s.id, s] as const))('scene %s', (_, scene) => {
     expect(faults(scene).problems).toEqual([])
     const devices = scene.devices.map((d) => (d.device === 'monitor' ? d : { ...d, device: apple[shapeOf(d.device)] }))
     expect(faults({ ...scene, devices }).problems).toEqual([])
+  })
+})
+/** At every angle. A nearly shut phone turns its inner screen away and shows little of it, which is no fault of the scene. */
+const BY_ITSELF = /is turned \d+° away|take up only/
+describe.each(scenes.filter((s) => s.otherScreen).map((s) => [s.id, s] as const))('scene %s', (_, scene) => {
+  it('keeps foldables whole and clear of each other, however far they are open and turned', () => {
+    const { isOpen } = foldingOf(scene.devices[0]!.device)!
+    const wrong: string[] = []
+    for (const device of isOpen
+      ? (['android-fold-open', 'iphone-duo-open'] as const)
+      : (['android-fold', 'iphone-duo'] as const)) {
+      const [least, most] = anglesOf(device)!
+      for (const part of [0, 1 / 3, 2 / 3, 1])
+        for (const turned of [false, true]) {
+          const fold = Math.round(least + (most - least) * part)
+          const devices = scene.devices.map((d) => ({ ...d, device, fold }))
+          const aspect = turned ? 1 / screenOf(device) : screenOf(device)
+          const { problems } = faultsOf(
+            { ...scene, devices },
+            Object.fromEntries(devices.map((d) => [d.id, aspect])),
+            sizes,
+          )
+          wrong.push(
+            ...problems
+              .filter((p) => !BY_ITSELF.test(p))
+              .map((p) => `${device} ${fold}°${turned ? ', turned' : ''}: ${p}`),
+          )
+        }
+    }
+    expect(wrong).toEqual([])
   })
 })
 
