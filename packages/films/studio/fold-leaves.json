@@ -1,0 +1,58 @@
+{
+  "id": "fold-leaves",
+  "name": "Under leaves",
+  "about": "A shut folding phone on a wooden table, in sunlight that falls through leaves.",
+  "kit": "studio",
+  "order": 31,
+  "otherScreen": "fold-leaves-open",
+  "theme": {
+    "ground": "#dfe0d2",
+    "ink": "#262a22",
+    "accent": "#7d8f5a",
+    "alt": "#8a7358"
+  },
+  "stage": {
+    "look": "sun",
+    "sky": "ground",
+    "floor": "alt",
+    "surface": "wood",
+    "wall": {
+      "z": -2.2,
+      "color": "ground",
+      "surface": "plaster"
+    },
+    "through": "leaves",
+    "light": [-5, 5, 6]
+  },
+  "props": [],
+  "devices": [
+    {
+      "id": "phone",
+      "place": {
+        "yaw": 14
+      },
+      "device": "android-fold",
+      "slot": "cover.1"
+    }
+  ],
+  "shots": [
+    {
+      "id": "still",
+      "seconds": 1,
+      "from": {
+        "yaw": -4,
+        "pitch": 5,
+        "fill": 0.68,
+        "lens": 22,
+        "shift": [0, 0.05],
+        "blur": 0.25,
+        "square": {
+          "fill": 0.7
+        },
+        "tall": {
+          "fill": 0.74
+        }
+      }
+    }
+  ]
+}

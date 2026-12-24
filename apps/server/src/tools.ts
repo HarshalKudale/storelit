@@ -45,7 +45,7 @@ const KITS = [...kits.map((k) => k.id), MOCKUPS.id, FILMS] as string[] as [strin
 const Kits = z.array(z.enum(KITS)).min(1)
 /** For one run only: the project keeps its own. */
 const forRun = {
-  template: z.string().optional().describe('Another template or mockup for this run only, with a single kit'),
+  template: z.string().optional().describe('Another template or mockup for this run, with one kit'),
   film: z.string().optional().describe('Another film for this run only'),
   format: z.array(z.enum(FORMAT_IDS)).min(1).optional().describe('Shapes of a mockup or film'),
 }
@@ -140,16 +140,17 @@ export const tools = (): Tool[] => [
   tool(
     {
       project: Project,
-      files: z.array(Path).min(1).describe('Full paths of pictures, recordings, or folders of them'),
-      platform: AssetPlatform.optional().describe('For captures of a product with both an Android and an iOS app'),
-      as: z.enum(['logo', 'screenshot', 'recording']).optional().describe('What they are, when that was guessed wrong'),
+      files: z.array(Path).min(1).describe('Full paths of files or folders'),
+      platform: AssetPlatform.optional().describe('If the product has both an Android and an iOS app'),
+      as: z.enum(['logo', 'screenshot', 'recording']).optional().describe('What they are, if guessed wrong'),
+      device: z.string().optional().describe('Id of their device, if their size does not tell'),
     },
     {
       name: 'add',
       title: 'Bring in captures and a logo',
       description:
-        "Copies screenshots, recordings and a logo into a project and finds out what each is. A file with the name of one that is there takes its place everywhere. The user's own files are not touched.",
-      command: (g) => ['add', ...options(g, 'platform', 'as'), '--', g.project, ...g.files],
+        "Copies screenshots, recordings and a logo into a project and finds out what each is. A file named like one that is there takes its place. The user's own files are not touched.",
+      command: (g) => ['add', ...options(g, 'platform', 'as', 'device'), '--', g.project, ...g.files],
     },
   ),
   tool(
@@ -168,7 +169,7 @@ export const tools = (): Tool[] => [
       name: 'set',
       title: 'Change a project',
       description:
-        'Changes a project: words, colours, templates, devices, layers, mockups, films. Give only what should change. A name that does not exist is refused and the right ones are listed. The guide changes.md explains every part.',
+        'Changes a project: words, colours, templates, devices, how far a folding phone is open, layers, mockups, films. Give only what should change. A name that does not exist is refused and the right ones are listed. The guide changes.md explains every part.',
       replaces: true,
       command: ({ project, change }) => ['set', '--', project, JSON.stringify(change)],
     },

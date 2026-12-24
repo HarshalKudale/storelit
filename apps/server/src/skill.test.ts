@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { applyChange } from '@storelit/core'
 import { films, parseFilm, scenes } from '@storelit/films'
 import { kits, MOCKUPS } from '@storelit/kits'
-import { parseProduct, SCHEMA_VERSION } from '@storelit/schema'
+import { anglesOf, DEVICE_IDS, foldingCapture, foldingOf, parseProduct, SCHEMA_VERSION } from '@storelit/schema'
 import { templatesFor } from '@storelit/templates'
 import { describe, expect, it } from 'vitest'
 import { version } from '../../../package.json'
@@ -55,6 +55,34 @@ describe('the skill', () => {
       cinematics: {},
     })
     expect(applyChange(product, JSON.parse(change!)).brand.primary).toBe('#2f6b4a')
+  })
+  it('gives sizes for folding phones that are recognised', () => {
+    const text = read('capture.md')
+    const taken = [...text.matchAll(/wm size (\d+)x(\d+) +# the (outer|inner) screen/g)]
+    expect(taken.map(([, w, h, screen]) => [foldingCapture(Number(w), Number(h)), screen])).toEqual([
+      ['cover', 'outer'],
+      ['inner', 'inner'],
+    ])
+    const [, square] = text.match(/wm size (\d+)x\1 +# square/) ?? []
+    expect(foldingCapture(Number(square), Number(square))).toBe('inner')
+    // The iPhone Duo's inner display has two: its own pixels, and what App Store Connect takes.
+    const duo = [...text.matchAll(/(\d{4})×(\d{4})(?= is the outer| or\n| the inner)/g)].map(([, w, h]) =>
+      [w, h].map(Number),
+    )
+    expect(duo).toEqual([
+      [1398, 2034],
+      [2007, 2853],
+      [1878, 2670],
+    ])
+    expect(duo.map(([w, h]) => foldingCapture(w!, h!))).toEqual(['cover', 'inner', 'inner'])
+  })
+  it('names every folding phone, with the angles it can have', () => {
+    const text = read('changes.md')
+    for (const id of DEVICE_IDS.filter((d) => foldingOf(d))) {
+      expect(text).toContain(`\`${id}\``)
+      expect(anglesOf(id)).toEqual(foldingOf(id)!.isOpen ? [40, 180] : [0, 150])
+    }
+    expect(text).toMatch(/the outer screen is on from 0 \(shut\) to 150, the inner one from 40 to\s+180/)
   })
   it('holds nothing that an agent would fill in by itself', () => {
     for (const n of readdirSync(folder)) expect(read(n)).not.toMatch(/\$(ARGUMENTS|\d)/)

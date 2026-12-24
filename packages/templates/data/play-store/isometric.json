@@ -1360,6 +1360,555 @@
      }
     ]
    }
+  ],
+  "fold-square": [
+   {
+    "id": "s1",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.1",
+      "x": 0.18,
+      "y": 0.32,
+      "w": 0.64,
+      "h": 0.64,
+      "frame": "plain",
+      "round": 0.4
+     },
+     {
+      "id": "headline",
+      "type": "text",
+      "text": "head.1",
+      "x": 0.1,
+      "y": 0.05,
+      "w": 0.8,
+      "h": 0.23,
+      "size": 0.0595,
+      "align": "center",
+      "lines": 2,
+      "weight": 800,
+      "valign": "middle",
+      "color": "ink"
+     }
+    ]
+   },
+   {
+    "id": "s2",
+    "ground": "accent",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.2",
+      "x": 0.18,
+      "y": 0.32,
+      "w": 0.64,
+      "h": 0.64,
+      "frame": "plain",
+      "round": 0.4
+     },
+     {
+      "id": "headline",
+      "type": "text",
+      "text": "head.2",
+      "x": 0.1,
+      "y": 0.05,
+      "w": 0.8,
+      "h": 0.23,
+      "size": 0.0595,
+      "align": "center",
+      "lines": 2,
+      "weight": 800,
+      "valign": "middle",
+      "color": "ink"
+     }
+    ]
+   }
+  ],
+  "fold-wide": [
+   {
+    "id": "s1",
+    "layers": [
+     {
+      "id": "plate-side",
+      "type": "shape",
+      "shape": "path",
+      "d": "M0 42L58 0L100 58L42 100Z",
+      "x": 0.4,
+      "y": 0.3334,
+      "w": 0.62,
+      "h": 0.5125,
+      "color": "alt"
+     },
+     {
+      "id": "plate",
+      "type": "shape",
+      "shape": "path",
+      "d": "M0 42L58 0L100 58L42 100Z",
+      "x": 0.4,
+      "y": 0.2838,
+      "w": 0.62,
+      "h": 0.5125,
+      "color": "accent"
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.1",
+      "x": 0.455,
+      "y": 0.2058,
+      "w": 0.515,
+      "pose": {
+       "yaw": 0,
+       "pitch": 50,
+       "spin": -24
+      },
+      "device": "android-fold-open",
+      "frame": "phone",
+      "body": "ink",
+      "h": 0.5271
+     },
+     {
+      "id": "headline",
+      "type": "text",
+      "text": "head.1",
+      "x": 0.055,
+      "y": 0.24,
+      "w": 0.33,
+      "h": 0.2794,
+      "size": 0.049,
+      "align": "left",
+      "lines": 4,
+      "weight": 800,
+      "valign": "bottom",
+      "color": "ink"
+     },
+     {
+      "id": "subline",
+      "type": "text",
+      "text": "sub.1",
+      "x": 0.055,
+      "y": 0.5392,
+      "w": 0.33,
+      "h": 0.0996,
+      "size": 0.0225,
+      "align": "left",
+      "lines": 2,
+      "weight": 500,
+      "color": "ink"
+     }
+    ]
+   },
+   {
+    "id": "s2",
+    "ground": "accent",
+    "layers": [
+     {
+      "id": "plate-side",
+      "type": "shape",
+      "shape": "path",
+      "d": "M42 0L100 42L58 100L0 58Z",
+      "x": -0.02,
+      "y": 0.3334,
+      "w": 0.62,
+      "h": 0.5125,
+      "color": "ink"
+     },
+     {
+      "id": "plate",
+      "type": "shape",
+      "shape": "path",
+      "d": "M42 0L100 42L58 100L0 58Z",
+      "x": -0.02,
+      "y": 0.2838,
+      "w": 0.62,
+      "h": 0.5125,
+      "color": "ground"
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.2",
+      "x": -0.02,
+      "y": 0.2108,
+      "w": 0.5,
+      "pose": {
+       "yaw": 0,
+       "pitch": 50,
+       "spin": 24
+      },
+      "device": "android-fold-open",
+      "body": "ink",
+      "frame": "phone",
+      "h": 0.5118
+     },
+     {
+      "id": "headline",
+      "type": "text",
+      "text": "head.2",
+      "x": 0.625,
+      "y": 0.24,
+      "w": 0.32,
+      "h": 0.2794,
+      "size": 0.049,
+      "align": "left",
+      "lines": 4,
+      "weight": 800,
+      "valign": "bottom",
+      "color": "ink"
+     },
+     {
+      "id": "subline",
+      "type": "text",
+      "text": "sub.2",
+      "x": 0.625,
+      "y": 0.5392,
+      "w": 0.32,
+      "h": 0.0996,
+      "size": 0.0225,
+      "align": "left",
+      "lines": 2,
+      "weight": 500,
+      "color": "ink"
+     }
+    ]
+   },
+   {
+    "id": "s3",
+    "layers": [
+     {
+      "id": "p1-side",
+      "type": "shape",
+      "shape": "path",
+      "d": "M0 42L58 0L100 58L42 100Z",
+      "x": 0.4,
+      "y": 0.2134,
+      "w": 0.44,
+      "h": 0.3637,
+      "color": "alt"
+     },
+     {
+      "id": "p1",
+      "type": "shape",
+      "shape": "path",
+      "d": "M0 42L58 0L100 58L42 100Z",
+      "x": 0.4,
+      "y": 0.1782,
+      "w": 0.44,
+      "h": 0.3637,
+      "color": "accent"
+     },
+     {
+      "id": "p2-side",
+      "type": "shape",
+      "shape": "path",
+      "d": "M0 42L58 0L100 58L42 100Z",
+      "x": 0.58,
+      "y": 0.5934,
+      "w": 0.44,
+      "h": 0.3637,
+      "color": "alt"
+     },
+     {
+      "id": "p2",
+      "type": "shape",
+      "shape": "path",
+      "d": "M0 42L58 0L100 58L42 100Z",
+      "x": 0.58,
+      "y": 0.5582,
+      "w": 0.44,
+      "h": 0.3637,
+      "color": "accent"
+     },
+     {
+      "id": "screen2",
+      "type": "screen",
+      "slot": "screen.2",
+      "x": 0.41,
+      "y": 0.0691,
+      "w": 0.42,
+      "pose": {
+       "yaw": 0,
+       "pitch": 50,
+       "spin": -24
+      },
+      "device": "android-fold-open",
+      "frame": "phone",
+      "body": "ink",
+      "h": 0.4299
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.3",
+      "x": 0.5531,
+      "y": 0.46,
+      "w": 0.4169,
+      "pose": {
+       "yaw": 0,
+       "pitch": 50,
+       "spin": -24
+      },
+      "device": "android-fold-open",
+      "frame": "phone",
+      "body": "ink",
+      "h": 0.4267
+     },
+     {
+      "id": "headline",
+      "type": "text",
+      "text": "head.3",
+      "x": 0.055,
+      "y": 0.24,
+      "w": 0.33,
+      "h": 0.2794,
+      "size": 0.049,
+      "align": "left",
+      "lines": 4,
+      "weight": 800,
+      "valign": "bottom",
+      "color": "ink"
+     },
+     {
+      "id": "subline",
+      "type": "text",
+      "text": "sub.3",
+      "x": 0.055,
+      "y": 0.5392,
+      "w": 0.33,
+      "h": 0.0996,
+      "size": 0.0225,
+      "align": "left",
+      "lines": 2,
+      "weight": 500,
+      "color": "ink"
+     }
+    ]
+   }
+  ],
+  "fold-outer": [
+   {
+    "id": "s1",
+    "layers": [
+     {
+      "id": "plate-side",
+      "type": "shape",
+      "shape": "path",
+      "d": "M0 42L58 0L100 58L42 100Z",
+      "x": -0.175,
+      "y": 0.4364,
+      "w": 1.35,
+      "h": 0.5231,
+      "color": "alt"
+     },
+     {
+      "id": "plate",
+      "type": "shape",
+      "shape": "path",
+      "d": "M0 42L58 0L100 58L42 100Z",
+      "x": -0.175,
+      "y": 0.3984,
+      "w": 1.35,
+      "h": 0.5231,
+      "color": "accent"
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.1",
+      "x": 0.1563,
+      "y": 0.3,
+      "w": 0.6875,
+      "pose": {
+       "yaw": 0,
+       "pitch": 52,
+       "spin": -34
+      },
+      "device": "android-fold",
+      "body": "ink",
+      "frame": "phone",
+      "h": 0.65
+     },
+     {
+      "id": "headline",
+      "type": "text",
+      "text": "head.1",
+      "x": 0.07,
+      "y": 0.05,
+      "w": 0.86,
+      "h": 0.1415,
+      "size": 0.0952,
+      "align": "left",
+      "lines": 3,
+      "weight": 800,
+      "valign": "bottom",
+      "color": "ink"
+     },
+     {
+      "id": "subline",
+      "type": "text",
+      "text": "sub.1",
+      "x": 0.07,
+      "y": 0.2048,
+      "w": 0.86,
+      "h": 0.0669,
+      "size": 0.0387,
+      "align": "left",
+      "lines": 2,
+      "weight": 500,
+      "color": "ink"
+     }
+    ]
+   },
+   {
+    "id": "s2",
+    "ground": "accent",
+    "layers": [
+     {
+      "id": "plate-side",
+      "type": "shape",
+      "shape": "path",
+      "d": "M42 0L100 42L58 100L0 58Z",
+      "x": -0.175,
+      "y": 0.4364,
+      "w": 1.35,
+      "h": 0.5231,
+      "color": "ink"
+     },
+     {
+      "id": "plate",
+      "type": "shape",
+      "shape": "path",
+      "d": "M42 0L100 42L58 100L0 58Z",
+      "x": -0.175,
+      "y": 0.3984,
+      "w": 1.35,
+      "h": 0.5231,
+      "color": "ground"
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.2",
+      "x": 0.1563,
+      "y": 0.3,
+      "w": 0.6875,
+      "pose": {
+       "yaw": 0,
+       "pitch": 52,
+       "spin": 34
+      },
+      "device": "android-fold",
+      "body": "#ddd8cd",
+      "frame": "phone",
+      "h": 0.65
+     },
+     {
+      "id": "headline",
+      "type": "text",
+      "text": "head.2",
+      "x": 0.07,
+      "y": 0.05,
+      "w": 0.86,
+      "h": 0.1415,
+      "size": 0.0952,
+      "align": "left",
+      "lines": 3,
+      "weight": 800,
+      "valign": "bottom",
+      "color": "ink"
+     },
+     {
+      "id": "subline",
+      "type": "text",
+      "text": "sub.2",
+      "x": 0.07,
+      "y": 0.2048,
+      "w": 0.86,
+      "h": 0.0669,
+      "size": 0.0387,
+      "align": "left",
+      "lines": 2,
+      "weight": 500,
+      "color": "ink"
+     }
+    ]
+   },
+   {
+    "id": "s3",
+    "ground": "alt",
+    "layers": [
+     {
+      "id": "plate-side",
+      "type": "shape",
+      "shape": "path",
+      "d": "M0 42L58 0L100 58L42 100Z",
+      "x": -0.175,
+      "y": 0.1164,
+      "w": 1.35,
+      "h": 0.5231,
+      "color": "alt"
+     },
+     {
+      "id": "plate",
+      "type": "shape",
+      "shape": "path",
+      "d": "M0 42L58 0L100 58L42 100Z",
+      "x": -0.175,
+      "y": 0.0784,
+      "w": 1.35,
+      "h": 0.5231,
+      "color": "accent"
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.3",
+      "x": 0.1942,
+      "y": 0.05,
+      "w": 0.6116,
+      "pose": {
+       "yaw": 0,
+       "pitch": 52,
+       "spin": -34
+      },
+      "device": "android-fold",
+      "body": "#ddd8cd",
+      "frame": "phone",
+      "h": 0.5783
+     },
+     {
+      "id": "headline",
+      "type": "text",
+      "text": "head.3",
+      "x": 0.07,
+      "y": 0.7283,
+      "w": 0.86,
+      "h": 0.1415,
+      "size": 0.0952,
+      "align": "left",
+      "lines": 3,
+      "weight": 800,
+      "valign": "bottom",
+      "color": "ground"
+     },
+     {
+      "id": "subline",
+      "type": "text",
+      "text": "sub.3",
+      "x": 0.07,
+      "y": 0.8831,
+      "w": 0.86,
+      "h": 0.0669,
+      "size": 0.0387,
+      "align": "left",
+      "lines": 2,
+      "weight": 500,
+      "color": "ground"
+     }
+    ]
+   }
   ]
  }
 }

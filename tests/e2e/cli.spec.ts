@@ -180,7 +180,7 @@ test('an agent makes a realistic mockup of its own, and hears what is wrong with
   // On one list with ours of both kinds, and none among films.
   const listed: { id: string; kind: string }[] = await json('list', 'templates', 'mockups')
   expect(listed.map((m) => m.id)).toEqual(expect.arrayContaining(['my-dusk', 'plinth', 'solo']))
-  expect(listed.filter((m) => m.kind === 'realistic')).toHaveLength(11)
+  expect(listed.filter((m) => m.kind === 'realistic')).toHaveLength(19)
   expect((await json('list', 'films')).map((f: { id: string }) => f.id)).not.toContain('my-dusk')
 })
 

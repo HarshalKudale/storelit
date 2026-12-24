@@ -1,8 +1,10 @@
 // Draws films with the same code as the app: strips of frames to judge by eye, or whole files.
 
+import { choicesAt } from '../../packages/core/src/film.ts'
 import { encodePng } from '../../packages/export/src/index.ts'
 import { openRecording } from '../../packages/export/src/video.ts'
 import {
+  type Film,
   FORMATS,
   type FormatId,
   FPS,
@@ -42,12 +44,22 @@ const APPLE: Partial<Record<DeviceId, DeviceId>> = {
   laptop: 'macbook-pro',
   'laptop-dark': 'macbook-air',
   monitor: 'imac',
+  'android-fold': 'iphone-duo',
+  'android-fold-open': 'iphone-duo-open',
 }
 async function job(id: string, slots: Record<string, string>) {
   const own = films.find((f) => f.id === id)!
   const always = asked.get('device') as DeviceId | null
-  const swap = (device: DeviceId) => always || (asked.get('apple') && APPLE[device]) || device
-  const found = { ...own, devices: own.devices.map((d) => ({ ...d, device: swap(d.device) })) }
+  const fold = asked.get('fold')
+  // Only what someone could choose there too.
+  const swap = (place: Film['devices'][number]) =>
+    (always && choicesAt(place).includes(always) && always) ||
+    (asked.get('apple') && APPLE[place.device]) ||
+    place.device
+  const found = {
+    ...own,
+    devices: own.devices.map((d) => ({ ...d, device: swap(d), ...(fold ? { fold: Number(fold) } : {}) })),
+  }
   const film = look.success ? { ...found, stage: { ...found.stage, look: look.data } } : found
   for (const url of new Set(Object.values(slots)))
     if (!media.has(url)) media.set(url, await openMedia(await (await fetch(url)).blob()))

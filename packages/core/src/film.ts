@@ -20,17 +20,17 @@ import {
 import type { Issue } from '@storelit/kits'
 import {
   type Asset,
+  DEVICE_IDS,
   DEVICES,
+  type DeviceId,
   type FilmDocument,
-  familyOf,
   LayerEdit,
   type Product,
-  type Shape,
   shapeOf,
 } from '@storelit/schema'
 import { fontId } from '@storelit/templates/fonts'
-import { appleNote, asItComes, misfits } from './devices'
-import { emptyDocument, shapeOfAsset } from './index'
+import { alikeIn3d, appleNote, asItComes, capturesOn, mayBeOn, misfits, neededOn, type Standing3d } from './devices'
+import { emptyDocument } from './index'
 import { type Kind, kindOf, type Quality, qualityOf, sizeOf, withQuality } from './quality'
 import { brandColours, type Said, toldFor } from './story'
 
@@ -135,26 +135,49 @@ export const textsOf = (film: Film) =>
 export const slotsOf = (film: Film) => [
   ...new Set([...film.devices.map((d) => d.slot), ...film.shots.flatMap((s) => Object.values(s.slots))]),
 ]
-const shapeIn = (slot: string) => slot.split('.')[0] as Shape
-
+/** Every device that can be in a place of a film: those of about the same size, and others that were tried there. */
+export const choicesAt = ({ device, also = [] }: Pick<FilmDevice, 'device' | 'also'>): DeviceId[] => {
+  const alike = alikeIn3d(device)
+  return DEVICE_IDS.filter((id) => alike.includes(id) || also.includes(id))
+}
+/** Another device in a place, where everything that could be there still can. */
+function standingIn(place: FilmDevice, device: DeviceId): Pick<FilmDevice, 'device' | 'also'> {
+  const alike = alikeIn3d(device)
+  if (alike.includes(place.device)) return { device }
+  return { device, also: choicesAt(place).filter((id) => !alike.includes(id)) }
+}
+/** The place that a slot is on. */
+export const placeOfSlot = (film: Film, doc: FilmDocument, slot: string): Standing3d => {
+  const on = film.devices.find((d) => d.slot === slot || film.shots.some((s) => s.slots[d.id] === slot))!
+  return { own: on.device, choices: choicesAt(on), chosen: chosenDevice(film, doc, on) }
+}
 /**
  * What can be on a screen of this slot: recordings first, since a film is there to show movement. In a picture that
  * stands `still` they come last.
  */
-export function filmCandidates(product: Product, slot: string, still = false): Asset[] {
-  const fits = product.assets.filter((a) => a.kind !== 'logo' && shapeOfAsset(product, a) === shapeIn(slot))
+export function filmCandidates(product: Product, film: Film, doc: FilmDocument, slot: string): Asset[] {
+  const still = film.kit === STUDIO
+  const fits = fitting(product, film, doc, slot)
   // A GIF stands still in a film, so it is only used when chosen.
   const [moving, shots] = [fits.filter(isVideo), fits.filter((a) => a.kind === 'screenshot')]
   return still ? [...shots, ...moving] : [...moving, ...shots]
+}
+function fitting(product: Product, film: Film, doc: FilmDocument, slot: string): Asset[] {
+  return capturesOn(
+    product,
+    product.assets.filter((a) => a.kind !== 'logo'),
+    placeOfSlot(film, doc, slot),
+  )
 }
 function mediaFor(product: Product, film: Film, doc: FilmDocument, slot: string): Asset | undefined {
   const chosen = doc.slots[inFilm(film, slot)]
   if (chosen === null) return undefined
   const asset = chosen && product.assets.find((a) => a.id === chosen)
-  if (asset) return asset
+  // One for another device waits until that is chosen again.
+  if (asset && mayBeOn(product, asset, placeOfSlot(film, doc, slot))) return asset
   const nth = Number(slot.split('.')[1]) - 1
   if (film.story) return storyCandidates(product, film, doc, slot)[nth]
-  const fits = filmCandidates(product, slot, film.kit === STUDIO)
+  const fits = filmCandidates(product, film, doc, slot)
   return fits[nth % fits.length]
 }
 /**
@@ -162,9 +185,9 @@ function mediaFor(product: Product, film: Film, doc: FilmDocument, slot: string)
  * iOS it shows one: that of the device someone chose, or else of the first capture.
  */
 export function storyCandidates(product: Product, film: Film, doc: FilmDocument, slot: string): Asset[] {
-  const fits = product.assets.filter((a) => a.kind !== 'logo' && shapeOfAsset(product, a) === shapeIn(slot))
+  const fits = fitting(product, film, doc, slot)
   const chosen = film.devices
-    .filter((d) => shapeOf(d.device) === shapeIn(slot))
+    .filter((d) => shapeOf(d.device) === shapeOf(placeOfSlot(film, doc, slot).own))
     .map((d) => doc.devices[inFilm(film, d.id)]?.device)
     .find(Boolean)
   const of = chosen && DEVICES[chosen].of
@@ -174,10 +197,10 @@ export function storyCandidates(product: Product, film: Film, doc: FilmDocument,
   return fits.filter((a) => (isVideo(a) || a.kind === 'screenshot') && (!a.platform || a.platform === one))
 }
 
-/** The device the user chose. One only ever gives way to another that stands the same way. */
+/** The device the user chose, if it can be there. */
 function chosenDevice(film: Film, doc: FilmDocument, own: FilmDevice) {
   const device = doc.devices[inFilm(film, own.id)]?.device
-  return device && familyOf(device) === familyOf(own.device) ? device : undefined
+  return device && choicesAt(own).includes(device) ? device : undefined
 }
 /**
  * A film of its own, made from one and the user's changes. Holds light, colours, letters and devices, never files or
@@ -192,8 +215,10 @@ export function savedFilm(
   const look = LookId.safeParse(doc.looks[film.id])
   const font = doc.fonts?.[film.id]
   const painted = Object.keys(doc.theme[film.id] ?? {}).length > 0
+  // The one for the other screen is not made along with it.
+  const { otherScreen: _, ...alone } = film
   return {
-    ...film,
+    ...(as.id === film.id ? film : alone),
     ...(film.story && painted ? { story: {} } : {}),
     ...(film.type && font ? { type: { ...film.type, font: fontId(font) } } : {}),
     id: as.id,
@@ -205,12 +230,13 @@ export function savedFilm(
         : { ...film.theme, ...(doc.theme[film.id] as Partial<FilmTheme>) },
     devices: film.devices.map((d) => {
       const device = chosenDevice(film, doc, d)
-      const body = doc.devices[inFilm(film, d.id)]?.body
+      const { body, fold } = doc.devices[inFilm(film, d.id)] ?? {}
       const further = doc.moved?.[inFilm(film, d.id)]
       return {
         ...d,
-        ...(device ? { device } : {}),
+        ...(device ? standingIn(d, device) : {}),
         ...(body ? { body } : {}),
+        ...(fold === undefined ? {} : { fold }),
         ...(isMoved(further) ? { moved: bothMoved(d.moved ?? NOT_MOVED, further) } : {}),
       }
     }),
@@ -226,7 +252,7 @@ export function filmWith(product: Product, film: Film, doc: FilmChanges, media: 
       const own = film.devices.find((o) => o.id === d.id)!
       // In a story the first capture may be left out. The others are of the same platform.
       const on = media[d.slot] ?? (film.story ? Object.values(media).find(Boolean) : undefined)
-      return chosenDevice(film, doc, own) ? d : { ...d, device: asItComes(product, on, d.device) }
+      return chosenDevice(film, doc, own) ? d : { ...d, device: asItComes(product, on, d.device, choicesAt(own)) }
     }),
   }
 }
@@ -274,6 +300,12 @@ export function withFilmKept(doc: FilmChanges, from: Pick<Film, 'id'>, to: Pick<
   }
 }
 
+/** The device in the place of a slot that has no capture. */
+function shownAt(product: Product, film: Film, doc: FilmDocument, slot: string): DeviceId {
+  const { own, choices, chosen } = placeOfSlot(film, doc, slot)
+  return chosen ?? asItComes(product, undefined, own, choices)
+}
+
 export function planFilm(product: Product, film: Film, doc: FilmChanges): PlannedFilm {
   const media: PlannedFilm['media'] = {}
   const slots: Record<string, string> = {}
@@ -316,7 +348,9 @@ export function planFilm(product: Product, film: Film, doc: FilmChanges): Planne
     job: { film: made, slots, starts, ...(told ? { say: told.say } : {}), ...(logo ? { logo: logo.hash } : {}) },
     media,
     ...(logo ? { logo } : {}),
-    ...(empty ? { missing: `needs a ${shapeIn(empty)} ${still ? '' : 'recording or '}screenshot` } : {}),
+    ...(empty
+      ? { missing: neededOn(shownAt(product, film, doc, empty), `${still ? '' : 'recording or '}screenshot`) }
+      : {}),
     issues: [
       ...misfits(
         made.shots.flatMap((shot) =>

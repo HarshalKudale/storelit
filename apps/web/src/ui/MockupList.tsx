@@ -1,20 +1,27 @@
 /** The one list of mockups: those in real light and the simple ones. */
 import {
   emptyDocument,
+  filmOnDevice,
   listScenes,
+  madeForDevice,
+  mockupOnDevice,
+  onePerPair,
   type PlannedScene,
   plan,
+  planFilm,
   studioDocument,
   templatesOf,
   withStudioDocument,
 } from '@storelit/core'
 import type { Film } from '@storelit/films'
 import { MOCKUPS } from '@storelit/kits'
+import type { KitDocument } from '@storelit/schema'
 import type { Template } from '@storelit/templates'
 import { type ReactNode, useCallback, useMemo, useRef } from 'react'
 import { editDocument, useStore } from '../store'
 import { canStage } from '../worker/film'
 import type { Drawn } from '../worker/render.worker'
+import { DevicePicker } from './Devices'
 import { Picture, Spinner } from './Frame'
 import { Section } from './parts'
 import type { Drawing } from './Realistic'
@@ -98,13 +105,32 @@ export function useMockupList({
   const templates = useMemo(() => templatesOf(product, MOCKUPS, own), [product, own])
   const stored = product.documents[MOCKUPS.id]
   const chosen = scene ? undefined : (templates.find((t) => t.id === stored?.templateId) ?? templates[0])
+  const device = useStore((s) => s.device)
+  /** A simple mockup's document with the device that the list is for. */
+  const simpleOn = (t: Template, d: KitDocument) => (device ? mockupOnDevice(product, MOCKUPS, t, d, device) : d)
   const simple = useMemo(
     () =>
-      templates.map((t) => ({
-        t,
-        scenes: plan(product, MOCKUPS, t, stored ?? emptyDocument(t.id)).artifacts[0]!.scenes,
-      })),
-    [product, templates, stored],
+      onePerPair(
+        (device
+          ? [
+              ...madeForDevice(
+                templates.filter((t) => !own.includes(t)),
+                (t) => t,
+                device,
+              ),
+              ...own,
+            ]
+          : templates
+        ).map((t) => {
+          const doc = stored ?? emptyDocument(t.id)
+          const as = device && t.id !== chosen?.id ? mockupOnDevice(product, MOCKUPS, t, doc, device) : doc
+          return { t, scenes: plan(product, MOCKUPS, t, as).artifacts[0]!.scenes }
+        }),
+        ({ t }) => t,
+        chosen?.id,
+        ({ scenes }) => scenes.some((s) => s.frames.some((f) => f.missing)),
+      ),
+    [product, templates, own, stored, chosen?.id, device],
   )
   const keyOf = (t: Template, s: PlannedScene) => `thumb/${t.id}/${s.job.key}`
   const width = Math.round(CARD * Math.min(2, devicePixelRatio))
@@ -112,9 +138,23 @@ export function useMockupList({
     simple.flatMap(({ t, scenes }) => scenes.map((s) => ({ key: keyOf(t, s), job: s.job, width }))),
   )
 
-  const listed = useMemo(() => listScenes(product, mine), [product, mine])
+  const listed = useMemo(() => {
+    const all = listScenes(product, mine)
+    const ours = all.filter(({ film }) => !mine.includes(film))
+    return onePerPair(
+      device
+        ? [...madeForDevice(ours, ({ film }) => film, device), ...all.filter(({ film }) => mine.includes(film))]
+        : all,
+      ({ film }) => film,
+      scene?.id,
+      ({ missing }) => !!missing,
+    )
+  }, [product, mine, scene?.id, device])
   const list = useMemo(() => listed.map(({ film }) => film), [listed])
-  const document = useMemo(() => studioDocument(product), [product])
+  const document = useMemo(() => {
+    const doc = studioDocument(product)
+    return device ? list.reduce((d, f) => (f.id === scene?.id ? d : filmOnDevice(product, f, d, device)), doc) : doc
+  }, [product, list, device, scene?.id])
   // What is on show comes first. Its real light can take turns with the cards.
   const held = exporting || !canStage() || drawing === 'quick'
   const cards = useCards(list, document, held, !!drawing)
@@ -131,16 +171,23 @@ export function useMockupList({
     }
   }, [])
 
-  const real = ({ film, missing }: (typeof listed)[number]) => (
+  const real = ({ film }: (typeof listed)[number]) => (
     <FilmCard
       key={film.id}
       film={film}
       card={cards.get(film.id)}
-      missing={missing}
+      missing={planFilm(product, film, document).missing}
       chosen={film.id === scene?.id}
       disabled={exporting}
       onClick={() => {
-        if (film.id !== scene?.id) update((p) => withStudioDocument(p, { ...studioDocument(p), filmId: film.id }))
+        const same = film.id === scene?.id
+        const now = studioDocument(product)
+        // The one on show may still be on another device than the list.
+        if (same && (!device || filmOnDevice(product, film, now, device) === now)) return
+        update((p) => {
+          const doc = studioDocument(p)
+          return withStudioDocument(p, { ...(device ? filmOnDevice(p, film, doc, device) : doc), filmId: film.id })
+        })
       }}
     />
   )
@@ -155,7 +202,8 @@ export function useMockupList({
       waits={(s) => waits(keyOf(t, s))}
       widthOf={() => CARD}
       onClick={() => {
-        if (t.id !== chosen?.id) editDocument(MOCKUPS.id, t.id, (d) => ({ ...d, templateId: t.id }))
+        if (t.id !== chosen?.id || device)
+          editDocument(MOCKUPS.id, t.id, (d) => ({ ...simpleOn(t, d), templateId: t.id }))
       }}
     />
   )
@@ -164,22 +212,32 @@ export function useMockupList({
     drawn: !canStage() || list.every((f) => cards.has(f.id)),
     list: (
       <div ref={keepPlace}>
+        <DevicePicker
+          shown={scene ?? chosen!}
+          onPick={(id) =>
+            scene
+              ? update((p) => withStudioDocument(p, filmOnDevice(p, scene, studioDocument(p), id)))
+              : editDocument(MOCKUPS.id, chosen!.id, (d) => mockupOnDevice(product, MOCKUPS, chosen!, d, id))
+          }
+        />
         {(canStage() ? mine.length : 0) + mySimple.length > 0 && (
           <Section title="My mockups">
             {canStage() && listed.filter(({ film }) => mine.includes(film)).map(real)}
             {mySimple.map(plain)}
           </Section>
         )}
-        <Section title="Realistic">
-          {canStage() ? (
-            listed.filter(({ film }) => !mine.includes(film)).map(real)
-          ) : (
-            <p className="text-[11px] text-dim">
-              These need WebGL, which this browser does not offer on this computer.
-            </p>
-          )}
-        </Section>
-        <Section title="Simple">{simpleOnes.map(plain)}</Section>
+        {(!canStage() || listed.some(({ film }) => !mine.includes(film))) && (
+          <Section title="Realistic">
+            {canStage() ? (
+              listed.filter(({ film }) => !mine.includes(film)).map(real)
+            ) : (
+              <p className="text-[11px] text-dim">
+                These need WebGL, which this browser does not offer on this computer.
+              </p>
+            )}
+          </Section>
+        )}
+        {simpleOnes.length > 0 && <Section title="Simple">{simpleOnes.map(plain)}</Section>}
       </div>
     ),
   }

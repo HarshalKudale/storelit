@@ -5,6 +5,7 @@ import { mkdir, readdir, readFile, realpath, stat, writeFile } from 'node:fs/pro
 import { basename, extname, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import {
+  alikeIn3d,
   applyChange,
   byName,
   describeFilm,
@@ -14,6 +15,7 @@ import {
   type Faults,
   filmDocument,
   filmOf,
+  hasScreen,
   isScene,
   known,
   knownKit,
@@ -24,6 +26,7 @@ import {
   type Own,
   type PlannedFilm,
   type Progress,
+  placesOf,
   plan,
   planFilm,
   planScene,
@@ -37,11 +40,13 @@ import {
   textsOf,
   wholeTime,
   withAsset,
+  withDevice,
 } from '@storelit/core'
 import {
   allFilms,
   FILM_LOOKS,
   CINEMATICS as FILMS,
+  type Film,
   FORMAT_IDS,
   FORMATS,
   type FormatId,
@@ -56,8 +61,19 @@ import {
   secondsOf,
 } from '@storelit/films'
 import { type Issue, kits, kitsFor, MOCKUPS, productTypes } from '@storelit/kits'
-import { type Asset, AssetPlatform, DEVICES, FILE_NAMES, type Product, typeOfFile } from '@storelit/schema'
-import { FONTS } from '@storelit/templates'
+import {
+  type Asset,
+  AssetPlatform,
+  anglesOf,
+  DEVICE_IDS,
+  DEVICES,
+  type DeviceId,
+  FILE_NAMES,
+  foldingOf,
+  type Product,
+  typeOfFile,
+} from '@storelit/schema'
+import { FONTS, type Template } from '@storelit/templates'
 import { version } from '../../../package.json'
 import { type Hidden, openHidden } from './browser'
 import { createStore, Fail, type Store } from './store'
@@ -73,7 +89,8 @@ const HELP = `storelit                            Open the editor.
 
 Projects
   create <name> --type <id>...      Make a project. --tagline <words>, --folder <path>
-  add <project> <file|folder>...    Bring in captures, recordings and a logo. --platform android|ios, --as logo|screenshot|recording
+  add <project> <file|folder>...    Bring in captures, recordings and a logo. --platform android|ios, --as logo|screenshot|recording,
+                                   --device <id> for the device they are for, when their size does not say it
   open <folder>                     Put a project folder from elsewhere on the list.
   copy <project>                    A second project beside it, with the same files and settings.
   show <project>                    What is in it and what it can make.
@@ -117,6 +134,7 @@ const OPTIONS = {
   folder: { type: 'string' },
   platform: { type: 'string' },
   as: { type: 'string' },
+  device: { type: 'string' },
   all: { type: 'boolean' },
   template: { type: 'string' },
   film: { type: 'string' },
@@ -236,6 +254,7 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
       id: a.id,
       kind: a.kind,
       ...(a.kind === 'logo' ? {} : { screen: shapeOfAsset(product, a) }),
+      ...(a.device ? { device: a.device } : {}),
       ...(a.platform ? { platform: a.platform } : {}),
       size: `${a.width}×${a.height}`,
       ...(a.headline ? { headline: a.headline } : {}),
@@ -249,7 +268,7 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
       `Logo: ${s.logo ?? 'none'} · colours ${s.brand.primary} ${s.brand.accent}`,
       ...s.files.map(
         (f) =>
-          `  ${f.name}  ${f.kind}${f.screen ? `, ${f.screen}` : ''}${f.platform ? `, ${f.platform}` : ''}  ${f.size}${f.headline ? `  ${JSON.stringify(f.headline)}` : ''}`,
+          `  ${f.name}  ${f.kind}${f.device ? `, for ${f.device}` : f.screen ? `, ${f.screen}` : ''}${f.platform ? `, ${f.platform}` : ''}  ${f.size}${f.headline ? `  ${JSON.stringify(f.headline)}` : ''}`,
       ),
       `Kits: ${[...s.kits, MOCKUPS.id, FILMS].join(', ')}`,
     ].join('\n')
@@ -427,6 +446,7 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
     case 'add': {
       const { id, folder } = await find(rest[0])
       const platform = o.platform === undefined ? undefined : one('platform', o.platform, AssetPlatform.options)
+      const device = o.device === undefined ? undefined : one('device', o.device, DEVICE_IDS)
       const as = o.as === undefined ? undefined : one('kind', o.as, ['logo', 'screenshot', 'recording'] as const)
       const paths: string[] = []
       for (const given of rest.slice(1)) {
@@ -439,7 +459,7 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
       paths.sort((a, b) => byName(basename(a), basename(b)))
       const before = (await store.open(id)).product.assets
       const page = await browser()
-      const added: { name: string; kind: string; replaced: boolean; remark?: string }[] = []
+      const added: { name: string; kind: string; device?: DeviceId; replaced: boolean; remark?: string }[] = []
       const problems: string[] = []
       for (const path of paths) {
         const name = basename(path)
@@ -471,16 +491,22 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
             mime,
           }
           let replaced = false
+          let target: DeviceId | undefined
           await change(id, (p) => {
             const next = withAsset(p, asset, before)
             replaced = next.replaced
+            const shot = next.product.assets.find((a) => a.hash === asset.hash && a.kind !== 'logo')
+            if (device && shot) next.product = withDevice(next.product, shot.id, device)
+            target = next.product.assets.find((a) => a.id === shot?.id)?.device
             // The first logo is the product's, and so is one that was named as such.
             const own = next.product.assets.find((a) => a.hash === asset.hash && a.kind === 'logo')
             if (!own || (p.brand.logoAssetId && as !== 'logo')) return next.product
             return { ...next.product, brand: { ...next.product.brand, ...colours, logoAssetId: own.id } }
           })
-          added.push({ name, kind, replaced, ...(remark ? { remark } : {}) })
-          step(`${replaced ? 'Replaced' : 'Added'} ${name} (${kind}, ${seen.width}×${seen.height})`)
+          added.push({ name, kind, ...(target ? { device: target } : {}), replaced, ...(remark ? { remark } : {}) })
+          step(
+            `${replaced ? 'Replaced' : 'Added'} ${name} (${kind}, ${seen.width}×${seen.height}${target ? `, for ${target}` : ''})`,
+          )
           if (remark) step(`${name}: ${remark}`)
         } catch (e) {
           problems.push(`${name}: ${e instanceof Error ? e.message : e}`)
@@ -569,7 +595,7 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
                 ...k.files.map((f) => `  ${f}`),
               ].join('\n')
             const lines = k.pictures.flatMap((a) => [
-              `  ${a.label} (${a.id}, ${a.size}${a.required ? '' : ', optional'})${a.pictures.length ? '' : ' · left out, no screenshot from a tablet fits it'}`,
+              `  ${a.label} (${a.id}, ${a.size}${a.required ? '' : ', optional'})${a.needs ? ` · left out, needs ${a.needs}` : ''}`,
               ...a.pictures.flatMap((p) => [
                 ...p.frames.map(
                   (f) =>
@@ -731,13 +757,14 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
             name: f.name,
             kind: 'realistic',
             about: f.about ?? '',
+            ...madeFor(f),
             look: f.stage.look,
             devices: f.devices.map((d) => `${d.id}: ${d.device} shows ${d.slot}`),
           }))
           const others = templatesOf(blank, kit, own.templates).map((t) => ({
             id: t.id,
             name: t.name,
-            ...(isMockups ? { kind: 'simple' } : { font: t.theme.font }),
+            ...(isMockups ? { kind: 'simple', ...madeFor(t) } : { font: t.theme.font }),
             colours: `ground ${t.theme.ground}, ink ${t.theme.ink}, accent ${t.theme.accent}, alt ${t.theme.alt}`,
           }))
           return isMockups ? [...realistic, ...others] : others
@@ -748,11 +775,23 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
             name: f.name,
             kind: textsOf(f).length ? 'promo film: tells about the product, with words and logo' : 'film without words',
             ...(f.about ? { about: f.about } : {}),
+            ...madeFor(f),
             seconds: Number(secondsOf(f).toFixed(1)),
             look: f.stage.look,
             devices: f.devices.map((d) => `${d.id}: ${d.device} shows ${d.slot}`),
           })),
-        devices: () => Object.entries(DEVICES).map(([id, d]) => ({ id, name: d.name })),
+        devices: () =>
+          Object.entries(DEVICES).map(([id, d]) => {
+            const angles = anglesOf(id as DeviceId)
+            const screen = foldingOf(id as DeviceId)?.isOpen ? 'inner screen' : 'outer screen'
+            return {
+              id,
+              name: d.name,
+              captures: 'screen' in d ? `${d.screen[0]}×${d.screen[1]}` : 'any size',
+              shares: alikeIn3d(id as DeviceId).filter((other) => other !== id),
+              ...(angles ? { fold: `${screen}, "fold" ${angles[0]} to ${angles[1]}` } : {}),
+            }
+          }),
         fonts: () => Object.entries(FONTS).map(([id, f]) => ({ id, name: f.name })),
         looks: () =>
           LookId.options.map((id) => ({
@@ -932,6 +971,15 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
     return listFilms(product, own.films).flatMap(({ film }) =>
       rows(planFilm(product, film, filmDocument(product)), [0.5], 200),
     )
+  }
+}
+
+/** The devices that a mockup or film is for. One for foldables has a layout for each screen. */
+function madeFor(made: Film | Template) {
+  const screen = hasScreen(made, 'inner') ? 'inner' : 'outer'
+  return {
+    for: [...new Set(placesOf(made).flat())],
+    ...(made.otherScreen ? { screen: `${screen} screen, the other one is ${made.otherScreen}` } : {}),
   }
 }
 

@@ -10,7 +10,9 @@ All but the fonts are JSON files. No code changes are needed; rebuild and they a
   layers with a `device` and a `pose`, and `shape` layers. Slots are named after the kind of screen: `phone.1`, `desktop.2`.
 - **Film** (`packages/films/data/<name>.json`): colours, a stage and its light (`look`), plain props, devices with a place, and shots. A shot's
   camera is told by what it looks at and how much of the picture that fills, never by distances, so a film holds for every
-  picture format, capture and device. `packages/films/src/schema.ts` lists every field.
+  picture format, capture and device. `packages/films/src/schema.ts` lists every field. A place takes every device of the size of its own
+  (`familyOf` in `packages/schema/src/devices.ts`). `also` names others that were tried there: add one only once
+  `packages/render/src/spacing.*.test.ts` passes with it and you have looked at the film, in every format, from start to end.
 - **Promo film** (`packages/films/stories/<name>.json`): a film with `story`, whose shots also have `words`, and whose colours follow
   the brand. `packages/core/src/story.ts` fits it to the captures there are. `packages/render/src/stories.test.ts` tries every one with
   few and many captures, long words and none, and fails where words touch a device or are cut off.

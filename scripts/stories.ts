@@ -29,7 +29,7 @@ const browser = await chromium.launch({
     : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
 })
 interface Page {
-  list: { id: string; phone: boolean }[]
+  list: { id: string; kind: string }[]
   strip(...a: unknown[]): Promise<string>
   make(...a: unknown[]): Promise<{ data: string; ms: number }>
 }
@@ -50,8 +50,8 @@ const first = await openPage()
 const list = await first.evaluate(() => (window as unknown as Page).list)
 const queue = list
   .filter((f) => !wanted.length || wanted.includes(f.id))
-  .flatMap(({ id, phone }) =>
-    option('sample', phone ? 'loam,halfpace' : 'penmark')
+  .flatMap(({ id, kind }) =>
+    option('sample', kind === 'desktop' ? 'penmark' : kind === 'phone' ? 'loam,halfpace' : 'halfpace')
       .split(',')
       .flatMap((sample) =>
         option('format', 'wide,square,tall')
@@ -67,16 +67,16 @@ await Promise.all(
   pages.map(async (page) => {
     for (let next = queue.shift(); next; next = queue.shift()) {
       const { id, sample, format } = next
-      const { product, files } = readSample(sample)
+      const { product, files } = readSample(sample, { folding: true })
       const { texts } = JSON.parse(readFileSync(`fixtures/samples/${sample}/sample.json`, 'utf8')) as {
         texts: { headline: string; subline: string }[]
       }
       // What a user would have written on the captures.
-      for (const kind of ['phone', 'tablet', 'desktop'])
+      for (const kind of ['phone', 'tablet', 'desktop', 'cover', 'inner'])
         product.assets
           .filter((a) => a.name.startsWith(kind))
           .forEach((a, i) => {
-            Object.assign(a, texts[i])
+            Object.assign(a, texts[i % texts.length])
           })
       const paths = Object.fromEntries(files.map((f) => [f.asset.hash, `/${f.path}`]))
       const tall = format === 'tall'

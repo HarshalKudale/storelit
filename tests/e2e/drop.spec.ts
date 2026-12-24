@@ -161,7 +161,7 @@ test('a file goes on the device of a realistic mockup that it is dropped on', as
   await page.getByRole('button', { name: 'Export mockup' }).click()
   const popup = page.getByRole('dialog', { name: 'Export mockup' })
   // It asks first what light there can be, which takes long without a graphics card.
-  await expect(popup).toContainText('This mockup needs a phone screenshot.', { timeout: 120_000 })
+  await expect(popup).toContainText('This mockup needs a screenshot for “', { timeout: 120_000 })
   await expect(popup.getByRole('button', { name: 'Export', exact: true })).toBeDisabled()
   await popup.getByRole('button', { name: 'Close' }).click()
 

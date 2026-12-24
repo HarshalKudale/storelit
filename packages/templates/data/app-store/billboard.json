@@ -1402,6 +1402,736 @@
      }
     ]
    }
+  ],
+  "duo-outer": [
+   {
+    "id": "s1",
+    "layers": [
+     {
+      "id": "post",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0.17,
+      "y": 0.3215,
+      "w": 0.035,
+      "h": 1,
+      "color": "alt"
+     },
+     {
+      "id": "post2",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0.795,
+      "y": 0.3215,
+      "w": 0.035,
+      "h": 1,
+      "color": "alt"
+     },
+     {
+      "id": "board",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0.05,
+      "y": 0.04,
+      "w": 0.9,
+      "h": 0.3015,
+      "color": "accent"
+     },
+     {
+      "id": "ledge",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0.02,
+      "y": 0.3415,
+      "w": 0.96,
+      "h": 0.011,
+      "color": "alt"
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.1",
+      "x": 0.2047,
+      "y": 0.3815,
+      "w": 0.5905,
+      "frame": "phone",
+      "device": "iphone-duo",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      },
+      "h": 0.5685,
+      "rotation": 0
+     },
+     {
+      "id": "headline",
+      "type": "text",
+      "text": "head.1",
+      "x": 0.09,
+      "y": 0.055,
+      "w": 0.82,
+      "h": 0.1918,
+      "size": 0.0702,
+      "align": "center",
+      "lines": 3,
+      "weight": 900,
+      "valign": "bottom",
+      "color": "alt",
+      "leading": 0.94,
+      "upper": true
+     },
+     {
+      "id": "subline",
+      "type": "text",
+      "text": "sub.1",
+      "x": 0.09,
+      "y": 0.2592,
+      "w": 0.82,
+      "h": 0.0623,
+      "size": 0.03,
+      "align": "center",
+      "lines": 2,
+      "weight": 500,
+      "color": "alt"
+     }
+    ]
+   },
+   {
+    "id": "s2",
+    "ground": "accent",
+    "layers": [
+     {
+      "id": "floor",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0,
+      "y": 0.42,
+      "w": 1,
+      "h": 0.02,
+      "color": "alt"
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.2",
+      "x": 0.1763,
+      "y": 0.05,
+      "w": 0.6473,
+      "frame": "phone",
+      "device": "iphone-duo",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      },
+      "h": 0.6232,
+      "rotation": 0
+     },
+     {
+      "id": "headline",
+      "type": "text",
+      "text": "head.2",
+      "x": 0.08,
+      "y": 0.6962,
+      "w": 0.84,
+      "h": 0.1791,
+      "size": 0.0924,
+      "align": "left",
+      "lines": 3,
+      "weight": 900,
+      "valign": "bottom",
+      "color": "alt",
+      "leading": 0.94,
+      "upper": true
+     },
+     {
+      "id": "subline",
+      "type": "text",
+      "text": "sub.2",
+      "x": 0.08,
+      "y": 0.8877,
+      "w": 0.84,
+      "h": 0.0623,
+      "size": 0.03,
+      "align": "left",
+      "lines": 2,
+      "weight": 500,
+      "color": "alt"
+     }
+    ]
+   },
+   {
+    "id": "s3",
+    "layers": [
+     {
+      "id": "half",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0.5,
+      "y": 0.3338,
+      "w": 0.5,
+      "h": 1,
+      "color": "accent"
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.3",
+      "x": 0.2033,
+      "y": 0.3788,
+      "w": 0.5933,
+      "frame": "phone",
+      "device": "iphone-duo",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      },
+      "h": 0.5712,
+      "rotation": 0
+     },
+     {
+      "id": "headline",
+      "type": "text",
+      "text": "head.3",
+      "x": 0.08,
+      "y": 0.05,
+      "w": 0.84,
+      "h": 0.1791,
+      "size": 0.0924,
+      "align": "left",
+      "lines": 3,
+      "weight": 900,
+      "valign": "bottom",
+      "color": "ink",
+      "leading": 0.94,
+      "upper": true
+     },
+     {
+      "id": "subline",
+      "type": "text",
+      "text": "sub.3",
+      "x": 0.08,
+      "y": 0.2415,
+      "w": 0.84,
+      "h": 0.0623,
+      "size": 0.03,
+      "align": "left",
+      "lines": 2,
+      "weight": 500,
+      "color": "ink"
+     }
+    ]
+   },
+   {
+    "id": "s4",
+    "ground": "accent",
+    "layers": [
+     {
+      "id": "floor",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0,
+      "y": 0.66,
+      "w": 1,
+      "h": 0.34,
+      "color": "ground"
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.4",
+      "x": 0.3551,
+      "y": 0.3626,
+      "w": 0.5899,
+      "frame": "phone",
+      "device": "iphone-duo",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      },
+      "h": 0.5679,
+      "rotation": 0
+     },
+     {
+      "id": "headline",
+      "type": "text",
+      "text": "head.4",
+      "x": 0.08,
+      "y": 0.05,
+      "w": 0.84,
+      "h": 0.2726,
+      "size": 0.0998,
+      "align": "left",
+      "lines": 4,
+      "weight": 900,
+      "valign": "bottom",
+      "color": "alt",
+      "leading": 0.94,
+      "upper": true
+     }
+    ]
+   },
+   {
+    "id": "s5",
+    "ground": "alt",
+    "layers": [
+     {
+      "id": "stripe",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0,
+      "y": 0.6,
+      "w": 1,
+      "h": 0.12,
+      "color": "accent"
+     },
+     {
+      "id": "stripe2",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0,
+      "y": 0.75,
+      "w": 1,
+      "h": 0.05,
+      "color": "accent"
+     },
+     {
+      "id": "screen2",
+      "type": "screen",
+      "slot": "screen.4",
+      "x": 0.43,
+      "y": 0.4288,
+      "w": 0.54,
+      "frame": "phone",
+      "device": "iphone-duo",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      },
+      "h": 0.5199,
+      "rotation": 0
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.5",
+      "x": 0.03,
+      "y": 0.3288,
+      "w": 0.5492,
+      "frame": "phone",
+      "device": "iphone-duo",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      },
+      "h": 0.5287,
+      "rotation": 0
+     },
+     {
+      "id": "headline",
+      "type": "text",
+      "text": "head.5",
+      "x": 0.08,
+      "y": 0.045,
+      "w": 0.84,
+      "h": 0.1791,
+      "size": 0.0924,
+      "align": "left",
+      "lines": 3,
+      "weight": 900,
+      "valign": "bottom",
+      "color": "ink",
+      "leading": 0.94,
+      "upper": true
+     },
+     {
+      "id": "subline",
+      "type": "text",
+      "text": "sub.5",
+      "x": 0.08,
+      "y": 0.2365,
+      "w": 0.84,
+      "h": 0.0623,
+      "size": 0.03,
+      "align": "left",
+      "lines": 2,
+      "weight": 500,
+      "color": "ink"
+     }
+    ]
+   }
+  ],
+  "duo-inner": [
+   {
+    "id": "s1",
+    "layers": [
+     {
+      "id": "post",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0.12,
+      "y": 0.7,
+      "w": 0.018,
+      "h": 1,
+      "color": "alt"
+     },
+     {
+      "id": "post2",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0.285,
+      "y": 0.7,
+      "w": 0.018,
+      "h": 1,
+      "color": "alt"
+     },
+     {
+      "id": "board",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0.05,
+      "y": 0.12,
+      "w": 0.32,
+      "h": 0.68,
+      "color": "accent"
+     },
+     {
+      "id": "ledge",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0.035,
+      "y": 0.8,
+      "w": 0.35,
+      "h": 0.02,
+      "color": "alt"
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.1",
+      "x": 0.42,
+      "y": 0.1653,
+      "w": 0.62,
+      "frame": "phone",
+      "h": 0.6308,
+      "device": "iphone-duo-open",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      },
+      "rotation": 0
+     },
+     {
+      "id": "headline",
+      "type": "text",
+      "text": "head.1",
+      "x": 0.065,
+      "y": 0.16,
+      "w": 0.29,
+      "h": 0.4375,
+      "size": 0.0568,
+      "align": "center",
+      "lines": 4,
+      "weight": 900,
+      "valign": "bottom",
+      "color": "alt",
+      "leading": 0.94,
+      "upper": true
+     },
+     {
+      "id": "subline",
+      "type": "text",
+      "text": "sub.1",
+      "x": 0.065,
+      "y": 0.6173,
+      "w": 0.29,
+      "h": 0.0996,
+      "size": 0.0225,
+      "align": "center",
+      "lines": 2,
+      "weight": 500,
+      "color": "alt"
+     }
+    ]
+   },
+   {
+    "id": "s2",
+    "ground": "accent",
+    "layers": [
+     {
+      "id": "floor",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0,
+      "y": 0.88,
+      "w": 1,
+      "h": 0.12,
+      "color": "ground"
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.2",
+      "x": 0.0312,
+      "y": 0.1696,
+      "w": 0.5788,
+      "frame": "phone",
+      "h": 0.5889,
+      "device": "iphone-duo-open",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      },
+      "rotation": 0
+     },
+     {
+      "id": "headline",
+      "type": "text",
+      "text": "head.2",
+      "x": 0.635,
+      "y": 0.28,
+      "w": 0.31,
+      "h": 0.4095,
+      "size": 0.066,
+      "align": "left",
+      "lines": 4,
+      "weight": 900,
+      "valign": "bottom",
+      "color": "alt",
+      "leading": 0.94,
+      "upper": true
+     },
+     {
+      "id": "subline",
+      "type": "text",
+      "text": "sub.2",
+      "x": 0.635,
+      "y": 0.7093,
+      "w": 0.31,
+      "h": 0.0996,
+      "size": 0.0225,
+      "align": "left",
+      "lines": 2,
+      "weight": 500,
+      "color": "alt"
+     }
+    ]
+   },
+   {
+    "id": "s3",
+    "layers": [
+     {
+      "id": "floor",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0,
+      "y": 0.56,
+      "w": 1,
+      "h": 0.44,
+      "color": "accent"
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.3",
+      "x": 0.1525,
+      "y": 0.3345,
+      "w": 0.605,
+      "frame": "phone",
+      "h": 0.6155,
+      "device": "iphone-duo-open",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      },
+      "rotation": 0
+     },
+     {
+      "id": "headline",
+      "type": "text",
+      "text": "head.3",
+      "x": 0.055,
+      "y": 0.045,
+      "w": 0.84,
+      "h": 0.1551,
+      "size": 0.066,
+      "align": "left",
+      "lines": 2,
+      "weight": 900,
+      "valign": "bottom",
+      "color": "ink",
+      "leading": 0.94,
+      "upper": true
+     },
+     {
+      "id": "subline",
+      "type": "text",
+      "text": "sub.3",
+      "x": 0.055,
+      "y": 0.2199,
+      "w": 0.84,
+      "h": 0.0996,
+      "size": 0.0225,
+      "align": "left",
+      "lines": 2,
+      "weight": 500,
+      "color": "ink"
+     }
+    ]
+   },
+   {
+    "id": "s4",
+    "ground": "alt",
+    "layers": [
+     {
+      "id": "half",
+      "type": "shape",
+      "shape": "rect",
+      "x": 0.68,
+      "y": 0,
+      "w": 0.32,
+      "h": 1,
+      "color": "accent"
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.4",
+      "x": 0.41,
+      "y": 0.1468,
+      "w": 0.68,
+      "frame": "phone",
+      "h": 0.6918,
+      "device": "iphone-duo-open",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      },
+      "rotation": 0
+     },
+     {
+      "id": "headline",
+      "type": "text",
+      "text": "head.4",
+      "x": 0.055,
+      "y": 0.28,
+      "w": 0.32,
+      "h": 0.4095,
+      "size": 0.066,
+      "align": "left",
+      "lines": 4,
+      "weight": 900,
+      "valign": "bottom",
+      "color": "ink",
+      "leading": 0.94,
+      "upper": true
+     },
+     {
+      "id": "subline",
+      "type": "text",
+      "text": "sub.4",
+      "x": 0.055,
+      "y": 0.7093,
+      "w": 0.32,
+      "h": 0.0996,
+      "size": 0.0225,
+      "align": "left",
+      "lines": 2,
+      "weight": 500,
+      "color": "ink"
+     }
+    ]
+   },
+   {
+    "id": "s5",
+    "layers": [
+     {
+      "id": "road",
+      "type": "shape",
+      "shape": "path",
+      "d": "M0 70L100 10V60L0 100Z",
+      "x": 0,
+      "y": 0.35,
+      "w": 1,
+      "h": 0.65,
+      "color": "accent"
+     },
+     {
+      "id": "screen2",
+      "type": "screen",
+      "slot": "screen.4",
+      "x": 0.44,
+      "y": 0.4323,
+      "w": 0.5,
+      "frame": "phone",
+      "h": 0.5087,
+      "device": "iphone-duo-open",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      },
+      "rotation": 0
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "slot": "screen.5",
+      "x": 0.0424,
+      "y": 0.34,
+      "w": 0.5452,
+      "frame": "phone",
+      "h": 0.5547,
+      "device": "iphone-duo-open",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      },
+      "rotation": 0
+     },
+     {
+      "id": "headline",
+      "type": "text",
+      "text": "head.5",
+      "x": 0.055,
+      "y": 0.045,
+      "w": 0.88,
+      "h": 0.1551,
+      "size": 0.066,
+      "align": "left",
+      "lines": 2,
+      "weight": 900,
+      "valign": "bottom",
+      "color": "ink",
+      "leading": 0.94,
+      "upper": true
+     },
+     {
+      "id": "subline",
+      "type": "text",
+      "text": "sub.5",
+      "x": 0.055,
+      "y": 0.2199,
+      "w": 0.88,
+      "h": 0.0996,
+      "size": 0.0225,
+      "align": "left",
+      "lines": 2,
+      "weight": 500,
+      "color": "ink"
+     }
+    ]
+   }
   ]
  }
 }

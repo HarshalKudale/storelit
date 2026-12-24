@@ -1,10 +1,23 @@
 /** What the places for films and for realistic mockups share. */
-import { type FilmChanges, inFilm, isVideo, type PlannedFilm, planFilm, WORD_RULES } from '@storelit/core'
-import { coverOf, type Film, FORMATS, FPS, LOOK_NAMES, looksOf } from '@storelit/films'
-import { DEVICES, type DeviceId, type FilmDocument, familyOf } from '@storelit/schema'
+import {
+  choicesAt,
+  type FilmChanges,
+  filmOnOther,
+  inFilm,
+  isVideo,
+  mayBeOn,
+  onOther,
+  type PlannedFilm,
+  placeOfSlot,
+  planFilm,
+  WORD_RULES,
+} from '@storelit/core'
+import { coverOf, type Film, FORMATS, FPS, films, LOOK_NAMES, looksOf, scenes, stories } from '@storelit/films'
+import { DEVICES, type DeviceId, type FilmDocument, shapeOf } from '@storelit/schema'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { filmWorker, supplyFilm } from '../worker/film'
+import { DeviceSelect, Folding, ScreenChoice } from './Devices'
 import type { Aim, Pointed } from './Drop'
 import { Picture, Spinner } from './Frame'
 import { Section } from './parts'
@@ -12,8 +25,11 @@ import { Thumb } from './Thumb'
 import { Tray } from './Tray'
 
 const CARD = 204
-const slotName = (slot: string) => {
-  const [kind, n] = slot.split('.')
+/** By the kind of device that is there now, which need not be the one that the slot was named after. */
+const slotName = (slot: string, on?: DeviceId) => {
+  const [made, n] = slot.split('.')
+  const kind = on ? shapeOf(on) : made
+  if (kind === 'cover' || kind === 'inner') return `${kind === 'cover' ? 'Outer' : 'Inner'} screen ${n}`
   return `${kind![0]!.toUpperCase()}${kind!.slice(1)} ${n}`
 }
 
@@ -126,6 +142,12 @@ export function FilmCard({
   )
 }
 
+/** The device that a slot is on, as the film is `drawn`. A story leaves out scenes, so the slot is looked up in the whole one. */
+const deviceOf = (film: Film, drawn: Film, slot: string) => {
+  const place = film.devices.find((d) => d.slot === slot || film.shots.some((s) => s.slots[d.id] === slot))!
+  return (drawn.devices.find((d) => d.id === place.id) ?? place).device
+}
+
 /** Which slot is being changed, and what puts another capture on it. */
 export function useScreens(film: Film, slots: string[], change: Change) {
   const [picked, setPicked] = useState('')
@@ -156,7 +178,7 @@ const slotAt = (list: Outlines, x: number, y: number) => list.find(({ outline })
  * that is selected. The picture is found by its `data-stage`, and says in `data-frame` which moment of the film it is.
  * Where its devices are takes a moment to be known, longer than some people need to drop a file.
  */
-export function useStageAim(film: Film, { job }: PlannedFilm, slot: string) {
+export function useStageAim(film: Film, { job }: PlannedFilm, slot: string, doc: FilmDocument) {
   const [seen, setSeen] = useState<{ key: string; list: Outlines }>({ key: '', list: [] })
   const asked = useRef<{ key: string; list: Promise<Outlines> }>({ key: '', list: Promise.resolve([]) })
   /** Measured when something is dragged, and again only once the picture is another one. */
@@ -190,8 +212,13 @@ export function useStageAim(film: Film, { job }: PlannedFilm, slot: string) {
   const made = (on = slot): Aim & { slot: string } => ({
     key: on,
     slot: on,
-    name: slotName(on),
-    target: { on: 'film', film, slot: on },
+    name: slotName(on, deviceOf(film, job.film, on)),
+    target: {
+      on: 'film',
+      film,
+      slot: on,
+      place: { ...placeOfSlot(film, doc, on), shown: deviceOf(film, job.film, on) },
+    },
   })
   return {
     aim(at: Pointed) {
@@ -222,25 +249,41 @@ export const Aimed = ({ shapes, ratio }: { shapes: Outlines[number]['outline'][]
   </svg>
 )
 
-/** Every capture of the product, to put on the screen that is being changed. */
+/** The captures that can be on the screen that is being changed. */
 export function Captures({
+  film,
+  doc,
   planned,
   slot,
   disabled,
   assign,
 }: {
+  film: Film
+  doc: FilmDocument
   planned: PlannedFilm
   slot: string
   disabled: boolean
   assign(id: string): void
 }) {
   const product = useStore((s) => s.product)!
-  const assets = product.assets.filter((a) => a.kind !== 'logo')
+  const all = product.assets.filter((a) => a.kind !== 'logo')
+  const listed = useStore((s) => s.device)
+  const place = placeOfSlot(film, doc, slot)
+  const device = deviceOf(film, planned.job.film, slot)
+  // With one device chosen for the list and on show here, only its captures are offered.
+  if (!place.chosen && listed === device) place.chosen = device
+  const assets = all.filter((a) => mayBeOn(product, a, place))
+  const others = all.length - assets.length
   return (
     <Tray
       assets={assets}
       used={planned.media[slot]?.id}
-      note={assets.length === 0 ? 'No recordings or screenshots yet.' : `Click one to show it on ${slotName(slot)}.`}
+      note={`${
+        assets.length === 0
+          ? `No recordings or screenshots for “${DEVICES[device].name}” yet.`
+          : `Click one to show it on ${slotName(slot, device)}.`
+      }${others ? ` ${others} ${others === 1 ? 'is' : 'are'} for other devices.` : ''}`}
+      device={device}
       disabled={disabled}
       onPick={assign}
     />
@@ -270,6 +313,7 @@ export function Settings({
   const setColours = (colours: Record<string, string>, merge?: string) =>
     change((d) => ({ ...d, theme: { ...d.theme, [film.id]: colours } }), merge)
   const looks = looksOf(film)
+  const other = onOther(film, [...films, ...stories, ...scenes])
   return (
     <>
       {looks.length > 1 && (
@@ -331,7 +375,7 @@ export function Settings({
             >
               <button
                 type="button"
-                aria-label={`Change ${slotName(s)}`}
+                aria-label={`Change ${slotName(s, deviceOf(film, planned.job.film, s))}`}
                 aria-pressed={s === slot}
                 className="shrink-0 cursor-pointer rounded bg-edge"
                 onClick={() => {
@@ -341,7 +385,7 @@ export function Settings({
                 {asset ? <Thumb asset={asset} className="h-14 w-14" /> : <span className="block h-14 w-14" />}
               </button>
               <div className="min-w-0 grow space-y-1">
-                <b className="block">{slotName(s)}</b>
+                <b className="block">{slotName(s, deviceOf(film, planned.job.film, s))}</b>
                 <span className="block truncate text-dim">{asset?.name ?? (film.story ? 'Left out' : 'Empty')}</span>
                 {asset && isVideo(asset) && (
                   <label className="flex items-center gap-1 text-dim">
@@ -389,37 +433,31 @@ export function Settings({
         })}
       </Section>
       <Section title="Devices">
+        {other && (
+          <ScreenChoice device={film.devices[0]!.device} onOther={() => change((d) => filmOnOther(d, film, other))} />
+        )}
         {film.devices.map((d) => {
-          const now = planned.job.film.devices.find((x) => x.id === d.id)!.device
+          const now = planned.job.film.devices.find((x) => x.id === d.id)!
+          const key = inFilm(film, d.id)
+          const name = d.id.replace(/-/g, ' ')
+          const set = (to: { device?: DeviceId; fold?: number }, merge?: string) =>
+            change((c) => {
+              const { fold, ...was } = c.devices[key] ?? {}
+              // How far one phone was open says nothing about the next.
+              const next = to.device ? was : { ...was, fold }
+              return { ...c, devices: { ...c.devices, [key]: { ...next, ...to } } }
+            }, merge)
           return (
-            <label key={d.id} className="block text-[11px] text-[#c4c4c4] capitalize">
-              {d.id.replace(/-/g, ' ')}
-              <select
-                aria-label={`Device ${d.id}`}
-                className="field mt-0.5 py-0.5 text-xs"
-                value={now}
-                onChange={(e) =>
-                  change((c) => ({
-                    ...c,
-                    devices: {
-                      ...c.devices,
-                      [inFilm(film, d.id)]: {
-                        ...c.devices[inFilm(film, d.id)],
-                        device: e.target.value as DeviceId,
-                      },
-                    },
-                  }))
-                }
-              >
-                {(Object.keys(DEVICES) as DeviceId[])
-                  .filter((id) => familyOf(id) === familyOf(d.device))
-                  .map((id) => (
-                    <option key={id} value={id}>
-                      {DEVICES[id].name}
-                    </option>
-                  ))}
-              </select>
-            </label>
+            <div key={d.id} className="space-y-1.5 text-[11px] text-[#c4c4c4]">
+              <span className="block capitalize">{name}</span>
+              <DeviceSelect
+                label={`Device ${d.id}`}
+                ids={choicesAt(d)}
+                value={now.device}
+                onChange={(id) => set({ device: id as DeviceId })}
+              />
+              <Folding of={name} device={now.device} fold={now.fold} onFold={(fold) => set({ fold }, `fold-${key}`)} />
+            </div>
           )
         })}
         {planned.issues

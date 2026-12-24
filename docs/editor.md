@@ -21,10 +21,11 @@ top; "Find" tells it where a moved folder is now, "Open a folder…" takes one f
 second product to try something on. Name, description and kind are under **Project**. **Kits** shows how far each kit is
 and when it was exported, and **Export all kits** writes every one that has its screenshots.
 
-The buttons on the left are what can be made: **Templates** for the kit, **Mockups** and **Cinematics**. Your screenshots
+The buttons on the left are what can be made: **Kits** for the stores, **Mockups** and **Cinematics**. The last two belong to
+the project and not to a kit, so they are open as soon as there are assets. Your screenshots
 and recordings are in **Assets** along the bottom, in all three. Select a picture, a device or a screen, then click the
 one to show there; the one in use has a blue frame. "Add assets…" takes more files without leaving the editor. To put
-them in order, write their headlines or replace a file, go back to **← Kits** and open **Assets** at the top.
+them in order, write their headlines or replace a file, open **Assets** at the top of the project's pages.
 
 You can also **drag files from your computer onto the editor**, anywhere and at any time. They join the assets of the
 project, and the first one is shown where you drop it: on the device under the pointer, which is marked, or else on the
@@ -51,9 +52,29 @@ Screenshots in the 3D templates sit on solid devices. Pick another device or ang
 the round cube handle to turn it freely (Shift moves in steps of 15°). Any phone or window in the other templates can be
 made solid the same way. A logo can become a tile too.
 
+**Every device is its own**, and in mockups and films it shows only screenshots that are for it. The size of a file says which device that is:
+1320×2868 is the iPhone Pro style, 2064×2752 the iPad style. A file of another size goes to the usual device of its kind, or
+to the one that is on show when you add it. **Device of …** below each file in **Assets** changes it, and lists the
+size of every screen. A device without screenshots says which size to bring. Two devices share screenshots only where
+their screens have exactly the same proportions, such as the two plain laptops, or the iMac style and the monitor. A browser window takes any computer's. A device that has some of its own shows those.
+
+Mockups and films are shared by devices of about the same size: the six ordinary phones, the two tablets, the four laptops, the monitor and
+the iMac. Spacing, props and camera were measured with each of them, so no other device can be chosen there. Some films and mockups
+for phones also take tablets, and some for laptops also a monitor. Foldables have their own. A project from an older
+version that has another device somewhere keeps it until you choose a new one, and its files go by their kind as before.
+
 Each kit offers the devices that belong in it: iPhones and iPads for the App Store, Macs for the Mac App Store, Android
-phones for Play, laptops, monitors and windows for extensions and the desktop stores. Launch kits, mockups and films
-follow the platform a screenshot came from.
+phones, folding phones and tablets for Play, laptops, monitors and windows for extensions and the desktop stores. Launch
+kits follow the platform a screenshot came from, mockups and films the device it is for. **Devices**, on the right, puts one device into all pictures of a
+kind at once: "From the template" goes back. A file made for one section of a store and showing another device
+has the right size but may confuse people, so the kit says so.
+
+**A folding phone** has two screens, and one of them is on. Mockups and films for foldables have a layout for each, since an
+open phone is about twice as wide as a shut one: "Outer screen" and "Inner screen" choose which. **Opened** says how far it is open: the inner screenshot bends with it. Each screen shows screenshots of its own. Which screen
+one came from is read from its exact size in pixels: 1398×2034 and 1878×2670 or 2007×2853 for an iPhone Duo, 1248×1972 and
+2448×1848 for a Galaxy Z Fold8. If yours has another size, choose the device below it in **Assets**. As soon as there is one, the App Store kit makes
+the pictures for the iPhone Duo's two displays and the Play kit the ones for its foldable section, which must hold a square, a wide and an upright
+one: the kit names what is missing.
 
 A device keeps its own shape. A screenshot of another shape is shown whole, with bars in the colour of its edge, and when much of
 the screen stays empty the kit or film names the size that fits. A wide one turns a phone or tablet on its side.
@@ -81,10 +102,11 @@ product. Your own templates can be updated, renamed and deleted beside their nam
 
 ## Mockups
 
-**Mockups**, the second button on the left in any kit, puts your screenshots on devices for a website, a post or a press
-kit. Pick one from the list and press **Export mockup**: it is written in three sizes to `exports/mockups/`, beside the
-mockups you exported before. Phones, tablets and desktop screens are filled with screenshots of that kind; mockups you
-have no screenshots for come last. What you change in one is kept when you pick another.
+**Mockups** puts your screenshots on devices for a website, a post or a press kit. It is a page of the project, beside its
+kits, and needs none of them. Pick one from the list and press **Export mockup**: it is written in three sizes to
+`exports/mockups/`, beside the mockups you exported before. All of them are always on the list; those you
+have no screenshots for come last and say what they need. **Made for**, above the list, keeps only those for one device and shows them with
+it. What you change in one is kept when you pick another.
 
 **Realistic** ones look photographed: devices among concrete, stone, wood or marble, with real light, shadows and focus.
 They show at once in a simpler light, and a few seconds later in the light they are exported with. You can change the
@@ -110,7 +132,8 @@ These pictures are not checked against any store's rules, and no store kit uses 
 
 ## Cinematics
 
-**Cinematics**, the third button, plays your screen recordings and screenshots on 3D devices with a moving camera.
+**Cinematics** plays your screen recordings and screenshots on 3D devices with a moving camera. Like the mockups it needs no kit,
+and has the same **Made for** above its list.
 
 The first films on the list are **promo films**. They tell about your product: your tagline, your screens one after another with
 their headlines, and your logo and name at the end. They are ready as soon as there are captures. **Words** on the right

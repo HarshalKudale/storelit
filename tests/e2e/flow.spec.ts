@@ -82,7 +82,7 @@ test('assets, undo and template changes keep the user’s choices', async ({ pag
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect(page.getByText(/needs a screenshot/)).toHaveCount(5)
   await page.getByRole('button', { name: 'Redo' }).click()
-  await page.getByRole('button', { name: 'templates' }).click()
+  await page.getByRole('button', { name: 'kits', exact: true }).click()
   await page.getByRole('button', { name: 'Night Run' }).click()
   await expect(page.getByText(/needs a screenshot/)).toHaveCount(4)
 })
@@ -274,7 +274,7 @@ test('devices are drawn in 3D and can be swapped, turned, kept and exported', as
     .getByRole('button', { name: /^Screenshot/ })
     .first()
     .click()
-  const device = page.getByRole('combobox', { name: 'Device' })
+  const device = page.getByRole('combobox', { name: 'Device', exact: true })
   const angle = page.getByRole('combobox', { name: 'Angle' })
   const flatDrawing = page.getByText('3D is not available')
   const look = async () => {
@@ -328,7 +328,7 @@ test('devices are drawn in 3D and can be swapped, turned, kept and exported', as
   await page.getByRole('button', { name: 'Delete', exact: true }).click()
   await page.getByRole('button', { name: 'Delete for good?' }).click()
 
-  // An App Store picture offers iPhones and nothing else, and says what Apple asks for.
+  // An App Store picture offers iPhones and iPads and nothing else, and says what Apple asks for.
   await page.getByRole('link', { name: '← Kits' }).click()
   await page.getByRole('link', { name: 'Open App Store kit' }).click()
   await page
@@ -396,20 +396,26 @@ test('mockups fill themselves, take another device and are exported beside each 
   await expect(page.getByTestId('frame')).toHaveCount(3)
   await expect(lacking).toHaveCount(0)
 
-  // Any device may be chosen here. The warning about Apple's rules comes with its styles.
+  // A laptop's mockup wants a desktop capture, which this product does not have.
+  await page.getByRole('button', { name: /^Laptop(?! and)/ }).click()
+  await expect(lacking.first()).toHaveText('needs a screenshot for “Laptop, silver”, 2880 × 1800')
+  await page.getByRole('button', { name: 'Solo', exact: true }).click()
+  await expect(lacking).toHaveCount(0)
+
+  // Any phone may be chosen here, and nothing else. The warning about Apple's rules comes with its styles.
   await page.getByRole('button', { name: 'Wide 1' }).click()
   await page
     .getByRole('button', { name: /^Screenshot/ })
     .first()
     .click()
-  const device = page.getByRole('combobox', { name: 'Device' })
+  const device = page.getByRole('combobox', { name: 'Device', exact: true })
   await expect(page.getByText(/marketing guidelines/)).toHaveCount(0)
   await device.selectOption('iphone-pro')
   await expect(page.getByText(/marketing guidelines/)).toBeVisible()
-  // A laptop wants a desktop capture, which this product does not have until one is chosen.
-  await device.selectOption('laptop')
-  await expect(lacking).toHaveText(/needs a desktop screenshot/)
+  await expect(device.getByRole('option', { name: /laptop|tablet|fold/i })).toHaveCount(0)
   await device.selectOption('android-square')
+  await expect(lacking).toHaveText('needs a screenshot for “Android phone, square corners”, 1440 × 3120')
+  await device.selectOption('android-round')
   await expect(lacking).toHaveCount(0)
 
   // Choosing a screenshot stays with the mockup. The button leads to the one that is there now.
@@ -446,14 +452,17 @@ test('mockups fill themselves, take another device and are exported beside each 
   const refused = page.getByRole('dialog', { name: 'Export result' })
   await expect(refused).toContainText('0 files written')
   // Said once, with the three pictures it is about.
-  const remark = refused.getByRole('listitem').filter({ hasText: 'Not exported: needs a desktop screenshot' })
+  const remark = refused
+    .getByRole('listitem')
+    .filter({ hasText: 'Not exported: needs a screenshot for “Laptop, silver”' })
   await expect(remark).toHaveCount(1)
   await expect(remark.locator('span')).toHaveText(/^[^,]+, [^,]+, [^,]+$/)
   await refused.getByRole('button', { name: 'Close' }).click()
   await page.getByRole('button', { name: 'Duo', exact: true }).click()
 
   // The kit is as it was.
-  await section('templates').click()
+  await section('kits').click()
+  await page.getByRole('link', { name: 'Open Play Store kit' }).click()
   await expect(page.getByTestId('frame')).toHaveCount(10)
   expect(await headers(kitFolder)).toEqual(kitFiles)
   await expect(page.getByRole('status')).toHaveText('Saved')
@@ -470,7 +479,7 @@ test('the assets are in sight in every place, beside what is made from them', as
   await expect(page.getByTestId('asset')).toHaveCount(10)
   await openKit(page, 'Play Store')
   const rail = page.getByRole('navigation', { name: 'Sections' })
-  await expect(rail.getByRole('button')).toHaveText(['templates', 'mockups', 'cinematics'])
+  await expect(rail.getByRole('button')).toHaveText(['kits', 'mockups', 'cinematics'])
   const tray = page.getByRole('region', { name: 'Assets' })
   const use = (name: string) => tray.getByRole('button', { name: `Use ${name}`, exact: true })
   const uses = tray.getByRole('button', { name: /^Use / })
@@ -534,7 +543,9 @@ test('cinematics play a recording, and changes to a film are kept', async ({ pag
     page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name, exact: true })
   await section('cinematics').click()
   // Films without a capture for every screen say so.
-  await expect(page.getByRole('button', { name: /^Desk/ })).toContainText('needs a desktop recording')
+  await expect(page.getByRole('button', { name: /^Desk/ })).toContainText(
+    'needs a recording or screenshot for “Laptop, silver”',
+  )
 
   await page.getByRole('button', { name: /^Hero/ }).click()
   const film = page.getByTestId('film')
@@ -560,13 +571,16 @@ test('cinematics play a recording, and changes to a film are kept', async ({ pag
   await expect(screens).toContainText('phone.mp4')
   await page.getByLabel('Starts at').fill('2')
   await page.getByRole('combobox', { name: 'Light' }).selectOption('glow')
-  await page.getByRole('combobox', { name: 'Device phone' }).selectOption('android-square')
   await page.getByRole('button', { name: 'Change Phone 1' }).click()
   await page.getByRole('button', { name: 'Use phone-1.png' }).click()
   await expect(screens).toContainText('phone-1.png')
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect(screens).toContainText('phone.mp4')
   await expect(page.getByLabel('Starts at')).toHaveValue('2')
+  // Another phone has captures of its own, and there are none yet.
+  await page.getByRole('combobox', { name: 'Device phone' }).selectOption('android-square')
+  await expect(page.getByText(/^This film needs a recording or screenshot for “Android phone, square/)).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Assets' })).toContainText('2 are for other devices.')
 
   await expect(page.getByRole('status').filter({ hasText: /^Saved$/ })).toBeVisible()
   await page.reload()

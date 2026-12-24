@@ -1,6 +1,15 @@
 /** What can be done with the files of a project, the same for the editor and the command line. */
 import { kitById, MOCKUPS } from '@storelit/kits'
-import type { Asset, AssetPlatform, Product } from '@storelit/schema'
+import {
+  type Asset,
+  type AssetPlatform,
+  DEVICES,
+  type DeviceId,
+  type Product,
+  type Shape,
+  shapeOf,
+} from '@storelit/schema'
+import { canCome, withItsDevice } from './devices'
 import { allowedOn } from './index'
 
 /**
@@ -61,20 +70,52 @@ export const withLogo = (product: Product, id: string): Product => ({
  * more fill the places it was chosen for by themselves.
  */
 export function withPlatform(product: Product, id: string, platform: AssetPlatform | undefined): Product {
+  const others = { ...product, assets: product.assets.filter((a) => a.id !== id) }
   const next: Product = {
     ...product,
     brand: noLogo(product, id),
-    assets: changed(product, id, ({ platform: _, ...a }) => ({
-      ...a,
-      kind: a.kind === 'logo' ? 'screenshot' : a.kind,
-      ...(platform ? { platform } : {}),
-    })),
+    assets: changed(product, id, ({ platform: _, device, ...a }) => {
+      const now: Asset = {
+        ...a,
+        kind: a.kind === 'logo' ? 'screenshot' : a.kind,
+        ...(platform ? { platform } : {}),
+      }
+      // One from before files had a device goes on without.
+      if (!device) return a.kind === 'logo' ? withItsDevice(others, now) : now
+      // The device stays where files from there can be of it. A website's wide capture may be a tablet's after all.
+      const guess = withItsDevice({ ...product, assets: [] }, now)
+      const alike = shapeOf(guess.device!) === shapeOf(device) && (!platform || canCome(now, shapeOf(device), device))
+      return alike ? { ...now, device } : guess
+    }),
   }
   const asset = next.assets.find((a) => a.id === id)
   return unchosen(next, id, (kitId) => {
     const kit = kitById(kitId)
     return kitId !== MOCKUPS.id && !!kit && !!asset && !allowedOn(kit, next, asset)
   })
+}
+
+/** The product with a file from another kind of screen than its size says. Without one the size tells again. */
+export const withScreenKind = (product: Product, id: string, screen: Shape | undefined): Product => ({
+  ...product,
+  assets: changed(product, id, ({ screen: _, device, ...a }) => {
+    const plain = { ...a, ...(screen ? { screen } : {}) }
+    return device ? withItsDevice({ ...product, assets: [] }, plain) : plain
+  }),
+})
+/** The product with a file for another device. Without one its size tells again. */
+export function withDevice(product: Product, id: string, device: DeviceId | undefined): Product {
+  const both = product.types.includes('android') && product.types.includes('ios')
+  return {
+    ...product,
+    assets: changed(product, id, ({ device: _, screen: __, ...a }) => {
+      if (!device) return withItsDevice({ ...product, assets: [] }, a)
+      const { of } = DEVICES[device]
+      // Of a product for both, an iPhone's capture belongs in the App Store.
+      const handheld = shapeOf(device) !== 'desktop' && of !== 'any'
+      return { ...a, ...(both && handheld ? { platform: of === 'apple' ? 'ios' : 'android' } : {}), device }
+    }),
+  }
 }
 
 /** The product with another file in the place of one: same order, same words, same choices, on every picture and film. */
@@ -85,7 +126,7 @@ export function withFile(product: Product, id: string, file: Asset): Product {
     throw new Error(
       old.kind === 'recording' ? 'A recording can only be replaced by a recording.' : 'Choose a picture, not a video.',
     )
-  const { platform: _, ...rest } = file
+  const { platform: _, device: __, ...rest } = file
   return {
     ...product,
     assets: changed(product, id, () => ({
@@ -93,6 +134,8 @@ export function withFile(product: Product, id: string, file: Asset): Product {
       id,
       kind: old.kind,
       ...(old.platform ? { platform: old.platform } : {}),
+      ...(old.screen ? { screen: old.screen } : {}),
+      ...(old.device ? { device: old.device } : {}),
       ...(old.headline ? { headline: old.headline } : {}),
       ...(old.subline ? { subline: old.subline } : {}),
     })),

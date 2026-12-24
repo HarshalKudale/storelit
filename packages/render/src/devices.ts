@@ -1,4 +1,4 @@
-import { type DeviceId, isSideways, screenOf, shapeOf } from '@storelit/schema'
+import { type DeviceId, foldingOf, isTurned, screenOf, shapeOf } from '@storelit/schema'
 import { type DeviceShape, SHAPES } from './shapes'
 
 /**
@@ -39,6 +39,10 @@ export const SPECS: Record<DeviceId, DeviceSpec> = {
   'iphone-notch': { form: 'slab', body: '#dedcd6', glass: BLACK, metal: 0.45, cut: 'notch' },
   'android-tablet': { form: 'slab', body: '#6c7078', glass: BLACK, metal: 0.6 },
   ipad: { form: 'slab', body: '#b9bcc1', glass: BLACK, metal: 0.6 },
+  'iphone-duo': { form: 'slab', body: '#3f4854', glass: BLACK, metal: 0.75, cut: 'hole' },
+  'iphone-duo-open': { form: 'slab', body: '#3f4854', glass: BLACK, metal: 0.75 },
+  'android-fold': { form: 'slab', body: '#c3b8d0', glass: BLACK, metal: 0.55, cut: 'hole' },
+  'android-fold-open': { form: 'slab', body: '#c3b8d0', glass: BLACK, metal: 0.55, cut: 'hole' },
   'macbook-pro': { form: 'laptop', body: '#c9cacd', glass: BLACK, metal: 0.6, keys: '#17181a', cut: 'island' },
   'macbook-air': { form: 'laptop', body: '#c5d3dc', glass: BLACK, metal: 0.55, keys: '#17181a', cut: 'notch' },
   laptop: { form: 'laptop', body: '#cdced1', glass: BLACK, metal: 0.55, keys: '#cdced1' },
@@ -50,13 +54,21 @@ export const SPECS: Record<DeviceId, DeviceSpec> = {
 
 /** Real widths, in tens of centimetres. For phones and tablets it is the shorter side, whichever way they are held. */
 const REAL = { phone: 0.74, tablet: 1.7, laptop: 3.2, monitor: 5.4, window: 4 }
+/** A folding phone, which is seen in two sizes, has its own. */
+const shortOf = (id: DeviceId) => {
+  const shape = shapeOf(id)
+  if (shape === 'desktop') return undefined
+  if (!foldingOf(id)) return REAL[shape as 'phone' | 'tablet']
+  const { size } = SHAPES[id as keyof typeof SHAPES]
+  return Math.min(size[0], size[1]) / 100
+}
 
 /**
  * A device from the front, one unit wide, held the way a capture of this width / height needs. `bezel` is the edge
  * beside the screen, `bar` and `chin` are what there is more of it above and below.
  */
 export function faceOf(id: DeviceId, aspect?: number) {
-  const turned = aspect !== undefined && isSideways(id, aspect)
+  const turned = aspect !== undefined && isTurned(id, aspect)
   if (id in SHAPES) {
     const { size, edge } = SHAPES[id as keyof typeof SHAPES]
     const [w, h] = size
@@ -79,11 +91,11 @@ export function faceOf(id: DeviceId, aspect?: number) {
 /** The same at its real size. */
 export function frontOf(id: DeviceId, aspect?: number) {
   const { form, body } = SPECS[id]
-  const shape = shapeOf(id)
+  const short = shortOf(id)
   const { h: tall, bezel, bar, chin } = faceOf(id, aspect)
   const w =
-    shape !== 'desktop'
-      ? REAL[shape] * (tall < 1 ? 1 / tall : 1)
+    short !== undefined
+      ? short * (tall < 1 ? 1 / tall : 1)
       : REAL[form === 'slab' ? 'window' : form] * Math.min(1, 0.8 / tall)
   const h = w * tall
   return {

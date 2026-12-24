@@ -1,7 +1,7 @@
 /** What every film that tells about a product must hold, whatever the product has. */
 import { type FilmChanges, inFilm, isClose, planFilm, slotsOf } from '@storelit/core'
 import { type Film, FORMAT_IDS, FORMATS, startsOf, stories, wordsFor } from '@storelit/films'
-import { type Asset, parseProduct, type Shape, shapeOf } from '@storelit/schema'
+import { type Asset, DEVICES, type DeviceId, isFolding, parseProduct, type Shape, shapeOf } from '@storelit/schema'
 import { describe, expect, it, vi } from 'vitest'
 import { modelsFromDisk } from '../../../scripts/models/read'
 import { clashesOf, outliner } from './clash'
@@ -25,7 +25,14 @@ vi.stubGlobal(
 
 await modelsFromDisk()
 
-const SIZE: Record<Shape, [number, number]> = { phone: [1080, 2400], tablet: [1600, 2400], desktop: [2560, 1600] }
+const screenAs = (id: DeviceId) => (DEVICES[id] as unknown as { screen: [number, number] }).screen
+const SIZE: Record<Shape, [number, number]> = {
+  phone: [1080, 2400],
+  tablet: [1600, 2400],
+  desktop: [2560, 1600],
+  cover: screenAs('android-fold'),
+  inner: screenAs('android-fold-open'),
+}
 const LONG = 'Plan every single training run of the coming nine weeks without ever thinking about it'
 const LONGER = `${LONG}, whatever the weather is like and however little time there is left in a busy week`
 interface Given {
@@ -37,6 +44,9 @@ interface Given {
   logo?: boolean
   /** Slots that someone emptied, from 1. */
   without?: number[]
+  /** In place of the film's own. */
+  device?: DeviceId
+  fold?: number
 }
 function planned(film: Film, given: Given = {}) {
   const shape = shapeOf(film.devices[0]!.device)
@@ -76,6 +86,14 @@ function planned(film: Film, given: Given = {}) {
   const doc: FilmChanges = {
     ...product.cinematics,
     slots: Object.fromEntries((given.without ?? []).map((n) => [inFilm(film, slots[n - 1]!), null])),
+    devices: given.device
+      ? Object.fromEntries(
+          film.devices.map((d) => [
+            inFilm(film, d.id),
+            { device: given.device, ...(given.fold === undefined ? {} : { fold: given.fold }) },
+          ]),
+        )
+      : {},
   }
   const plan = planFilm(product, film, doc)
   const aspects = Object.fromEntries(film.devices.map((d) => [d.id, width / height]))
@@ -108,16 +126,33 @@ const shapes: Record<Shape, [string, [number, number]][]> = {
     ['a long phone', [1080, 2520]],
   ],
   tablet: [],
+  cover: [],
+  inner: [],
   desktop: [
     ['a wide window', [2560, 1200]],
     ['a square window', [1400, 1200]],
   ],
 }
 
+/** Each foldable that can be in it, from one end of what its hinge does to the other, with captures either way up. */
+const folded = (film: Film) => {
+  const own = shapeOf(film.devices[0]!.device)
+  if (!isFolding(own)) return []
+  const fits = (Object.keys(DEVICES) as DeviceId[]).filter((id) => shapeOf(id) === own)
+  return fits.flatMap((device) => {
+    const [width, height] = screenAs(device)
+    return (own === 'inner' ? [180, 120, 40] : [0, 50, 90, 150]).flatMap((fold): [string, Given][] => [
+      [`${device} at ${fold}°`, { device, fold, size: [width, height] }],
+      [`${device} at ${fold}°, turned`, { device, fold, size: [height, width] }],
+    ])
+  })
+}
+
 describe.each(stories.map((s) => [s.id, s] as const))('film %s', (_, film) => {
   const all = [
     ...cases,
     ...shapes[shapeOf(film.devices[0]!.device)].map(([name, size]): [string, Given] => [name, { size }]),
+    ...folded(film),
   ]
   it.each(all)('keeps its words clear of every device: %s', (_, given) => {
     const { film: made, aspects } = planned(film, given)

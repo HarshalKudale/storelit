@@ -20,9 +20,15 @@ exactly which screens you need.
 | Phone stores               | Whole screen, upright, full resolution, all from the same device                                       |
 | Google Play, tablets       | At least four from an Android tablet, upright or sideways                                              |
 | App Store with an iPad app | The same screens from a 13-inch iPad                                                                   |
+| Folding phones             | Both screens, each in its own exact size: see "Folding phones"                                         |
 | Websites, desktop apps     | The page or window's content without the browser's bars, 1600×1000 or larger                           |
 | Browser extensions         | Pages it works on, in a window about 900 wide at three times its size; the popup alone at 2 to 3 times |
 | Films                      | A recording at least as long as the film, one clear action at a calm pace. Screenshots work too        |
+
+**Each device has captures of its own.** In mockups and films a device shows nothing that was taken for another, so take a set in the size
+of each device they want to see. `storelit list devices` prints the sizes: 1280×2856 for the first Android phone, 2064×2752 for the
+iPad. On an emulator `adb shell wm size 1280x2856` sets it; `wm size reset` afterwards. An ordinary capture, such as 1080×2400, goes to the usual phone
+by itself. Where they name another device, add it with `--device <id>`, if its screen has about that shape.
 
 Never put a capture in a device frame yourself. Storelit draws the device. In a product that also has a website, add
 sideways tablet captures with `--platform android`, or they count as the website's.
@@ -71,6 +77,23 @@ than the time you gave.
 
 Afterwards: `adb -s emulator-5554 shell am broadcast -a com.android.systemui.demo -e command exit`.
 
+### Folding phones
+
+Only the size in pixels says that a capture came from a folding phone, so keep to these. An ordinary phone
+emulator can take them, a foldable one is not needed:
+
+```sh
+adb -s emulator-5554 shell wm density 420
+adb -s emulator-5554 shell wm size 1248x1972      # the outer screen: cover-1-home.png and so on
+adb -s emulator-5554 shell wm size 2448x1848      # the inner screen, opened: inner-1-home.png
+adb -s emulator-5554 shell wm size 2106x2106      # square, which Google Play asks for as well: square-1-home.png
+adb -s emulator-5554 shell wm size reset && adb -s emulator-5554 shell wm density reset
+```
+
+Wait two seconds after each change, as the app is laid out anew, and take the screens you want in that size. Three of the
+first and second and two of the square ones are enough. Always reset at the end. If the app stays narrow between empty
+bars on the inner screen, it has no layout for it: tell the user, and leave the foldable pictures out.
+
 ## iOS
 
 On a Mac with Xcode. Boot an iPhone with a 6.9-inch screen, and a 13-inch iPad if the app has an iPad version:
@@ -85,6 +108,11 @@ xcrun simctl io booted recordVideo --codec=h264 use.mp4      # stop it with Ctrl
 
 `simctl` cannot tap. Reach other screens with the app's own links (`xcrun simctl openurl booted <url>`), its launch arguments,
 or UI tests it already has. Otherwise ask the user to open each screen while you capture.
+
+**iPhone Duo.** Its simulator comes with Xcode 27.1. The buttons below it in Device Hub open and close it: ask the user to do that
+for you. Take the same screens shut and open, and look at the size of each file: 1398×2034 is the outer screen, 2007×2853 or
+1878×2670 the inner one, either way up. If a file has another size, `storelit show` says which screen it was taken for, and
+`changes.md` how to put that right.
 
 ## Websites and web apps
 

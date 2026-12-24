@@ -1,0 +1,556 @@
+{
+  "id": "fold-story",
+  "name": "Story, foldable",
+  "about": "Calm and dark: a shut folding phone turning in the light, a line about each outer screen, and the logo at the end.",
+  "order": 30,
+  "otherScreen": "fold-story-open",
+  "theme": {
+    "ground": "#101312",
+    "ink": "#f7f9f8",
+    "accent": "#4fa577",
+    "alt": "#1f2321"
+  },
+  "story": {
+    "colours": "deep"
+  },
+  "type": {
+    "font": "inter",
+    "weight": 700
+  },
+  "stage": {
+    "look": "dark",
+    "sky": "ground",
+    "floor": null,
+    "wall": {
+      "z": -1.7,
+      "color": "alt"
+    },
+    "light": [-3, 5, 5]
+  },
+  "devices": [
+    {
+      "id": "phone",
+      "device": "android-fold",
+      "slot": "cover.1",
+      "place": {
+        "y": 1
+      }
+    }
+  ],
+  "shots": [
+    {
+      "id": "open",
+      "seconds": 2.2,
+      "hide": ["phone"],
+      "from": {
+        "on": "phone",
+        "yaw": 26,
+        "pitch": 3,
+        "lens": 24,
+        "fill": 0.6,
+        "shift": [0.26, 0],
+        "square": {
+          "fill": 0.64,
+          "focus": [0, 0.94],
+          "shift": [0, 0.15]
+        },
+        "tall": {
+          "fill": 0.7,
+          "focus": [0, 0.94],
+          "shift": [0, 0.14]
+        }
+      },
+      "words": {
+        "title": "tagline",
+        "at": {
+          "x": 0.08,
+          "y": 0.14,
+          "w": 0.84,
+          "h": 0.72
+        },
+        "align": "center",
+        "size": 0.165,
+        "after": 0.15,
+        "before": 0.1,
+        "square": {
+          "at": {
+            "x": 0.07,
+            "y": 0.14,
+            "w": 0.86,
+            "h": 0.72
+          },
+          "size": 0.14
+        },
+        "tall": {
+          "at": {
+            "x": 0.07,
+            "y": 0.2,
+            "w": 0.86,
+            "h": 0.6
+          },
+          "size": 0.15
+        }
+      }
+    },
+    {
+      "id": "one",
+      "seconds": 3.2,
+      "ease": "settle",
+      "from": {
+        "on": "phone",
+        "yaw": 34,
+        "pitch": 3,
+        "lens": 24,
+        "fill": 0.6,
+        "shift": [-0.26, 0],
+        "square": {
+          "fill": 0.64,
+          "focus": [0, 0.94],
+          "shift": [0, 0.15]
+        },
+        "tall": {
+          "fill": 0.7,
+          "focus": [0, 0.94],
+          "shift": [0, 0.14]
+        }
+      },
+      "to": {
+        "on": "phone",
+        "yaw": 12,
+        "pitch": 3,
+        "lens": 24,
+        "fill": 0.64,
+        "shift": [-0.26, 0],
+        "square": {
+          "fill": 0.68,
+          "focus": [0, 0.94],
+          "shift": [0, 0.15]
+        },
+        "tall": {
+          "fill": 0.74,
+          "focus": [0, 0.94],
+          "shift": [0, 0.14]
+        }
+      },
+      "moves": {
+        "phone": {
+          "from": {
+            "y": -2.6,
+            "yaw": -75
+          },
+          "ease": "settle",
+          "end": 0.7
+        }
+      },
+      "words": {
+        "title": "headline",
+        "line": "subline",
+        "at": {
+          "x": 0.56,
+          "y": 0.12,
+          "w": 0.37,
+          "h": 0.76
+        },
+        "size": 0.12,
+        "after": 0.45,
+        "before": 0.1,
+        "square": {
+          "at": {
+            "x": 0.07,
+            "y": 0.045,
+            "w": 0.86,
+            "h": 0.21
+          },
+          "align": "center",
+          "size": 0.09
+        },
+        "tall": {
+          "at": {
+            "x": 0.07,
+            "y": 0.05,
+            "w": 0.86,
+            "h": 0.22
+          },
+          "align": "center",
+          "size": 0.108
+        }
+      }
+    },
+    {
+      "id": "two",
+      "seconds": 3,
+      "follows": true,
+      "enter": {
+        "by": "push"
+      },
+      "slots": {
+        "phone": "cover.2"
+      },
+      "from": {
+        "on": "phone",
+        "yaw": 12,
+        "pitch": 3,
+        "lens": 24,
+        "fill": 0.64,
+        "shift": [-0.26, 0],
+        "square": {
+          "fill": 0.68,
+          "focus": [0, 0.94],
+          "shift": [0, 0.15]
+        },
+        "tall": {
+          "fill": 0.74,
+          "focus": [0, 0.94],
+          "shift": [0, 0.14]
+        }
+      },
+      "to": {
+        "on": "phone",
+        "yaw": -14,
+        "pitch": 2,
+        "lens": 24,
+        "fill": 0.71,
+        "shift": [-0.25, 0],
+        "square": {
+          "fill": 0.8,
+          "focus": [0, 0.94],
+          "shift": [0, 0.15]
+        },
+        "tall": {
+          "fill": 0.82,
+          "focus": [0, 0.94],
+          "shift": [0, 0.14]
+        }
+      },
+      "words": {
+        "title": "headline",
+        "line": "subline",
+        "at": {
+          "x": 0.56,
+          "y": 0.12,
+          "w": 0.37,
+          "h": 0.76
+        },
+        "size": 0.12,
+        "after": 0.25,
+        "before": 0.1,
+        "square": {
+          "at": {
+            "x": 0.07,
+            "y": 0.045,
+            "w": 0.86,
+            "h": 0.21
+          },
+          "align": "center",
+          "size": 0.09
+        },
+        "tall": {
+          "at": {
+            "x": 0.07,
+            "y": 0.05,
+            "w": 0.86,
+            "h": 0.22
+          },
+          "align": "center",
+          "size": 0.108
+        }
+      }
+    },
+    {
+      "id": "three",
+      "seconds": 3.2,
+      "ease": "settle",
+      "follows": true,
+      "enter": {
+        "by": "push"
+      },
+      "slots": {
+        "phone": "cover.3"
+      },
+      "from": {
+        "on": "phone",
+        "yaw": -14,
+        "pitch": 2,
+        "lens": 24,
+        "fill": 0.71,
+        "shift": [-0.25, 0],
+        "square": {
+          "fill": 0.8,
+          "focus": [0, 0.94],
+          "shift": [0, 0.15]
+        },
+        "tall": {
+          "fill": 0.82,
+          "focus": [0, 0.94],
+          "shift": [0, 0.14]
+        }
+      },
+      "to": {
+        "on": "phone",
+        "yaw": 16,
+        "pitch": 3,
+        "lens": 24,
+        "fill": 0.64,
+        "shift": [0.26, 0],
+        "square": {
+          "fill": 0.68,
+          "focus": [0, 0.94],
+          "shift": [0, 0.15]
+        },
+        "tall": {
+          "fill": 0.74,
+          "focus": [0, 0.94],
+          "shift": [0, 0.14]
+        }
+      },
+      "words": {
+        "title": "headline",
+        "line": "subline",
+        "at": {
+          "x": 0.07,
+          "y": 0.12,
+          "w": 0.37,
+          "h": 0.76
+        },
+        "size": 0.12,
+        "after": 1.4,
+        "before": 0.1,
+        "square": {
+          "at": {
+            "x": 0.07,
+            "y": 0.045,
+            "w": 0.86,
+            "h": 0.21
+          },
+          "align": "center",
+          "size": 0.09
+        },
+        "tall": {
+          "at": {
+            "x": 0.07,
+            "y": 0.05,
+            "w": 0.86,
+            "h": 0.22
+          },
+          "align": "center",
+          "size": 0.108
+        }
+      }
+    },
+    {
+      "id": "four",
+      "seconds": 3.5,
+      "follows": true,
+      "enter": {
+        "by": "push"
+      },
+      "slots": {
+        "phone": "cover.4"
+      },
+      "from": {
+        "on": "phone",
+        "yaw": 16,
+        "pitch": 3,
+        "lens": 24,
+        "fill": 0.64,
+        "shift": [0.26, 0],
+        "square": {
+          "fill": 0.68,
+          "focus": [0, 0.94],
+          "shift": [0, 0.15]
+        },
+        "tall": {
+          "fill": 0.74,
+          "focus": [0, 0.94],
+          "shift": [0, 0.14]
+        }
+      },
+      "to": {
+        "on": "phone",
+        "yaw": -10,
+        "pitch": 3,
+        "lens": 24,
+        "fill": 0.64,
+        "shift": [-0.26, 0],
+        "square": {
+          "fill": 0.68,
+          "focus": [0, 0.94],
+          "shift": [0, 0.15]
+        },
+        "tall": {
+          "fill": 0.74,
+          "focus": [0, 0.94],
+          "shift": [0, 0.14]
+        }
+      },
+      "words": {
+        "title": "headline",
+        "line": "subline",
+        "at": {
+          "x": 0.56,
+          "y": 0.12,
+          "w": 0.37,
+          "h": 0.76
+        },
+        "size": 0.12,
+        "after": 1.4,
+        "before": 0.1,
+        "square": {
+          "at": {
+            "x": 0.07,
+            "y": 0.045,
+            "w": 0.86,
+            "h": 0.21
+          },
+          "align": "center",
+          "size": 0.09
+        },
+        "tall": {
+          "at": {
+            "x": 0.07,
+            "y": 0.05,
+            "w": 0.86,
+            "h": 0.22
+          },
+          "align": "center",
+          "size": 0.108
+        }
+      },
+      "ease": "settle"
+    },
+    {
+      "id": "five",
+      "seconds": 3,
+      "follows": true,
+      "enter": {
+        "by": "push"
+      },
+      "slots": {
+        "phone": "cover.5"
+      },
+      "from": {
+        "on": "phone",
+        "yaw": -10,
+        "pitch": 3,
+        "lens": 24,
+        "fill": 0.64,
+        "shift": [-0.26, 0],
+        "square": {
+          "fill": 0.68,
+          "focus": [0, 0.94],
+          "shift": [0, 0.15]
+        },
+        "tall": {
+          "fill": 0.74,
+          "focus": [0, 0.94],
+          "shift": [0, 0.14]
+        }
+      },
+      "to": {
+        "on": "phone",
+        "yaw": -16,
+        "pitch": 2,
+        "lens": 24,
+        "fill": 0.71,
+        "shift": [-0.25, 0],
+        "square": {
+          "fill": 0.8,
+          "focus": [0, 0.94],
+          "shift": [0, 0.15]
+        },
+        "tall": {
+          "fill": 0.82,
+          "focus": [0, 0.94],
+          "shift": [0, 0.14]
+        }
+      },
+      "words": {
+        "title": "headline",
+        "line": "subline",
+        "at": {
+          "x": 0.56,
+          "y": 0.12,
+          "w": 0.37,
+          "h": 0.76
+        },
+        "size": 0.12,
+        "after": 0.25,
+        "before": 0.1,
+        "square": {
+          "at": {
+            "x": 0.07,
+            "y": 0.045,
+            "w": 0.86,
+            "h": 0.21
+          },
+          "align": "center",
+          "size": 0.09
+        },
+        "tall": {
+          "at": {
+            "x": 0.07,
+            "y": 0.05,
+            "w": 0.86,
+            "h": 0.22
+          },
+          "align": "center",
+          "size": 0.108
+        }
+      }
+    },
+    {
+      "id": "end",
+      "seconds": 2.8,
+      "follows": true,
+      "from": {
+        "on": "phone",
+        "yaw": -10,
+        "pitch": 3,
+        "lens": 24,
+        "fill": 0.6,
+        "shift": [0.26, 0],
+        "square": {
+          "fill": 0.64,
+          "focus": [0, 0.94],
+          "shift": [0, 0.15]
+        },
+        "tall": {
+          "fill": 0.7,
+          "focus": [0, 0.94],
+          "shift": [0, 0.14]
+        }
+      },
+      "moves": {
+        "phone": {
+          "to": {
+            "y": -3.6
+          },
+          "ease": "in",
+          "end": 0.16
+        }
+      },
+      "words": {
+        "title": "name",
+        "line": "tagline",
+        "logo": true,
+        "at": {
+          "x": 0.12,
+          "y": 0.1,
+          "w": 0.76,
+          "h": 0.8
+        },
+        "align": "center",
+        "size": 0.15,
+        "after": 0.5,
+        "tall": {
+          "at": {
+            "x": 0.07,
+            "y": 0.2,
+            "w": 0.86,
+            "h": 0.6
+          }
+        }
+      }
+    }
+  ]
+}

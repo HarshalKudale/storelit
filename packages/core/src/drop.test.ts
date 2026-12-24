@@ -8,6 +8,7 @@ import {
   filmDocument,
   filmOf,
   placeKey,
+  placeOfSlot,
   plan,
   planFilm,
   planScene,
@@ -151,7 +152,13 @@ describe('a file dropped on a film or a realistic mockup', () => {
     const film = filmOf(before)
     const slot = film.devices[0]!.slot
     const clip = video()
-    const { product: now } = withDropped(before, clip, [], { on: 'film', film, slot })
+    const place = placeOfSlot(film, before.cinematics, slot)
+    const { product: now } = withDropped(before, clip, [], {
+      on: 'film',
+      film,
+      slot,
+      place: { ...place, shown: place.own },
+    })
     expect(filmOf(now).id).toBe(film.id)
     expect(planFilm(now, film, filmDocument(now)).media[slot]?.id).toBe(clip.id)
   })

@@ -37,6 +37,7 @@ storelit export Loam cinematics --film turntable --still 2.5                    
 - A still is named after its picture number, 30 for each second.
 - Films have no sound. They suit websites, posts and YouTube. They cannot be App Store previews: Apple
   wants plain footage of the app there.
+- A device in a film shows only captures that are for it: see `changes.md`. `list films` says `for` which devices a film is.
 - You can change a film's colours, look, devices and screens in the project. For camera moves of your own, write a film (below).
 
 ## A promo film
@@ -48,7 +49,8 @@ For a "promo", "launch video", "trailer", "ad" or "explainer". Everything in it 
   screen comes first. With only one capture it is short.
 
 1. `story` (phone) and `story-laptop` are calm and dark. `poster` (phone) and `poster-window` (a browser window) are loud, with very large words
-   and a new colour for each scene. Choose by what suits the product.
+   and a new colour for each scene. Choose by what suits the product. For a folding phone there are `fold-story` and `fold-poster` (outer
+   screen), `fold-story-open` and `fold-poster-open` (inner screen; the first unfolds the phone).
 2. Write what is missing first, with `storelit set`: a tagline and a headline for each capture shown. Two to five words, never over 44 letters. A scene
    without a headline is a phone beside an empty place, so write one or leave the capture out.
 3. `storelit check Loam cinematics --film story` lists every scene and every word under the name it is changed by, and says what is missing.
@@ -82,6 +84,9 @@ What can be changed for one film alone, in `cinematics` of `storelit set`, for t
 
 - One phone: `turntable`, `hero`, `glide`. Several phone screens: `trio`, `steps`.
 - A website, extension or desktop app: `desk`, `windows`, `studio`. A tablet: `tablet`.
+- A folding phone: `fold-open` shows it unfolding, with an `inner` capture. `fold-revolve`, `fold-podium` (one phone), `fold-cascade`,
+  `fold-drift` (three) and `fold-terraces` (two) show the outer screen, and with `-open` at the end (`fold-revolve-open`, `fold-podium-open`,
+  `fold-cascade-open`, `fold-drift-open`, `fold-terraces-open`) the inner one.
 - More than one kind of screen: `pair` (laptop and phone), `family` (laptop, tablet and phone).
 - "Dark", "moody" and "cinematic" are the `dark` and `glow` looks. Set the film's `theme` to the product's colours, as for a kit.
 - If the user does not say which kind: a promo film for a launch or an ad, one without words for the top of a website.
@@ -93,11 +98,13 @@ What can be changed for one film alone, in `cinematics` of `storelit set`, for t
 change it, `storelit template save film.json`, and choose it with `--film` or in `set`. To write a promo film, start from `story` or
 `poster`. A film has:
 
-- `devices`: each with an `id`, a `device`, the `slot` it shows (`phone.1`, `desktop.2`) and its `place`. One unit is ten
+- `devices`: each with an `id`, a `device`, `also` (devices of another size that you tried there, left out by most), the `slot` it shows (`phone.1`, `desktop.2`) and its `place`. One unit is ten
   centimetres, the floor is at height 0, and `yaw` turns its face to the right.
 - `shots`, one after another, each with `seconds` and a view `from` and `to`. A view says what it looks at (`on`: a
   device's id, or `all`), from where (`yaw` from the right, `pitch` from above) and how much of the picture that fills
   (`fill`: 1 touches the edges). The distance follows. `square` and `tall` hold other values for those formats.
+- A folding phone takes `fold` as well, how far it is open (`changes.md` has its devices and degrees). In `moves`, `fold` opens it
+  further or closes it: `"phone": { "from": { "fold": -90 }, "end": 0.6 }` unfolds it to where it stands.
 - In a shot, `moves` moves devices, `slots` changes what one shows and `hide` leaves some out.
 - A shot can have `words`: what its `title` and `line` say (`tagline`, `name`, or `headline` and `subline` of the capture it shows), their
   place in the picture (`x`, `y` and `w` as parts of its width and height), and when they come. `sky` gives it a colour of its own, `enter` how its

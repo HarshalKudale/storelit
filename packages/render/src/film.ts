@@ -16,7 +16,7 @@ import {
   shotAt,
   startsOf,
 } from '@storelit/films'
-import { screenOf } from '@storelit/schema'
+import { type DeviceId, foldingOf, screenOf } from '@storelit/schema'
 import { blankPicture, DROP } from './blank'
 import { clashesOf, outliner } from './clash'
 import { createExaminer, type Examiner, faultsOf } from './faults'
@@ -46,6 +46,8 @@ export interface FilmJob {
 const sizeOf = (m: Media) => ('image' in m ? m.image : m.recording)
 /** Shape of a screen that has nothing on it. */
 const EMPTY = { phone: 0.45, tablet: 0.75, desktop: 1.6 }
+const emptyOf = ({ slot, device }: { slot: string; device: DeviceId }) =>
+  foldingOf(device) ? screenOf(device) : EMPTY[slot.split('.')[0] as keyof typeof EMPTY]
 
 /** Seconds that the mark of a tap is seen. */
 const TAP = 0.8
@@ -176,9 +178,7 @@ export function filmDrawer(media: (key: string) => Media | undefined, tracing?: 
       for (const { id, slot, device } of film.devices) {
         // The device is held as its own capture needs, and stays so when a shot shows another.
         const own = find(slot)
-        const { width, height } = own
-          ? sizeOf(own.found)
-          : { width: EMPTY[slot.split('.')[0] as keyof typeof EMPTY], height: 1 }
+        const { width, height } = own ? sizeOf(own.found) : { width: emptyOf({ slot, device }), height: 1 }
         aspects[id] = width / height
         const on = find(shot.slots[id] ?? slot) ?? own
         if (shot.hide.includes(id)) continue
@@ -238,10 +238,10 @@ export function filmDrawer(media: (key: string) => Media | undefined, tracing?: 
   const ratioOf = (format: FormatId) => PICTURES[format].width / PICTURES[format].height
   function aspectsOf({ film, slots }: FilmJob) {
     const aspects: Record<string, number> = {}
-    for (const { id, slot } of film.devices) {
+    for (const { id, slot, device } of film.devices) {
       const found = slots[slot] === undefined ? undefined : media(slots[slot])
       const size = found && sizeOf(found)
-      aspects[id] = size ? size.width / size.height : EMPTY[slot.split('.')[0] as keyof typeof EMPTY]
+      aspects[id] = size ? size.width / size.height : emptyOf({ slot, device })
     }
     return aspects
   }

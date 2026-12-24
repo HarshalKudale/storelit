@@ -33,7 +33,13 @@ is wrong with a realistic one: a screen that is hidden, too small or cut off, a 
 | Warm, natural, lifestyle                | `leaf-shade` (phone in the sun), `blinds` (monitor in evening light)              |
 | Colourful, playful                      | `clay-trio` (three phones). Its colour is the theme's `ground`                    |
 | A tablet                                | `stone-steps`                                                                     |
+| A folding phone                         | `fold-night` (dark), `fold-leaves` (sun), `fold-stone` (dark stone), `fold-clay` (colourful, several): outer screen. With `-open` at the end the inner one: `fold-night-open`, `fold-leaves-open`, `fold-stone-open`, `fold-clay-open` |
+| A folding phone, flat and graphic       | `fold-one`, `fold-two`, `fold-row`, `fold-top`, and `fold-one-open`, `fold-two-open`, `fold-row-open`, `fold-top-open` |
 | Flat, graphic, in the brand's colours   | A simple one: `solo`, `duo`, `lineup`, `flat-lay` (phones), `laptop`, `monitor`, `window`, `two-windows`, `tablet`, `tablet-phone`, `laptop-phone`, `every-screen` |
+
+Mockups need no kit, and any product can have all of them. Each one is `for` the devices that `list templates mockups` names, and
+shows only captures that are for the device in it (`changes.md`, `captures.<file>.device`). `leaf-shade`, `marble` and `night-edge` take a tablet too,
+`white-desk` and `night-screen` a monitor. Folding phones have their own, which need captures of their screens (`capture.md`).
 
 If they do not say which: show one bright and one dark one in the preview, then export the one that suits the product.
 
@@ -96,7 +102,8 @@ or two things are enough, and one material that is not plain.
 
 **Devices.** `yaw` turns the face to the right, `pitch` leans it back: a laptop sits flat at `20`, `90` lies on its back. A device stands with its lowest
 point at `y`, so on a block that is 1.5 high, `y` is 1.5. A laptop's keyboard reaches 2.2 forward from its `place`, so the
-block under it lies about 0.9 further forward. `"body": "ink"` gives a device that colour. Leave `moved` out of a scene you
+block under it lies about 0.9 further forward. `"body": "ink"` gives a device that colour. A folding phone
+(`changes.md`) takes `fold`, how far it is open. Leave `moved` out of a scene you
 write, and set the `place` itself: the camera goes by that.
 
 **Camera** (`shots[0].from`)

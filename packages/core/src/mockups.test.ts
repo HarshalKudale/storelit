@@ -74,7 +74,7 @@ describe('mockups', () => {
   })
   it('say which kind of capture is missing and are not exported without it', () => {
     const { missing, file } = first(product(['android'], shot('e', 1080, 2400))).frames[0]!
-    expect([missing, file]).toEqual(['needs a desktop screenshot', undefined])
+    expect([missing, file]).toEqual(['needs a screenshot for “Laptop, silver”, 2880 × 1800', undefined])
   })
   it('follow the device the user puts in place', () => {
     const doc = {

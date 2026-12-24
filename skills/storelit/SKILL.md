@@ -94,7 +94,8 @@ storelit add Loam <folder with the captures and the logo>
 ```
 
 It reads what each file is. If it is wrong, add that file again with `--as logo`, `--as screenshot` or `--as recording`. A product with
-both an Android and an iOS app needs `--platform android` or `--platform ios` for its captures, in separate folders.
+both an Android and an iOS app needs `--platform android` or `--platform ios` for its captures, in separate folders. `--device <id>` says which
+device they are for, when their size does not: in mockups and films each device shows only its own.
 
 ## 6. The look
 
@@ -115,6 +116,8 @@ storelit set Loam '{
   stand out from it. `storelit list fonts` shows the fonts: take the one closest to the product's.
 - If no template suits the product, or the user wants something of their own, write one: `changes.md`, "A template of your own".
 - Leave devices alone. Each store kit starts with the ones that belong in it.
+- The App Store and Google Play have a section for folding phones. Its pictures appear once there are captures from such a phone:
+  `capture.md` says how to take them. Offer it if the app has a layout for them. Google wants three shapes there, and `check` says which is missing.
 
 `changes.md` lists everything else a project can change.
 

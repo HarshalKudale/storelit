@@ -365,6 +365,7 @@ export function renderScene(
             w: local.w,
             h: local.h,
             pose: layer.pose,
+            fold: layer.fold,
             radius,
             bezel,
             bar,

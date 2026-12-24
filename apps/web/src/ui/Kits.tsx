@@ -1,4 +1,4 @@
-import { emptyDocument, kitState, plan, templateOf } from '@storelit/core'
+import { emptyDocument, kitState, plan, sourceOf, templateOf } from '@storelit/core'
 import { kitsFor, type StoreKit } from '@storelit/kits'
 import type { Product } from '@storelit/schema'
 import { type Template, templatesFor } from '@storelit/templates'
@@ -198,7 +198,7 @@ export function Kits() {
                       <span>
                         {a.label}
                         {a.whenCaptured && !now?.planned.artifacts.some((p) => p.artifact === a && p.scenes.length) && (
-                          <span className="block text-dim">Appears with the first screenshot from a tablet</span>
+                          <span className="block text-dim">Appears with the first screenshot from {sourceOf(a)}</span>
                         )}
                       </span>
                       <span className="text-dim">
@@ -219,7 +219,16 @@ export function Kits() {
           )
         })}
       </div>
-      <p className="text-xs text-dim">Mockups and cinematics are in the bar on the left of every kit.</p>
+      <p className="text-xs text-dim">
+        <a className="underline" href={`#/p/${product.id}/mockups`}>
+          Mockups
+        </a>{' '}
+        and{' '}
+        <a className="underline" href={`#/p/${product.id}/cinematics`}>
+          cinematics
+        </a>{' '}
+        belong to no store, so they are not part of a kit.
+      </p>
       {outcomes && <AllExported outcomes={outcomes} onClose={() => setOutcomes(null)} />}
     </div>
   )

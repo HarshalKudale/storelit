@@ -1,9 +1,9 @@
-import { editedLayer } from '@storelit/core'
+import { editedLayer, swapScale } from '@storelit/core'
 import { kitById } from '@storelit/kits'
 import { LayerEdit, NO_EDIT } from '@storelit/schema'
 import { Layer } from '@storelit/templates'
 import { describe, expect, it } from 'vitest'
-import { type Box, fit, type Handle, middle, resized, swapScale, tilted, toCanvas, turn, zoomAt } from './view'
+import { type Box, fit, type Handle, middle, resized, tilted, toCanvas, turn, zoomAt } from './view'
 
 describe('view', () => {
   it('keeps the point under the pointer while zooming, also at the limits', () => {

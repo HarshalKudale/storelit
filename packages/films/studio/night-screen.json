@@ -20,6 +20,7 @@
     {
       "id": "laptop",
       "device": "laptop-dark",
+      "also": ["imac", "monitor"],
       "slot": "desktop.1",
       "place": {
         "pitch": 20

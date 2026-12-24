@@ -27,9 +27,15 @@ vi.stubGlobal(
   },
 )
 const sizes = FORMAT_IDS.map((format) => ({ format, ratio: PICTURES[format].width / PICTURES[format].height }))
-const ASPECT = { phone: 0.46, tablet: 0.75, desktop: 1.6 }
+const ASPECT = { phone: 0.46, tablet: 0.75, desktop: 1.6, cover: 0.67, inner: 1.31 }
 const aspectsOf = (film: Film) => Object.fromEntries(film.devices.map((d) => [d.id, ASPECT[shapeOf(d.device)]]))
-const apple = { phone: 'iphone-pro', tablet: 'ipad', desktop: 'macbook-pro' } as const
+const apple = {
+  phone: 'iphone-pro',
+  tablet: 'ipad',
+  desktop: 'macbook-pro',
+  cover: 'iphone-duo',
+  inner: 'iphone-duo-open',
+} as const
 const onApple = (scene: Film): Film => ({
   ...scene,
   devices: scene.devices.map((d) => (d.device === 'monitor' ? d : { ...d, device: apple[shapeOf(d.device)] })),

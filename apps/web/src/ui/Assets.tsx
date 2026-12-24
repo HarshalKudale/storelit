@@ -1,6 +1,6 @@
-import { kitState, withAssetAt, withCaption, withoutAsset, withPlatform } from '@storelit/core'
+import { kitState, withAssetAt, withCaption, withDevice, withoutAsset, withPlatform } from '@storelit/core'
 import { kitsFor, productTypes } from '@storelit/kits'
-import { type Asset, AssetPlatform, type Product } from '@storelit/schema'
+import { type Asset, AssetPlatform, DEVICE_IDS, DEVICES, type DeviceId, type Product } from '@storelit/schema'
 import { useState } from 'react'
 import { ACCEPT } from '../files'
 import { useStore } from '../store'
@@ -85,6 +85,31 @@ function Use({ asset, types }: { asset: Asset; types: Product['types'] }) {
         </option>
       ))}
       <option value="any">{platforms.length > 1 ? `Other ${noun}` : Noun}</option>
+    </select>
+  )
+}
+
+/** The device a capture is for, the only one that mockups and films show it on. Its size says which, until someone does. */
+function ForDevice({ asset }: { asset: Asset }) {
+  const { update } = useStore.getState()
+  if (asset.kind === 'logo') return null
+  return (
+    <select
+      aria-label={`Device of ${asset.name}`}
+      className="field px-1.5 py-0.5 text-xs"
+      value={asset.device ?? ''}
+      onChange={(e) => update((p) => withDevice(p, asset.id, (e.target.value || undefined) as DeviceId | undefined))}
+    >
+      <option value="">{asset.device ? 'Go by its size' : 'Any device of its kind'}</option>
+      {DEVICE_IDS.map((id) => {
+        const it = DEVICES[id]
+        return (
+          <option key={id} value={id}>
+            {it.name}
+            {'screen' in it ? ` · ${it.screen[0]} × ${it.screen[1]}` : ''}
+          </option>
+        )
+      })}
     </select>
   )
 }
@@ -216,6 +241,7 @@ export function Assets() {
                 </p>
                 {asset.kind === 'screenshot' && <Caption asset={asset} onTyping={setTyping} />}
                 <Use asset={asset} types={product.types} />
+                <ForDevice asset={asset} />
                 <div className="flex gap-1">
                   <label className="btn focus-within:border-pick">
                     Replace…
@@ -262,6 +288,17 @@ export function Assets() {
           <a className="btn btn-go w-full py-2" href={`#/p/${product.id}/kits`}>
             Show my kits
           </a>
+          <p className="text-xs text-dim">
+            Mockups and films need no kit. They show each screenshot on the device it is for.
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            <a className="btn py-2 text-center" href={`#/p/${product.id}/mockups`}>
+              Make mockups
+            </a>
+            <a className="btn py-2 text-center" href={`#/p/${product.id}/cinematics`}>
+              Make films
+            </a>
+          </div>
         </aside>
       </div>
     </div>

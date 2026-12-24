@@ -18,7 +18,7 @@ import { ExportDialog } from './ExportDialog'
 import type { Exported } from './exportKit'
 import { KeepFilm } from './Keep'
 import { Position } from './Position'
-import { ExportResult, type Place, Rail, TopBar } from './parts'
+import { ExportResult, Rail, TopBar } from './parts'
 import { Aimed, Captures, type Change, Settings, useScreens, useStageAim } from './Staged'
 import { toAssets } from './Tray'
 
@@ -173,7 +173,6 @@ export function Realistic({
   own,
   list,
   listDrawn,
-  go,
   onBusy,
 }: {
   scene: Film
@@ -183,7 +182,6 @@ export function Realistic({
   list: ReactNode
   /** The light on one picture takes longer than the whole list, so it comes after. */
   listDrawn: boolean
-  go(place: Place): void
   onBusy(busy: { drawing: Drawing; exporting: boolean }): void
 }) {
   const product = useStore((s) => s.product)!
@@ -208,7 +206,7 @@ export function Realistic({
     update((p) => withStudioDocument(p, patch({ ...studioDocument(p), filmId: scene.id })), merge)
   const slots = slotsOf(scene)
   const { slot, setPicked, assign } = useScreens(scene, slots, change)
-  const { aim, shapesOf } = useStageAim(scene, planned, slot)
+  const { aim, shapesOf } = useStageAim(scene, planned, slot, doc)
   const drops = useDrops({ aim, held: exporting, onDrop: (on) => setPicked(on.slot) })
   // The list also waits for a drag, or the device under the pointer would be found seconds later.
   const busy = drops.over ? 'quick' : drawing
@@ -217,7 +215,7 @@ export function Realistic({
   return (
     <div className="flex h-screen flex-col bg-back" {...drops.spread}>
       {drops.note}
-      <TopBar title="Mockups">
+      <TopBar title="Mockups" place="mockups">
         <button
           type="button"
           className="btn btn-go"
@@ -229,7 +227,7 @@ export function Realistic({
       </TopBar>
       <ErrorBar />
       <div className="flex min-h-0 grow">
-        <Rail place="mockups" busy={exporting} go={go} />
+        <Rail place="mockups" busy={exporting} />
         <aside className="w-60 shrink-0 overflow-auto border-r border-edge bg-panel">
           <fieldset disabled={exporting} className="min-w-0">
             <KeepFilm film={scene} doc={doc} own={own} change={change} />
@@ -304,7 +302,7 @@ export function Realistic({
           </fieldset>
         </aside>
       </div>
-      <Captures planned={planned} slot={slot} disabled={exporting} assign={assign} />
+      <Captures film={scene} doc={doc} planned={planned} slot={slot} disabled={exporting} assign={assign} />
       {exporting && (
         <ExportDialog
           planned={planned}

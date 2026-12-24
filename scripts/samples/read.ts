@@ -1,9 +1,10 @@
 // Turns a folder in fixtures/samples/ into a product, as if its files had been dropped into the app in order.
 import { createHash } from 'node:crypto'
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import type { Asset, KitDocument, Product } from '../../packages/schema/src/index.ts'
 
 const ROOT = 'fixtures/samples'
+const FOLDING = 'fixtures/folding'
 
 interface Listing {
   name: string
@@ -16,10 +17,12 @@ interface Listing {
 
 export const sampleIds = () => readdirSync(ROOT).sort()
 
-export function readSample(id: string) {
+/** With `folding`, the captures from a folding phone come after the others. */
+export function readSample(id: string, { folding = false } = {}) {
   const listing = JSON.parse(readFileSync(`${ROOT}/${id}/sample.json`, 'utf8')) as Listing
-  const files = listing.files.map((name) => {
-    const path = `${ROOT}/${id}/${name}`
+  const more = folding && existsSync(`${FOLDING}/${id}`) ? readdirSync(`${FOLDING}/${id}`).sort() : []
+  const files = [...listing.files, ...more].map((name) => {
+    const path = `${listing.files.includes(name) ? ROOT : FOLDING}/${id}/${name}`
     const data = readFileSync(path)
     const [width, height] = [data.readUInt32BE(16), data.readUInt32BE(20)]
     const hash = createHash('sha256').update(data).digest('hex')

@@ -83,7 +83,8 @@ test('a changed film is kept, renamed, updated and offered to every product', as
   await cinematics.click()
   await mine.getByRole('button', { name: /^Night/ }).click()
   await expect(light).toHaveValue('dark')
-  await expect(device).toHaveValue('android-square')
+  // A product with captures for another phone sees it on that one.
+  await expect(device).toHaveValue('android-round')
   await current.getByRole('button', { name: 'Delete', exact: true }).click()
   await current.getByRole('button', { name: 'Delete for good?' }).click()
   await expect(page.getByRole('button', { name: /^Night/ })).toHaveCount(0)
@@ -98,8 +99,8 @@ test('both kinds of mockup are on one list, and each keeps what was changed in i
   await place('mockups').click()
   const list = page.locator('aside').first()
   const card = (name: RegExp) => list.getByRole('button', { name })
-  await expect(page.getByRole('region', { name: 'Realistic' }).getByRole('button')).toHaveCount(10)
-  await expect(page.getByRole('region', { name: 'Simple' }).getByRole('button')).toHaveCount(12)
+  await expect(page.getByRole('region', { name: 'Realistic' }).getByRole('button')).toHaveCount(14)
+  await expect(page.getByRole('region', { name: 'Simple' }).getByRole('button')).toHaveCount(16)
   // A simple one is on show at first, and the list opens where it is.
   await expect(card(/^Solo/)).toHaveAttribute('aria-pressed', 'true')
   await expect(card(/^Solo/)).toBeInViewport({ ratio: 1 })
@@ -108,7 +109,7 @@ test('both kinds of mockup are on one list, and each keeps what was changed in i
   await ground.fill('#123456')
 
   // Those that this product has no capture for say so.
-  await expect(card(/^Concrete plinth/)).toContainText('needs a desktop screenshot')
+  await expect(card(/^Concrete plinth/)).toContainText('needs a screenshot for “Laptop, silver”')
   await card(/^Edge of night/).click()
   const scene = page.getByTestId('scene')
   await expect(scene).toHaveAttribute('aria-label', 'Edge of night, Wide')
@@ -133,6 +134,11 @@ test('both kinds of mockup are on one list, and each keeps what was changed in i
   await expect(light).toHaveValue('glow')
 
   await page.getByRole('combobox', { name: 'Device phone' }).selectOption('android-square')
+  // What is added while a device is on show is for that one.
+  const screens = page.getByRole('region', { name: 'Screens' })
+  await expect(screens).toContainText('Empty')
+  await page.getByRole('region', { name: 'Assets' }).getByLabel('Add assets…').setInputFiles(['fixtures/phone-2.png'])
+  await expect(screens).toContainText('phone-2.png')
   await page.getByRole('button', { name: 'Save as new mockup…' }).click()
   await page.getByRole('textbox', { name: 'Mockup name' }).fill('Neon')
   await page.getByRole('button', { name: 'Save mockup' }).click()
@@ -165,7 +171,9 @@ test('both kinds of mockup are on one list, and each keeps what was changed in i
   await page.getByRole('button', { name: 'Save mockup' }).click()
   await expect(current).toContainText('Navy · yours')
   const mine = page.getByRole('region', { name: 'My mockups' })
-  await expect(mine.getByRole('button')).toHaveCount(2)
+  // Tests run side by side in one home, so another one's mockup can be here too.
+  const both = mine.getByRole('button', { name: /^(Neon|Navy)/ })
+  await expect(both).toHaveCount(2)
   const navy = named('mockups', 'Navy')[0]!.replace('.json', '')
   expect(await exported('3 files written')).toEqual(
     [neon, ...['square', 'tall', 'wide'].map((size) => `${navy}-${size}.png`)].sort(),
@@ -193,7 +201,7 @@ test('both kinds of mockup are on one list, and each keeps what was changed in i
     await expect(card(new RegExp(`^${name}`))).toHaveCount(0)
   }
   // With both gone, one of ours is on show.
-  await expect(mine).toHaveCount(0)
+  await expect(both).toHaveCount(0)
   await expect(list.locator('[aria-pressed=true]')).toHaveCount(1)
 })
 

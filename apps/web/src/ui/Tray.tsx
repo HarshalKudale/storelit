@@ -1,5 +1,5 @@
 /** The product's captures along the bottom of the editor: in sight whatever is being made from them. */
-import type { Asset, AssetPlatform } from '@storelit/schema'
+import type { Asset, AssetPlatform, DeviceId } from '@storelit/schema'
 import { useEffect, useRef } from 'react'
 import { ACCEPT } from '../files'
 import { label } from './Assets'
@@ -30,6 +30,7 @@ export function Tray({
   note,
   disabled,
   platform,
+  device,
   onPick,
 }: {
   /** Those that can be used in what is on show. */
@@ -41,6 +42,8 @@ export function Tray({
   disabled: boolean
   /** What new files are taken to come from, where the place says it. */
   platform?: AssetPlatform
+  /** The device that new files are for, unless their size is that of another. */
+  device?: DeviceId | undefined
   onPick(id: string): void
 }) {
   const { busy, add } = useImport()
@@ -63,7 +66,7 @@ export function Tray({
               accept={ACCEPT}
               className="sr-only"
               onChange={(e) => {
-                void add([...(e.target.files ?? [])], platform)
+                void add([...(e.target.files ?? [])], platform, undefined, device)
                 // Or choosing the same file again would do nothing.
                 e.target.value = ''
               }}

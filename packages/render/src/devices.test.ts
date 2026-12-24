@@ -55,8 +55,10 @@ describe('a device keeps its shape', () => {
     for (const id of real) {
       const turned = (w: number, h: number) => screenOf(id, w / h) !== screenOf(id)
       expect(turned(1000, 1000)).toBe(false)
-      expect(turned(1080, 2400)).toBe(false)
-      expect(turned(2400, 1080)).toBe(shapeOf(id) !== 'desktop')
+      // An open foldable is wide by itself, so there it is the other way round.
+      const wide = shapeOf(id) === 'inner'
+      expect(turned(1080, 2400)).toBe(wide)
+      expect(turned(2400, 1080)).toBe(shapeOf(id) !== 'desktop' && !wide)
     }
   })
   it('in a store picture too, solid or flat', () => {

@@ -1,0 +1,178 @@
+{
+ "id": "fold-drift",
+ "name": "Drift",
+ "order": 33,
+ "otherScreen": "fold-drift-open",
+ "theme": {
+  "ground": "#3a6ea5",
+  "ink": "#1d2733",
+  "accent": "#ffcf9f",
+  "alt": "#3d6288"
+ },
+ "stage": {
+  "look": "glow",
+  "sky": "ground",
+  "floor": "alt",
+  "light": [
+   -3,
+   5,
+   3
+  ]
+ },
+ "props": [
+  {
+   "id": "stone-a",
+   "shape": "sphere",
+   "size": [
+    0.6,
+    0.6,
+    0.6
+   ],
+   "at": [
+    -1.2825,
+    0,
+    0.55
+   ],
+   "color": "ground"
+  },
+  {
+   "id": "stone-b",
+   "shape": "sphere",
+   "size": [
+    0.34,
+    0.34,
+    0.34
+   ],
+   "at": [
+    0.9974999999999999,
+    0,
+    0.75
+   ],
+   "color": "accent"
+  },
+  {
+   "id": "stone-c",
+   "shape": "sphere",
+   "size": [
+    0.18,
+    0.18,
+    0.18
+   ],
+   "at": [
+    -0.5225,
+    0,
+    1.15
+   ],
+   "color": "accent"
+  },
+  {
+   "id": "back",
+   "shape": "sphere",
+   "size": [
+    2,
+    2,
+    2
+   ],
+   "at": [
+    1.805,
+    0,
+    -2.3
+   ],
+   "color": "ground"
+  },
+  {
+   "id": "tower",
+   "shape": "box",
+   "size": [
+    1.1,
+    2.4,
+    0.6
+   ],
+   "at": [
+    -1.9,
+    0,
+    -2.2
+   ],
+   "yaw": 14,
+   "color": "ground"
+  }
+ ],
+ "devices": [
+  {
+   "id": "phone",
+   "place": {
+    "pitch": 6
+   },
+   "body": "ink",
+   "device": "android-fold",
+   "slot": "cover.1"
+  }
+ ],
+ "shots": [
+  {
+   "id": "drift",
+   "seconds": 4,
+   "ease": "linear",
+   "from": {
+    "on": "phone",
+    "yaw": -50,
+    "pitch": 6,
+    "fill": 2.3,
+    "focus": [
+     0,
+     0.35
+    ],
+    "lens": 30,
+    "tall": {
+     "fill": 1.45
+    },
+    "square": {
+     "fill": 1.8
+    }
+   },
+   "to": {
+    "on": "phone",
+    "yaw": 4.6,
+    "pitch": 6,
+    "fill": 0.92,
+    "focus": [
+     0,
+     0.05
+    ],
+    "lens": 24.7,
+    "tall": {
+     "fill": 0.8200000000000001
+    }
+   }
+  },
+  {
+   "id": "settle",
+   "seconds": 3,
+   "ease": "out",
+   "from": {
+    "on": "phone",
+    "yaw": 4.6,
+    "pitch": 6,
+    "fill": 0.92,
+    "focus": [
+     0,
+     0.05
+    ],
+    "lens": 24.7,
+    "tall": {
+     "fill": 0.8200000000000001
+    }
+   },
+   "to": {
+    "on": "phone",
+    "yaw": 14,
+    "pitch": 6,
+    "fill": 0.8,
+    "lens": 24,
+    "tall": {
+     "fill": 0.76
+    }
+   }
+  }
+ ]
+}

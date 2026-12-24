@@ -28,15 +28,13 @@ export function createExaminer() {
     return mesh
   }
   const partsOf = (film: Film, set: Built) => ({
-    bodies: set.devices.map(({ spec, group, screen }) => {
+    bodies: set.devices.map(({ spec, group, face }) => {
       const solids: THREE.Mesh[] = []
-      let glass: THREE.Mesh | undefined
       group.traverse((o) => {
         if (!(o instanceof THREE.Mesh)) return
-        if (o.material === screen) glass = o
         if (o.userData.solid) solids.push(quick(o))
       })
-      return { id: spec.id, solids, screen: glass! }
+      return { id: spec.id, solids, screen: face }
     }),
     props: set.props.map((mesh, i) => ({ id: film.props[i]!.id, shape: film.props[i]!.shape, mesh: quick(mesh) })),
   })

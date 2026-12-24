@@ -8,7 +8,7 @@ Everything is our own drawing. Sizes and screens are those that the makers print
 cameras, buttons, keys and stands sit is judged by eye. No file, technical drawing or logo of a maker is used.
 
 Written: `<device>.glb` in millimetres, upright, its screen facing +z, the middle of its front at the origin. A laptop
-is open by 110 degrees. packages/render/src/shapes.ts holds the measures that lay out pictures. The screen, and the glass
+is open by 110 degrees, a folding phone lies open. packages/render/src/shapes.ts holds the measures that lay out pictures. The screen, and the glass
 round it, are added by packages/render/src/solid.ts.
 """
 import json
@@ -108,8 +108,9 @@ def glb(path, meshes, places, extras):
 
 
 def draw(name):
-    """A device is its measures, and for each piece where it stands (degrees about x, then a place) and its shapes."""
-    shape, pieces = DEVICES[name]()
+    """A device is its measures, and for each piece where it stands (degrees about x, then a place) and its shapes. A
+    folding phone is drawn open: two halves and the bar behind the hinge. It has measures for each way it is seen."""
+    shape, pieces, *flat = DEVICES[name]()
     groups, places, all_ = {}, {}, {}
     for piece, (place, parts) in enumerate(pieces):
         places[piece] = place
@@ -123,19 +124,20 @@ def draw(name):
     meshes = [(role, piece, np.concatenate([p for p, _ in q]), np.concatenate([n for _, n in q])) for (piece, role), q in sorted(groups.items())]
     hulls = [[round(float(v), 2) for v in hull_of(np.concatenate(all_[i])).reshape(-1)] for i in range(len(pieces))]
     path = os.path.join(OUT, f"{name}.glb")
-    tris = glb(path, meshes, places, {"shape": shape, "hulls": hulls})
+    tris = glb(path, meshes, places, {"shape": shape, **({"open": flat[0]} if flat else {}), "hulls": hulls})
     print(f"MADE {name}: {tris} triangles, {os.path.getsize(path) // 1024} KB, {sorted({m[0] for m in meshes})}")
 
 
-def shape_in(path):
-    with open(path, "rb") as f:
+def shapes_in(name):
+    with open(os.path.join(OUT, f"{name}.glb"), "rb") as f:
         length = struct.unpack("<12xI4x", f.read(20))[0]
-        return json.loads(f.read(length))["scenes"][0]["extras"]["shape"]
+        extras = json.loads(f.read(length))["scenes"][0]["extras"]
+        return {name: extras["shape"], **({f"{name}-open": extras["open"]} if "open" in extras else {})}
 
 
 def write_measures():
     """What the code needs to know about all models, from the models themselves."""
-    shapes = {name: shape_in(os.path.join(OUT, f"{name}.glb")) for name in DEVICES}
+    shapes = {id_: shape for name in DEVICES for id_, shape in shapes_in(name).items()}
     with open(CODE, "w") as f:
         f.write(f"""/** Measures of the devices in packages/render/models, in millimetres. Written by scripts/models/draw.py. */
 export interface DeviceShape {{
@@ -149,8 +151,16 @@ export interface DeviceShape {{
   round?: readonly [number, number]
   /** Where our glass starts, from the side. */
   rim?: number
-  /** What sits over the screen: its width, its height, and its middle below the screen's upper edge. */
-  cut?: readonly [number, number, number]
+  /**
+   * What sits over the screen: its width, its height, and its middle below the screen's upper edge. A fourth number is
+   * how far that is to the right of the screen's middle.
+   */
+  cut?: readonly [number, number, number, number?]
+  /** Radius of the corners at the hinge, on the left of a folding phone that is shut: of its body and of its screen. */
+  hinge?: readonly [number, number]
+  /** How far in front of its inner glass a folding phone turns, and how far the bar at its hinge sticks out when shut. */
+  pivot?: number
+  spine?: number
 }}
 export const SHAPES = {json.dumps(shapes)} as const satisfies Record<string, DeviceShape>
 """)

@@ -1,4 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs'
+import { foldingOf } from '@storelit/schema'
 import { Box3, type BufferAttribute, Vector3 } from 'three'
 import { describe, expect, it } from 'vitest'
 import { modelsFromDisk } from '../../../scripts/models/read'
@@ -66,7 +67,9 @@ describe.each(MODEL_IDS)('the model of %s', (id) => {
         front.union(new Box3().setFromBufferAttribute(geometry.getAttribute('position') as never))
     }
     expect(triangles).toBeLessThan(50_000)
-    const [w, h] = SHAPES[id].size
+    // A folding phone is drawn open.
+    const own = foldingOf(id)
+    const [w, h] = SHAPES[(own?.open ?? id) as typeof id].size
     // Buttons and stands reach a little further.
     expect(front.max.x - front.min.x).toBeGreaterThan(w * 0.99)
     expect(front.max.x - front.min.x).toBeLessThan(w * 1.03)

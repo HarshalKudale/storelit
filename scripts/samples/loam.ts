@@ -187,6 +187,14 @@ const rooms = `<div style="background:#12211a;color:#eef0e2;height:100%">${statu
     '',
   )}</div></div><style>.nav{background:#1a2d24!important;color:#8fa396!important}.nav .on{color:#fff!important}.nav .on i{background:#2f5a45!important}</style>${nav(1)}</div>`
 
+const pair = (a: string, b: string) =>
+  `<style>.two{display:grid;grid-template-columns:1fr 1fr;height:100%}.two>div{position:relative;overflow:hidden;height:100%}.two>div+div{border-left:1px solid #e4e0d0}.two>div+div .nav{display:none}</style><div class="two"><div>${a}</div><div>${b}</div></div>`
+const beside = {
+  today: pair(today, detail),
+  plants: pair(plants, journal),
+  calendar: pair(calendar, guide),
+}
+
 export const loam: Sample = {
   id: 'loam',
   name: 'Loam',
@@ -203,6 +211,12 @@ export const loam: Sample = {
       scale: 3,
       screens: { today, plants, detail, calendar, light, journal, guide, rooms },
     },
+  ],
+  folding: [
+    { prefix: 'cover', width: 624, height: 986, scale: 2, zoom: 1.5, screens: { today, plants, calendar } },
+    // Opened, there is room for a list with what it leads to beside it.
+    { prefix: 'inner', width: 816, height: 616, scale: 3, screens: beside },
+    { prefix: 'square', width: 702, height: 702, scale: 3, screens: { today: beside.today, plants: beside.plants } },
   ],
   texts: [
     ['Know who needs water today', 'One short list each morning, sorted by room.'],

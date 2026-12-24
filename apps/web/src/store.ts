@@ -1,6 +1,6 @@
 import { emptyDocument, mergedProduct } from '@storelit/core'
 import type { Film } from '@storelit/films'
-import type { KitDocument, Product } from '@storelit/schema'
+import type { DeviceId, KitDocument, Product } from '@storelit/schema'
 import type { Template } from '@storelit/templates'
 import { create } from 'zustand'
 import { ApiError, api } from './api'
@@ -20,6 +20,8 @@ interface State {
   mine: Template[] | null
   /** Films and realistic mockups. */
   myFilms: Film[]
+  /** The one that the lists of mockups and films are for. Without it they hold everything. */
+  device: DeviceId | undefined
   loadTemplates(): Promise<void>
   saveTemplate(t: Template): Promise<void>
   /** Only the name, also when the template was changed on disk since it was read. */
@@ -156,6 +158,7 @@ export const useStore = create<State>((set, get) => ({
   future: [],
   mine: null,
   myFilms: [],
+  device: undefined,
   async loadTemplates() {
     try {
       const { templates, films, scenes, problems } = await api.templates()
@@ -196,7 +199,7 @@ export const useStore = create<State>((set, get) => ({
     await flush()
     if (get().unsaved || turn !== opened) return
     base = null
-    set({ product: null, error: '', past: [], future: [] })
+    set({ product: null, error: '', past: [], future: [], ...(get().product?.id === id ? {} : { device: undefined }) })
     try {
       const { product, folder } = await api.open(id)
       if (turn !== opened) return

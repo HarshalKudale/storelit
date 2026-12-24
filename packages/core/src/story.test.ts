@@ -80,7 +80,9 @@ describe('a film that tells about a product', () => {
     expect(bare.job.say).toEqual({ one: {}, two: { title: 'Second' }, end: { title: 'Loam' } })
     expect(bare.issues.map((i) => i.message).join()).toContain('“one” (a.png)')
     expect(bare.logo).toBeUndefined()
-    expect(planned(product([])).missing).toBe('needs a phone recording or screenshot')
+    expect(planned(product([])).missing).toBe(
+      'needs a recording or screenshot for “Android phone, round corners”, 1280 × 2856',
+    )
   })
   it('keeps the words of a capture with it when one before it is left out', () => {
     let p = set(product(three), { words: { 'title.three': 'My own' } })
@@ -242,7 +244,7 @@ describe('colours', () => {
 
 describe('the films there were before', () => {
   it('are what a project opens on until someone chooses, and none has words', () => {
-    expect(films).toHaveLength(11)
+    expect(films).toHaveLength(22)
     expect(films).toContain(filmOf(product(three)))
     for (const f of films)
       expect([f.story, f.type, f.shots.some((s) => s.words || s.enter || s.tap || s.sky)]).toEqual([
@@ -250,6 +252,15 @@ describe('the films there were before', () => {
         undefined,
         false,
       ])
-    expect(stories.map((f) => f.id)).toEqual(['story', 'story-laptop', 'poster', 'poster-window'])
+    expect(stories.map((f) => f.id)).toEqual([
+      'story',
+      'story-laptop',
+      'poster',
+      'poster-window',
+      'fold-story',
+      'fold-story-open',
+      'fold-poster',
+      'fold-poster-open',
+    ])
   })
 })

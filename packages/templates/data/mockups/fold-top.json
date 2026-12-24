@@ -1,0 +1,218 @@
+{
+ "id": "fold-top",
+ "kit": "mockups",
+ "name": "From above",
+ "order": 33,
+ "otherScreen": "fold-top-open",
+ "theme": {
+  "ground": "#cfd8c4",
+  "ink": "#26301f",
+  "accent": "#6f8a5b",
+  "alt": "#f6f3e6",
+  "radius": 0.115,
+  "shadow": 0.4
+ },
+ "artifacts": {
+  "wide": [
+   {
+    "id": "main",
+    "layers": [
+     {
+      "id": "band",
+      "type": "shape",
+      "shape": "path",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "d": "M-5 78L105 8V46L-5 116Z",
+      "color": "accent",
+      "opacity": 1
+     },
+     {
+      "id": "right",
+      "type": "screen",
+      "slot": "cover.2",
+      "x": 0.7032,
+      "y": 0.11,
+      "w": 0.1636,
+      "h": 0.44,
+      "frame": "phone",
+      "device": "android-fold",
+      "pose": {
+       "yaw": 0,
+       "pitch": 44,
+       "spin": 24
+      }
+     },
+     {
+      "id": "middle",
+      "type": "screen",
+      "slot": "cover.1",
+      "x": 0.5182,
+      "y": 0.23,
+      "w": 0.1636,
+      "h": 0.44,
+      "frame": "phone",
+      "device": "android-fold",
+      "pose": {
+       "yaw": 0,
+       "pitch": 44,
+       "spin": 24
+      }
+     },
+     {
+      "id": "left",
+      "type": "screen",
+      "slot": "cover.3",
+      "x": 0.3332,
+      "y": 0.35,
+      "w": 0.1636,
+      "h": 0.44,
+      "frame": "phone",
+      "device": "android-fold",
+      "pose": {
+       "yaw": 0,
+       "pitch": 44,
+       "spin": 24
+      }
+     }
+    ]
+   }
+  ],
+  "square": [
+   {
+    "id": "main",
+    "layers": [
+     {
+      "id": "band",
+      "type": "shape",
+      "shape": "path",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "d": "M-5 92L105 -12V34L-5 138Z",
+      "color": "accent",
+      "opacity": 1
+     },
+     {
+      "id": "right",
+      "type": "screen",
+      "slot": "cover.2",
+      "x": 0.6692,
+      "y": 0.055,
+      "w": 0.2115,
+      "h": 0.32,
+      "frame": "phone",
+      "device": "android-fold",
+      "pose": {
+       "yaw": 0,
+       "pitch": 44,
+       "spin": 24
+      }
+     },
+     {
+      "id": "middle",
+      "type": "screen",
+      "slot": "cover.1",
+      "x": 0.5042,
+      "y": 0.28,
+      "w": 0.2115,
+      "h": 0.32,
+      "frame": "phone",
+      "device": "android-fold",
+      "pose": {
+       "yaw": 0,
+       "pitch": 44,
+       "spin": 24
+      }
+     },
+     {
+      "id": "left",
+      "type": "screen",
+      "slot": "cover.3",
+      "x": 0.3392,
+      "y": 0.505,
+      "w": 0.2115,
+      "h": 0.32,
+      "frame": "phone",
+      "device": "android-fold",
+      "pose": {
+       "yaw": 0,
+       "pitch": 44,
+       "spin": 24
+      }
+     }
+    ]
+   }
+  ],
+  "tall": [
+   {
+    "id": "main",
+    "layers": [
+     {
+      "id": "band",
+      "type": "shape",
+      "shape": "path",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "d": "M-5 88L105 6V34L-5 116Z",
+      "color": "accent",
+      "opacity": 1
+     },
+     {
+      "id": "right",
+      "type": "screen",
+      "slot": "cover.2",
+      "x": 0.6069,
+      "y": 0.055,
+      "w": 0.2561,
+      "h": 0.31,
+      "frame": "phone",
+      "device": "android-fold",
+      "pose": {
+       "yaw": 0,
+       "pitch": 44,
+       "spin": 24
+      }
+     },
+     {
+      "id": "middle",
+      "type": "screen",
+      "slot": "cover.1",
+      "x": 0.4919,
+      "y": 0.295,
+      "w": 0.2561,
+      "h": 0.31,
+      "frame": "phone",
+      "device": "android-fold",
+      "pose": {
+       "yaw": 0,
+       "pitch": 44,
+       "spin": 24
+      }
+     },
+     {
+      "id": "left",
+      "type": "screen",
+      "slot": "cover.3",
+      "x": 0.3769,
+      "y": 0.535,
+      "w": 0.2561,
+      "h": 0.31,
+      "frame": "phone",
+      "device": "android-fold",
+      "pose": {
+       "yaw": 0,
+       "pitch": 44,
+       "spin": 24
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

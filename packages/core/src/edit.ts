@@ -2,12 +2,26 @@
 import type { Artifact, Kit } from '@storelit/kits'
 import type { KitDocument, LayerEdit } from '@storelit/schema'
 import type { Layer, Scene, Template, Theme } from '@storelit/templates'
+import { deviceIn, standsIn } from './devices'
 
 /** One layer with a change applied. Offsets are fractions of the whole frame, also where an icon has a margin. */
 export function editedLayer(layer: Layer, edit: LayerEdit | undefined, artifact: Artifact): Layer {
   if (!edit) return layer
   const moved = placedLayer(layer, edit, artifact)
-  const placed = edit.device && moved.type === 'screen' ? { ...moved, device: edit.device } : moved
+  // Which device a launch kit has in a place goes by the capture, so that is not known here.
+  const fits =
+    !edit.device ||
+    layer.type !== 'screen' ||
+    !(artifact.screen || artifact.role === 'mockup') ||
+    standsIn(deviceIn(layer), edit.device)
+  const placed =
+    moved.type === 'screen' && fits
+      ? {
+          ...moved,
+          ...(edit.device ? { device: edit.device } : {}),
+          ...(edit.fold === undefined ? {} : { fold: edit.fold }),
+        }
+      : moved
   if (edit.pose === undefined || (placed.type !== 'screen' && placed.type !== 'logo')) return placed
   const { pose: _, ...flat } = placed
   return edit.pose ? { ...flat, pose: edit.pose } : flat
@@ -78,8 +92,10 @@ export function savedTemplate(
   doc: KitDocument,
   as: { id: string; name: string },
 ): Template {
+  // The one for the other screen is not made along with it.
+  const { otherScreen: _, ...made } = template
   return {
-    ...template,
+    ...made,
     ...as,
     kit: kit.id,
     order: 1000,

@@ -33,7 +33,7 @@ async function plan(id: string, product: Product, paths: Record<string, string>,
 }
 
 Object.assign(window, {
-  list: stories.map((f) => ({ id: f.id, phone: f.devices.some((d) => d.slot.startsWith('phone')) })),
+  list: stories.map((f) => ({ id: f.id, kind: f.devices[0]!.slot.split('.')[0] })),
   /** `every` seconds a frame, in rows, and what is to be known about the film. */
   async strip(
     id: string,

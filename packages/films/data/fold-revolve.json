@@ -1,0 +1,127 @@
+{
+ "id": "fold-revolve",
+ "name": "Revolve",
+ "order": 30,
+ "otherScreen": "fold-revolve-open",
+ "theme": {
+  "ground": "#5b4a63",
+  "ink": "#231d28",
+  "accent": "#f2b880",
+  "alt": "#6d6072"
+ },
+ "stage": {
+  "look": "dark",
+  "sky": "ground",
+  "floor": "ink",
+  "light": [
+   -2,
+   6,
+   3
+  ]
+ },
+ "devices": [
+  {
+   "id": "phone",
+   "place": {},
+   "device": "android-fold",
+   "slot": "cover.1"
+  }
+ ],
+ "shots": [
+  {
+   "id": "edge",
+   "seconds": 2.4,
+   "ease": "linear",
+   "from": {
+    "on": "phone",
+    "yaw": -36,
+    "pitch": 3,
+    "fill": 1.5,
+    "focus": [
+     0.1,
+     0.3
+    ],
+    "lens": 24,
+    "tall": {
+     "fill": 1.1,
+     "focus": [
+      0,
+      0.1
+     ]
+    },
+    "square": {
+     "fill": 1.35
+    }
+   },
+   "to": {
+    "on": "phone",
+    "yaw": -24,
+    "pitch": 4,
+    "fill": 1.35,
+    "focus": [
+     0.05,
+     0.2
+    ],
+    "lens": 24,
+    "tall": {
+     "fill": 1.04,
+     "focus": [
+      0,
+      0.05
+     ]
+    },
+    "square": {
+     "fill": 1.25
+    }
+   },
+   "moves": {
+    "phone": {
+     "from": {
+      "yaw": -16
+     },
+     "to": {
+      "yaw": 2
+     },
+     "ease": "linear"
+    }
+   }
+  },
+  {
+   "id": "turn",
+   "seconds": 4.6,
+   "ease": "inOut",
+   "from": {
+    "on": "phone",
+    "yaw": -12,
+    "pitch": 2,
+    "fill": 0.76,
+    "lens": 20,
+    "tall": {
+     "fill": 0.8
+    }
+   },
+   "to": {
+    "on": "phone",
+    "yaw": 14,
+    "pitch": 6,
+    "fill": 0.84,
+    "lens": 20,
+    "tall": {
+     "fill": 0.88
+    }
+   },
+   "moves": {
+    "phone": {
+     "from": {
+      "yaw": -372
+     },
+     "to": {
+      "yaw": -6
+     },
+     "ease": "inOut",
+     "end": 0.86
+    }
+   }
+  }
+ ]
+}

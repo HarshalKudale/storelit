@@ -12,7 +12,7 @@ import {
 } from '@storelit/schema'
 import { templatesFor } from '@storelit/templates'
 import { describe, expect, it } from 'vitest'
-import { choicesFor, emptyDocument, inFilm, plan, planFilm, shownOn } from './index'
+import { devicesFor, emptyDocument, inFilm, listedOnce, plan, planFilm, shownOn } from './index'
 
 const file = (n: number, extra: Partial<Asset> = {}): Asset => ({
   id: `a${n}`,
@@ -112,8 +112,12 @@ describe('devices in a store', () => {
     expect(DEVICES[screen(saved('android-square')).layer.device!].of).toBe('apple')
     expect(screen(saved('iphone-notch')).layer.device).toBe('iphone-notch')
   })
-  it('an iPhone picture offers iPhones only', () => {
-    expect(choicesFor(store, screen().layer).map((id) => shapeOf(id))).toEqual(['phone', 'phone', 'phone'])
+  it('a store offers every device of its platform, a folding phone once, and none of another', () => {
+    const listed = (id: string) => listedOnce(devicesFor(kit(id)))
+    expect(listed('app-store')).toEqual(['iphone-pro', 'iphone', 'iphone-notch', 'ipad', 'iphone-duo'])
+    expect(listed('play-store')).toHaveLength(5)
+    expect(makers(devicesFor(store))).toEqual(new Set(['apple']))
+    expect(makers(devicesFor(kit('play-store')))).not.toContain('apple')
   })
   it('switched off, every screenshot stays where it is and no device is left', () => {
     const doc = emptyDocument(clean.id)

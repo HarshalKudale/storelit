@@ -20,6 +20,7 @@ Object.assign(window, {
     ground: string,
     body: string,
     crop?: number[],
+    fold?: number,
   ) {
     if (capture && !images.has(capture))
       images.set(capture, await createImageBitmap(await (await fetch(capture)).blob()))
@@ -32,6 +33,7 @@ Object.assign(window, {
       w,
       h: w * h,
       pose: { yaw, pitch, spin },
+      ...(fold === undefined ? {} : { fold }),
       radius: cornerOf(id, w, w * h) ?? w * 0.02,
       bezel: bezel * w,
       bar: bar * w,

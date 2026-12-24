@@ -57,15 +57,28 @@ export function drawnFrames(film: Film, fps = FPS): boolean[] {
     return drawn
   })
 }
-const REST: Offset = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, spin: 0 }
+type Offsets = Required<Offset>
+const REST: Offsets = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, spin: 0, fold: 0 }
 /** How far each device is from its place. */
-export function offsetAt(shot: Shot, device: string, part: number): Offset {
+export function offsetAt(shot: Shot, device: string, part: number): Offsets {
   const move = shot.moves[device]
   if (!move) return REST
-  const { from = REST, to = REST, start, end } = move
+  const { start, end } = move
+  const [from, to] = [
+    { ...REST, ...move.from },
+    { ...REST, ...move.to },
+  ]
   const t = eased(move.ease, end > start ? (part - start) / (end - start) : part >= end ? 1 : 0)
   const at = (k: keyof Offset) => from[k] + (to[k] - from[k]) * t
-  return { x: at('x'), y: at('y'), z: at('z'), yaw: at('yaw'), pitch: at('pitch'), spin: at('spin') }
+  return {
+    x: at('x'),
+    y: at('y'),
+    z: at('z'),
+    yaw: at('yaw'),
+    pitch: at('pitch'),
+    spin: at('spin'),
+    fold: at('fold'),
+  }
 }
 export const plus = (a: Place, b: Offset): Place => ({
   x: a.x + b.x,
