@@ -1,5 +1,5 @@
 import { type Artifact, kitById, kits } from '@storelit/kits'
-import { type Asset, FilmDocument, NO_EDIT, type Product, parseProduct } from '@storelit/schema'
+import { type Asset, FilmDocument, type KitDocument, NO_EDIT, type Product, parseProduct } from '@storelit/schema'
 import { templatesFor } from '@storelit/templates'
 import { describe, expect, it } from 'vitest'
 import {
@@ -129,13 +129,13 @@ describe('plan', () => {
       const [lo, hi] = [0.4, 2]
       const android = kit.screenshots === 'android' ? 'android' : kit.screenshots === 'ios' ? 'ios' : undefined
       const all = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => shot(n, 1200, 1200, android ? { platform: android } : {}))
-      const one = product([...all, shot(99, 1200, 1200, android ? { platform: android } : {})], kit.productTypes)
+      const plain = product([...all, shot(99, 1200, 1200, android ? { platform: android } : {})], kit.productTypes)
       const open = {
         ...kit,
         artifacts: kit.artifacts.map((a) => ({ ...a, screenAspect: [lo, hi] as [number, number] })),
       }
       for (const template of templatesFor(kit.id)) {
-        const shown = (doc = emptyDocument(template.id)) =>
+        const shown = (doc: KitDocument, one: Product) =>
           Object.fromEntries(
             plan(one, open, template, doc).artifacts.flatMap((a) =>
               a.scenes.flatMap(({ job }) =>
@@ -143,8 +143,12 @@ describe('plan', () => {
               ),
             ),
           )
-        const before = shown()
         for (const artifact of open.artifacts) {
+          // Pictures of a folding phone's screens take only captures from those.
+          const { screen } = artifact
+          const from = screen === 'cover' || screen === 'inner' ? { screen } : {}
+          const one = { ...plain, assets: plain.assets.map((a) => (a.kind === 'logo' ? a : { ...a, ...from })) }
+          const before = shown(emptyDocument(template.id), one)
           const scenes = template.artifacts[artifact.id] ?? []
           for (const s of scenes)
             for (const l of s.layers) {
@@ -152,10 +156,10 @@ describe('plan', () => {
               const key = slotKey(artifact, scenes, s.id, l.slot)
               const doc = withScreen(open, emptyDocument(template.id), artifact, l.slot, key, 'a99')
               const at = `${artifact.id}/${s.id}/${l.id}`
-              const after = shown(doc)
+              const after = shown(doc, one)
               const changed = Object.keys(after).filter((k) => after[k] !== before[k])
               expect(changed, `${kit.id}/${template.id}`).toEqual([at])
-              expect(shown(withScreen(open, doc, artifact, l.slot, key, undefined))).toEqual(before)
+              expect(shown(withScreen(open, doc, artifact, l.slot, key, undefined), one)).toEqual(before)
             }
         }
       }
@@ -279,8 +283,8 @@ describe('tablet pictures on Google Play', () => {
   it('stay out of the way without a capture from a tablet', () => {
     const p = product(phones)
     const { artifacts, issues } = plan(p, play, field, emptyDocument(field.id))
-    expect(artifacts.filter((a) => a.artifact.whenCaptured).map((a) => a.scenes)).toEqual([[], []])
-    expect(issues.filter((i) => i.artifactId.startsWith('tablet'))).toEqual([])
+    expect(artifacts.filter((a) => a.artifact.whenCaptured).map((a) => a.scenes)).toEqual([[], [], [], [], []])
+    expect(issues.filter((i) => /^(tablet|fold)/.test(i.artifactId))).toEqual([])
     expect(kitState(p, play).waiting).toEqual(kitState(p, { ...play, artifacts: play.artifacts.slice(0, 3) }).waiting)
   })
   it('take the captures that fit them, which phone pictures then leave alone', () => {
@@ -296,11 +300,11 @@ describe('tablet pictures on Google Play', () => {
     const page = shot(31, 2700, 1686)
     const tablet = shot(32, 2560, 1600, { platform: 'android' })
     const shown = (assets: Asset[]) =>
-      plan(product(assets, ['android', 'web']), play, field, emptyDocument(field.id)).artifacts.map(
-        (a) => a.scenes.length,
-      )
-    expect(shown([...phones, page]).slice(3)).toEqual([0, 0])
-    expect(shown([...phones, page, tablet]).slice(3)).toEqual([0, 8])
+      plan(product(assets, ['android', 'web']), play, field, emptyDocument(field.id))
+        .artifacts.filter((a) => a.artifact.screen === 'tablet')
+        .map((a) => a.scenes.length)
+    expect(shown([...phones, page])).toEqual([0, 0])
+    expect(shown([...phones, page, tablet])).toEqual([0, 8])
     expect(kinds({ ...product([...phones, page, tablet]), types: ['android', 'web'] })['tablet-wide']).toBe(1)
   })
   it('do not hold up phone pictures that are ready when there is only one of them', () => {
@@ -314,7 +318,7 @@ describe('tablet pictures on Google Play', () => {
     expect(readTemplate(old).id).toBe('my-old')
     const upright = [11, 12, 13, 14].map((n) => shot(n, 1600, 2560))
     const { artifacts, issues } = plan(product([...phones, ...upright]), play, old, emptyDocument('my-old'))
-    expect(artifacts.map((a) => a.scenes.length > 0)).toEqual([true, true, true, false, false])
+    expect(artifacts.filter((a) => a.scenes.length > 0).map((a) => a.artifact.id)).toEqual(['phone', 'feature', 'icon'])
     expect(issues.filter((i) => i.rule === 'no-scenes').map((i) => [i.level, i.artifactId])).toEqual([
       ['warning', 'tablet'],
     ])

@@ -1708,7 +1708,7 @@
      {
       "id": "screen3",
       "type": "screen",
-      "slot": "screen.5",
+      "slot": "screen.3",
       "x": 0.77,
       "y": 0.3916,
       "w": 0.4,
@@ -2003,7 +2003,7 @@
      {
       "id": "screen3",
       "type": "screen",
-      "slot": "screen.4",
+      "slot": "screen.2",
       "x": 0.82,
       "y": 0.4299,
       "w": 0.4,

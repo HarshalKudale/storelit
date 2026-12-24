@@ -119,6 +119,7 @@ describe.each(PHONES)('the hinge of %s', (shut, open) => {
             fold,
             radius: 20,
             bezel: 20,
+            chin: 20,
             bar: 0,
             body: '#888888',
             dots: '#888888',

@@ -25,6 +25,7 @@ import {
   Fold,
   familyOf,
   foldingOf,
+  foldOf,
   type KitDocument,
   kindOf,
   LayerEdit,
@@ -315,7 +316,8 @@ function changeKit(
     const { fold } = change
     const folding = placedIn(plan(product, kit, template, showing(doc))).filter((p) => foldingOf(p.device))
     if (!folding.length) stop(`fold: no picture of ${template.id} shows a folding phone. Choose one with "use".`)
-    if (!folding.some((p) => isOnAt(p.device, fold))) foldable(folding[0]!.device, fold, 'fold')
+    const chosen = Object.values(change.use ?? {}).find((id) => id && anglesOf(id))
+    if (chosen ?? !folding.some((x) => isOnAt(x.device, fold))) foldable(chosen ?? folding[0]!.device, fold, 'fold')
     doc = withDevices(product, kit, template, doc, undefined, { fold })
   }
   /** The layers as they are drawn now: with a phone's capture on it, a launch kit's window is a phone. */
@@ -456,7 +458,8 @@ function changeStaged(
     }))
     const folding = now.filter((d) => anglesOf(d.device))
     if (!folding.length) stop(`fold: ${film.id} shows no folding phone. Choose one with "use" or "devices".`)
-    if (!folding.some((d) => isOnAt(d.device, fold))) foldable(folding[0]!.device, fold, 'fold')
+    const chosen = Object.values(change.use ?? {}).find((id) => id && anglesOf(id))
+    if (chosen ?? !folding.some((x) => isOnAt(x.device, fold))) foldable(chosen ?? folding[0]!.device, fold, 'fold')
     for (const { id, device } of folding) if (isOnAt(device, fold)) devices[id] = { fold, ...devices[id] }
   }
   for (const [id, { moved, ...edit }] of Object.entries(devices)) {
@@ -529,6 +532,11 @@ export function applyChange(product: Product, input: unknown, mine: Partial<Own>
   return next
 }
 
+/** How far a folding phone is open, where one is shown. */
+const foldIn = (device: DeviceId | undefined, asked: number | undefined) => {
+  const fold = device && foldOf(device, asked)
+  return fold === undefined ? {} : { fold }
+}
 /** What a planned kit will write, with the names a change uses for every word and screen. */
 export function describePlan(product: Product, planned: Plan) {
   const nameOf = (hash: string | undefined) => product.assets.find((a) => a.hash === hash)?.name ?? null
@@ -559,6 +567,7 @@ export function describePlan(product: Product, planned: Plan) {
                         : l.pose
                           ? ((l.device ?? l.frame) as DeviceId)
                           : `flat ${l.frame}`,
+                    ...foldIn(job.bare || l.frame === 'plain' || !l.pose ? undefined : l.device, l.fold),
                   },
                 ],
               ]
@@ -569,12 +578,18 @@ export function describePlan(product: Product, planned: Plan) {
     })),
   }))
 }
+/** By device, for the folding phones of a film. */
+const foldsOf = ({ job }: PlannedFilm) => {
+  const folds = job.film.devices.flatMap((d) => Object.values(foldIn(d.device, d.fold)).map((fold) => [d.id, fold]))
+  return folds.length ? { fold: Object.fromEntries(folds) as Record<string, number> } : {}
+}
 export const describeFilm = (planned: PlannedFilm) => ({
   id: planned.job.film.id,
   look: planned.job.film.stage.look,
   problem: planned.missing ?? null,
   screens: Object.fromEntries(Object.entries(planned.media).map(([slot, a]) => [slot, a?.name ?? null])),
   devices: Object.fromEntries(planned.job.film.devices.map((d) => [d.id, d.device])),
+  ...foldsOf(planned),
   shots: planned.job.film.shots.map((s) => `${s.id} ${s.seconds} s`),
   ...(planned.job.say
     ? {

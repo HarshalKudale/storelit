@@ -1,7 +1,7 @@
 /** What every film that tells about a product must hold, whatever the product has. */
 import { type FilmChanges, inFilm, isClose, planFilm, slotsOf } from '@storelit/core'
 import { type Film, FORMAT_IDS, FORMATS, startsOf, stories, wordsFor } from '@storelit/films'
-import { type Asset, parseProduct, type Shape, shapeOf } from '@storelit/schema'
+import { type Asset, kindOf, parseProduct } from '@storelit/schema'
 import { describe, expect, it, vi } from 'vitest'
 import { modelsFromDisk } from '../../../scripts/models/read'
 import { clashesOf, outliner } from './clash'
@@ -25,7 +25,8 @@ vi.stubGlobal(
 
 await modelsFromDisk()
 
-const SIZE: Record<Shape, [number, number]> = { phone: [1080, 2400], tablet: [1600, 2400], desktop: [2560, 1600] }
+type Kind = ReturnType<typeof kindOf>
+const SIZE: Record<Kind, [number, number]> = { phone: [1080, 2400], tablet: [1600, 2400], desktop: [2560, 1600] }
 const LONG = 'Plan every single training run of the coming nine weeks without ever thinking about it'
 const LONGER = `${LONG}, whatever the weather is like and however little time there is left in a busy week`
 interface Given {
@@ -39,7 +40,7 @@ interface Given {
   without?: number[]
 }
 function planned(film: Film, given: Given = {}) {
-  const shape = shapeOf(film.devices[0]!.device)
+  const shape = kindOf(film.devices[0]!.device)
   const [width, height] = given.size ?? SIZE[shape]
   const {
     captures = 5,
@@ -102,7 +103,7 @@ const cases: [string, Given][] = [
   ['headlines for some', { headline: (n) => (n % 2 ? 'Routes worth running' : undefined), line: () => undefined }],
   ['no tagline and no logo', { tagline: '', logo: false }],
 ]
-const shapes: Record<Shape, [string, [number, number]][]> = {
+const shapes: Record<Kind, [string, [number, number]][]> = {
   phone: [
     ['a short phone', [1080, 1920]],
     ['a long phone', [1080, 2520]],
@@ -117,7 +118,7 @@ const shapes: Record<Shape, [string, [number, number]][]> = {
 describe.each(stories.map((s) => [s.id, s] as const))('film %s', (_, film) => {
   const all = [
     ...cases,
-    ...shapes[shapeOf(film.devices[0]!.device)].map(([name, size]): [string, Given] => [name, { size }]),
+    ...shapes[kindOf(film.devices[0]!.device)].map(([name, size]): [string, Given] => [name, { size }]),
   ]
   it.each(all)('keeps its words clear of every device: %s', (_, given) => {
     const { film: made, aspects } = planned(film, given)

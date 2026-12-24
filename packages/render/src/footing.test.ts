@@ -1,5 +1,5 @@
 import { canLean, type Film, FORMAT_IDS, isMoved, type Moved, PICTURES, parseFilm, scenes } from '@storelit/films'
-import { shapeOf } from '@storelit/schema'
+import { kindOf } from '@storelit/schema'
 import * as THREE from 'three'
 import { acceleratedRaycast, MeshBVH } from 'three-mesh-bvh'
 import { describe, expect, it, vi } from 'vitest'
@@ -28,11 +28,11 @@ vi.stubGlobal(
 )
 const sizes = FORMAT_IDS.map((format) => ({ format, ratio: PICTURES[format].width / PICTURES[format].height }))
 const ASPECT = { phone: 0.46, tablet: 0.75, desktop: 1.6 }
-const aspectsOf = (film: Film) => Object.fromEntries(film.devices.map((d) => [d.id, ASPECT[shapeOf(d.device)]]))
+const aspectsOf = (film: Film) => Object.fromEntries(film.devices.map((d) => [d.id, ASPECT[kindOf(d.device)]]))
 const apple = { phone: 'iphone-pro', tablet: 'ipad', desktop: 'macbook-pro' } as const
 const onApple = (scene: Film): Film => ({
   ...scene,
-  devices: scene.devices.map((d) => (d.device === 'monitor' ? d : { ...d, device: apple[shapeOf(d.device)] })),
+  devices: scene.devices.map((d) => (d.device === 'monitor' ? d : { ...d, device: apple[kindOf(d.device)] })),
 })
 const withMove = (scene: Film, id: string, moved: Partial<Moved>): Film =>
   parseFilm({ ...scene, devices: scene.devices.map((d) => (d.id === id ? { ...d, moved } : d)) })

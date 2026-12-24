@@ -53,7 +53,9 @@ const stand = (l: Screen, device: DeviceId): Partial<Screen> => {
   const pose = { yaw, pitch: pitch < 0 ? 6 : pitch, spin }
   return { device, pose, ...(yaw && device.endsWith('open') ? { fold: 150 } : {}) }
 }
-const second = (l: Layer) => /2$/.test(l.id)
+/** Which phone of a picture it is. The first one shows the picture's own screenshot, the others those before it. */
+const rank = (l: Layer) => Number(/\d$/.exec(l.id)?.[0] ?? 1)
+const second = (l: Layer) => rank(l) > 1
 const onDesk = (l: Screen) => /laptop|monitor/.test(l.device ?? '')
 
 function screen(l: Screen, n: number, job: Job, texts: Of<'text'>[]): Layer {
@@ -98,7 +100,7 @@ function screen(l: Screen, n: number, job: Job, texts: Of<'text'>[]): Layer {
   }
   return {
     ...rest,
-    slot: `screen.${second(l) ? (n === 1 ? 2 : n - 1) : n}`,
+    slot: `screen.${n - rank(l) + 1 > 0 ? n - rank(l) + 1 : n + rank(l) - 1}`,
     x: round(x),
     y: round(y),
     w: round(w),

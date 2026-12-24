@@ -52,7 +52,7 @@ describe('folding phones', () => {
 
 it('a capture of the exact size of a foldable’s screen is told from a tablet’s, either way up', () => {
   for (const id of DEVICE_IDS.filter(foldingOf)) {
-    const [w, h] = DEVICES[id].screen
+    const [w, h] = (DEVICES[id] as { screen: readonly [number, number] }).screen
     expect([foldingCapture(w, h), foldingCapture(h, w)]).toEqual([shapeOf(id), shapeOf(id)])
   }
   // The sizes that the stores ask for.
