@@ -2,9 +2,9 @@ import { type DeviceId, isSideways, screenOf, shapeOf } from '@storelit/schema'
 import { type DeviceShape, SHAPES } from './shapes'
 
 /**
- * Looks of each device: its colour, and what sits on the glass. The measures of those that have a 3D model are in
- * `shapes.ts`. For the two that we draw ourselves they are here, as fractions of the shorter side of the front, except
- * `bar`: a fraction of its width. The shape of the screen is in `DEVICES`.
+ * Looks of each device: its colour, and what sits on the glass. The measures of the 3D models are in `shapes.ts`. Those
+ * of the browser window are here, as fractions of the shorter side of the front, except `bar`: a fraction of its width.
+ * The shape of the screen is in `DEVICES`.
  */
 export interface DeviceSpec {
   form: 'slab' | 'laptop' | 'monitor'
@@ -31,26 +31,20 @@ export interface DeviceSpec {
 const BLACK = '#0a0a0b'
 
 export const SPECS: Record<DeviceId, DeviceSpec> = {
-  phone: { form: 'slab', body: '#141416', glass: BLACK, metal: 0.35 },
-  'android-round': { form: 'slab', body: '#3b4046', glass: BLACK, metal: 0.55, cut: 'hole' },
-  'android-square': { form: 'slab', body: '#77736c', glass: BLACK, metal: 0.7, cut: 'hole' },
+  phone: { form: 'slab', body: '#2b2c30', glass: BLACK, metal: 0.5 },
+  'android-round': { form: 'slab', body: '#454a52', glass: BLACK, metal: 0.8, cut: 'hole' },
+  'android-square': { form: 'slab', body: '#8b8d92', glass: BLACK, metal: 0.65, cut: 'hole' },
   'iphone-pro': { form: 'slab', body: '#55555a', glass: BLACK, metal: 0.7, cut: 'island' },
-  iphone: { form: 'slab', body: '#a9c0cf', glass: BLACK, metal: 0.45, cut: 'island' },
-  'iphone-notch': { form: 'slab', body: '#e6e2da', glass: BLACK, metal: 0.45, cut: 'notch' },
-  'android-tablet': {
-    form: 'slab',
-    body: '#4a4f55',
-    glass: BLACK,
-    metal: 0.6,
-    drawn: { depth: 0.04, round: 0.3, bezel: 0.026, radius: 0.035 },
-  },
+  iphone: { form: 'slab', body: '#a3b9d6', glass: BLACK, metal: 0.55, cut: 'island' },
+  'iphone-notch': { form: 'slab', body: '#dedcd6', glass: BLACK, metal: 0.45, cut: 'notch' },
+  'android-tablet': { form: 'slab', body: '#6c7078', glass: BLACK, metal: 0.6 },
   ipad: { form: 'slab', body: '#c5c8cc', glass: BLACK, metal: 0.6 },
-  'macbook-pro': { form: 'laptop', body: '#b9bbbf', glass: BLACK, metal: 0.6, keys: '#17181a', cut: 'island' },
-  'macbook-air': { form: 'laptop', body: '#ddd5c6', glass: BLACK, metal: 0.5, keys: '#1c1d20' },
-  laptop: { form: 'laptop', body: '#c2c6ca', glass: '#121316', metal: 0.4, keys: '#33363b' },
-  'laptop-dark': { form: 'laptop', body: '#26282c', glass: BLACK, metal: 0.1, keys: '#0e0f11' },
-  imac: { form: 'monitor', body: '#9db9cc', glass: '#f2f2f0', metal: 0.3 },
-  monitor: { form: 'monitor', body: '#1b1c1f', glass: BLACK, metal: 0.1 },
+  'macbook-pro': { form: 'laptop', body: '#d0d1d4', glass: BLACK, metal: 0.6, keys: '#17181a', cut: 'island' },
+  'macbook-air': { form: 'laptop', body: '#c5d3dc', glass: BLACK, metal: 0.55, keys: '#17181a', cut: 'notch' },
+  laptop: { form: 'laptop', body: '#d6d5d2', glass: BLACK, metal: 0.55, keys: '#d6d5d2' },
+  'laptop-dark': { form: 'laptop', body: '#2a2b2e', glass: BLACK, metal: 0.45, keys: '#0e0f11' },
+  imac: { form: 'monitor', body: '#b4c8e2', glass: '#f2f2f0', metal: 0.3 },
+  monitor: { form: 'monitor', body: '#dcdcda', glass: BLACK, metal: 0.05 },
   window: { form: 'slab', body: '#e9e8ee', metal: 0, drawn: { depth: 0.022, round: 0.24, bezel: 0, bar: 0.045 } },
 }
 

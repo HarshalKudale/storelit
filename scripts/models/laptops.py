@@ -35,17 +35,20 @@ def deck(w, d, high, r, holes=(), soft=(8.0, 6.0), top=0.45, scoop=None, role="b
         def push(rows, normals):
             at = np.clip((half + 1.5 - np.abs(rows[..., 0])) / 3, 0, 1)
             at = at * at * (3 - 2 * at) * (rows[..., 1] < -d / 2 + 6)
+            # Hollow: nearly level in front, and steep where it meets the deck.
             rise = np.clip(rows[..., 2] / down + 1, 0, 1)
+            left = np.sqrt(np.maximum(1 - (1 - rise) ** 2, 1e-4))
             rows, normals = rows.copy(), normals.copy()
-            rows[..., 1] += in_ * at * rise
-            way = np.array((0, -down, in_)) / math.hypot(down, in_)
+            rows[..., 1] += in_ * at * np.where(rise > 0, left, 0)
+            slope = in_ / down * (1 - rise) / left
+            way = np.stack((np.zeros_like(slope), -np.ones_like(slope), slope), -1) / np.sqrt(1 + slope**2)[..., None]
             part = (at * (rise > 0))[..., None]
             normals = normals * (1 - part) + way * part
             return rows, normals / np.linalg.norm(normals, axis=-1, keepdims=True)
 
     a, b = soft
     side = [(0, z) for z in np.linspace(b - high, -(scoop[2] if scoop else 1) - 0.01, 2)]
-    up = [(0, z) for z in np.linspace(-scoop[2], -top, 5)] if scoop else []
+    up = [(0, -scoop[2] + (scoop[2] - top) * t * t) for t in np.linspace(0.02, 1, 10)] if scoop else []
     edge = [(a + 0.4, -high), *curve((a, -high), side[0], "in", 10, 1.8), side[1], *up, *curve((0, -top), (top * 0.8, 0), "z", 4)]
     out = rim(role, line, edge, push=push)
     top_ = np.column_stack((line.at(top * 0.8), np.zeros(len(line.p))))
@@ -238,4 +241,117 @@ def macbook_pro():
     return shape, [(LID, top), ((-OPEN, (0, -lh / 2 + 6, 3.2)), base)]
 
 
-DEVICES = {"macbook-pro": macbook_pro}
+def macbook_air():
+    w, d, thick, high = 304.1, 215.0, 3.6, 6.7
+    lh = 212.4
+    pw, ph = (n / 224 * 25.4 for n in (2560, 1664))
+    beside = round((w - pw) / 2, 2)
+    top = lid(w, lh, thick, 10.5, soft=(1.5, 1.5))
+    keys = box(279, 114.3, 3.6, 0, -11.5 - 57.15)
+    touch = box(123.4, 80.4, 4.6, 0, -131.6 - 40.2)
+    base = deck(w, d, high, 10.5, [keys.at(-0.25), touch.at(-0.13)], soft=(5.5, 4.4), scoop=(52, 2.7, 3.0))
+    base += well(keys, 1.3, "dark") + apple_keyboard(-11.5) + pad(touch)
+    base += hinge(252, 3.0, 1.2, -1.6) + feet(w, d, high, 8.0, 24)
+    z = -2.6
+    base += side(slot(17.0, 3.0, role="chrome", edge="well") + [q for i in (-2, -1, 0, 1, 2) for q in dot("dark", 0.5, i * 2.4, 0, 0.04, 8)], w, -23.4, z)
+    for y in (-41.7, -56):
+        base += side(slot(8.8, 2.7), w, y, z)
+    base += side(plate("chrome", circle(1.95, steps=24).p, 0.02) + dot("dark", 1.75, 0, 0, 0.03, 24), w, -23, z, "right")
+    shape = {"size": [w, lh, thick], "edge": [beside, beside, round(lh - ph - beside, 2)], "round": [5.6, 0.0], "cut": [36.0, 6.9, 3.45]}
+    return shape, [(LID, top), ((-OPEN, (0, -lh / 2 + 3.0, 3.0)), base)]
+
+
+def pc_keyboard(wide, y, row, gap, top, floor, small=0.62, r=1.5, role="key"):
+    """The keys of other laptops, 15 to a row, in a field `wide` across. The first row is lower: `small` of the others."""
+    unit_ = wide / 15
+    letters = lambda s: [(c, 1) for c in s]
+    rows = [
+        [("esc", 1), *[(f"F{i}", 1) for i in range(1, 13)], ("home", 1), ("power", 1)],
+        [*letters("`1234567890-="), ("backspace", 2)],
+        [("tab", 1.5), *letters("QWERTYUIOP[]"), ("\\", 1.5)],
+        [("caps lock", 1.8), *letters("ASDFGHJKL;'"), ("enter", 2.2)],
+        [("shift", 2.3), *letters("ZXCVBNM,./"), ("shift", 2.7)],
+        [("ctrl", 1.2), ("fn", 1), ("", 1), ("alt", 1.1), ("", 5.7), ("alt", 1), ("ctrl", 1), ("left", 1), ("updown", 1), ("right", 1)],
+    ]
+    out, at = [], y
+    for n, keys in enumerate(rows):
+        tall = row * (small if n == 0 else 1)
+        x, middle = -wide / 2, at - tall / 2
+        at -= tall
+        for label, units in keys:
+            w, cx = units * unit_, x + units * unit_ / 2
+            x += w
+            if label == "updown":
+                for up, name in ((1, "up"), (-1, "down")):
+                    ky = middle + up * tall / 4
+                    out += key(cx, ky, w - gap, tall / 2 - gap * 0.75, top, floor, min(r, 1.0), role) + sign(name, 1.9, cx, ky, top + 0.03, 0.3)
+                continue
+            out += key(cx, middle, w - gap, tall - gap, top, floor, r, role)
+            z = top + 0.03
+            if label in ("left", "right"):
+                out += sign(label, 2.0, cx, middle, z, 0.3)
+            elif label == "power":
+                out += strokes([ring_line(0.7, 0, 0, 2.2, 7.22, 10), [(0, 0.2), (0, 0.95)]], 3.0, cx, middle, z, 0.14)
+            elif label in PAIRS:
+                out += text(label, 3.7, cx, middle - row * 0.27, z) + text(PAIRS[label], 3.1, cx, middle + row * 0.1, z)
+            elif len(label) == 1:
+                out += text(label, 4.4, cx, middle - 1.6, z)
+            elif label:
+                out += text(label, 2.6, cx, middle - 0.9, z)
+    return out
+
+
+def xps():
+    w, d, thick, high = 309.5, 209.7, 4.4, 10.0
+    lh = 209.7
+    pw, ph = (n * 25.4 / 242.6 for n in (2880, 1800))
+    beside = round((w - pw) / 2, 2)
+    top = lid(w, lh, thick, 5.0, 0.8, (1.2, 1.2))
+    wide, row = 283.0, 18.4
+    rear = 12.0
+    deep = row * 5.62
+    keys = box(wide + 0.5, deep + 0.5, 2.0, 0, -rear - deep / 2)
+    base = deck(w, d, high, 5.0, [keys.at(-0.1)], soft=(9.0, 4.5), top=0.35)
+    # Keys side by side with only a line between them, level with the deck.
+    base += well(keys, 1.0, "dark", 0.1) + pc_keyboard(wide, -rear, row, 0.42, 0.12, -1.0, r=0.8, role="body")
+    # The pane that ends the keyboard's part, and the touch area in it, which only two fine lines give away.
+    line = -rear - deep - 4.0
+    base += plate("well", box(w - 0.9, 0.22, 0.01, 0, line).p, 0.02)
+    for x in (-1, 1):
+        base += plate("seam", box(0.25, d + line - 9, 0.01, x * 66, (line - 4 - d + 5) / 2).p, 0.02)
+    base += hinge(236, 2.4, 1.4, -1.8) + feet(w, d, high, 5.0, 16)
+    for y in (-22, -38):
+        base += side(slot(8.9, 2.9), w, y, -3.6)
+    base += side(slot(8.9, 2.9), w, -38, -3.6, "right")
+    base += side(plate("chrome", circle(2.0, steps=24).p, 0.02) + dot("dark", 1.8, 0, 0, 0.03, 24), w, -22, -3.6, "right")
+    # A camera and two microphones over the screen.
+    top += dot("iris", 1.3, 0, lh / 2 - 3.0, 0.3, 20) + dot("coat", 0.5, 0, lh / 2 - 3.0, 0.35, 12)
+    shape = {"size": [w, lh, thick], "edge": [beside, 5.8, round(lh - ph - 5.8, 2)]}
+    return shape, [(LID, top), ((-OPEN, (0, -lh / 2 + 6, 4.6)), base)]
+
+
+def black():
+    w, d, thick, high = 355.0, 250.5, 4.2, 10.6
+    lh = 248.0
+    pw, ph = (n * 25.4 / 188.7 for n in (2560, 1600))
+    beside = round((w - pw) / 2, 2)
+    top = lid(w, lh, thick, 6.5, 0.8, (1.2, 1.2))
+    wide, row, rear = 286.0, 18.8, 30.0
+    deep = row * 5.72
+    keys = box(wide + 2.4, deep + 2.4, 3.0, 0, -rear - deep / 2)
+    touch = box(176, 101, 3.2, 0, -rear - deep - 7.4 - 50.5)
+    base = deck(w, d, high, 6.5, [keys.at(-0.2), touch.at(-0.13)], soft=(6.0, 4.0), top=0.6, scoop=(60, 2.4, 3.2))
+    base += well(keys, 1.4, "dark", 0.2) + pc_keyboard(wide, -rear, row, 2.7, -0.05, -1.4, 0.72, 1.4) + pad(touch)
+    for s in (-1, 1):
+        a, b = sorted((s * 149.5, s * 169.5))
+        base += grille(a, b, -rear - deep, -rear, 1.7, 0.8)
+    base += hinge(300, 2.8, 1.5, -1.6) + feet(w, d, high, 7.0, 24)
+    for i, (wide_, tall) in enumerate(((13.0, 4.6), (13.0, 4.6), (8.9, 2.9))):
+        base += side(slot(wide_, tall), w, -34 - i * 19, -4.4) + side(slot(wide_, tall), w, -34 - i * 19, -4.4, "right")
+    base += side(plate("chrome", circle(2.0, steps=24).p, 0.02) + dot("dark", 1.8, 0, 0, 0.03, 24), w, -88, -4.4)
+    top += dot("iris", 1.4, 0, lh / 2 - 4.0, 0.3, 20) + dot("coat", 0.55, 0, lh / 2 - 4.0, 0.35, 12)
+    shape = {"size": [w, lh, thick], "edge": [beside, 8.0, round(lh - ph - 8.0, 2)]}
+    return shape, [(LID, top), ((-OPEN, (0, -lh / 2 + 6, 4.4)), base)]
+
+
+DEVICES = {"macbook-pro": macbook_pro, "macbook-air": macbook_air, "laptop": xps, "laptop-dark": black}

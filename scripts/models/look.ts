@@ -45,7 +45,9 @@ await vite.listen()
 const own = process.env.STORELIT_BROWSER
 const browser = await chromium.launch({
   executablePath: own,
-  args: own ? ['--use-angle=gl-egl', '--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  args: own
+    ? ['--use-angle=gl-egl', '--ignore-gpu-blocklist']
+    : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
 })
 try {
   mkdirSync(out, { recursive: true })

@@ -5,20 +5,20 @@
  * a screenshot for the store, begins below it.
  */
 export const DEVICES = {
-  'android-round': { name: 'Android phone, round corners', of: 'android', screen: [1080, 2400] },
+  'android-round': { name: 'Android phone, round corners', of: 'android', screen: [1280, 2856] },
   'android-square': { name: 'Android phone, square corners', of: 'android', screen: [1440, 3120] },
-  phone: { name: 'Phone, no camera', of: 'any', screen: [1440, 3200] },
+  phone: { name: 'Phone, no camera', of: 'any', screen: [1216, 2688] },
   'iphone-pro': { name: 'iPhone Pro style', of: 'apple', screen: [1320, 2868] },
-  iphone: { name: 'iPhone style', of: 'apple', screen: [1179, 2556] },
+  iphone: { name: 'iPhone style', of: 'apple', screen: [1206, 2622] },
   'iphone-notch': { name: 'iPhone style, notch', of: 'apple', screen: [1170, 2532] },
-  'android-tablet': { name: 'Android tablet', of: 'android', screen: [1600, 2560] },
-  ipad: { name: 'iPad style', of: 'apple', screen: [2048, 2732] },
+  'android-tablet': { name: 'Android tablet', of: 'android', screen: [1752, 2800] },
+  ipad: { name: 'iPad style', of: 'apple', screen: [2064, 2752] },
   'macbook-pro': { name: 'MacBook Pro style', of: 'apple', screen: [3472, 2266], strip: 96, stands: true },
-  'macbook-air': { name: 'MacBook style, 13 inch', of: 'apple', screen: [2560, 1600], stands: true },
-  laptop: { name: 'Laptop, silver', of: 'any', screen: [2560, 1600], stands: true },
-  'laptop-dark': { name: 'Laptop, black', of: 'any', screen: [1920, 1080], stands: true },
+  'macbook-air': { name: 'MacBook Air style', of: 'apple', screen: [2560, 1664], strip: 64, stands: true },
+  laptop: { name: 'Laptop, silver', of: 'any', screen: [2880, 1800], stands: true },
+  'laptop-dark': { name: 'Laptop, black', of: 'any', screen: [2560, 1600], stands: true },
   imac: { name: 'iMac style', of: 'apple', screen: [4480, 2520], stands: true },
-  monitor: { name: 'Monitor', of: 'any', screen: [2560, 1440], stands: true },
+  monitor: { name: 'Monitor', of: 'any', screen: [3840, 2160], stands: true },
   window: { name: 'Browser window', of: 'any' },
 } as const
 export type DeviceId = keyof typeof DEVICES

@@ -1,20 +1,20 @@
 /**
- * The 3D models of real devices in `packages/render/models`, prepared by `scripts/models`. Whoever draws devices loads
+ * The 3D models of real devices in `packages/render/models`, drawn by `scripts/models`. Whoever draws devices loads
  * them once beforehand, from wherever the files are, so that drawing itself waits for nothing.
  */
 import * as THREE from 'three'
 import { ConvexGeometry } from 'three/examples/jsm/geometries/ConvexGeometry.js'
-import { legends } from './legends'
 import { type DeviceShape, SHAPES } from './shapes'
 
 export type ModelId = keyof typeof SHAPES
 export const MODEL_IDS = Object.keys(SHAPES) as ModelId[]
-/** Measures of a device that has a model. The others are drawn by our own code. */
+/** Measures of a device that has a model: all but the browser window. */
 export const shapeOfModel = (id: string): DeviceShape | undefined => (id in SHAPES ? SHAPES[id as ModelId] : undefined)
 
 /** What a part is made of. */
 export type MadeOf =
   | 'body'
+  | 'deep'
   | 'back'
   | 'seam'
   | 'ring'
@@ -37,7 +37,7 @@ export interface Model {
 }
 
 interface Head {
-  scenes: [{ extras: { hulls: number[][]; letters?: { z: number; print: [string, number, number, number][] } } }]
+  scenes: [{ extras: { hulls: number[][] } }]
   nodes: {
     mesh: number
     scale: [number, number, number]
@@ -49,7 +49,7 @@ interface Head {
   accessors: { bufferView: number; componentType: number; count: number }[]
   bufferViews: { byteOffset: number }[]
 }
-/** Reads only what `scripts/models/prepare.py` writes. */
+/** Reads only what `scripts/models/draw.py` writes. */
 function parse(file: ArrayBuffer): Model {
   const view = new DataView(file)
   if (file.byteLength < 28 || view.getUint32(0, true) !== 0x46546c67) throw new Error('This is not a device model.')
@@ -84,12 +84,7 @@ function parse(file: ArrayBuffer): Model {
     places[extras.piece] = matrix
     return { of: name as MadeOf, geometry, matrix }
   })
-  const { hulls, letters } = head.scenes[0].extras
-  if (letters) {
-    const geometry = legends(letters.print.map(([text, x, y, size]) => ({ text, x, y, size })))
-    geometry.translate(0, 0, letters.z + 0.08)
-    parts.push({ of: 'print', geometry, matrix: places[1]! })
-  }
+  const { hulls } = head.scenes[0].extras
   const pieces = places.filter(Boolean)
   return {
     parts,

@@ -135,8 +135,7 @@ def shape_in(path):
 
 def write_measures():
     """What the code needs to know about all models, from the models themselves."""
-    here = [f[:-4] for f in sorted(os.listdir(OUT)) if f.endswith(".glb")]
-    shapes = {name: shape_in(os.path.join(OUT, f"{name}.glb")) for name in sorted(here, key=[*DEVICES, *here].index)}
+    shapes = {name: shape_in(os.path.join(OUT, f"{name}.glb")) for name in DEVICES}
     with open(CODE, "w") as f:
         f.write(f"""/** Measures of the devices in packages/render/models, in millimetres. Written by scripts/models/draw.py. */
 export interface DeviceShape {{
@@ -150,9 +149,6 @@ export interface DeviceShape {{
   round?: readonly [number, number]
   /** Where our glass starts, from the side. */
   rim?: number
-  bend?: readonly (readonly [number, number])[]
-  gap?: readonly [number, number]
-  sunk?: number
   /** What sits over the screen: its width, its height, and its middle below the screen's upper edge. */
   cut?: readonly [number, number, number]
 }}
@@ -160,7 +156,7 @@ export const SHAPES = {json.dumps(shapes)} as const satisfies Record<string, Dev
 """)
 
 
-args = sys.argv[sys.argv.index("--") + 1 :]
+args = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
 for name in args or DEVICES:
     if name != "measures":
         draw(name)

@@ -10,10 +10,40 @@ export interface DeviceShape {
   round?: readonly [number, number]
   /** Where our glass starts, from the side. */
   rim?: number
-  bend?: readonly (readonly [number, number])[]
-  gap?: readonly [number, number]
-  sunk?: number
   /** What sits over the screen: its width, its height, and its middle below the screen's upper edge. */
   cut?: readonly [number, number, number]
 }
-export const SHAPES = {"iphone-pro": {"size": [78.0, 163.4, 8.75], "edge": [2.56, 2.52, 2.52], "corner": 12.8, "rim": 1.2, "cut": [15.9, 6.1, 5.3]}, "macbook-pro": {"size": [355.6, 243.0, 3.4], "edge": [4.2, 4.2, 12.2], "round": [5.2, 2.6], "cut": [12.4, 5.6, 4.7]}, "android-round": {"size": [71.2, 151.7, 7.97], "edge": [3.01, 2.9, 3.94], "corner": 8.58, "rim": 2.1}, "android-square": {"size": [75.9, 163.9, 11.0], "edge": [1.59, 2.59, 3.76], "corner": 5.18, "bend": [[0.4, -1.67], [0.5, -1.51], [0.6, -1.35], [0.7, -1.19], [0.9, -0.99], [1.1, -0.79], [1.3, -0.63], [1.5, -0.51], [1.7, -0.38], [2.0, -0.25], [2.4, -0.11], [3.0, -0.02]], "rim": 0.35}, "imac": {"size": [547, 376.82, 8.39], "edge": [14.31, 16.23, 69.01], "gap": [0.71, 0.0]}, "ipad": {"size": [214.9, 280.6, 5.9], "edge": [9.09, 9.09, 9.09], "corner": 10.34, "rim": 1.3}, "iphone-notch": {"size": [71.5, 146.7, 7.4], "edge": [3.45, 3.45, 3.45], "corner": 11.58, "rim": 1.0}, "iphone": {"size": [71.6, 147.6, 7.8], "edge": [3.26, 3.26, 3.26], "corner": 10.7, "rim": 1.0}, "laptop-dark": {"size": [322.8, 221.87, 3.46], "edge": [5.19, 17.42, 28.71], "gap": [0.0, 3.18], "sunk": 2.02}, "laptop": {"size": [312, 223, 10.31], "edge": [5.14, 15.23, 19.2], "gap": [0.01, 0.0]}, "macbook-air": {"size": [304.1, 212.4, 9.63], "edge": [8.55, 14.6, 18.43], "gap": [0.0, 0.31]}, "monitor": {"size": [614, 366, 26], "edge": [9.14, 15.45, 15.45], "gap": [0.0, 4.97], "sunk": 2.41}, "phone": {"size": [75.6, 165.1, 9.24], "edge": [2.3, 3.66, 3.66], "corner": 7.54, "bend": [[0.8, -0.55], [1.0, -0.37], [1.2, -0.18], [1.6, -0.03], [1.7, -0.0]], "rim": 0.75}} as const satisfies Record<string, DeviceShape>
+export const SHAPES = {
+  'iphone-pro': { size: [78.0, 163.4, 8.75], edge: [2.56, 2.52, 2.52], corner: 12.8, rim: 1.2, cut: [15.9, 6.1, 5.3] },
+  iphone: { size: [71.5, 149.6, 7.95], edge: [2.45, 2.41, 2.41], corner: 12.7, rim: 1.25, cut: [20.8, 6.0, 5.55] },
+  'iphone-notch': {
+    size: [71.5, 146.7, 7.8],
+    edge: [3.45, 3.44, 3.44],
+    corner: 11.4,
+    rim: 1.0,
+    cut: [26.8, 5.5, 2.74],
+  },
+  phone: { size: [76.5, 163.8, 8.9], edge: [2.42, 2.69, 2.69], corner: 7.2, rim: 0.9 },
+  'android-round': {
+    size: [71.9, 152.7, 8.4],
+    edge: [3.11, 3.07, 3.07],
+    corner: 13.0,
+    rim: 1.15,
+    cut: [4.4, 4.4, 5.0],
+  },
+  'android-square': {
+    size: [78.1, 163.6, 7.9],
+    edge: [2.33, 2.23, 2.23],
+    corner: 7.8,
+    rim: 0.95,
+    cut: [3.9, 3.9, 3.4],
+  },
+  ipad: { size: [215.5, 281.6, 5.1], edge: [8.46, 8.41, 8.41], corner: 14.2, rim: 0.95 },
+  'android-tablet': { size: [187.8, 289.5, 5.3], edge: [8.97, 9.02, 9.02], corner: 9.6, round: [3.4, 3.4], rim: 0.95 },
+  'macbook-pro': { size: [355.6, 243.0, 3.4], edge: [4.2, 4.2, 12.2], round: [5.2, 2.6], cut: [12.4, 5.6, 4.7] },
+  'macbook-air': { size: [304.1, 212.4, 3.6], edge: [6.91, 6.91, 16.8], round: [5.6, 0.0], cut: [36.0, 6.9, 3.45] },
+  laptop: { size: [309.5, 209.7, 4.4], edge: [3.98, 5.8, 15.44] },
+  'laptop-dark': { size: [355.0, 248.0, 4.2], edge: [5.21, 8.0, 24.63] },
+  imac: { size: [547.0, 374.8, 11.5], edge: [12.51, 12.8, 68.39] },
+  monitor: { size: [612.1, 355.6, 61.0], edge: [7.68, 7.68, 12.26] },
+} as const satisfies Record<string, DeviceShape>

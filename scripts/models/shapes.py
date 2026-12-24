@@ -33,13 +33,14 @@ class Loop:
         return Loop(self.p + (x, y), self.n)
 
 
-def box(w, h, r, x=0.0, y=0.0, steps=16):
-    """A rectangle with round corners. `r` is one radius or four: upper right, upper left, lower left, lower right."""
+def box(w, h, r, x=0.0, y=0.0, steps=16, exact=False):
+    """A rectangle with round corners. `r` is one radius or four: upper right, upper left, lower left, lower right. Small
+    corners get fewer points, unless they have to be as many as those of another box."""
     radii = [max(v, 1e-3) for v in (r if isinstance(r, (tuple, list)) else (r,) * 4)]
     p, n = [], []
     for i, (sx, sy) in enumerate(((1, 1), (-1, 1), (-1, -1), (1, -1))):
         q = radii[i]
-        many = 1 if q < 0.02 else max(3, min(steps, round(steps * math.sqrt(q / 6))))
+        many = steps if exact else 1 if q < 0.02 else max(3, min(steps, round(steps * math.sqrt(q / 6))))
         for k in range(many + 1):
             a = math.pi / 2 * (i + k / many)
             d = (math.cos(a), math.sin(a))
@@ -56,6 +57,35 @@ def circle(r, x=0.0, y=0.0, steps=48):
 
 def pill(w, h, x=0.0, y=0.0, steps=16):
     return box(w, h, min(w, h) / 2, x, y, steps)
+
+
+def rounded(corners, radii, steps=8):
+    """Any outline with its corners rounded, inwards and outwards. Counterclockwise."""
+    v = np.asarray(corners, dtype=float)
+    p, n = [], []
+    for i, r in enumerate(radii):
+        before, after = unit(v[i] - v[i - 1]), unit(v[(i + 1) % len(v)] - v[i])
+        n1, n2 = np.array((before[1], -before[0])), np.array((after[1], -after[0]))
+        turn = math.atan2(before[0] * after[1] - before[1] * after[0], before @ after)
+        out = 1 if turn > 0 else -1
+        r = max(r, 1e-3)
+        start = v[i] - before * r * math.tan(abs(turn) / 2)
+        middle = start - n1 * r * out
+        many = 1 if r < 0.02 else steps
+        for k in range(many + 1):
+            a = turn * k / many
+            d = np.array((n1[0] * math.cos(a) - n1[1] * math.sin(a), n1[0] * math.sin(a) + n1[1] * math.cos(a)))
+            p.append(middle + d * r * out)
+            n.append(d)
+    return Loop(p, n)
+
+
+def bar(role, profile, wide, soft=0.6):
+    """Something that has the same outline all along x. `profile` is seen from its right: (-z, y)."""
+    edge = [(soft, 0), (0, soft), (0, wide - soft), (soft, wide)]
+    out = rim(role, profile, edge) + plate(role, profile.at(soft), wide)
+    out += [(role_, p, -n) for role_, p, n in plate(role, profile.at(soft), 0)]
+    return turned(out, ((0, 0, -1), (0, 1, 0), (1, 0, 0)), (-wide / 2, 0, 0))
 
 
 def cut(loop, where):
@@ -138,6 +168,20 @@ def rim(role, loop, edge, seams=(), seam="seam", push=None):
     return [(role, p[~other[j]], m[~other[j]]), (seam, p[other[j]], m[other[j]])]
 
 
+def swell(role, loops, heights):
+    """A skin over outlines of as many points each, which may shrink faster than their corners would allow. It starts at
+    the outermost."""
+    half = np.array([np.abs(l.p).max(0).min() for l in loops])
+    d = np.stack((np.diff(heights), -np.diff(half)), 1)
+    n = np.zeros((len(loops), 2))
+    n[:-1] += d
+    n[1:] += d
+    n = unit(n)
+    rows = np.stack([np.column_stack((l.p, np.full(len(l.p), z))) for l, z in zip(loops, heights)])
+    normals = np.stack([np.column_stack((l.n * a, np.full(len(l.p), b))) for l, (a, b) in zip(loops, n)])
+    return [(role, *weave(rows, normals)[:2])] + plate(role, loops[-1].p, heights[-1])
+
+
 def plate(role, line, z=0.0, holes=(), up=1):
     """A flat face inside a line of points, with holes in it."""
     lines = [np.asarray(line)[:, :2], *[np.asarray(h)[:, :2] for h in holes]]
@@ -167,10 +211,10 @@ def inside(points, line):
     return ((over & cross).sum(1) % 2) == 1
 
 
-def raised(role, loop, edge, top=None, **more):
+def raised(role, loop, edge, top=None, holes=(), **more):
     """An edge with a flat face at its end."""
     a, z = edge[-1]
-    return rim(role, loop, edge, **more) + plate(top or role, loop.at(a), z)
+    return rim(role, loop, edge, **more) + plate(top or role, loop.at(a), z, holes)
 
 
 def moved(shape, x=0.0, y=0.0, z=0.0):
@@ -246,14 +290,21 @@ def lens(r, high, x=0.0, y=0.0, wall=0.95, eye=0.3, open_=0.62, ring="ring", dee
     top = high - 0.3
     out = rim(ring, line, edge)
     out += plate("lens", circle(glass, x, y, steps).p, top, [circle(clear, x, y, steps).p])
+    return out + barrel(clear, small, x, y, top, deep)
+
+
+def barrel(clear, small, x=0.0, y=0.0, top=0.0, deep=1.7):
+    """What lies behind the clear part of a camera's glass, down from `top`: a tube that narrows to a lens."""
+    c = circle(clear, x, y, max(32, min(72, round(clear * 14))))
+    d = deep / 1.7
     # The black print under the glass ends in a fine step.
-    c = circle(clear, x, y, steps)
-    out += rim("iris", c, [(0, top), (0.05, top - 0.25), (clear * 0.16, top - 0.5)])
-    out += rim("dark", c, [(clear * 0.16, top - 0.5), (clear * 0.2, top - 0.62)])
-    out += rim("iris", c, [(clear * 0.2, top - 0.62), (clear * 0.34, top - 0.75), (clear * 0.42, top - deep + 0.5)])
-    out += rim("lens", c, [(clear * 0.42, top - deep + 0.5), (clear - small * 1.04, top - deep + 0.35)])
-    out += dome("coat", small * 1.06, small * 0.34, x, y, top - deep + 0.3, 48)
-    out += rim("iris", circle(small * 0.62, x, y, 48), [(-0.07, top - deep + 0.3 + small * 0.215), (0.0, top - deep + 0.33 + small * 0.225)])
+    out = rim("iris", c, [(0, top), (0.05, top - 0.25 * d), (clear * 0.16, top - 0.5 * d)])
+    out += rim("dark", c, [(clear * 0.16, top - 0.5 * d), (clear * 0.2, top - 0.62 * d)])
+    out += rim("iris", c, [(clear * 0.2, top - 0.62 * d), (clear * 0.34, top - 0.75 * d), (clear * 0.42, top - 1.2 * d)])
+    inner = max(clear * 0.44, clear - small * 1.04)
+    out += rim("dark", c, [(clear * 0.42, top - 1.2 * d), (inner, top - 1.35 * d)])
+    r = clear - inner
+    out += dome("coat", r * 1.02, r * 0.34, x, y, top - 1.4 * d, 40)
     return out
 
 
@@ -264,7 +315,7 @@ def flash(r, x=0.0, y=0.0, z=0.0):
     for k in range(rings):
         a = r * 0.94 * k / rings
         b = r * 0.94 * (k + 0.8) / rings
-        edge += [(a + r * 0.06, 0.05), ((a + b) / 2 + r * 0.06, 0.16), (b + r * 0.06, 0.05)]
+        edge += [(a + r * 0.06, 0.05), ((a + b) / 2 + r * 0.06, 0.11), (b + r * 0.06, 0.05)]
     out = plate("ring", circle(r + 0.22, x, y, 48).p, 0.02, [circle(r, x, y, 48).p])
     return moved(out + rim("flash", circle(r, x, y, 48), edge) + dot("lamp", r * 0.07, x, y, 0.05), z=z)
 

@@ -1,8 +1,8 @@
 """Phones and tablets, seen from the front: x and y from the middle, z = 0 at the glass, the back at -depth."""
 import numpy as np
-from shapes import ON, box, button, circle, curve, dot, flash, lens, moved, pill, plate, raised, rim, slot, turned
+from shapes import ON, barrel, box, button, circle, curve, dot, flash, lens, pill, plate, raised, rim, slot, turned
 
-FLAT = ((0, (0, 0, 0)))
+FLAT = (0, (0, 0, 0))
 
 
 def screen_in(w, h, pixels, density):
@@ -25,7 +25,8 @@ class Slab:
     def body(self, front, back, seams=(), rim_=1.2, role="body", steps=20):
         """`front` and `back` are how round the edges are: how far in, how far along z. The back stays open from there."""
         (fa, fz), (ba, bz) = front, back
-        line = box(self.w, self.h, self.corner, steps=steps)
+        line = self.line = box(self.w, self.h, self.corner, steps=steps)
+        self.inner = ba + 0.4
         edge = [
             (ba + 0.4, -self.d),
             *curve((ba, -self.d), (0, bz - self.d), "in", 12),
@@ -34,6 +35,12 @@ class Slab:
         ]
         self.add(rim(role, line, edge, seams))
         return line.at(ba + 0.4)
+
+    def glass(self, holes=(), role="back"):
+        """A pane over the whole back, in a fine line."""
+        a = self.inner
+        self.back(self.line.at(a), [self.line.at(a + 0.1)], "well")
+        self.back(self.line.at(a + 0.1), holes, role)
 
     def back(self, line, holes=(), role="back", z=0.0):
         """The flat back. `line` and `holes` are as seen from the front."""
@@ -89,6 +96,11 @@ def window(s, line, role, groove=0.14):
     s.behind(raised(role, line, [(groove, -0.05), (groove, 0), (groove + 0.06, 0.03)]), 0)
 
 
+def foot_of(out, high, soft=0.4, steep=0.75):
+    """The edge of something that rises from the back in a hollow curve and ends in a small round one."""
+    return [(-out - 0.02, -0.01), *curve((-out, 0), (-0.1, high * steep), "in", 8, 1.9), (0, high - soft), *curve((0, high - soft), (soft, high), "z", 5)[1:]]
+
+
 def iphone_pro():
     w, h, d = 78.0, 163.4, 8.75
     edge = screen_in(w, h, (1320, 2868), 460)
@@ -127,4 +139,178 @@ def iphone_pro():
     return {"size": [w, h, d], "edge": edge, "corner": s.corner, "rim": 1.2, "cut": [15.9, 6.1, 5.3]}, [(FLAT, s.parts)]
 
 
-DEVICES = {"iphone-pro": iphone_pro}
+def iphone_buttons(s, action=6.6, control=None):
+    y = s.h / 2
+    s.left(button(action, 2.6, 0.45), y - 34.5)
+    s.left(button(11.2, 2.6, 0.45), y - 48.6)
+    s.left(button(11.2, 2.6, 0.45), y - 63.0)
+    s.right(button(17.6, 2.6, 0.45), y - 55.8)
+    if control:
+        s.right(plate("dark", pill(17.6, 3.1).p, 0.015, [pill(17.2, 2.7).p]) + plate("back", pill(17.2, 2.7).p, 0.02), y - control)
+
+
+def iphone_below(s, left, right):
+    port(s)
+    screws(s, 7.0)
+    holes_below(s, [-(12.4 + i * 2.25) for i in range(left)] + [12.4 + i * 2.25 for i in range(right)])
+    s.add(plate("dark", pill(22, 0.5, 0, s.h / 2 - 1.2).p, 0.03))
+
+
+def iphone():
+    w, h, d = 71.5, 149.6, 7.95
+    edge = screen_in(w, h, (1206, 2622), 460)
+    s = Slab(w, h, d, 12.7)
+    s.body((0.95, 0.95), (1.3, 1.3), s.seams([("l", 15.6), ("r", 15.6), ("l", h - 15.6), ("r", h - 15.6), ("t", 56), ("b", 15.6)], 1.2))
+    x, y, high = -w / 2, h / 2, 1.7
+    # Two cameras on a pill that grows out of the glass.
+    island = pill(20.6, 36.6, x + 13.8, y - 22.9, 20)
+    s.glass([mirror(island.at(-1.7))])
+    s.behind(raised("back", island, foot_of(1.7, high, 0.55)))
+    for cy, eye, clear in ((14.0, 0.24, 0.66), (31.8, 0.3, 0.6)):
+        s.behind(lens(7.9, 1.9, x + 13.8, y - cy, 0.85, eye, clear, deep=1.6), high)
+    s.behind(dot("dark", 0.45, x + 21.4, y - 22.9, 0.03), high)
+    s.behind(flash(3.1, x + 30.7, y - 22.9))
+    iphone_buttons(s, 6.6, 98.1)
+    iphone_below(s, 5, 6)
+    return {"size": [w, h, d], "edge": edge, "corner": s.corner, "rim": 1.25, "cut": [20.8, 6.0, 5.55]}, [(FLAT, s.parts)]
+
+
+def iphone_notch():
+    w, h, d = 71.5, 146.7, 7.8
+    edge = screen_in(w, h, (1170, 2532), 460)
+    s = Slab(w, h, d, 11.4)
+    s.body((0.55, 0.55), (0.6, 0.6), s.seams([("l", 15.0), ("r", 15.0), ("l", h - 15.0), ("r", h - 15.0), ("t", 57), ("b", 14.6)], 1.2))
+    s.glass()
+    x, y = -w / 2, h / 2
+    s.behind(lens(8.2, 2.1, x + 14.0, y - 14.0, 0.9, 0.3, 0.6, deep=1.7))
+    s.behind(dot("dark", 0.5, x + 25.2, y - 14.0, 0.03) + flash(3.1, x + 31.0, y - 14.0))
+    iphone_buttons(s)
+    iphone_below(s, 6, 6)
+    return {"size": [w, h, d], "edge": edge, "corner": s.corner, "rim": 1.0, "cut": [26.8, 5.5, 2.74]}, [(FLAT, s.parts)]
+
+
+def pixel():
+    w, h, d = 71.9, 152.7, 8.4
+    edge = screen_in(w, h, (1280, 2856), 495)
+    s = Slab(w, h, d, 13.0)
+    s.body((0.8, 0.8), (0.9, 0.9), s.seams([("l", 26), ("r", 26), ("l", h - 17), ("r", h - 17), ("t", 27), ("b", 27)], 1.0))
+    x, y, high = -w / 2, h / 2, 2.5
+    # A bar from side to side: polished metal round one long pane of black glass.
+    bar = pill(65.0, 24.3, 0, y - 26.0, 24)
+    s.glass([mirror(bar.at(-0.35))])
+    s.behind(rim("ring", bar, [(-0.36, -0.01), *curve((-0.35, 0), (0, 0.3), "in", 3), (0, high - 0.5), *curve((0, high - 0.5), (0.5, high), "z", 6)[1:], (0.8, high), (0.85, high - 0.15)]))
+    eyes = [(13.6, 3.3, 1.7, 1.3), (29.2, 5.4, 2.4, 1.6), (43.9, 4.3, 1.9, 1.5)]
+    at = y - 26.0
+    s.behind(plate("lens", bar.at(0.85), high - 0.15, [circle(r, x + cx, at, 48).p for cx, r, _, _ in eyes]))
+    for cx, r, small, deep in eyes:
+        s.behind(barrel(r, small, x + cx, at, high - 0.15, deep))
+    s.behind(flash(3.1, x + 57.2, at, high - 0.15) + dot("iris", 0.8, x + 51.0, at + 7.2, high - 0.13))
+    s.right(button(11.7, 2.7, 0.45), y - 48.6)
+    s.right(button(20.8, 2.7, 0.45), y - 72.7)
+    port(s, 9.0, 3.2)
+    for side in (-1, 1):
+        s.below(slot(11.5, 1.7), side * 16.5)
+    return {"size": [w, h, d], "edge": edge, "corner": s.corner, "rim": 1.15, "cut": [4.4, 4.4, 5.0]}, [(FLAT, s.parts)]
+
+
+def galaxy():
+    w, h, d = 78.1, 163.6, 7.9
+    edge = screen_in(w, h, (1440, 3120), 498)
+    s = Slab(w, h, d, 7.8)
+    s.body((0.7, 0.7), (0.75, 0.75), s.seams([("l", 20), ("r", 20), ("l", h - 18), ("r", h - 18), ("t", 58), ("b", 20)], 1.1))
+    x, y, high = -w / 2, h / 2, 1.0
+    island = pill(21.6, 58.8, x + 15.2, y - 32.2, 22)
+    s.glass([mirror(island.at(-0.5))])
+    s.behind(raised("back", island, foot_of(0.5, high, 0.4, 0.5)))
+    for cy, eye, clear in ((13.6, 0.2, 0.5), (32.2, 0.24, 0.46), (50.8, 0.18, 0.4)):
+        s.behind(lens(8.1, 1.8, x + 15.2, y - cy, 0.6, eye, clear, deep=1.45), high)
+    s.behind(lens(4.6, 1.5, x + 33.6, y - 13.8, 0.5, 0.26, 0.56, deep=1.15))
+    s.behind(lens(4.6, 1.5, x + 33.6, y - 32.3, 0.5, 0.26, 0.56, deep=1.15))
+    s.behind(flash(2.1, x + 33.6, y - 23.1))
+    s.right(button(20.0, 2.5, 0.45), y - 40.4)
+    s.right(button(13.4, 2.5, 0.45), y - 66.7)
+    port(s, 9.0, 3.2)
+    s.below(slot(12.5, 1.5), 18.5)
+    s.below(plate("well", circle(3.1, steps=32).p, 0.02, [circle(2.85, steps=32).p]), -29.5)
+    holes_below(s, [-11.5], 0.6)
+    return {"size": [w, h, d], "edge": edge, "corner": s.corner, "rim": 0.95, "cut": [3.9, 3.9, 3.4]}, [(FLAT, s.parts)]
+
+
+def plain():
+    """A phone with its camera under the screen, which some makers have. Its back is quiet: no fan, no lights, no name."""
+    w, h, d = 76.5, 163.8, 8.9
+    edge = screen_in(w, h, (1216, 2688), 431)
+    s = Slab(w, h, d, 7.2)
+    s.body((0.6, 0.6), (0.7, 0.7), s.seams([("l", 20), ("r", 20), ("l", h - 20), ("r", h - 20), ("t", 58), ("b", 20)], 1.1))
+    x, y = -w / 2, h / 2
+    eyes = [(14.2, 14.6, 0.3, 0.6), (14.2, 33.2, 0.24, 0.62), (32.0, 14.6, 0.2, 0.5)]
+    s.glass([mirror(circle(7.0, x + a, y - b, 72).p) for a, b, _, _ in eyes])
+    for a, b, eye, clear in eyes:
+        s.behind(lens(7.0, 0.5, x + a, y - b, 0.6, eye, clear, deep=1.6))
+    s.behind(flash(2.6, x + 32.0, y - 33.2))
+    s.right(button(12.5, 2.6, 0.45), y - 66)
+    s.right(button(21.0, 2.6, 0.45), y - 44)
+    port(s, 9.0, 3.2)
+    s.below(slot(12.5, 1.5), 18.5)
+    holes_below(s, [-11.5], 0.6)
+    return {"size": [w, h, d], "edge": edge, "corner": s.corner, "rim": 0.9}, [(FLAT, s.parts)]
+
+
+def ipad():
+    w, h, d = 215.5, 281.6, 5.1
+    edge = screen_in(w, h, (2064, 2752), 264)
+    s = Slab(w, h, d, 14.2)
+    line = s.body((0.5, 0.45), (0.9, 0.9), s.seams([("l", 24), ("r", 24), ("l", h - 24), ("r", h - 24), ("t", 62), ("t", w - 62), ("b", 62), ("b", w - 62)], 1.4))
+    x, y, high = -w / 2, h / 2, 2.0
+    island = box(29.4, 29.4, 8.4, x + 21.4, y - 21.4, 20)
+    s.back(line, [mirror(island.at(-1.5))], "body")
+    s.behind(raised("body", island, foot_of(1.5, high, 0.35, 0.8), holes=[circle(5.9, x + 15.7, y - 15.7, 72).p]))
+    s.behind(lens(6.2, 0.9, x + 15.7, y - 15.7, 0.6, 0.3, 0.62, deep=1.5), high)
+    s.behind(plate("ring", circle(4.7, x + 15.9, y - 28.2, 48).p, 0.02) + dot("lens", 4.4, x + 15.9, y - 28.2, 0.04, 48), high)
+    s.behind(flash(3.6, x + 28.6, y - 21.6) + dot("dark", 0.55, x + 28.6, y - 12.6, 0.03) + dot("lens", 1.3, x + 28.6, y - 30.6, 0.03), high)
+    # Three contacts for a keyboard.
+    for i in (-1, 0, 1):
+        s.behind(plate("well", circle(1.75, i * 6.2, -h / 2 + 9.2, 28).p, 0.015, [circle(1.55, i * 6.2, -h / 2 + 9.2, 28).p]) + dot("chrome", 1.5, i * 6.2, -h / 2 + 9.2, 0.02, 28))
+    s.above(button(12.5, 1.9, 0.4), w / 2 - 25)
+    s.right(button(13.0, 1.9, 0.4), y - 31)
+    s.right(button(13.0, 1.9, 0.4), y - 46.5)
+    s.below(slot(8.9, 2.9))
+    for put in (s.below, s.above):
+        for side in (-1, 1):
+            for i in range(9):
+                put(dot("dark", 0.72, 0, 0, 0.02, 14), side * (52 + i * 2.7))
+    # The camera sits in the middle of a long side.
+    s.add(dot("iris", 1.5, w / 2 - 4.4, 0, 0.35, 24) + dot("coat", 0.6, w / 2 - 4.4, 0, 0.4, 16))
+    return {"size": [w, h, d], "edge": edge, "corner": s.corner, "rim": 0.95}, [(FLAT, s.parts)]
+
+
+def tablet():
+    w, h, d = 187.8, 289.5, 5.3
+    edge = screen_in(w, h, (1752, 2800), 262)
+    s = Slab(w, h, d, 9.6)
+    s.body((0.5, 0.5), (0.7, 0.7), s.seams([("l", 26), ("r", 26), ("l", h - 26), ("r", h - 26), ("t", 30), ("t", w - 30), ("b", 30), ("b", w - 30)], 1.4))
+    s.back(s.line.at(s.inner), (), "body")
+    x, y = -w / 2, h / 2
+    for cy, eye, clear in ((14.2, 0.24, 0.4), (32.0, 0.2, 0.36)):
+        s.behind(lens(7.7, 2.1, x + 14.2, y - cy, 0.65, eye, clear, deep=1.7))
+    s.behind(flash(2.3, x + 14.2, y - 45.6))
+    s.right(button(13.0, 1.9, 0.4), y - 38)
+    s.right(button(24.0, 1.9, 0.4), y - 64)
+    for put in (s.below, s.above):
+        for side in (-1, 1):
+            put(slot(21, 1.25, lip=0.08), side * 50)
+    s.below(slot(8.9, 2.9))
+    s.add(dot("iris", 1.5, w / 2 - 4.6, 0, 0.35, 24) + dot("coat", 0.6, w / 2 - 4.6, 0, 0.4, 16))
+    return {"size": [w, h, d], "edge": edge, "corner": s.corner, "round": [3.4, 3.4], "rim": 0.95}, [(FLAT, s.parts)]
+
+
+DEVICES = {
+    "iphone-pro": iphone_pro,
+    "iphone": iphone,
+    "iphone-notch": iphone_notch,
+    "phone": plain,
+    "android-round": pixel,
+    "android-square": galaxy,
+    "ipad": ipad,
+    "android-tablet": tablet,
+}
