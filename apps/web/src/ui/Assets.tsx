@@ -109,7 +109,7 @@ function ScreenKind({ asset, types }: { asset: Asset; types: Product['types'] })
       value={asset.screen ?? ''}
       onChange={(e) => update((p) => withScreenKind(p, asset.id, (e.target.value || undefined) as Shape | undefined))}
     >
-      <option value="">By its size: {SCREEN_NAMES[shapeOfAsset({ types }, plain)]}</option>
+      <option value="">{SCREEN_NAMES[shapeOfAsset({ types }, plain)]} (by its size)</option>
       {SCREENS.map((s) => (
         <option key={s} value={s}>
           {SCREEN_NAMES[s]}

@@ -68,6 +68,7 @@ export function Folding({
   device,
   fold,
   of,
+  inline = false,
   onDevice,
   onFold,
 }: {
@@ -76,39 +77,56 @@ export function Folding({
   fold: number | undefined
   /** Which device this is about, for screen readers. */
   of: string
-  onDevice(id: DeviceId): void
-  /** Missing where nothing is seen of the angle. */
-  onFold?(degrees: number): void
+  /** In one row, for a bar. */
+  inline?: boolean
+  /** Missing where only one screen will do. */
+  onDevice?(id: DeviceId): void
+  onFold(degrees: number): void
 }) {
   const folding = foldingOf(device)
   const angles = anglesOf(device)
   if (!folding || !angles) return null
-  const now = foldOf(device, fold)!
+  const now = Math.round(foldOf(device, fold)!)
+  const [min, max] = angles
   return (
-    <fieldset aria-label={`Folding of ${of}`} className="space-y-1.5 normal-case">
-      <div className="flex gap-1">
-        {[folding.shut, folding.open].map((id) => (
-          <button
-            key={id}
-            type="button"
-            aria-pressed={id === device}
-            title={`${SCREEN_NAMES[shapeOf(id)]}. It has a screenshot of its own.`}
-            className="btn grow px-2 py-0.5 text-[11px] aria-pressed:border-dim aria-pressed:bg-[#5a5a5a]"
-            onClick={() => id !== device && onDevice(id)}
-          >
-            {id === folding.shut ? 'Outer screen' : 'Inner screen'}
-          </button>
-        ))}
-      </div>
-      {onFold && (
-        <Slider
-          name="Opened"
-          min={angles[0]}
-          max={angles[1]}
-          value={now}
-          shown={`${Math.round(now)}°`}
-          onChange={onFold}
-        />
+    <fieldset
+      aria-label={`Folding of ${of}`}
+      className={inline ? 'flex shrink-0 items-center gap-1.5' : 'space-y-1.5 normal-case'}
+    >
+      {onDevice && (
+        <div className="flex gap-1">
+          {[folding.shut, folding.open].map((id) => (
+            <button
+              key={id}
+              type="button"
+              aria-label={id === folding.shut ? 'Outer screen' : 'Inner screen'}
+              aria-pressed={id === device}
+              title={`${SCREEN_NAMES[shapeOf(id)]}. It has a screenshot of its own.`}
+              className="btn grow px-2 py-0.5 text-[11px] aria-pressed:border-dim aria-pressed:bg-[#5a5a5a]"
+              onClick={() => id !== device && onDevice(id)}
+            >
+              {id === folding.shut ? 'Outer' : 'Inner'}
+              {!inline && ' screen'}
+            </button>
+          ))}
+        </div>
+      )}
+      {inline ? (
+        <label className="flex items-center gap-1.5" title="How far it is open">
+          <input
+            type="range"
+            aria-label="Opened"
+            className="w-20 accent-[#b4b4b4]"
+            min={min}
+            max={max}
+            value={now}
+            aria-valuetext={`${now}°`}
+            onChange={(e) => onFold(Number(e.target.value))}
+          />
+          <span className="w-8 tabular-nums">{now}°</span>
+        </label>
+      ) : (
+        <Slider name="Opened" min={min} max={max} value={now} shown={`${now}°`} onChange={onFold} />
       )}
     </fieldset>
   )

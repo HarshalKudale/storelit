@@ -1,16 +1,16 @@
 /** One device for all pictures of a kind: every iPhone picture, every tablet picture, and so on. */
 import { devicesFor, inCommon, type Plan, placedIn, withDevices } from '@storelit/core'
 import type { Kit } from '@storelit/kits'
-import { type DeviceId, type KitDocument, type Product, SCREENS, type Shape } from '@storelit/schema'
+import { type DeviceId, type KitDocument, type Product, SCREENS, type Shape, shapeOf } from '@storelit/schema'
 import type { Template } from '@storelit/templates'
 import { DeviceSelect, Folding } from './Devices'
 
 const NAMES: Record<Shape, string> = {
-  phone: 'Phone',
-  tablet: 'Tablet',
-  desktop: 'Computer',
-  cover: 'Foldable, outer',
-  inner: 'Foldable, inner',
+  phone: 'Phone pictures',
+  tablet: 'Tablet pictures',
+  desktop: 'Computer pictures',
+  cover: 'Outer screen pictures',
+  inner: 'Inner screen pictures',
 }
 
 export function KitDevices({
@@ -39,9 +39,9 @@ export function KitDevices({
       change((d) => withDevices(product, kit, template, d, kind, to), merge)
     return (
       <div key={kind} className="space-y-1.5 text-[11px] text-[#c4c4c4]">
-        <span className="block">{NAMES[kind]} pictures</span>
+        <span className="block">{NAMES[kind]}</span>
         <DeviceSelect
-          label={`Device in ${NAMES[kind].toLowerCase()} pictures`}
+          label={`Device in ${NAMES[kind].toLowerCase()}`}
           ids={devicesFor(kit)}
           value={chosen ? (device ?? 'mixed') : 'own'}
           wide={kind !== 'phone' && kind !== 'cover'}
@@ -52,10 +52,11 @@ export function KitDevices({
         </DeviceSelect>
         {device && (
           <Folding
-            of={`${NAMES[kind].toLowerCase()} pictures`}
+            of={NAMES[kind].toLowerCase()}
             device={device}
             fold={fold}
-            onDevice={(id) => set({ device: id })}
+            // Pictures of one screen are of that one.
+            {...(shapeOf(device) === kind ? {} : { onDevice: (id: DeviceId) => set({ device: id }) })}
             onFold={(degrees) => set({ fold: degrees }, `fold-${kind}`)}
           />
         )}

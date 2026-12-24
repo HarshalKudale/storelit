@@ -102,7 +102,7 @@ export function LayerOptions({
       )}
       {layer.type === 'screen' && (
         <>
-          <span className="max-w-28 truncate text-dim">{asset?.name ?? 'Empty'}</span>
+          <span className="max-w-28 min-w-16 truncate text-dim">{asset?.name ?? 'Empty'}</span>
           <button type="button" className="btn" onClick={onPick}>
             Change…
           </button>
@@ -128,7 +128,8 @@ export function LayerOptions({
       )}
       {canPose && pose && device && !bare && (
         <Folding
-          of="this device"
+          inline
+          of="this phone"
           device={device}
           fold={layer.type === 'screen' ? layer.fold : undefined}
           onDevice={choose}
