@@ -246,6 +246,10 @@ test('one frame is tried in the quality of the export, which the project can kee
   expect(checked.export).toBe('best: traced light, 128 samples, 30 fps')
   expect(checked.files[0]).toMatch(/^hero-square-4k\.mp4 \(2160×2160, \d+ frames\)$/)
 
+  // Also for a mockup that is only named here, while the project shows a simple one.
+  const named = await json('check', 'Fine', 'mockups', '--template', 'leaf-shade', '--quality', 'best')
+  expect(named[0].export).toBe('best: traced light, 512 samples')
+
   // Kept for films and for mockups apart.
   const kept = {
     cinematics: { quality: 'high' },
@@ -262,6 +266,8 @@ test('one frame is tried in the quality of the export, which the project can kee
     [['export', ...film, '--quality', 'quick', '--samples', '64'], 'no samples'],
     [['export', 'Fine', 'cinematics', '--film', 'poster', '--samples', '64'], 'plain colours'],
     [['export', 'Fine', 'play-store', '--samples', '64'], 'realistic mockups only'],
+    [['export', 'Fine', 'mockups', '--template', 'solo', '--quality', 'best'], 'realistic mockups only'],
+    [['export', 'Fine', 'mockups', '--fps', '60'], 'cinematics only'],
     [['preview', ...film, '--quality', 'best'], '--still'],
   ] as const) {
     const wrong = await storelit([...args])

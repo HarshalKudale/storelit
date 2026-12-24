@@ -271,7 +271,11 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
       )
     const scene = mockups ? sceneRun(product, MOCKUPS.id, own)?.job.film.id : undefined
     if (scene && asks) product = applyChange(product, { kits: { mockups: { template: scene, ...quality } } }, own)
-    if (o.samples !== undefined && !films && !scene) stop('--samples goes with cinematics and realistic mockups only.')
+    // Said rather than passed over in silence. Flat pictures are always quick, so that much may be asked of them.
+    const idle =
+      !films && !scene && (['samples', 'resolution', 'quality'] as const).find((k) => o[k] && o[k] !== 'quick')
+    if (idle) stop(`--${idle} goes with cinematics and realistic mockups only.`)
+    if (o.fps && !films) stop('--fps goes with cinematics only.')
     // The sizes of a realistic mockup are kept apart from those of films.
     if (o.format) {
       const skip = FORMAT_IDS.filter((f) => !o.format?.includes(f))
