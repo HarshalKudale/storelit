@@ -1,5 +1,5 @@
 // Draws devices from every side into out/devices/, to judge by eye.
-// Run: node scripts/models/look.ts [device ...] [--sides=front,left,right,back,top,edge] [--pose=yaw,pitch,spin] [--size=1200] [--crop=left,top,width,height] [--ground=#e9e9ec] [--body=#8e8880] [--blank] [--out=out/devices] [--port=4196]
+// Run: node scripts/models/look.ts [device ...] [--sides=front,left,right,back,top,edge] [--pose=yaw,pitch,spin] [--fold=0-180] [--size=1200] [--crop=left,top,width,height] [--ground=#e9e9ec] [--body=#8e8880] [--blank] [--out=out/devices] [--port=4196]
 // --crop keeps a part of the picture, each number from 0 to 1. --blank leaves the screens empty. STORELIT_BROWSER=/usr/bin/brave draws with the graphics card.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { chromium } from '@playwright/test'
@@ -30,6 +30,8 @@ const CAPTURES = {
   phone: { apple: shot('halfpace', 'phone', 0), other: shot('loam', 'phone', 0) },
   tablet: { apple: shot('halfpace', 'tablet', 0), other: shot('halfpace', 'tablet', 1) },
   desktop: { apple: shot('penmark', 'desktop', 0), other: shot('penmark', 'desktop', 1) },
+  cover: { apple: shot('halfpace', 'phone', 0), other: shot('loam', 'phone', 0) },
+  inner: { apple: shot('halfpace', 'tablet', 0), other: shot('halfpace', 'tablet', 1) },
 }
 const APPLE = /^(iphone|ipad|macbook|imac)/
 const numbers = (text: string) => text.split(',').map(Number)
@@ -53,6 +55,7 @@ try {
   mkdirSync(out, { recursive: true })
   const crop = option('crop', '')
   const pose = option('pose', '')
+  const fold = option('fold', '')
   const ids = (wanted.length ? wanted : DEVICE_IDS.filter((d) => d !== 'window')) as DeviceId[]
   const queue = ids.flatMap((id) =>
     (pose ? ['pose'] : option('sides', 'front,left,back').split(',')).map((side) => ({ id, side })),
@@ -77,9 +80,10 @@ try {
             option('ground', '#e9e9ec'),
             option('body', ''),
             crop ? numbers(crop) : undefined,
+            fold ? Number(fold) : undefined,
           ],
         )
-        writeFileSync(`${out}/${id}-${side}.png`, Buffer.from(data, 'base64'))
+        writeFileSync(`${out}/${id}-${side}${fold && `-${fold}`}.png`, Buffer.from(data, 'base64'))
       }
     }),
   )

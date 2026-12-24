@@ -10,8 +10,16 @@ export interface DeviceShape {
   round?: readonly [number, number]
   /** Where our glass starts, from the side. */
   rim?: number
-  /** What sits over the screen: its width, its height, and its middle below the screen's upper edge. */
-  cut?: readonly [number, number, number]
+  /**
+   * What sits over the screen: its width, its height, and its middle below the screen's upper edge. A fourth number is
+   * how far that is to the right of the screen's middle.
+   */
+  cut?: readonly [number, number, number, number?]
+  /** Radius of the corners at the hinge, on the left of a folding phone that is shut: of its body and of its screen. */
+  hinge?: readonly [number, number]
+  /** How far in front of its inner glass a folding phone turns, and how far the bar at its hinge sticks out when shut. */
+  pivot?: number
+  spine?: number
 }
 export const SHAPES = {
   'iphone-pro': { size: [78.0, 163.4, 8.75], edge: [2.56, 2.52, 2.52], corner: 12.8, rim: 1.2, cut: [15.9, 6.1, 5.3] },
@@ -40,6 +48,45 @@ export const SHAPES = {
   },
   ipad: { size: [215.5, 281.6, 5.1], edge: [8.46, 8.41, 8.41], corner: 14.2, rim: 0.95 },
   'android-tablet': { size: [187.8, 289.5, 5.3], edge: [8.97, 9.02, 9.02], corner: 9.6, round: [3.4, 3.4], rim: 0.95 },
+  'iphone-duo': {
+    size: [82.3, 117.8, 11.3],
+    edge: [2.55, 2.74, 2.74],
+    corner: 12.6,
+    hinge: [1.2, 1.8],
+    pivot: 0.45,
+    spine: 1.8,
+    rim: 0.95,
+    cut: [6.4, 6.4, 8.4, 30.0],
+  },
+  'iphone-duo-open': {
+    size: [164.6, 117.8, 5.2],
+    edge: [3.44, 3.43, 3.43],
+    corner: 12.6,
+    pivot: 0.45,
+    spine: 1.8,
+    rim: 0.95,
+  },
+  'android-fold': {
+    size: [80.7, 123.9, 9.7],
+    edge: [3.32, 3.44, 3.44],
+    corner: 5.2,
+    hinge: [0.9, 1.0],
+    pivot: 0.35,
+    spine: 1.2,
+    rim: 0.9,
+    cut: [3.9, 3.9, 4.3, 0],
+    round: [2.4, 2.4],
+  },
+  'android-fold-open': {
+    size: [161.4, 123.9, 4.5],
+    edge: [3.55, 3.71, 3.71],
+    corner: 5.2,
+    pivot: 0.35,
+    spine: 1.2,
+    rim: 0.9,
+    cut: [3.9, 3.9, 4.6, 40.35],
+    round: [2.4, 2.4],
+  },
   'macbook-pro': { size: [355.6, 243.0, 3.4], edge: [4.2, 4.2, 12.2], round: [5.2, 2.6], cut: [12.4, 5.6, 4.7] },
   'macbook-air': { size: [304.1, 212.4, 3.6], edge: [6.91, 6.91, 16.8], round: [5.6, 0.0], cut: [36.0, 6.9, 3.45] },
   laptop: { size: [309.5, 209.7, 4.4], edge: [3.98, 5.8, 15.44] },

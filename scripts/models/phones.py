@@ -305,6 +305,104 @@ def tablet():
     return {"size": [w, h, d], "edge": edge, "corner": s.corner, "round": [3.4, 3.4], "rim": 0.95}, [(FLAT, s.parts)]
 
 
+class Half(Slab):
+    """One half of a folding phone that lies open, drawn like a phone of its own and then moved beside the hinge."""
+
+    def __init__(self, w, h, d, corner, hinge, side):
+        near, far = hinge, corner
+        super().__init__(w, h, d, (far, near, near, far) if side > 0 else (near, far, far, near))
+        self.side = side
+
+    def done(self):
+        return (0, (0, 0, 0)), [(role, p + (self.side * self.w / 2, 0, 0), n) for role, p, n in self.parts]
+
+
+def spine(wide, h, high=4.0, soft=1.6):
+    """What covers the hinge from outside: a bar, its outer face at z = 0, that sits between the halves."""
+    line = box(wide, h, 0.5, steps=4)
+    edge = [(0, 0), (0, high - soft), *curve((0, high - soft), (soft, high), "z", 8)[1:]]
+    return (0, (0, 0, 0)), [(role, p * (1, 1, -1) + (0, 0, high), n * (1, 1, -1)) for role, p, n in raised("body", line, edge)]
+
+
+def folding(w, h, d, shut, wide_shut, corner, hinge, inner, outer, rim_):
+    """Measures of a folding phone, shut and open. `inner` and `outer` are each screen's pixels and density. `pivot` is how
+    far in front of the inner glass the halves turn: shut, they then are as deep as the maker says."""
+    pivot, bar = round((shut - d * 2) / 2, 3), round(wide_shut - w / 2, 2)
+    both = {"pivot": pivot, "spine": bar, "rim": rim_}
+    return (
+        {"size": [w / 2, h, shut], "edge": screen_in(w / 2, h, *outer), "corner": corner, "hinge": hinge, **both},
+        {"size": [w, h, d], "edge": screen_in(w, h, *inner), "corner": corner, **both},
+    )
+
+
+def duo():
+    w, h, d = 164.6, 117.8, 5.2
+    shape, flat = folding(w, h, d, 11.3, 84.1, 12.6, [1.2, 1.8], ((2670, 1878), 430), ((1398, 2034), 460), 0.95)
+    y = h / 2
+    # The half with the cameras is on the right when the phone is open, the one with the outer screen on the left.
+    s = Half(w / 2, h, d, 12.6, 1.2, 1)
+    x = -s.w / 2
+    line = s.body((0.7, 0.7), (1.0, 1.0), s.seams([("t", 17.5), ("t", 66.5), ("b", 17.5), ("b", 66.5)], 1.2), 0.95)
+    high = 2.1
+    island = pill(57.0, 21.4, x + 32.4, y - 14.0, 22)
+    s.glass([mirror(island.at(-1.9))])
+    s.behind(raised("back", island, foot_of(1.9, high, 0.5, 0.72)))
+    for cx, eye, clear in ((14.6, 0.22, 0.62), (33.2, 0.3, 0.66)):
+        s.behind(lens(8.1, 1.7, x + cx, y - 14.0, 0.85, eye, clear, deep=1.6), high)
+    s.behind(plate("dark", pill(2.6, 1.1, x + 50.0, y - 10.4).p, 0.03), high)
+    s.behind(flash(2.0, x + 50.0, y - 18.6), high)
+    # Louder and quieter on the upper edge, the switch and the camera's button on the side.
+    s.above(button(9.6, 2.2, 0.5), 46.0 - s.w / 2)
+    s.above(button(9.6, 2.2, 0.5), 58.0 - s.w / 2)
+    s.right(button(15.0, 2.4, 0.5), y - 39.5)
+    s.right(plate("well", pill(15.8, 3.0).p, 0.012, [pill(15.0, 2.2).p]) + plate("back", pill(15.0, 2.2).p, 0.02), y - 73.0)
+    holes_below(s, [s.w / 2 - 12.0 - i * 2.1 for i in range(4)] + [i * 2.1 + 6.0 - s.w / 2 for i in range(5)], 0.62)
+    screws(s, 7.0, 0.62)
+    o = Half(w / 2, h, d, 12.6, 1.2, -1)
+    o.body((0.7, 0.7), (0.8, 0.8), o.seams([("t", o.w - 17.5), ("t", o.w - 66.5), ("b", o.w - 17.5), ("b", o.w - 66.5)], 1.2), 0.95)
+    o.glass(role="front")
+    port(o, 8.3, 2.5, 0.3)
+    screws(o, 6.6, 0.62)
+    holes_below(o, [6.4 - o.w / 2 + 6.0 + i * 2.1 for i in range(4)], 0.62)
+    # One round hole near the corner, and none on the inner screen: its camera is under the pixels.
+    sw = shape["size"][0] - shape["edge"][0] * 2
+    shape["cut"] = [6.4, 6.4, 8.4, round(sw / 2 - 8.6, 2)]
+    return shape, [s.done(), o.done(), spine(9.0, h - 0.9)], flat
+
+
+def fold():
+    w, h, d = 161.4, 123.9, 4.5
+    shape, flat = folding(w, h, d, 9.7, 81.9, 5.2, [0.9, 1.0], ((2448, 1848), 403), ((1248, 1972), 428), 0.9)
+    y = h / 2
+    s = Half(w / 2, h, d, 5.2, 0.9, 1)
+    x = -s.w / 2
+    s.body((0.5, 0.5), (0.55, 0.55), s.seams([("t", 21.0), ("t", 55.0), ("b", 21.0), ("b", 55.0), ("r", 34.5), ("r", 82.0)], 1.1), 0.9)
+    high = 1.7
+    island = pill(21.6, 42.4, x + 16.2, y - 26.4, 22)
+    s.glass([mirror(island.at(-0.5))])
+    s.behind(raised("back", island, foot_of(0.5, high, 0.45, 0.6)))
+    for cy, eye, clear in ((15.6, 0.2, 0.52), (32.0, 0.26, 0.5)):
+        s.behind(lens(7.9, 1.6, x + 16.2, y - cy, 0.65, eye, clear, deep=1.45), high)
+    s.behind(flash(1.9, x + 16.2, y - 43.0), high)
+    s.right(button(17.0, 2.1, 0.5), y - 21.5)
+    s.right(button(12.5, 2.1, 0.35), y - 52.0)
+    port(s, 9.0, 2.7, 0.1)
+    s.below(slot(10.5, 1.2), 20.5)
+    holes_below(s, [-11.0], 0.5)
+    s.above(slot(9.0, 1.1), 14.0)
+    holes_below(s, [], 0.5)
+    o = Half(w / 2, h, d, 5.2, 0.9, -1)
+    o.body((0.5, 0.5), (0.55, 0.55), o.seams([("t", o.w - 21.0), ("t", o.w - 55.0), ("b", o.w - 21.0), ("b", o.w - 55.0), ("l", 34.5), ("l", 82.0)], 1.1), 0.9)
+    o.glass(role="front")
+    o.above(slot(9.0, 1.1), -14.0)
+    shape["cut"] = [3.9, 3.9, 4.3, 0]
+    shape["round"] = [2.4, 2.4]
+    # The inner camera is in the middle of the right half.
+    flat["cut"] = [3.9, 3.9, 4.6, round(w / 4, 2)]
+    flat["round"] = [2.4, 2.4]
+    return shape, [s.done(), o.done(), spine(7.6, h - 0.8, 3.4, 1.3)], flat
+
+
 DEVICES = {
     "iphone-pro": iphone_pro,
     "iphone": iphone,
@@ -314,4 +412,6 @@ DEVICES = {
     "android-square": galaxy,
     "ipad": ipad,
     "android-tablet": tablet,
+    "iphone-duo": duo,
+    "android-fold": fold,
 }
