@@ -60,7 +60,7 @@ export function toldToAgent(f: Fault): string {
   if (f.is === 'small') return `${at}the screens take up only ${percent(f.part)} of the picture. Raise "fill".`
   const who = `"${f.device}"`
   if (f.is === 'held')
-    return `${who} stays on ${f.on ? `"${f.on}"` : 'its surface'}, so it was moved less far: "right" ${f.right}, "near" ${f.near}.`
+    return `${who} ${f.on ? `stays on "${f.on}"` : 'goes 3 each way at most, and not into a wall'}, so it was moved less far: "right" ${f.right}, "near" ${f.near}.`
   if (f.is === 'away') return `${at}${who} shows its back or its edge. Its screen is turned away.`
   if (f.is === 'outside') return `${at}${who} is outside the picture.`
   if (f.is === 'hidden') return `${at}something hides ${percent(f.part)} of the screen of ${who}.`
@@ -74,8 +74,6 @@ export function toldToPeople(found: readonly Fault[], sizes: readonly FormatId[]
   const said = new Map<string, FormatId[]>()
   for (const f of found) {
     if (f.is === 'held') continue
-    // What is cut off or turned away takes up little of the picture, but that is not what is wrong with it.
-    if (f.is === 'small' && found.some((o) => o.is !== 'small' && o.format === f.format)) continue
     const name = 'device' in f ? f.device.replace(/-/g, ' ') : ''
     const who = `${name.charAt(0).toUpperCase()}${name.slice(1)}`
     const words = {

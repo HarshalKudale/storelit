@@ -108,7 +108,6 @@ export function createExaminer() {
       const largest = Math.max(...here.map((s) => s.size))
       const all = here.reduce((n, s) => n + (s.turned < 80 ? s.size : 0), 0)
       const whole = viewFor(film.shots[0]!.from, ratio).fill <= 1
-      if (all < 0.07) found.push({ is: 'small', format, part: all })
       for (const { device, turned, inside, hidden, size } of here) {
         if (turned >= 80) found.push({ is: 'away', format, device })
         else if (inside < 0.05) found.push({ is: 'outside', format, device })
@@ -117,6 +116,9 @@ export function createExaminer() {
         else if (inside < 0.9 && (whole || (here.length > 1 && size < largest)))
           found.push({ is: 'cut', format, device, part: 1 - inside })
       }
+      // What is cut off or turned away takes up little of the picture, but a larger picture of it is no help.
+      const gone = found.some((f) => f.format === format && (f.is === 'cut' || f.is === 'outside' || f.is === 'away'))
+      if (all < 0.07 && !gone) found.push({ is: 'small', format, part: all })
     }
 
     const names = new Set<string>()

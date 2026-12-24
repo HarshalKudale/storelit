@@ -43,8 +43,8 @@ If they do not say which: show one bright and one dark one in the preview, then 
 - To turn or move a device of a realistic one, no scene of your own is needed:
   `"devices": { "phone": { "moved": { "right": 0.4, "near": -0.2, "turn": -10, "lean": 8 } } }`. `right` is to the right in the
   picture and `near` towards the camera, in units of ten centimetres; `turn` and `lean` are degrees on top of the scene's.
-  Camera, light and focus take care of themselves. A device never leaves what it stands on: `check` and `preview` say when it
-  could not go that far. What stands on a base or lies on its back does not lean. Each `moved` replaces the one before,
+  Camera, light and focus take care of themselves. A device never leaves what it stands on, nor goes into a wall, and goes
+  3 each way at most: `check` and `preview` say when it could not go that far. What stands on a base or lies on its back does not lean. Each `moved` replaces the one before,
   and `null` puts the device back. `storelit template show mockups <id>` names the devices.
 
 ## A realistic one of your own

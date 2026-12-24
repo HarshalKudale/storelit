@@ -206,7 +206,12 @@ describe('a moved device', () => {
     const examiner = createExaminer()
     const film = withMove(byId('leaf-shade'), 'phone', { right: 1 })
     const { found } = examiner.look(film, aspectsOf(film), sizes)
-    expect(found.map((f) => `${f.format} ${f.is}`)).toContain('tall cut')
+    expect(found.map((f) => `${f.format} ${f.is}`)).toEqual(['square cut', 'tall cut'])
+    // Small only for that reason, so nobody is told to show it larger.
+    const gone = withMove(byId('leaf-shade'), 'phone', { right: 3 })
+    const names = examiner.look(gone, aspectsOf(gone), sizes).found.map((f) => f.is)
+    expect(names).toContain('outside')
+    expect(names).not.toContain('small')
   })
   it('is for scenes, and only what can lean does', () => {
     const wrong = (film: Film, id: string, moved: Partial<Moved>) => () => withMove(film, id, moved)

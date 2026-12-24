@@ -213,7 +213,6 @@ describe('moving a device', () => {
   })
   it('is spoken of to people in their words, once for all sizes', () => {
     const found: Fault[] = [
-      { is: 'small', format: 'tall', part: 0.02 },
       { is: 'cut', format: 'tall', device: 'phone', part: 0.4 },
       { is: 'cut', format: 'square', device: 'phone', part: 0.2 },
       { is: 'stuck', device: 'left-phone', other: 'block' },
@@ -225,7 +224,7 @@ describe('moving a device', () => {
       'Left phone: stands partly inside “block”.',
     ])
     expect(toldToPeople(found, ['square', 'tall'])[0]).toBe('Phone: a part of its screen is outside the picture.')
-    expect(toldToAgent(found[4]!)).toContain('"phone" stays on "block", so it was moved less far: "right" 1, "near" 0')
+    expect(toldToAgent(found[3]!)).toContain('"phone" stays on "block", so it was moved less far: "right" 1, "near" 0')
   })
 })
 

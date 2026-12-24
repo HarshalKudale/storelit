@@ -82,7 +82,7 @@ with the simpler light, and the editor says so. Without WebGL there are only the
 
 **Position**, on the right of a realistic one, turns each device, leans it back and moves it left, right, back and to the
 front. Camera and light stay where they are. A device stays on what it stands on, so the sliders end where its block or the
-free floor does, or where something is in its way. Laptops and monitors, and a phone that lies on a table, can be turned
+free floor does, or where something is in its way, and after 30 cm at the latest. Laptops and monitors, and a phone that lies on a table, can be turned
 and moved but not leaned. Yellow lines say when a screen is hidden, cut off by the edge of the picture or turned away, and
 in which sizes. "Reset" puts one device back.
 
