@@ -8,11 +8,17 @@ import { useImport } from './useImport'
 
 const ID = 'assets'
 
-/** Takes the keyboard to the capture in use, or to the first one. Waits until a new choice of screen is marked here. */
+/**
+ * Takes the keyboard to the capture in use, to the first one, or to "Add assets…" where there is none. Waits until a new
+ * choice of screen is marked here.
+ */
 export function toAssets() {
   requestAnimationFrame(() => {
     const strip = document.getElementById(ID)
-    const one = strip?.querySelector<HTMLElement>('[aria-pressed=true]') ?? strip?.querySelector('button')
+    const one =
+      strip?.querySelector<HTMLElement>('[aria-pressed=true]') ??
+      strip?.querySelector('button') ??
+      strip?.closest('section')?.querySelector('input')
     one?.focus()
   })
 }
