@@ -2,7 +2,7 @@
 // Run: node scripts/films.ts [film ...] [--format=wide,tall] [--every=0.4] [--width=320] [--across=5] [--make [--check]] [--look=dark] [--steady] [--stills] [--traced [--samples=32]] [--apple] [--device=imac] [--fold=120] [--capture=out/odd.png] [--port=4197]
 // --make also writes the MP4 files, --check compares them with their frames drawn again, --look lights them another way, --steady checks that frames do not depend on each other, --stills uses screenshots
 // in place of recordings, --traced follows real light and needs the graphics card. STORELIT_BROWSER=/usr/bin/brave draws with the graphics card.
-// --apple shows Apple-style devices, --device that one on every place, and --capture puts one picture on every screen, to see what a wrong shape does.
+// --apple shows Apple-style devices, --device that one in every place for such a device, and --capture puts one picture on every screen, to see what a wrong shape does.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { chromium } from '@playwright/test'
 import { createServer } from 'vite'
@@ -23,10 +23,11 @@ const kinds: Record<string, string[]> = {
   tablet: shots('halfpace', 'tablet'),
   desktop: shots('penmark', 'desktop'),
 }
-/** A folding phone's own captures, for the screen that is on. */
-const folding = /^(iphone-duo|android-fold)(-open)?$/.exec(option('device', ''))
-if (folding) kinds.phone = shots(folding[1] === 'iphone-duo' ? 'halfpace' : 'loam', folding[2] ? 'inner' : 'cover')
-else if (!has('stills')) for (const kind of Object.keys(kinds)) kinds[kind]![0] = `/fixtures/recordings/${kind}.mp4`
+/** The two foldables have screens of their own shapes, so each has captures of its own. */
+const duo = has('apple') || option('device', '').startsWith('iphone-duo')
+for (const kind of ['cover', 'inner']) kinds[kind] = shots(duo ? 'halfpace' : 'loam', kind)
+if (!has('stills'))
+  for (const kind of ['phone', 'tablet', 'desktop']) kinds[kind]![0] = `/fixtures/recordings/${kind}.mp4`
 const capture = option('capture', '')
 if (capture) for (const kind of Object.keys(kinds)) kinds[kind] = Array(9).fill(`/${capture}`)
 
@@ -86,7 +87,7 @@ await Promise.all(
       const slots = Object.fromEntries(
         next.slots.map((s) => {
           const [kind, n] = s.split('.') as [string, string]
-          return [s, kinds[kind]![Number(n) - 1]!]
+          return [s, kinds[kind]![(Number(n) - 1) % kinds[kind]!.length]!]
         }),
       )
       const tall = format === 'tall'

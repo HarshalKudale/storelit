@@ -68,8 +68,12 @@ const forKit: Record<string, string> = {
 }
 /** Every kind of screen in one product, each from the sample that is made for it. */
 function everyScreen(): (typeof samples)[number] {
-  const kinds = { loam: ['logo', 'phone'], halfpace: ['tablet'], penmark: ['desktop'] } as Record<string, string[]>
-  const files = samples.flatMap((s) =>
+  const all = sampleIds().map((id) => readSample(id, { folding: true }))
+  const kinds = { loam: ['logo', 'phone', 'cover', 'inner'], halfpace: ['tablet'], penmark: ['desktop'] } as Record<
+    string,
+    string[]
+  >
+  const files = all.flatMap((s) =>
     s.files.filter((f) => kinds[s.product.id.replace('sample-', '')]?.includes(f.asset.name.split(/[-.]/)[0]!)),
   )
   const base = samples.find((s) => s.product.id === 'sample-loam')!

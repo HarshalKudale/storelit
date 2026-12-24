@@ -153,7 +153,11 @@ export function touchesIn(film: Film, aspects: Aspects, every = 1): Touch[] {
           for (const a of body.blocks)
             for (const b of other.blocks) {
               const across = a.axes.flatMap((u) => b.axes.map((v) => u.clone().cross(v)))
-              const axes = [...a.axes, ...b.axes, ...across.filter((v) => v.lengthSq() > 1e-4).map((v) => v.normalize())]
+              const axes = [
+                ...a.axes,
+                ...b.axes,
+                ...across.filter((v) => v.lengthSq() > 1e-4).map((v) => v.normalize()),
+              ]
               note(body.id, other.id, depthOf(a, b, axes))
             }
       }

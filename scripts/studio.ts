@@ -1,5 +1,5 @@
 // Draws the studio scenes with the sample products into out/studio/, to judge by eye.
-// Run: STORELIT_BROWSER=/usr/bin/brave node scripts/studio.ts [scene ...] [--file=my.json,other.json] [--format=wide,square,tall] [--width=1920] [--samples=64] [--captures=dark|bright|ios] [--quick] [--device=iphone-duo-open [--fold=120]] [--port=4198]
+// Run: STORELIT_BROWSER=/usr/bin/brave node scripts/studio.ts [scene ...] [--file=my.json,other.json] [--format=wide,square,tall] [--width=1920] [--samples=64] [--captures=dark|bright|ios] [--quick] [--device=iphone-duo-open] [--fold=120] [--port=4198]
 // Traced light needs the graphics card; --quick draws the way the editor does while something moves.
 import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium } from '@playwright/test'
 import { createServer } from 'vite'
+import { type DeviceId, foldingOf, shapeOf } from '../packages/schema/src/devices.ts'
 import { readSample } from './samples/read.ts'
 
 const args = process.argv.slice(2)
@@ -16,7 +17,7 @@ const quick = args.includes('--quick')
 const port = Number(option('port', '4198'))
 
 const shots = (id: string, kind: string, order: number[]) => {
-  const files = readSample(id).files.filter((f) => f.asset.name.startsWith(kind))
+  const files = readSample(id, { folding: true }).files.filter((f) => f.asset.name.startsWith(kind))
   return order.map((n) => `/${files[n - 1]!.path}`)
 }
 const SETS: Record<string, Record<string, string[]>> = {
@@ -39,6 +40,8 @@ const APPLE: Record<string, string> = {
   'android-tablet': 'ipad',
   laptop: 'macbook-pro',
   'laptop-dark': 'macbook-pro',
+  'android-fold': 'iphone-duo',
+  'android-fold-open': 'iphone-duo-open',
 }
 
 interface Scene {
@@ -53,18 +56,17 @@ const scenes: Scene[] = (
         .filter((f) => f.endsWith('.json') && (!wanted.length || wanted.includes(f.replace('.json', ''))))
         .map((f) => `packages/films/studio/${f}`)
 ).map((f) => JSON.parse(readFileSync(f, 'utf8')))
-/** A folding phone in place of every phone, with its own captures. */
-const folding = option('device', '')
-if (folding) {
-  const sample = folding.startsWith('iphone') ? 'halfpace' : 'loam'
-  kinds.phone = readSample(sample, { folding: true })
-    .files.filter((f) => f.asset.name.startsWith(folding.endsWith('-open') ? 'inner' : 'cover'))
-    .map((f) => `/${f.path}`)
-  const fold = option('fold', '')
-  for (const s of scenes)
-    for (const d of s.devices.filter((d) => d.slot.startsWith('phone')))
-      Object.assign(d, { device: folding, ...(fold ? { fold: Number(fold) } : {}) })
-}
+/** The two foldables have screens of their own shapes, so each has captures of its own. */
+const chosen = option('device', '')
+const duo = captures === 'ios' || chosen.startsWith('iphone-duo')
+for (const kind of ['cover', 'inner']) kinds[kind] = shots(duo ? 'halfpace' : 'loam', kind, duo ? [2, 1, 3] : [1, 2, 3])
+/** That device in every place for such a screen. */
+const fold = option('fold', '')
+for (const s of scenes)
+  for (const d of s.devices) {
+    if (chosen && shapeOf(chosen as DeviceId) === shapeOf(d.device as DeviceId)) d.device = chosen
+    if (fold && foldingOf(d.device as DeviceId)) Object.assign(d, { fold: Number(fold) })
+  }
 if (captures === 'ios') for (const s of scenes) for (const d of s.devices) d.device = APPLE[d.device] ?? d.device
 
 const vite = await createServer({
@@ -128,7 +130,7 @@ try {
           (window as unknown as { still(...a: unknown[]): Promise<{ data: string; ms: number }> }).still(a, b, c, d, e),
         [scene, slots, width, height, Number(option('samples', '64'))] as const,
       )
-      const name = `out/studio/${scene.id}-${format}${captures === 'dark' ? '' : `-${captures}`}${folding && `-${folding}`}${quick ? '-quick' : ''}.png`
+      const name = `out/studio/${scene.id}-${format}${captures === 'dark' ? '' : `-${captures}`}${chosen && `-${chosen}`}${fold && `-${fold}`}${quick ? '-quick' : ''}.png`
       writeFileSync(name, Buffer.from(data, 'base64'))
       console.log(`${name} ${width}×${height} ${(ms / 1000).toFixed(1)} s`)
     }
