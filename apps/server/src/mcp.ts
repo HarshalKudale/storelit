@@ -319,14 +319,11 @@ function createDrawer(start: () => Promise<Hidden>) {
   let hidden: Hidden | undefined
   let idle: NodeJS.Timeout | undefined
   let line: Promise<void> = Promise.resolve()
-  let closing: Promise<unknown> = Promise.resolve()
-  /** Also waits for one that is closing already, or the program would end first and leave its profile behind. */
   const close = async () => {
     clearTimeout(idle)
     const old = hidden
     hidden = undefined
-    if (old) closing = Promise.all([closing, old.close()])
-    await closing
+    await old?.close()
   }
   return {
     close,
