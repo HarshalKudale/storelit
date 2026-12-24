@@ -153,6 +153,12 @@ test('a file goes on the device of a realistic mockup that it is dropped on', as
   await expect(scene).toBeVisible({ timeout: 60_000 })
   await expect.poll(() => signs(scene)).toBeGreaterThan(50)
 
+  // What it asks for is only on the screen: no file is made of it.
+  await page.getByRole('button', { name: 'Export mockup' }).click()
+  const result = page.getByRole('dialog', { name: 'Export result' })
+  await expect(result).toContainText('Not exported: needs a phone screenshot.')
+  await result.getByRole('button', { name: 'Close' }).click()
+
   const screens = page.getByRole('region', { name: 'Screens' })
   const row = (n: number) => screens.locator(`[data-slot="phone.${n}"]`)
   const right = await point(scene, 0.67, 0.45)

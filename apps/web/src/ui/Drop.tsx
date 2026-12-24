@@ -26,8 +26,9 @@ export interface Aim {
 export type Pointed = Pick<DragEvent, 'clientX' | 'clientY' | 'target'>
 
 /**
- * Everything on the screen takes a drop: `aim` says what it is for at that point; only files can be meant for a logo, as the tray holds none. `spread` goes on the element around the
- * whole screen, and `note` into it. `over` is what is aimed at while something is dragged.
+ * Everything on the screen takes a drop. `aim` says what one is for at that point: only files can be meant for a logo, as
+ * the tray holds none. `spread` goes on the element around the whole screen, and `note` into it. `over` is what is aimed at
+ * while something is dragged.
  */
 export function useDrops<T extends Aim>({
   aim,
