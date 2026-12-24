@@ -161,7 +161,9 @@ test('both kinds of mockup are on one list, and each keeps what was changed in i
   await page.getByRole('button', { name: 'Save mockup' }).click()
   await expect(current).toContainText('Navy · yours')
   const mine = page.getByRole('region', { name: 'My mockups' })
-  await expect(mine.getByRole('button')).toHaveCount(2)
+  // Tests run side by side in one home, so another one's mockup can be here too.
+  const both = mine.getByRole('button', { name: /^(Neon|Navy)/ })
+  await expect(both).toHaveCount(2)
   const navy = named('mockups', 'Navy')[0]!.replace('.json', '')
   expect(await exported('3 files written')).toEqual(
     [neon, ...['square', 'tall', 'wide'].map((size) => `${navy}-${size}.png`)].sort(),
@@ -189,7 +191,7 @@ test('both kinds of mockup are on one list, and each keeps what was changed in i
     await expect(card(new RegExp(`^${name}`))).toHaveCount(0)
   }
   // With both gone, one of ours is on show.
-  await expect(mine).toHaveCount(0)
+  await expect(both).toHaveCount(0)
   await expect(list.locator('[aria-pressed=true]')).toHaveCount(1)
 })
 
