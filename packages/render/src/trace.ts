@@ -11,7 +11,7 @@ import { PhysicalCamera } from 'three-gpu-pathtracer/src/objects/PhysicalCamera.
 import { createAuxImageTarget } from 'three-gpu-pathtracer/src/webgpu/compute/targets.js'
 import { UnpackAuxKernel } from 'three-gpu-pathtracer/src/webgpu/compute/UnpackAuxKernel.js'
 import { type OIDNDenoiser, WebGPUPathTracer } from 'three-gpu-pathtracer/webgpu'
-import { develop } from './develop'
+import { createDeveloper } from './develop'
 import { type Lamp, lensOf, TRACED, type Traced } from './lamps'
 import { type Aspects, type Built, createSets, type Posed, type ScreenPicture } from './sets'
 import { Stopped } from './stopped'
@@ -37,8 +37,17 @@ export interface TracerOptions {
 /** Enough for the noise remover to match a picture of 1024 (measured 2026-12-22). */
 const SAMPLES = 32
 const BOUNCES = 6
-/** Path steps handed to the card at a time. More does not go faster. */
-const BATCH = 8_000_000
+/**
+ * `steps` takes all paths one step further at a time, `whole` follows each path to its end in one go. How much the card
+ * gets at a time, and after how many such pieces it is asked how far it is: more does not go faster.
+ */
+const WAYS = {
+  steps: { megakernel: false, batch: 8_000_000, ask: 4 },
+  whole: { megakernel: true, batch: 1_000_000, ask: 8 },
+}
+/** Looks where most light is soon lost in the dark. `whole` is faster there, and slower in a bright set. */
+const DIM = new Set<string>(['dark', 'glow', 'black'])
+type Way = (typeof WAYS)[keyof typeof WAYS]
 /** Where a device that a shot hides waits, below the floor and out of every lamp's reach. */
 const AWAY = new THREE.Matrix4().makeTranslation(0, -400, 0)
 
@@ -252,8 +261,6 @@ function follow({ set, pairs, screens, glows, traced }: Staged) {
   return changed
 }
 
-/** Every half precision number, as an ordinary one. */
-const HALF = Float32Array.from({ length: 65536 }, (_, n) => THREE.DataUtils.fromHalfFloat(n))
 export async function createTracer({ weights, samples = SAMPLES }: TracerOptions): Promise<Tracer> {
   const canvas = new OffscreenCanvas(16, 16)
   const renderer = new THREE.WebGPURenderer({
@@ -284,12 +291,10 @@ export async function createTracer({ weights, samples = SAMPLES }: TracerOptions
   const tap = new Tap()
   const unpack = new UnpackAuxKernel().setWorkgroupSize(8, 8, 1)
   const [albedo, normal] = [createAuxImageTarget('albedo'), createAuxImageTarget('normal')]
+  const developer = createDeveloper(device)
   const camera = new PhysicalCamera()
   const tracer = new WebGPUPathTracer(renderer)
   Object.assign(tracer, {
-    maxBounces: BOUNCES,
-    maxSamples: samples,
-    frameBudget: BATCH,
     // All that serves an interactive view and goes by the clock.
     adaptiveFrameBudget: false,
     dynamicLowRes: false,
@@ -301,6 +306,18 @@ export async function createTracer({ weights, samples = SAMPLES }: TracerOptions
   })
   tracer.setDenoiser(tap as unknown as OIDNDenoiser)
   let staged: Staged | undefined
+  let way: Way | undefined
+
+  function take(next: Way) {
+    if (next === way) return next
+    way = next
+    // The library keeps this switch to itself, so its version is fixed in package.json.
+    ;(tracer as unknown as { useMegakernel(on: boolean): void }).useMegakernel(way.megakernel)
+    // Switching brings back the library's own settings.
+    tracer.maxBounces = BOUNCES
+    tracer.frameBudget = way.batch
+    return way
+  }
 
   function aim({ camera: from, distance }: Posed, width: number, height: number, lens: number) {
     camera.position.copy(from.position)
@@ -314,34 +331,15 @@ export async function createTracer({ weights, samples = SAMPLES }: TracerOptions
     camera.bokehSize = lens * distance * 1000
     camera.updateMatrixWorld(true)
   }
-  /** Waits for the card. */
-  async function read(from: GPUBuffer | GPUTexture, width: number, height: number) {
-    const texture = 'createView' in from
-    // Rows of a texture are copied in steps of 256 bytes.
-    const row = texture ? Math.ceil((width * 8) / 256) * 256 : width * 16
-    const buffer = device.createBuffer({ size: row * height, usage: 1 | 8 })
-    const commands = device.createCommandEncoder()
-    if (texture) commands.copyTextureToBuffer({ texture: from }, { buffer, bytesPerRow: row }, [width, height])
-    else commands.copyBufferToBuffer(from, 0, buffer, 0, row * height)
-    device.queue.submit([commands.finish()])
-    await buffer.mapAsync(1)
-    const mapped = buffer.getMappedRange()
-    const out = new Float32Array(width * height * 4)
-    if (texture) {
-      const half = new Uint16Array(mapped)
-      for (let y = 0, o = 0; y < height; y++)
-        for (let x = (y * row) / 2, end = x + width * 4; x < end; x++) out[o++] = HALF[half[x]!]!
-    } else out.set(new Float32Array(mapped))
-    buffer.destroy()
-    return out
-  }
 
   return {
     lost: () => gone && !closed,
     async draw(film, aspects, time, { width, height, stop, samples: asked = samples }, screens) {
+      const { look } = film.stage
+      const { lens } = TRACED[look as keyof typeof TRACED]
+      const { ask } = take(DIM.has(look) ? WAYS.whole : WAYS.steps)
       tracer.maxSamples = asked
       const posed = sets.pose(film, aspects, time, width / height, screens)
-      const { lens } = TRACED[film.stage.look as keyof typeof TRACED]
       aim(posed, width, height, posed.blur === undefined ? lens : lensOf(posed.blur))
       if (staged?.set !== posed.set) {
         for (const m of staged?.made ?? []) m.dispose()
@@ -363,7 +361,7 @@ export async function createTracer({ weights, samples = SAMPLES }: TracerOptions
         tracer.renderSample()
         if (tracer.compiling) await new Promise((r) => setTimeout(r, 2))
         // Asking also waits for the card, so that work does not pile up.
-        else if (n % 4 === 0) await tracer.getSampleCountsAsync()
+        else if (n % ask === 0) await tracer.getSampleCountsAsync()
       }
       const { color, aux } = tap
       for (const t of [albedo, normal]) {
@@ -377,16 +375,11 @@ export async function createTracer({ weights, samples = SAMPLES }: TracerOptions
         { color: onCard(color), albedo: onCard(albedo), normal: onCard(normal) },
         { priority: 'throughput' },
       )
-      const [clean, raw, surface] = await Promise.all([
-        read(output.data as GPUBuffer, width, height),
-        read(backend.get(color).texture, width, height),
-        read(backend.get(albedo).texture, width, height),
-      ])
-      // Only screens reflect no colour of their own: a pixel that is black here is all screen.
-      const own = new Uint8Array(width * height)
-      for (let p = 0, i = 0; p < own.length; p++, i += 4)
-        own[p] = surface[i]! + surface[i + 1]! + surface[i + 2]! < 0.003 ? 1 : 0
-      return new ImageData(develop(clean, raw, own), width, height)
+      return developer.develop({
+        clean: output.data as GPUBuffer,
+        raw: backend.get(color).texture,
+        surface: backend.get(albedo).texture,
+      })
     },
     dispose() {
       closed = true
@@ -395,6 +388,7 @@ export async function createTracer({ weights, samples = SAMPLES }: TracerOptions
       denoiser.dispose()
       tracer.dispose()
       unpack.dispose()
+      developer.dispose()
       albedo.dispose()
       normal.dispose()
       renderer.dispose()
