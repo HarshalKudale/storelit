@@ -47,7 +47,7 @@ Files land in `~/Storelit/<your app>/exports/`.
 | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Stores     | The images that Google Play, the App Store, the Mac App Store, Chrome, Firefox, Edge, Microsoft and Snap ask for, in their sizes and checked against their rules |
 | Launches   | Product Hunt and Gumroad galleries, link previews and social images                                                                                              |
-| Mockups    | Your screens on phones, tablets, laptops and monitors: flat and colourful, or as if photographed on stone, wood or marble, up to 3840×2160                       |
+| Mockups    | Your screens on phones, folding phones, tablets, laptops and monitors: flat and colourful, or as if photographed on stone, wood or marble, up to 3840×2160       |
 | Cinematics | Promo films with your words and logo, and 3D films without words, as MP4 in three shapes                                                                         |
 
 **A browser extension on the Chrome Web Store**, in its own colours:
@@ -63,7 +63,8 @@ Files land in `~/Storelit/<your app>/exports/`.
 ![Four realistic mockups: a laptop on a concrete block, a phone in the shade of leaves, a laptop close up in the dark, and three phones among terracotta blocks](docs/images/studio.webp)
 
 The devices are our own drawings of phones, tablets and computers that were on sale in December 2026, without logos, so no picture
-or film needs a credit. A device keeps its real shape whatever is on its screen. Apple's marketing guidelines ask for Apple's own device pictures and
+or film needs a credit. A device keeps its real shape whatever is on its screen. The two folding phones, drawn after the iPhone Duo and
+the Galaxy Z Fold8, open and close as far as you like, with a screenshot of its own on each screen. Apple's marketing guidelines ask for Apple's own device pictures and
 object to 3D models, so the app says so wherever one is used. Store and launch kits can also be made without devices.
 
 ## Change things yourself

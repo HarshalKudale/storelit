@@ -52,6 +52,14 @@ or from standard input with `-`. Wrong names are refused, with the right ones li
   `devices` do it one by one. A layer with `"pose": null` is drawn flat, without a device; `check` then says `flat`. `storelit list devices` shows them.
   Usually leave devices alone: each store kit starts with the ones that belong in it and refuses others, and launch kits,
   mockups and films follow the platform a capture came from.
+- A **folding phone** is two devices, one for each screen: `iphone-duo` and `android-fold` with the outer screen on,
+  `iphone-duo-open` and `android-fold-open` with the inner one. Each shows captures of its own size only. `"fold"` beside
+  `use` opens all of a kit's or film's as far as you say, in degrees: the outer screen is on from 0 (shut) to 150, the inner one from 40 to
+  180 (flat). `"use": { "phone": "android-fold-open" }, "fold": 130` stands one half open wherever a phone was. In `layers`
+  and `devices` it is `"fold"` beside `device`. In a store kit `use` also takes `cover` and `inner`, for the pictures of a
+  store's own foldable section. Other devices refuse `fold`.
+- `"captures": { "home.png": { "screen": "inner" } }` says which screen a capture came from, if its size was not recognised:
+  `phone`, `tablet`, `desktop`, `cover` or `inner`. `null` goes by its size again.
 - `"devices": false` in a store or launch kit shows only the screenshots, each exactly where it was on its device. The
   template stays the same, so one template makes a pack with devices and one without. Google Play recommends going
   without. Mockups and films have no such switch.
@@ -75,7 +83,7 @@ or from standard input with `-`. Wrong names are refused, with the right ones li
 For when no template suits the product, or the user wants a look of their own. Start from the one that comes closest.
 
 `storelit template show product-hunt orbit > mine.json` prints a template. Give it an `id` that starts with `my-`,
-change it, and `storelit template save mine.json`. It must have scenes for every picture its kit lists; only the tablet pictures of Google Play may be left out. Positions and
+change it, and `storelit template save mine.json`. It must have scenes for every picture its kit lists; only pictures of tablets and folding phones on Google Play, and of the iPhone Duo, may be left out. Positions and
 sizes are fractions of the picture; `ground`, `ink`, `accent` and `alt` are the theme's colours. `artifacts` holds the scenes of each kind of picture, and a
 scene's `layers` are drawn from back to front. Changing colours alone needs no template: that is `theme`. Preview it with `--template my-…`, and keep words
 clear of shapes, devices and the edges.

@@ -147,7 +147,7 @@ export const tools = (): Tool[] => [
       name: 'set',
       title: 'Change a project',
       description:
-        'Changes a project: words, colours, templates, devices, layers, mockups, films. Give only what should change. A name that does not exist is refused and the right ones are listed. The guide changes.md explains every part.',
+        'Changes a project: words, colours, templates, devices, how far a folding phone is open, layers, mockups, films. Give only what should change. A name that does not exist is refused and the right ones are listed. The guide changes.md explains every part.',
       replaces: true,
       command: ({ project, change }) => ['set', '--', project, JSON.stringify(change)],
     },

@@ -52,8 +52,17 @@ the round cube handle to turn it freely (Shift moves in steps of 15°). Any phon
 made solid the same way. A logo can become a tile too.
 
 Each kit offers the devices that belong in it: iPhones and iPads for the App Store, Macs for the Mac App Store, Android
-phones for Play, laptops, monitors and windows for extensions and the desktop stores. Launch kits, mockups and films
-follow the platform a screenshot came from.
+phones, folding phones and tablets for Play, laptops, monitors and windows for extensions and the desktop stores. Launch
+kits, mockups and films follow the platform a screenshot came from. **Devices**, on the right, puts one device into all pictures of a
+kind at once: "From the template" goes back. A file made for one section of a store and showing another device
+has the right size but may confuse people, so the kit says so.
+
+**A folding phone** has two screens, and one of them is on. "Outer screen" and "Inner screen" choose which, and
+**Opened** how far it is open: the inner screenshot bends with it. Each screen shows screenshots of its own. Which screen
+one came from is read from its exact size in pixels: 1398×2034 and 1878×2670 or 2007×2853 for an iPhone Duo, 1248×1972 and
+2448×1848 for a Galaxy Z Fold8. If yours has another size, choose the screen below it in **Assets**. As soon as there is one, the App Store kit makes
+the pictures for the iPhone Duo's two displays and the Play kit the ones for its foldable section, which must hold a square, a wide and an upright
+one: the kit names what is missing.
 
 A device keeps its own shape. A screenshot of another shape is shown whole, with bars in the colour of its edge, and when much of
 the screen stays empty the kit or film names the size that fits. A wide one turns a phone or tablet on its side.

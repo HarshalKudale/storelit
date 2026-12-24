@@ -119,6 +119,19 @@ describe('pictures of a folding phone in the stores', () => {
     expect(filesOf(plain, appStore).filter((f) => f.startsWith('duo'))).toEqual([])
     expect(filesOf(product(['android'], [phone(1), phone(2)]), play).filter((f) => f.startsWith('fold'))).toEqual([])
   })
+  it('say what would bring them', () => {
+    const t = template(appStore, 'clean')
+    const needs = (p: Product, from: Template) =>
+      Object.fromEntries(describePlan(p, plan(p, appStore, from, emptyDocument(t.id))).map((a) => [a.id, a.needs]))
+    const plain = needs(product(['ios'], [phone(1)]), t)
+    expect(plain['duo-outer']).toBe('a screenshot from the outer screen of a folding phone')
+    expect(plain['duo-inner']).toBe('a screenshot from the inner screen of a folding phone')
+    expect(plain['iphone-large']).toBeUndefined()
+    // One made before there were such pictures has none to show the captures in.
+    const old = { ...t, artifacts: { ...t.artifacts, 'duo-outer': [] } }
+    expect(needs(duo, old)['duo-outer']).toBe('a template that has them')
+    expect(needs(duo, t)['duo-outer']).toBeUndefined()
+  })
   it('take the captures of their own screen, and leave the phone pictures theirs', () => {
     const shown = names(duo, appStore, template(appStore, 'clean'))
     const seen = (id: string) => new Set(shown[id]!.flat())

@@ -115,6 +115,8 @@ storelit set Loam '{
   stand out from it. `storelit list fonts` shows the fonts: take the one closest to the product's.
 - If no template suits the product, or the user wants something of their own, write one: `changes.md`, "A template of your own".
 - Leave devices alone. Each store kit starts with the ones that belong in it.
+- The App Store and Google Play have a section for folding phones. Its pictures appear once there are captures from such a phone:
+  `capture.md` says how to take them. Offer it if the app has a layout for them. Google wants three shapes there, and `check` says which is missing.
 
 `changes.md` lists everything else a project can change.
 

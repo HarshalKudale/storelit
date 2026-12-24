@@ -38,7 +38,7 @@ import { type Layer, type Scene, type Template, TemplateSchema, Theme } from '@s
 import { FONT_IDS } from '@storelit/templates/fonts'
 import { z } from 'zod'
 import { withAssetAt, withLogo, withoutAsset, withScreenKind } from './assets'
-import { placedIn, poseFor, withDevices } from './choose'
+import { placedIn, poseFor, sourceOf, withDevices } from './choose'
 import { deviceIn, devicesFor } from './devices'
 import { editedLayer } from './edit'
 import {
@@ -545,6 +545,13 @@ export function describePlan(product: Product, planned: Plan) {
     label: artifact.label,
     size: `${artifact.size.width}×${artifact.size.height}`,
     required: artifact.required,
+    ...(scenes.length
+      ? {}
+      : {
+          needs: planned.issues.some((i) => i.rule === 'no-scenes' && i.artifactId === artifact.id)
+            ? 'a template that has them'
+            : `a screenshot from ${sourceOf(artifact)}`,
+        }),
     pictures: scenes.map(({ job, frames }) => ({
       frames: frames.map((f) => ({
         id: f.id,

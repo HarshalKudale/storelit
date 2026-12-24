@@ -1,4 +1,4 @@
-import { emptyDocument, kitState, plan, templateOf } from '@storelit/core'
+import { emptyDocument, kitState, plan, sourceOf, templateOf } from '@storelit/core'
 import { kitsFor, type StoreKit } from '@storelit/kits'
 import type { Product } from '@storelit/schema'
 import { type Template, templatesFor } from '@storelit/templates'
@@ -62,14 +62,6 @@ function AllExported({ outcomes, onClose }: { outcomes: Outcome[]; onClose(): vo
       </div>
     </div>
   )
-}
-
-/** Whose capture brings pictures that most products do not need. */
-const FROM = {
-  phone: 'a phone',
-  tablet: 'a tablet',
-  cover: 'a foldable’s outer screen',
-  inner: 'a foldable’s inner screen',
 }
 
 export function Kits() {
@@ -206,9 +198,7 @@ export function Kits() {
                       <span>
                         {a.label}
                         {a.whenCaptured && !now?.planned.artifacts.some((p) => p.artifact === a && p.scenes.length) && (
-                          <span className="block text-dim">
-                            Appears with the first screenshot from {FROM[a.screen ?? 'tablet']}
-                          </span>
+                          <span className="block text-dim">Appears with the first screenshot from {sourceOf(a)}</span>
                         )}
                       </span>
                       <span className="text-dim">

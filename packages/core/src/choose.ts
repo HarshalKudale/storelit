@@ -39,6 +39,15 @@ export function groupsOf(ids: readonly DeviceId[]): DeviceGroup[] {
 export const pictureKind = (artifact: Pick<Artifact, 'screen'>, device: DeviceId): Shape =>
   artifact.screen ?? kindOf(device)
 
+const SOURCES = {
+  phone: 'a phone',
+  tablet: 'a tablet',
+  cover: 'the outer screen of a folding phone',
+  inner: 'the inner screen of a folding phone',
+}
+/** Whose captures bring pictures that most products do not need. */
+export const sourceOf = (artifact: Pick<Artifact, 'screen'>) => SOURCES[artifact.screen ?? 'tablet']
+
 export interface Placed {
   /** `artifact/scene/layer` */
   key: string

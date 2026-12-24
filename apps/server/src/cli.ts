@@ -52,7 +52,17 @@ import {
   secondsOf,
 } from '@storelit/films'
 import { type Issue, kits, kitsFor, MOCKUPS, productTypes } from '@storelit/kits'
-import { type Asset, AssetPlatform, DEVICES, FILE_NAMES, type Product, typeOfFile } from '@storelit/schema'
+import {
+  type Asset,
+  AssetPlatform,
+  anglesOf,
+  DEVICES,
+  type DeviceId,
+  FILE_NAMES,
+  foldingOf,
+  type Product,
+  typeOfFile,
+} from '@storelit/schema'
 import { FONTS } from '@storelit/templates'
 import { version } from '../../../package.json'
 import { type Hidden, openHidden } from './browser'
@@ -488,7 +498,7 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
                 ...k.files.map((f) => `  ${f}`),
               ].join('\n')
             const lines = k.pictures.flatMap((a) => [
-              `  ${a.label} (${a.id}, ${a.size}${a.required ? '' : ', optional'})${a.pictures.length ? '' : ' · left out, no screenshot from a tablet fits it'}`,
+              `  ${a.label} (${a.id}, ${a.size}${a.required ? '' : ', optional'})${a.needs ? ` · left out, needs ${a.needs}` : ''}`,
               ...a.pictures.flatMap((p) => [
                 ...p.frames.map(
                   (f) =>
@@ -686,7 +696,12 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
             look: f.stage.look,
             devices: f.devices.map((d) => `${d.id}: ${d.device} shows ${d.slot}`),
           })),
-        devices: () => Object.entries(DEVICES).map(([id, d]) => ({ id, name: d.name })),
+        devices: () =>
+          Object.entries(DEVICES).map(([id, d]) => {
+            const angles = anglesOf(id as DeviceId)
+            const screen = foldingOf(id as DeviceId)?.isOpen ? 'inner screen' : 'outer screen'
+            return { id, name: d.name, ...(angles ? { fold: `${screen}, "fold" ${angles[0]} to ${angles[1]}` } : {}) }
+          }),
         fonts: () => Object.entries(FONTS).map(([id, f]) => ({ id, name: f.name })),
         looks: () =>
           LookId.options.map((id) => ({
