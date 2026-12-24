@@ -60,7 +60,7 @@ or from standard input with `-`. Wrong names are refused, with the right ones li
 - A promo film in `cinematics` also takes `words`, `font` and `taps`: see `films.md`.
 - `mockups` are of two kinds. A realistic one takes `look`, `theme`, `use`, `formats`, `screens`, `starts` and `devices` as
   `cinematics` does. A simple one takes what the other kits do. Which it is goes by the `template` in the same change, or else
-  the current one. `mockups.md` lists both.
+  the current one. `mockups.md` lists both, and says how to turn and move a device of a realistic one with `moved`.
 - `screens` takes a file name, `"auto"` to fill it automatically, or `null` to leave it empty.
 - A layer can also have `dx`, `dy` (fractions of the picture), `scale`, `rotation`, `hidden`, and for texts, shapes and
   the plate below a logo `color`. `null` in place

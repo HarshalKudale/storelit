@@ -71,6 +71,8 @@ const own = spawn(
   [
     '--headless=new',
     '--no-first-run',
+    // Or it waits for the desktop's keyring, which is locked after a restart.
+    '--password-store=basic',
     '--disable-extensions',
     '--disable-background-networking',
     '--force-color-profile=srgb',

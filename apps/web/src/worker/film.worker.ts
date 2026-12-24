@@ -100,6 +100,8 @@ const api = {
     return drawer.outlines(job, time, ratio)
   },
   faults: (job: FilmJob, formats: FormatId[]) => inTurn(async () => drawer.faults(job, formats)),
+  /** What is wrong with a realistic mockup, and how far its devices can be moved. */
+  look: (job: FilmJob, formats: FormatId[]) => inTurn(async () => drawer.look(job, formats)),
   /** With traced light, or null when `stop` came first. */
   traced: (job: FilmJob, time: number, width: number, height: number) => {
     const mine = ++wishes

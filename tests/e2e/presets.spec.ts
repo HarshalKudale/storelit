@@ -193,6 +193,79 @@ test('both kinds of mockup are on one list, and each keeps what was changed in i
   await expect(list.locator('[aria-pressed=true]')).toHaveCount(1)
 })
 
+test('a device of a realistic mockup is turned and moved, and stays that way in one’s own', async ({ page }) => {
+  await create(page, 'Mover')
+  const sections = page.getByRole('navigation', { name: 'Sections' })
+  await sections.getByRole('button', { name: 'mockups', exact: true }).click()
+  const list = page.locator('aside').first()
+  const phone = page.getByRole('group', { name: 'Position of phone' })
+  const slider = (name: RegExp) => phone.getByRole('slider', { name })
+  const notes = page.getByRole('status', { name: 'Position notes' })
+  const current = page.getByRole('region', { name: 'Current mockup' })
+  // What lies on its back can be turned right round, but not leaned.
+  await list.getByRole('button', { name: /^On marble/ }).click()
+  await expect(slider(/^Turn/)).toHaveAttribute('max', '180')
+  await expect(slider(/^Lean/)).toHaveCount(0)
+
+  await list.getByRole('button', { name: /^Leaf shade/ }).click()
+  await expect(slider(/^Turn/)).toHaveValue('14')
+  const across = slider(/^Left, right/)
+  // Drawn and measured by the processor here, beside other tests.
+  await expect(across).toBeEnabled({ timeout: 120_000 })
+  await expect(phone.getByRole('button', { name: 'Reset' })).toBeDisabled()
+  await expect(notes).toBeEmpty()
+  await across.press('End')
+  await expect(across).toHaveAttribute('aria-valuetext', '30.0 cm')
+  await expect(notes).toContainText('Phone: outside the picture.', { timeout: 60_000 })
+  await expect(current).toContainText('Leaf shade · changed')
+  // The wall ends the way back.
+  await slider(/^Back, front/).press('Home')
+  const back = Number(await slider(/^Back, front/).inputValue())
+  expect(back).toBeLessThan(-0.5)
+  expect(back).toBeGreaterThan(-1.7)
+
+  await phone.getByRole('button', { name: 'Reset' }).click()
+  await expect(across).toHaveValue('0')
+  await expect(current).not.toContainText('changed')
+  await expect(notes).toBeEmpty({ timeout: 60_000 })
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(across).toHaveAttribute('aria-valuetext', '30.0 cm')
+  await phone.getByRole('button', { name: 'Reset' }).click()
+
+  for (let n = 0; n < 4; n++) await slider(/^Turn/).press('ArrowLeft')
+  for (let n = 0; n < 9; n++) await slider(/^Lean back/).press('ArrowRight')
+  for (let n = 0; n < 10; n++) await across.press('ArrowRight')
+  await expect(across).toHaveAttribute('aria-valuetext', '2.0 cm')
+  await page.getByRole('button', { name: 'Save as new mockup…' }).click()
+  await page.getByRole('textbox', { name: 'Mockup name' }).fill('Aside')
+  await page.getByRole('button', { name: 'Save mockup' }).click()
+  await expect(current).toContainText('Aside · yours')
+  const moved = { right: 0.2, near: 0, turn: -4, lean: 9 }
+  const [file] = named('studio', 'Aside')
+  expect(JSON.parse(readFileSync(join(own('studio'), file!), 'utf8')).devices[0].moved).toEqual(moved)
+  // There is nothing to set back in it, as this is how it is now.
+  await expect(phone.getByRole('button', { name: 'Reset' })).toBeDisabled()
+  await expect(slider(/^Turn/)).toHaveValue('10')
+  await list.getByRole('button', { name: /^Leaf shade/ }).click()
+  await expect(slider(/^Turn/)).toHaveValue('14')
+
+  // Moved again, it is still there after the page is opened anew.
+  await slider(/^Turn/).press('ArrowRight')
+  await expect(page.getByRole('status').filter({ hasText: /^Saved$/ })).toBeVisible()
+  await page.reload()
+  await sections.getByRole('button', { name: 'mockups', exact: true }).click()
+  await expect(slider(/^Turn/)).toHaveValue('15')
+  // Films move their devices themselves.
+  await sections.getByRole('button', { name: 'cinematics', exact: true }).click()
+  await expect(page.getByRole('region', { name: 'Devices' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Position' })).toHaveCount(0)
+  await sections.getByRole('button', { name: 'mockups', exact: true }).click()
+  await list.getByRole('button', { name: /^Aside/ }).click()
+  await current.getByRole('button', { name: 'Delete', exact: true }).click()
+  await current.getByRole('button', { name: 'Delete for good?' }).click()
+  await expect(list.getByRole('button', { name: /^Aside/ })).toHaveCount(0)
+})
+
 test('without 3D there are the simple mockups, and no error', async ({ baseURL }) => {
   const flat = await chromium.launch({ args: ['--disable-gpu', '--disable-software-rasterizer'] })
   try {

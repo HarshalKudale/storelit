@@ -88,9 +88,15 @@ have no screenshots for come last. What you change in one is kept when you pick 
 
 **Realistic** ones look photographed: devices among concrete, stone, wood or marble, with real light, shadows and focus.
 They show at once in a simpler light, and a few seconds later in the light they are exported with. You can change the
-light, the colours, the devices and what each screen shows. They are written as PNG in 3840×2160, 2880×2880 and
+light, the colours, the devices, where they stand and what each screen shows. They are written as PNG in 3840×2160, 2880×2880 and
 2400×3000, and each takes 10 to 25 seconds on a fast graphics card. Real light needs WebGPU; without it pictures are made
 with the simpler light, and the editor says so. Without WebGL there are only the simple ones.
+
+**Position**, on the right of a realistic one, turns each device, leans it back and moves it left, right, back and to the
+front. Camera and light stay where they are. A device stays on what it stands on, so the sliders end where its block or the
+free floor does, or where something is in its way, and after 30 cm at the latest. Laptops and monitors, and a phone that lies on a table, can be turned
+and moved but not leaned. Yellow lines say when a screen is hidden, cut off by the edge of the picture or turned away, and
+in which sizes. "Reset" puts one device back.
 
 **Simple** ones are drawn at once, on flat shapes and colours, in 2400×1350, 2000×2000 and 1600×2000. Devices, angles,
 colours and positions are changed on the canvas like in any kit.

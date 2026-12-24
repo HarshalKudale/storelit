@@ -28,7 +28,7 @@ import { type Exported, exportKit } from './exportKit'
 import { KeepTemplate } from './Keep'
 import { LayerOptions } from './LayerOptions'
 import { TemplateCard, useMockupList } from './MockupList'
-import { ExportResult, type Place, Rail, Section, TopBar, useUndoKeys } from './parts'
+import { ExportResult, type Place, Rail, Section, Slider, TopBar, useUndoKeys } from './parts'
 import { type Drawing, Realistic } from './Realistic'
 import { Tray, toAssets } from './Tray'
 import { usePreviews, type Wanted } from './usePreviews'
@@ -49,37 +49,6 @@ const numbersOf = ({ frames }: PlannedScene) =>
 const nameOf = (scene: PlannedScene & { artifact: Artifact }) => `${scene.artifact.label} ${numbersOf(scene)}`
 
 const NO_TEMPLATES: Template[] = []
-function Slider({
-  name,
-  value,
-  min,
-  max,
-  step = 1,
-  onChange,
-}: {
-  name: string
-  value: number
-  min: number
-  max: number
-  step?: number
-  onChange(v: number): void
-}) {
-  return (
-    <label className="grid grid-cols-[4.5rem_1fr_2.5rem] items-center gap-2 text-[11px] text-[#c4c4c4]">
-      {name}
-      <input
-        type="range"
-        className="w-full accent-[#b4b4b4]"
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        onChange={(e) => onChange(Number(e.target.value))}
-      />
-      <span className="rounded bg-edge px-1 py-0.5 text-right">{Math.round(value * 100) / 100}</span>
-    </label>
-  )
-}
 /** A kit and, one click away, the product's mockups and films. */
 export function Editor({ kitId }: { kitId: string }) {
   const [place, setPlace] = useState<Place>('kit')

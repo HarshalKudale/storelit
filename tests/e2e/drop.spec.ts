@@ -177,7 +177,8 @@ test('a file goes on the device of a realistic mockup that it is dropped on', as
   for (const n of [1, 2, 3]) await expect(row(n)).toContainText('phone-1.png')
   await expect(row(3)).toContainText('Automatic')
   await expect(row(1)).not.toContainText('Automatic')
-  await expect.poll(() => signs(scene)).toBeLessThan(50)
+  // Drawn by the processor beside other tests, this takes two to six seconds.
+  await expect.poll(() => signs(scene), { timeout: 60_000 }).toBeLessThan(50)
 
   // On its row in the settings it goes on that screen.
   const second = await point(row(2))
