@@ -274,7 +274,7 @@ test('devices are drawn in 3D and can be swapped, turned, kept and exported', as
     .getByRole('button', { name: /^Screenshot/ })
     .first()
     .click()
-  const device = page.getByRole('combobox', { name: 'Device' })
+  const device = page.getByRole('combobox', { name: 'Device', exact: true })
   const angle = page.getByRole('combobox', { name: 'Angle' })
   const flatDrawing = page.getByText('3D is not available')
   const look = async () => {
@@ -328,7 +328,7 @@ test('devices are drawn in 3D and can be swapped, turned, kept and exported', as
   await page.getByRole('button', { name: 'Delete', exact: true }).click()
   await page.getByRole('button', { name: 'Delete for good?' }).click()
 
-  // An App Store picture offers iPhones and nothing else, and says what Apple asks for.
+  // An App Store picture offers iPhones and iPads and nothing else, and says what Apple asks for.
   await page.getByRole('link', { name: '← Kits' }).click()
   await page.getByRole('link', { name: 'Open App Store kit' }).click()
   await page
@@ -345,6 +345,8 @@ test('devices are drawn in 3D and can be swapped, turned, kept and exported', as
     'iPhone Pro style',
     'iPhone style',
     'iPhone style, notch',
+    'iPhone Duo style',
+    'iPad style',
   ])
   await expect(page.getByText('Its marketing guidelines do not permit drawn or 3D Apple devices')).toBeVisible()
 })
@@ -402,7 +404,7 @@ test('mockups fill themselves, take another device and are exported beside each 
     .getByRole('button', { name: /^Screenshot/ })
     .first()
     .click()
-  const device = page.getByRole('combobox', { name: 'Device' })
+  const device = page.getByRole('combobox', { name: 'Device', exact: true })
   await expect(page.getByText(/marketing guidelines/)).toHaveCount(0)
   await device.selectOption('iphone-pro')
   await expect(page.getByText(/marketing guidelines/)).toBeVisible()

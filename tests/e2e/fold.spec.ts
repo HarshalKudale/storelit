@@ -122,7 +122,7 @@ test('one device goes into all pictures of a kind, opens, and gives way to the t
   await expect(bar.getByText('inner-1-today.png')).toBeVisible()
   await bar.getByRole('button', { name: 'Outer screen' }).click()
   await expect(bar.getByText('cover-1-today.png')).toBeVisible()
-  await bar.getByLabel('Device').selectOption({ label: 'iPhone, narrow frame' })
+  await bar.getByLabel('Device').selectOption({ label: 'iPhone Pro style' })
   await expect(bar.getByText('phone-1-today.png')).toBeVisible()
   await expect(select).toHaveValue('mixed')
   await select.selectOption({ label: 'From the template' })

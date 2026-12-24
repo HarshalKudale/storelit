@@ -46,7 +46,7 @@ test('device frames switch off for a whole kit, and mockups keep theirs', async 
   const slide = page.getByRole('button', { name: 'Phone screenshots 1' })
   const layer = page.getByRole('button', { name: /^Screenshot/ }).first()
   const frames = page.getByRole('checkbox', { name: 'Device frames' })
-  const device = page.getByRole('combobox', { name: 'Device' })
+  const device = page.getByRole('combobox', { name: 'Device', exact: true })
   const angle = page.getByRole('combobox', { name: 'Angle' })
   const note = page.getByText('Google Play recommends screenshots without devices')
   await slide.click()
