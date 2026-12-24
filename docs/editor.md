@@ -51,14 +51,20 @@ Screenshots in the 3D templates sit on solid devices. Pick another device or ang
 the round cube handle to turn it freely (Shift moves in steps of 15°). Any phone or window in the other templates can be
 made solid the same way. A logo can become a tile too.
 
+Devices come in four categories: phones, foldables, tablets and computers. Each has its own store pictures, mockups and films,
+with spacing, props and camera made for it, so a device can only be changed for another one of its category. (In
+films and realistic mockups a laptop also stays a laptop, and a monitor a monitor.) To show another kind of device, pick a
+mockup or film made for it: the lists are ordered by category. A project from an older version that has another device somewhere
+keeps it until you choose a new one there.
+
 Each kit offers the devices that belong in it: iPhones and iPads for the App Store, Macs for the Mac App Store, Android
 phones, folding phones and tablets for Play, laptops, monitors and windows for extensions and the desktop stores. Launch
 kits, mockups and films follow the platform a screenshot came from. **Devices**, on the right, puts one device into all pictures of a
 kind at once: "From the template" goes back. A file made for one section of a store and showing another device
 has the right size but may confuse people, so the kit says so.
 
-**A folding phone** has two screens, and one of them is on. "Outer screen" and "Inner screen" choose which, and
-**Opened** how far it is open: the inner screenshot bends with it. Each screen shows screenshots of its own. Which screen
+**A folding phone** has two screens, and one of them is on. Mockups and films for foldables have a layout for each, since an
+open phone is about twice as wide as a shut one: "Outer screen" and "Inner screen" choose which. **Opened** says how far it is open: the inner screenshot bends with it. Each screen shows screenshots of its own. Which screen
 one came from is read from its exact size in pixels: 1398×2034 and 1878×2670 or 2007×2853 for an iPhone Duo, 1248×1972 and
 2448×1848 for a Galaxy Z Fold8. If yours has another size, choose the screen below it in **Assets**. As soon as there is one, the App Store kit makes
 the pictures for the iPhone Duo's two displays and the Play kit the ones for its foldable section, which must hold a square, a wide and an upright

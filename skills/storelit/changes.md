@@ -48,16 +48,21 @@ or from standard input with `-`. Wrong names are refused, with the right ones li
 - `words` are for one kit only and win over the capture's. `""` leaves that text empty, `null` goes back to the capture's.
 - `words`, `theme` and `layers` belong to the template chosen in the same change, or else the current one. Words keep
   their place when the template changes. A template without subheadings has no `sub` words.
-- `use` puts one device on every screen of its kind (`phone`, `tablet`, `desktop`) in that kit or film. `layers` and
+- `use` puts one device on every screen of its kind (`phone`, `tablet`, `desktop`, `cover`, `inner`) in that kit or film. `layers` and
   `devices` do it one by one. A layer with `"pose": null` is drawn flat, without a device; `check` then says `flat`. `storelit list devices` shows them.
   Usually leave devices alone: each store kit starts with the ones that belong in it and refuses others, and launch kits,
   mockups and films follow the platform a capture came from.
+- **A device gives way only to one of its own category**: phones, foldables, tablets or computers. Spacing, props and camera were
+  made for that one. In films and realistic mockups a laptop also stays a laptop and a monitor a monitor. Anything else is refused,
+  with the devices that fit. To show another kind of device, choose a template, mockup or film made for it.
 - A **folding phone** is two devices, one for each screen: `iphone-duo` and `android-fold` with the outer screen on,
   `iphone-duo-open` and `android-fold-open` with the inner one. Each shows captures of its own size only. `"fold"` beside
   `use` opens all of a kit's or film's as far as you say, in degrees: the outer screen is on from 0 (shut) to 150, the inner one from 40 to
-  180 (flat). `"use": { "phone": "android-fold-open" }, "fold": 130` stands one half open wherever a phone was. In `layers`
-  and `devices` it is `"fold"` beside `device`. In a store kit `use` also takes `cover` and `inner`, for the pictures of a
-  store's own foldable section. Other devices refuse `fold`.
+  180 (flat). `"use": { "inner": "android-fold-open" }, "fold": 130` stands them half open. In `layers`
+  and `devices` it is `"fold"` beside `device`. Other devices refuse `fold`.
+- Foldables have mockups and films of their own, whose names start with `fold-`. Each comes twice: `fold-podium` shows the outer
+  screen (`cover` captures), `fold-podium-open` the inner one (`inner`). To change the screen, choose the other name: the
+  device in it cannot be swapped for that. Store kits have pictures for both screens by themselves.
 - `"captures": { "home.png": { "screen": "inner" } }` says which screen a capture came from, if its size was not recognised:
   `phone`, `tablet`, `desktop`, `cover` or `inner`. `null` goes by its size again.
 - `"devices": false` in a store or launch kit shows only the screenshots, each exactly where it was on its device. The

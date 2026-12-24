@@ -11,7 +11,12 @@ it('every kit has at least five templates, with their own ids and names', () => 
     const mine = templatesFor(kit.id)
     expect(mine.length, kit.id).toBeGreaterThanOrEqual(5)
     expect(new Set(mine.map((t) => t.id)).size).toBe(mine.length)
-    expect(new Set(mine.map((t) => t.name)).size).toBe(mine.length)
+    // One for the other screen of a foldable is the same mockup, so it has the same name.
+    const other = (id: string | undefined) => mine.find((t) => t.id === id)
+    for (const t of mine.filter((t) => t.otherScreen)) expect(other(t.otherScreen)?.name).toBe(t.name)
+    const names = mine.filter((t, i) => mine.findIndex((o) => o.id === t.otherScreen) < i).map((t) => t.name)
+    const pairs = mine.filter((t) => t.otherScreen).length / 2
+    expect(new Set(names).size).toBe(mine.length - pairs)
   }
 })
 

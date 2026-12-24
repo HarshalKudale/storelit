@@ -29,7 +29,12 @@ is wrong with a realistic one: a screen that is hidden, too small or cut off, a 
 | Warm, natural, lifestyle                | `leaf-shade` (phone in the sun), `blinds` (monitor in evening light)              |
 | Colourful, playful                      | `clay-trio` (three phones). Its colour is the theme's `ground`                    |
 | A tablet                                | `stone-steps`                                                                     |
+| A folding phone                         | `fold-night` (dark), `fold-leaves` (sun), `fold-stone` (dark stone), `fold-clay` (colourful, several): outer screen. With `-open` at the end the inner one: `fold-night-open`, `fold-leaves-open`, `fold-stone-open`, `fold-clay-open` |
+| A folding phone, flat and graphic       | `fold-one`, `fold-two`, `fold-row`, `fold-top`, and `fold-one-open`, `fold-two-open`, `fold-row-open`, `fold-top-open` |
 | Flat, graphic, in the brand's colours   | A simple one: `solo`, `duo`, `lineup`, `flat-lay` (phones), `laptop`, `monitor`, `window`, `two-windows`, `tablet`, `tablet-phone`, `laptop-phone`, `every-screen` |
+
+Each one is made for its kind of device, so a phone in it can only become another phone, a tablet another tablet. Folding
+phones have their own, which need captures of their screens (`capture.md`).
 
 If they do not say which: show one bright and one dark one in the preview, then export the one that suits the product.
 

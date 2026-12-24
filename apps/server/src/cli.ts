@@ -7,6 +7,7 @@ import { parseArgs } from 'node:util'
 import {
   applyChange,
   byName,
+  categoryFor,
   describeFilm,
   describePlan,
   describeScene,
@@ -14,6 +15,7 @@ import {
   type Faults,
   filmDocument,
   filmOf,
+  hasScreen,
   isScene,
   known,
   knownKit,
@@ -38,6 +40,7 @@ import {
   allFilms,
   FILM_LOOKS,
   CINEMATICS as FILMS,
+  type Film,
   FORMAT_IDS,
   FORMATS,
   type FormatId,
@@ -56,6 +59,8 @@ import {
   type Asset,
   AssetPlatform,
   anglesOf,
+  CATEGORIES,
+  categoryOf,
   DEVICES,
   type DeviceId,
   FILE_NAMES,
@@ -63,7 +68,7 @@ import {
   type Product,
   typeOfFile,
 } from '@storelit/schema'
-import { FONTS } from '@storelit/templates'
+import { FONTS, type Template } from '@storelit/templates'
 import { version } from '../../../package.json'
 import { type Hidden, openHidden } from './browser'
 import { createStore, Fail, type Store } from './store'
@@ -675,13 +680,14 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
             name: f.name,
             kind: 'realistic',
             about: f.about ?? '',
+            ...madeFor(f),
             look: f.stage.look,
             devices: f.devices.map((d) => `${d.id}: ${d.device} shows ${d.slot}`),
           }))
           const others = templatesOf(blank, kit, own.templates).map((t) => ({
             id: t.id,
             name: t.name,
-            ...(isMockups ? { kind: 'simple' } : { font: t.theme.font }),
+            ...(isMockups ? { kind: 'simple', ...madeFor(t) } : { font: t.theme.font }),
             colours: `ground ${t.theme.ground}, ink ${t.theme.ink}, accent ${t.theme.accent}, alt ${t.theme.alt}`,
           }))
           return isMockups ? [...realistic, ...others] : others
@@ -692,6 +698,7 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
             name: f.name,
             kind: textsOf(f).length ? 'promo film: tells about the product, with words and logo' : 'film without words',
             ...(f.about ? { about: f.about } : {}),
+            ...madeFor(f),
             seconds: Number(secondsOf(f).toFixed(1)),
             look: f.stage.look,
             devices: f.devices.map((d) => `${d.id}: ${d.device} shows ${d.slot}`),
@@ -700,7 +707,13 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
           Object.entries(DEVICES).map(([id, d]) => {
             const angles = anglesOf(id as DeviceId)
             const screen = foldingOf(id as DeviceId)?.isOpen ? 'inner screen' : 'outer screen'
-            return { id, name: d.name, ...(angles ? { fold: `${screen}, "fold" ${angles[0]} to ${angles[1]}` } : {}) }
+            const category = CATEGORIES[categoryOf(id as DeviceId)]
+            return {
+              id,
+              name: d.name,
+              category,
+              ...(angles ? { fold: `${screen}, "fold" ${angles[0]} to ${angles[1]}` } : {}),
+            }
           }),
         fonts: () => Object.entries(FONTS).map(([id, f]) => ({ id, name: f.name })),
         looks: () =>
@@ -881,6 +894,16 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
     return listFilms(product, own.films).flatMap(({ film }) =>
       rows(planFilm(product, film, filmDocument(product)), [0.5], 200),
     )
+  }
+}
+
+/** Which category of devices a mockup or film is for. One for foldables has a layout for each screen. */
+function madeFor(made: Film | Template) {
+  const category = categoryFor(made)
+  const screen = hasScreen(made, 'inner') ? 'inner' : 'outer'
+  return {
+    category: category === 'several' ? 'Several together' : CATEGORIES[category],
+    ...(made.otherScreen ? { screen: `${screen} screen, the other one is ${made.otherScreen}` } : {}),
   }
 }
 

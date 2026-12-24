@@ -29,7 +29,8 @@ For a "promo", "launch video", "trailer", "ad" or "explainer". Everything in it 
   screen comes first. With only one capture it is short.
 
 1. `story` (phone) and `story-laptop` are calm and dark. `poster` (phone) and `poster-window` (a browser window) are loud, with very large words
-   and a new colour for each scene. Choose by what suits the product.
+   and a new colour for each scene. Choose by what suits the product. For a folding phone there are `fold-story` and `fold-poster` (outer
+   screen), `fold-story-open` and `fold-poster-open` (inner screen; the first unfolds the phone).
 2. Write what is missing first, with `storelit set`: a tagline and a headline for each capture shown. Two to five words, never over 44 letters. A scene
    without a headline is a phone beside an empty place, so write one or leave the capture out.
 3. `storelit check Loam cinematics --film story` lists every scene and every word under the name it is changed by, and says what is missing.
@@ -63,6 +64,9 @@ What can be changed for one film alone, in `cinematics` of `storelit set`, for t
 
 - One phone: `turntable`, `hero`, `glide`. Several phone screens: `trio`, `steps`.
 - A website, extension or desktop app: `desk`, `windows`, `studio`. A tablet: `tablet`.
+- A folding phone: `fold-open` shows it unfolding, with an `inner` capture. `fold-revolve`, `fold-podium` (one phone), `fold-cascade`,
+  `fold-drift` (three) and `fold-terraces` (two) show the outer screen, and with `-open` at the end (`fold-revolve-open`, `fold-podium-open`,
+  `fold-cascade-open`, `fold-drift-open`, `fold-terraces-open`) the inner one.
 - More than one kind of screen: `pair` (laptop and phone), `family` (laptop, tablet and phone).
 - "Dark", "moody" and "cinematic" are the `dark` and `glow` looks. Set the film's `theme` to the product's colours, as for a kit.
 - If the user does not say which kind: a promo film for a launch or an ad, one without words for the top of a website.
