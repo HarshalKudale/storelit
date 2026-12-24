@@ -2,12 +2,15 @@
  * The 3D models of real devices in `packages/render/models`, drawn by `scripts/models`. Whoever draws devices loads
  * them once beforehand, from wherever the files are, so that drawing itself waits for nothing.
  */
+import { type DeviceId, foldingOf } from '@storelit/schema'
 import * as THREE from 'three'
 import { ConvexGeometry } from 'three/examples/jsm/geometries/ConvexGeometry.js'
 import { type DeviceShape, SHAPES } from './shapes'
 
 export type ModelId = keyof typeof SHAPES
-export const MODEL_IDS = Object.keys(SHAPES) as ModelId[]
+/** The file a device is in: a folding phone, shut and open, is one drawing. */
+export const fileOf = (id: ModelId): ModelId => foldingOf(id as DeviceId)?.shut ?? id
+export const MODEL_IDS = (Object.keys(SHAPES) as ModelId[]).filter((id) => fileOf(id) === id)
 /** Measures of a device that has a model: all but the browser window. */
 export const shapeOfModel = (id: string): DeviceShape | undefined => (id in SHAPES ? SHAPES[id as ModelId] : undefined)
 
@@ -31,8 +34,8 @@ export type MadeOf =
   | 'well'
 export interface Model {
   /** In millimetres. The matrix places the piece that the part belongs to: a lid, a base, a foot. */
-  parts: { of: MadeOf; geometry: THREE.BufferGeometry; matrix: THREE.Matrix4 }[]
-  /** The room that each piece takes: few corners, for measuring. */
+  parts: { of: MadeOf; geometry: THREE.BufferGeometry; matrix: THREE.Matrix4; piece: number }[]
+  /** The room that each piece takes: few corners, for measuring. One for each piece, in their order. */
   hulls: { geometry: THREE.BufferGeometry; points: THREE.Vector3[]; matrix: THREE.Matrix4 }[]
 }
 
@@ -82,7 +85,7 @@ function parse(file: ArrayBuffer): Model {
       new THREE.Vector3(1, 1, 1),
     )
     places[extras.piece] = matrix
-    return { of: name as MadeOf, geometry, matrix }
+    return { of: name as MadeOf, geometry, matrix, piece: extras.piece }
   })
   const { hulls } = head.scenes[0].extras
   const pieces = places.filter(Boolean)
@@ -114,7 +117,7 @@ export function loadModels(read: (id: ModelId) => Promise<ArrayBuffer>): Promise
   return loading
 }
 export function modelOf(id: ModelId): Model {
-  const found = models.get(id)
+  const found = models.get(fileOf(id))
   if (!found) throw new Error('The device models are not loaded. Call loadModels() before drawing.')
   return found
 }

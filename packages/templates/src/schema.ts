@@ -1,4 +1,4 @@
-import { DEVICE_IDS, Pose } from '@storelit/schema'
+import { DEVICE_IDS, Fold, Pose } from '@storelit/schema'
 import { z } from 'zod'
 import { FONT_IDS } from './fonts'
 
@@ -83,6 +83,8 @@ export const Layer = z.discriminatedUnion('type', [
     pose: Pose.optional(),
     /** Which solid thing it is when it has a pose. The frame's own when absent. */
     device: z.enum(DEVICE_IDS).optional(),
+    /** How far a folding phone is open. Shut or flat when absent. */
+    fold: Fold.optional(),
   }),
   z.strictObject({
     ...box,

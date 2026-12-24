@@ -31,7 +31,8 @@
     0.4,
     0.62
    ],
-   "group": "phone"
+   "group": "phone",
+   "screen": "phone"
   },
   {
    "id": "feature",
@@ -114,7 +115,7 @@
    ],
    "reminders": [
     "Tablet screenshots must show the app as it looks on a tablet.",
-        "Google Play takes up to 8 for each tablet size, upright and sideways counted together."
+    "Google Play takes up to 8 for each tablet size, upright and sideways counted together."
    ],
    "source": "https://support.google.com/googleplay/android-developer/answer/9866151",
    "checkedOn": "2026-12-23",
@@ -123,7 +124,8 @@
     0.62,
     0.85
    ],
-   "whenCaptured": true
+   "whenCaptured": true,
+   "screen": "tablet"
   },
   {
    "id": "tablet-wide",
@@ -149,7 +151,7 @@
    ],
    "reminders": [
     "Tablet screenshots must show the app as it looks on a tablet.",
-        "Google Play takes up to 8 for each tablet size, upright and sideways counted together."
+    "Google Play takes up to 8 for each tablet size, upright and sideways counted together."
    ],
    "source": "https://support.google.com/googleplay/android-developer/answer/9866151",
    "checkedOn": "2026-12-23",
@@ -158,7 +160,115 @@
     1.2,
     1.7
    ],
-   "whenCaptured": true
+   "whenCaptured": true,
+   "screen": "tablet"
+  },
+  {
+   "id": "fold-square",
+   "label": "Foldable, square inner screen (1:1)",
+   "role": "screenshot",
+   "size": {
+    "width": 2106,
+    "height": 2106
+   },
+   "count": {
+    "min": 1,
+    "max": 2
+   },
+   "required": false,
+   "alpha": false,
+   "file": "fold-square-{n}.png",
+   "textPolicy": "allowed",
+   "forbid": [
+    "device"
+   ],
+   "advice": [
+    "Google Play has a section of its own for foldables, which takes 3 to 8 screenshots: at least one 1:1, one 4:3 on its side and one 10:16 upright"
+   ],
+   "reminders": [
+    "This one stands for foldables with a square inner screen. Take it on one, or on the emulator’s “Foldable (1:1 inner display)”.",
+    "The app must fill the screen, without stretching or black bars."
+   ],
+   "source": "https://support.google.com/googleplay/android-developer/answer/9866151",
+   "checkedOn": "2026-12-24",
+   "maxBytes": 8388608,
+   "screenAspect": [
+    0.7,
+    1.45
+   ],
+   "screen": "inner",
+   "whenCaptured": true,
+   "set": "foldable"
+  },
+  {
+   "id": "fold-wide",
+   "label": "Foldable, wide inner screen (4:3)",
+   "role": "screenshot",
+   "size": {
+    "width": 2688,
+    "height": 2016
+   },
+   "count": {
+    "min": 1,
+    "max": 3
+   },
+   "required": false,
+   "alpha": false,
+   "file": "fold-wide-{n}.png",
+   "textPolicy": "allowed",
+   "forbid": [],
+   "advice": [
+    "Google Play has a section of its own for foldables, which takes 3 to 8 screenshots: at least one 1:1, one 4:3 on its side and one 10:16 upright"
+   ],
+   "reminders": [
+    "Use screenshots from the inner screen, the phone held wide.",
+    "The app must fill the screen, without stretching or black bars."
+   ],
+   "source": "https://support.google.com/googleplay/android-developer/answer/9866151",
+   "checkedOn": "2026-12-24",
+   "maxBytes": 8388608,
+   "screenAspect": [
+    1.2,
+    1.45
+   ],
+   "screen": "inner",
+   "whenCaptured": true,
+   "set": "foldable"
+  },
+  {
+   "id": "fold-outer",
+   "label": "Foldable, outer screen (10:16)",
+   "role": "screenshot",
+   "size": {
+    "width": 1260,
+    "height": 2016
+   },
+   "count": {
+    "min": 1,
+    "max": 3
+   },
+   "required": false,
+   "alpha": false,
+   "file": "fold-outer-{n}.png",
+   "textPolicy": "allowed",
+   "forbid": [],
+   "advice": [
+    "Google Play has a section of its own for foldables, which takes 3 to 8 screenshots: at least one 1:1, one 4:3 on its side and one 10:16 upright"
+   ],
+   "reminders": [
+    "Use screenshots from the outer screen, the phone shut and upright.",
+    "The app must fill the screen, without stretching or black bars."
+   ],
+   "source": "https://support.google.com/googleplay/android-developer/answer/9866151",
+   "checkedOn": "2026-12-24",
+   "maxBytes": 8388608,
+   "screenAspect": [
+    0.55,
+    0.75
+   ],
+   "screen": "cover",
+   "whenCaptured": true,
+   "set": "foldable"
   }
  ],
  "screenshots": "android",
@@ -168,7 +278,10 @@
  "devices": [
   "android-round",
   "android-square",
-  "phone"
+  "phone",
+  "android-fold",
+  "android-fold-open",
+  "android-tablet"
  ],
  "deviceNote": {
   "text": "Google Play recommends screenshots without devices, since they age and may put some people off. It accepts them, but may promote the app less. Switch device frames off to follow the recommendation.",

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { DEVICE_IDS } from './devices'
+import { DEVICE_IDS, SCREENS } from './devices'
 
 export * from './color'
 export * from './devices'
@@ -44,6 +44,8 @@ export const Asset = z.strictObject({
   headline: z.string().optional(),
   /** The smaller line below the headline. */
   subline: z.string().optional(),
+  /** The kind of screen it came from, where someone said so. Otherwise its size and the product tell. */
+  screen: z.enum(SCREENS).optional(),
 })
 export type Asset = z.infer<typeof Asset>
 
@@ -57,6 +59,9 @@ export const Pose = z.strictObject({
   spin: z.number().default(0),
 })
 export type Pose = z.infer<typeof Pose>
+
+/** How far a folding phone is open, in degrees: 0 is shut, 180 flat. */
+export const Fold = z.number().min(0).max(180)
 
 export const LayerEdit = z.strictObject({
   dx: z.number().default(0),
@@ -76,6 +81,8 @@ export const LayerEdit = z.strictObject({
   pose: Pose.nullable().optional(),
   /** Another device in place of the template's. */
   device: z.enum(DEVICE_IDS).optional(),
+  /** Of a folding phone. Without it, one is shut or flat. */
+  fold: Fold.optional(),
 })
 export type LayerEdit = z.infer<typeof LayerEdit>
 export const NO_EDIT: LayerEdit = LayerEdit.parse({})
@@ -117,7 +124,10 @@ export const FilmDocument = z.strictObject({
   /** Film id to the way its stage is lit. */
   looks: z.record(z.string(), z.string()).default({}),
   devices: z
-    .record(z.string(), z.strictObject({ device: z.enum(DEVICE_IDS).optional(), body: Color.optional() }))
+    .record(
+      z.string(),
+      z.strictObject({ device: z.enum(DEVICE_IDS).optional(), body: Color.optional(), fold: Fold.optional() }),
+    )
     .default({}),
   /** Asset ids. null is left empty on purpose. Absent is filled automatically. */
   slots: z.record(z.string(), z.string().nullable()).default({}),

@@ -17,10 +17,11 @@ import {
   shotAt,
   type Vec,
 } from '@storelit/films'
-import { stripOf } from '@storelit/schema'
+import { foldOf, stripOf } from '@storelit/schema'
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { frontOf } from './devices'
+import { lyingAt } from './fold'
 import { bendOf, type Foot, type Footing, footingOf, footOf, settled } from './footing'
 import { LOOKS, type Look, mirrorFloor, spot } from './looks'
 import { buildSolid } from './solid'
@@ -53,6 +54,12 @@ export interface Standing {
   hull: THREE.Vector3[]
   /** Its own material, so that it can be told from every other part. */
   screen: THREE.MeshBasicMaterial
+  /** Where the screen is. On a folding phone a flat plate in its place, which is not drawn. */
+  face: THREE.Mesh
+  /** Of a folding phone: opens it as far as asked for, on its back or not. */
+  bend?: (fold: number, pitch: number) => void
+  /** How it is bent now. */
+  bent: string
   aspect: number
   lamp?: THREE.RectAreaLight
   texture?: THREE.Texture
@@ -124,6 +131,13 @@ function drum(w: number, h: number, d: number, rim = 0.05) {
   return g
 }
 
+/** Half a turn about the upright axis. */
+const AROUND = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI, 0))
+/** Bends a folding phone as its film has it at some place. Lying on its back, one half stays down. */
+function bendAs({ spec, bend }: Standing, { pitch }: Pick<Place, 'pitch'>, more = 0) {
+  if (bend) bend(foldOf(spec.device, foldOf(spec.device, spec.fold)! + more)!, pitch)
+}
+
 const inside = (group: THREE.Object3D, o: THREE.Object3D | null): boolean =>
   !!o && (o === group || inside(group, o.parent))
 
@@ -175,6 +189,8 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
           body: spec.body ? colourIn(film, spec.body) : front.body,
           dots: '#b9b7c2',
           whole: !!look,
+          fold: spec.fold,
+          bends: film.shots.some(({ moves: { [spec.id]: m } }) => m?.from?.fold || m?.to?.fold),
         },
         light,
         (a) => {
@@ -204,8 +220,27 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
       group.add(parts.device)
       scene.add(group)
       made.push(...parts.made)
-      const hull = parts.hull.map((p) => p.multiplyScalar(spec.scale / k))
-      const standing: Standing = { spec, group, hull, screen, aspect: inside, stamp: '' }
+      const hullOf = () => parts.hull.map((p) => p.multiplyScalar(spec.scale / k))
+      const standing: Standing = {
+        spec,
+        group,
+        hull: hullOf(),
+        screen,
+        face: parts.screen,
+        aspect: inside,
+        stamp: '',
+        bent: '',
+      }
+      const { bend } = parts
+      if (bend)
+        standing.bend = (fold, pitch) => {
+          const bent = `${fold}/${lyingAt(pitch)}`
+          if (bent === standing.bent) return
+          standing.bent = bent
+          bend(fold, pitch)
+          standing.hull = hullOf()
+        }
+      bendAs(standing, spec.place)
       if (look?.glow) {
         // A lit screen lights what is in front of it.
         const s = parts.screen
@@ -213,17 +248,17 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
         const box = s.geometry.boundingBox!
         const lamp = new THREE.RectAreaLight('#ffffff', 0, box.max.x - box.min.x, box.max.y - box.min.y)
         // Its size is in the world's units, whatever the group's scale is.
-        lamp.width *= spec.scale / k
-        lamp.height *= spec.scale / k
+        lamp.width *= (spec.scale / k) * s.scale.x
+        lamp.height *= (spec.scale / k) * s.scale.y
         lamp.position.copy(s.position)
         lamp.position.z += 1
-        lamp.rotation.y = Math.PI
+        lamp.quaternion.copy(s.quaternion).multiply(AROUND)
         parts.device.add(lamp)
         standing.lamp = lamp
       }
       // The camera is told by where devices stand, not by how they move, or it would shake with them.
       put(group, spec.place, restOf(standing, spec.place))
-      const outline = hull.map((h): Vec => {
+      const outline = standing.hull.map((h): Vec => {
         const p = h.clone().applyMatrix4(group.matrixWorld)
         return [p.x, p.y, p.z]
       })
@@ -505,7 +540,7 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
   function restOf(d: Standing, place: Place) {
     const known = rests.get(d) ?? new Map<string, number>()
     rests.set(d, known)
-    const key = `${place.yaw}/${place.pitch}/${place.spin}`
+    const key = `${place.yaw}/${place.pitch}/${place.spin}/${d.bent}`
     const found = known.get(key) ?? lowest(d.group, d.hull, place)
     known.set(key, found)
     return found
@@ -523,7 +558,7 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
   function footAt(d: Standing, place: Place) {
     const known = feet.get(d) ?? new Map<string, Foot>()
     feet.set(d, known)
-    const key = `${place.yaw}/${place.pitch}/${place.spin}`
+    const key = `${place.yaw}/${place.pitch}/${place.spin}/${d.bent}`
     const foot = known.get(key) ?? footOf(d.hull, place)
     known.set(key, foot)
     return foot
@@ -597,8 +632,11 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
         const { id, place } = d.spec
         d.group.visible = !shot.hide.includes(id)
         if (d.lamp) d.lamp.intensity = screens[id] ? built.set.look!.glow : 0
+        const offset = offsetAt(shot, id, part)
+        const now = plus(place, offset)
+        bendAs(d, now, offset.fold)
         // Rests as it stands, so a device that turns does not bob.
-        put(d.group, plus(place, offsetAt(shot, id, part)), restOf(d, place))
+        put(d.group, now, restOf(d, place))
         show(d, screens[id])
       }
 
@@ -642,6 +680,7 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
       for (const { d, on } of moved) {
         const own = sharp && inside(on.group, hit!.object) ? on.group.worldToLocal(sharp.clone()) : undefined
         const place = settled(film, d, footing(film, built.set, devices.indexOf(on)), (at) => footAt(on, at))
+        bendAs(on, place)
         put(on.group, place, restOf(on, place))
         if (own) distance = deep(on.group.localToWorld(own))
       }

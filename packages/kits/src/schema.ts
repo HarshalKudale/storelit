@@ -18,8 +18,12 @@ const Picture = {
   group: z.string().optional(),
   /** Width/height range of screenshots that are placed here automatically. */
   screenAspect: z.tuple([z.number(), z.number()]).optional(),
-  /** Tablet pictures that most products do not need: left out until there is a fitting screenshot from a tablet. */
+  /** The kind of screen its pictures are of, where a store asks for several. `cover` and `inner` are a folding phone's. */
+  screen: z.enum(['phone', 'tablet', 'cover', 'inner']).optional(),
+  /** Pictures that most products do not need: left out until there is a fitting screenshot from that kind of screen. */
   whenCaptured: z.boolean().optional(),
+  /** Pictures with the same name go to one section of the store, which takes them only with the least of each. */
+  set: z.string().optional(),
   file: z.string().regex(/^[a-z0-9{}._-]+\.png$/),
   advice: z.array(z.string()),
   reminders: z.array(z.string()),

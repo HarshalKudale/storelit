@@ -29,7 +29,8 @@
     0.4,
     0.6
    ],
-   "group": "phone"
+   "group": "phone",
+   "screen": "phone"
   },
   {
    "id": "iphone-medium",
@@ -58,7 +59,8 @@
     0.4,
     0.6
    ],
-   "group": "phone"
+   "group": "phone",
+   "screen": "phone"
   },
   {
    "id": "ipad-13",
@@ -87,7 +89,78 @@
     0.65,
     0.85
    ],
-   "group": "tablet"
+   "group": "tablet",
+   "screen": "tablet"
+  },
+  {
+   "id": "duo-outer",
+   "label": "iPhone Duo, outer display",
+   "role": "screenshot",
+   "size": {
+    "width": 1398,
+    "height": 2034
+   },
+   "count": {
+    "min": 1,
+    "max": 5
+   },
+   "required": false,
+   "alpha": false,
+   "file": "duo-outer-{n}.png",
+   "textPolicy": "allowed",
+   "forbid": [],
+   "advice": [
+    "From April 2027 Apple requires iPhone Duo screenshots for apps built with the iOS 27.1 SDK or later",
+    "With them the product page has a badge that says the app is made for iPhone Duo"
+   ],
+   "reminders": [
+    "Never use a screenshot from another platform.",
+    "Use screenshots from the outer display.",
+    "Apple takes up to 10 for each device size, and lists both displays of iPhone Duo as one."
+   ],
+   "source": "https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/",
+   "checkedOn": "2026-12-24",
+   "screenAspect": [
+    0.6,
+    1.6
+   ],
+   "screen": "cover",
+   "whenCaptured": true
+  },
+  {
+   "id": "duo-inner",
+   "label": "iPhone Duo, inner display",
+   "role": "screenshot",
+   "size": {
+    "width": 2853,
+    "height": 2007
+   },
+   "count": {
+    "min": 1,
+    "max": 5
+   },
+   "required": false,
+   "alpha": false,
+   "file": "duo-inner-{n}.png",
+   "textPolicy": "allowed",
+   "forbid": [],
+   "advice": [
+    "From April 2027 Apple requires iPhone Duo screenshots for apps built with the iOS 27.1 SDK or later",
+    "With them the product page has a badge that says the app is made for iPhone Duo"
+   ],
+   "reminders": [
+    "Never use a screenshot from another platform.",
+    "Use screenshots from the inner display.",
+    "Apple takes up to 10 for each device size, and lists both displays of iPhone Duo as one."
+   ],
+   "source": "https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/",
+   "checkedOn": "2026-12-24",
+   "screenAspect": [
+    0.65,
+    1.55
+   ],
+   "screen": "inner",
+   "whenCaptured": true
   }
  ],
  "screenshots": "ios",
@@ -98,7 +171,9 @@
   "iphone-pro",
   "iphone",
   "iphone-notch",
-  "ipad"
+  "ipad",
+  "iphone-duo",
+  "iphone-duo-open"
  ],
  "deviceNote": {
   "text": "Apple’s review rules want screenshots that show the app in use, and say nothing about device frames. Its marketing guidelines do not permit drawn or 3D Apple devices like these, and do not say whether they cover store screenshots. Switch device frames off to be on the safe side.",

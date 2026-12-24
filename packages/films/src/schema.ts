@@ -2,7 +2,7 @@
  * A film as data: devices standing in one 3D scene, and shots that look at them. One unit is ten centimetres; the floor
  * is at height 0, x runs to the right and z towards the viewer.
  */
-import { DEVICE_IDS, shapeOf, stands } from '@storelit/schema'
+import { DEVICE_IDS, Fold, kindOf, stands } from '@storelit/schema'
 import { FONT_IDS } from '@storelit/templates/fonts'
 import { z } from 'zod'
 
@@ -83,6 +83,8 @@ const Offset = z.strictObject({
   yaw: z.number().default(0),
   pitch: z.number().default(0),
   spin: z.number().default(0),
+  /** Opens a folding phone further, or closes it when below 0. */
+  fold: z.number().optional(),
 })
 export type Offset = z.infer<typeof Offset>
 
@@ -313,6 +315,8 @@ const Plain = z.strictObject({
         /** Only in a studio scene. */
         moved: Moved.optional(),
         body: Color.optional(),
+        /** How far a folding phone is open. Shut or flat when absent. */
+        fold: Fold.optional(),
         /** Size next to a real one. */
         scale: z.number().positive().default(1),
       }),
@@ -342,8 +346,8 @@ export const FilmSchema = Plain.superRefine((film, ctx) => {
   }
   const suits = (id: string, slot: string, path: (string | number)[]) => {
     const own = film.devices.find((d) => d.id === id)
-    if (own && slot.split('.')[0] !== shapeOf(own.device))
-      say(path, `"${id}" has a ${shapeOf(own.device)} screen, so it cannot show "${slot}".`)
+    if (own && slot.split('.')[0] !== kindOf(own.device))
+      say(path, `"${id}" has a ${kindOf(own.device)} screen, so it cannot show "${slot}".`)
   }
   for (const [i, d] of film.devices.entries()) {
     suits(d.id, d.slot, ['devices', i, 'slot'])

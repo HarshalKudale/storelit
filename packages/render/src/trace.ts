@@ -148,8 +148,8 @@ function stage(set: Built, film: Film): Staged {
   set.scene.updateMatrixWorld(true)
   set.scene.traverse((from) => {
     if (!(from instanceof THREE.Mesh) || from.material.name === 'glass') return
-    // Only measures the room that a device takes.
-    if (from.userData.solid && !from.visible) return
+    // Only measures a device: the room it takes, or where its screen is.
+    if (!from.visible) return
     const material = again(from.material, set.ground.includes(from))
     const copies = from instanceof THREE.InstancedMesh ? from.count : 1
     for (let copy = 0; copy < copies; copy++) {

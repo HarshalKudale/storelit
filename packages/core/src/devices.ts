@@ -7,6 +7,7 @@ import {
   type DeviceId,
   emptyOn,
   familyOf,
+  isFolding,
   type LayerEdit,
   type Product,
   type Shape,
@@ -25,19 +26,38 @@ export function devicesFor(kit: Pick<Kit, 'devices'>, shape?: Shape): DeviceId[]
   const all = (kit.devices as DeviceId[] | undefined) ?? DEVICE_IDS
   return shape ? all.filter((id) => shapeOf(id) === shape) : all
 }
-/** Devices the user can choose for one layer. A store's own list keeps to the layer's kind of screen. */
-export function choicesFor(kit: Pick<Kit, 'devices'>, layer: ScreenLayer): DeviceId[] {
-  const same = kit.devices ? devicesFor(kit, shapeOf(deviceIn(layer))) : []
-  return same.length ? same : devicesFor(kit)
+/**
+ * The kind of screen in a place, where it is not the one that its picture is of: a folding phone's, or in a store any
+ * other than its section asks for. Such a screen has a capture of its own, see `placeOf`.
+ */
+export function otherScreen(artifact: Pick<Artifact, 'screen'>, layer: ScreenLayer): Shape | undefined {
+  if (layer.frame === 'plain') return undefined
+  const shape = shapeOf(deviceIn(layer))
+  if (artifact.screen) return shape === artifact.screen ? undefined : shape
+  return isFolding(shape) ? shape : undefined
 }
+/** What a kind of screen can show, best first. A folding phone also runs what was made for other ones. */
+export const showsOn = (shape: Shape): Shape[] =>
+  shape === 'cover' ? ['cover', 'phone'] : shape === 'inner' ? ['inner', 'tablet', 'phone'] : [shape]
+/** For people: what is missing for a kind of screen. */
+export const neededFor = (shape: Shape, what = 'screenshot') =>
+  isFolding(shape)
+    ? `needs a ${what} from a foldable’s ${shape === 'cover' ? 'outer' : 'inner'} screen`
+    : `needs a ${shape} ${what}`
 
 const isApple = (id: DeviceId) => DEVICES[id].of === 'apple'
 /** The phone or tablet of the platform a capture came from: an iPhone's never lands on an Android phone by itself. */
-export function handheldFor(product: Pick<Product, 'types'>, asset: Asset | undefined, shape: 'phone' | 'tablet') {
+export function handheldFor(
+  product: Pick<Product, 'types'>,
+  asset: Asset | undefined,
+  shape: Exclude<Shape, 'desktop'>,
+): DeviceId {
   const ios = asset?.platform
     ? asset.platform === 'ios'
     : product.types.includes('ios') && !product.types.includes('android')
   if (shape === 'phone') return ios ? 'iphone-pro' : 'android-round'
+  if (shape === 'cover') return ios ? 'iphone-duo' : 'android-fold'
+  if (shape === 'inner') return ios ? 'iphone-duo-open' : 'android-fold-open'
   return ios ? 'ipad' : 'android-tablet'
 }
 /** The device as it comes, before any choice: Android ones make way for Apple-style ones where the capture is from iOS. */
@@ -64,8 +84,9 @@ export function belonging(
   }
   const all = devicesFor(kit)
   if (all.includes(now)) return layer
-  const device =
-    all.find((id) => familyOf(id) === familyOf(now)) ?? all.find((id) => shapeOf(id) === shapeOf(now)) ?? all[0]!
+  const kin = all.filter((id) => familyOf(id) === familyOf(now))
+  const alike = (id: DeviceId) => shapeOf(id) === shapeOf(now)
+  const device = kin.find(alike) ?? kin[0] ?? all.find(alike) ?? all[0]!
   // Things on a desk are seen from above, which would lay anything else on its back, and the other way round.
   const pose =
     layer.pose && stands(device) !== stands(now)
@@ -89,7 +110,7 @@ export function misfits(shown: Iterable<{ asset: Asset; device: DeviceId }>): Is
     said.set(asset.id, {
       level: 'warning',
       rule: 'screen-shape',
-      message: `“${asset.name}” is ${asset.width} × ${asset.height}, but the screen of “${name}” is ${w} × ${h}, so ${Math.round(left * 100)}% of it stays empty. Use a screenshot taken on such a ${shapeOf(device)}.`,
+      message: `“${asset.name}” is ${asset.width} × ${asset.height}, but the screen of “${name}” is ${w} × ${h}, so ${Math.round(left * 100)}% of it stays empty. Use a screenshot taken on ${isFolding(shapeOf(device)) ? 'that screen' : `such a ${shapeOf(device)}`}.`,
     })
   }
   return [...said.values()]

@@ -7,7 +7,14 @@ import type { Layer, Scene, Template, Theme } from '@storelit/templates'
 export function editedLayer(layer: Layer, edit: LayerEdit | undefined, artifact: Artifact): Layer {
   if (!edit) return layer
   const moved = placedLayer(layer, edit, artifact)
-  const placed = edit.device && moved.type === 'screen' ? { ...moved, device: edit.device } : moved
+  const placed =
+    moved.type === 'screen'
+      ? {
+          ...moved,
+          ...(edit.device ? { device: edit.device } : {}),
+          ...(edit.fold === undefined ? {} : { fold: edit.fold }),
+        }
+      : moved
   if (edit.pose === undefined || (placed.type !== 'screen' && placed.type !== 'logo')) return placed
   const { pose: _, ...flat } = placed
   return edit.pose ? { ...flat, pose: edit.pose } : flat

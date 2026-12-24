@@ -19,14 +19,17 @@ import {
 import { type Artifact, type Kit, kitById, kits, MOCKUPS, productTypes } from '@storelit/kits'
 import {
   type Asset,
+  anglesOf,
   DEVICE_IDS,
   type DeviceId,
+  Fold,
   familyOf,
+  foldingOf,
   type KitDocument,
+  kindOf,
   LayerEdit,
   NO_EDIT,
   type Product,
-  shapeOf,
   stands,
 } from '@storelit/schema'
 import { type Layer, type Scene, type Template, TemplateSchema, Theme } from '@storelit/templates'
@@ -34,6 +37,7 @@ import { FONT_IDS } from '@storelit/templates/fonts'
 import { z } from 'zod'
 import { withAssetAt, withLogo, withoutAsset } from './assets'
 import { deviceIn, devicesFor } from './devices'
+import { editedLayer } from './edit'
 import {
   type FilmChanges,
   filmDocument,
@@ -41,12 +45,13 @@ import {
   inFilm,
   isVideo,
   type PlannedFilm,
+  placeInFilm,
   planFilm,
   slotsOf,
   textsOf,
   withFilmDocument,
 } from './film'
-import { emptyDocument, type Plan, placeKey, plan, templateOf, templatesOf, withScreen } from './index'
+import { emptyDocument, type Plan, placeOf, plan, templateOf, templatesOf, withScreen } from './index'
 import { isClose, slotIn } from './story'
 import { sceneOf, studioDocument, withStudioDocument } from './studio'
 import { withCaption, withWords } from './words'
@@ -64,8 +69,14 @@ export const only = <T extends z.ZodRawShape>(shape: T) =>
         : undefined,
   })
 const Device = z.enum(DEVICE_IDS)
-/** Kind of screen to the device that shows it, everywhere in a kit or film. */
-const Devices = only({ phone: Device.optional(), tablet: Device.optional(), desktop: Device.optional() })
+/** Kind of picture to the device that shows it, everywhere in a kit or film. `cover` and `inner` are a store's foldables. */
+const Devices = only({
+  phone: Device.optional(),
+  tablet: Device.optional(),
+  desktop: Device.optional(),
+  cover: Device.optional(),
+  inner: Device.optional(),
+})
 
 const KitChange = only({
   template: z.string().optional(),
@@ -99,7 +110,9 @@ const Staged = {
   screens: z.record(z.string(), Choice).optional(),
   /** Slot to the second its recording starts at. */
   starts: z.record(z.string(), z.number().nonnegative()).optional(),
-  devices: z.record(z.string(), only({ device: Device.optional(), body: Color.optional() })).optional(),
+  devices: z
+    .record(z.string(), only({ device: Device.optional(), body: Color.optional(), fold: Fold.optional() }))
+    .optional(),
 }
 /** For a mockup in real light. */
 const SceneChange = only({
@@ -109,7 +122,12 @@ const SceneChange = only({
   devices: z
     .record(
       z.string(),
-      only({ device: Device.optional(), body: Color.optional(), moved: only(Moved.shape).nullable().optional() }),
+      only({
+        device: Device.optional(),
+        body: Color.optional(),
+        fold: Fold.optional(),
+        moved: only(Moved.shape).nullable().optional(),
+      }),
     )
     .optional(),
 })
@@ -202,6 +220,17 @@ function belongs(kit: Kit, device: DeviceId, at: string) {
   if (!all.includes(device)) stop(`${at}: "${device}" does not belong in ${kit.name} pictures. Use ${all.join(', ')}.`)
 }
 
+/** Refuses an angle that a device cannot have: only a folding phone has one, and its screens are on at some of them. */
+function foldable(device: DeviceId, fold: number, at: string) {
+  const angles = anglesOf(device)
+  if (!angles) return stop(`${at}: "${device}" does not fold. These do: ${DEVICE_IDS.filter(anglesOf).join(', ')}.`)
+  if (fold >= angles[0] && fold <= angles[1]) return
+  const { shut, open, isOpen } = foldingOf(device)!
+  stop(
+    `${at}: "${device}" has its screen on from ${angles[0]} to ${angles[1]} degrees. For ${fold} use "${isOpen ? shut : open}".`,
+  )
+}
+
 function changeKit(
   product: Product,
   kit: Kit,
@@ -247,17 +276,22 @@ function changeKit(
     }
     for (const [key, words] of Object.entries(change.words)) doc = withWords(doc, key, words)
   }
-  for (const [key, name] of Object.entries(change.screens ?? {})) {
-    const { artifact, scene, layer } = find(key)
-    if (layer.type !== 'screen') return stop(`"${key}" is not a screen.`)
-    const place = placeKey(template, artifact, scene.id, layer.slot)
-    const id = name === null ? null : name === 'auto' ? undefined : assetNamed(product, name).id
-    doc = withScreen(kit, doc, artifact, layer.slot, place, id)
+  /** With the captures asked for. Which screen one is on goes by the device that is there. */
+  const showing = (own: KitDocument) => {
+    let next = own
+    for (const [key, name] of Object.entries(change.screens ?? {})) {
+      const { artifact, scene, layer } = find(key)
+      const now = editedLayer(layer, own.layers[template.id]?.[key], artifact)
+      if (now.type !== 'screen') return stop(`"${key}" is not a screen.`)
+      const id = name === null ? null : name === 'auto' ? undefined : assetNamed(product, name).id
+      next = withScreen(kit, next, artifact, now.slot, placeOf(template, artifact, scene.id, now), id)
+    }
+    return next
   }
   const given: Record<string, Record<string, unknown> | null> = { ...change.layers }
   /** The layers as they are drawn now: with a phone's capture on it, a launch kit's window is a phone. */
   const drawn = new Map<string, Layer>(
-    plan(product, kit, template, doc).artifacts.flatMap((a) =>
+    plan(product, kit, template, showing(doc)).artifacts.flatMap((a) =>
       a.scenes.flatMap(({ job }) => job.scene.layers.map((l) => [`${job.key}/${l.id}`, l] as const)),
     ),
   )
@@ -265,7 +299,7 @@ function changeKit(
     for (const [key, l] of drawn) {
       const { artifact } = find(key)
       if (l.type !== 'screen' || l.frame === 'plain' || artifact.forbid.includes('device')) continue
-      const device = change.use[shapeOf(deviceIn(l))]
+      const device = change.use[artifact.screen ?? kindOf(deviceIn(l))]
       if (device && given[key] !== null) given[key] = { device, ...given[key] }
     }
   }
@@ -297,6 +331,10 @@ function changeKit(
       }
       if (edit.device !== undefined) belongs(kit, read.data.device as DeviceId, key)
       const now = drawn.get(key)
+      if (edit.fold !== undefined) {
+        if (now?.type !== 'screen') return stop(`"${key}" is no device, so it does not fold.`)
+        foldable(read.data.device ?? deviceIn(now), read.data.fold!, key)
+      }
       if (edit.device && read.data.pose === undefined && now?.type === 'screen') {
         // Without an angle it would be drawn flat, which is no device at all. Lying down suits only laptops.
         const next = read.data.device as DeviceId
@@ -308,6 +346,7 @@ function changeKit(
     }
     doc = { ...doc, layers: { ...doc.layers, [template.id]: edits } }
   }
+  doc = showing(doc)
   if (change.off) {
     const frames = [...layers.values()].flatMap(({ artifact, scene }) =>
       Array.from({ length: scene.span }, (_, i) => `${artifact.id}/${scene.id}#${i}`),
@@ -386,22 +425,10 @@ function changeStaged(
   // Colours that follow the brand are left out, so that they go on following it.
   const base = film.story?.colours ? {} : film.theme
   if (change.theme) doc.theme = { ...doc.theme, [film.id]: { ...base, ...doc.theme[film.id], ...change.theme } }
-  const slots = slotsOf(film)
-  for (const [slot, name] of Object.entries(change.screens ?? {})) {
-    known(`screen in ${film.id}`, slot, slots, (s) => s)
-    const { [inFilm(film, slot)]: _, ...rest } = doc.slots
-    doc.slots =
-      name === 'auto' ? rest : { ...rest, [inFilm(film, slot)]: name === null ? null : assetNamed(product, name).id }
-  }
-  for (const [slot, at] of Object.entries(change.starts ?? {})) {
-    known(`screen in ${film.id}`, slot, slots, (s) => s)
-    const asset = planFilm(product, film, doc).media[slot]
-    if (!asset || !isVideo(asset)) return stop(`"${slot}" shows no recording, so it has no start.`)
-    doc.starts = { ...doc.starts, [inFilm(film, slot)]: { asset: asset.id, at } }
-  }
+  // First, as each screen of a folding phone has a capture of its own.
   const devices = { ...change.devices }
   for (const d of film.devices) {
-    const device = change.use?.[shapeOf(d.device)]
+    const device = change.use?.[kindOf(d.device)]
     if (device) devices[d.id] = { device, ...devices[d.id] }
   }
   for (const [id, { moved, ...edit }] of Object.entries(devices)) {
@@ -412,8 +439,27 @@ function changeStaged(
       const fits = DEVICE_IDS.filter((d) => familyOf(d) === familyOf(own.device))
       stop(`"${edit.device}" cannot stand where "${id}" does. These can: ${fits.join(', ')}.`)
     }
+    if (edit.fold !== undefined)
+      foldable(
+        edit.device ?? planFilm(product, film, doc).job.film.devices.find((d) => d.id === id)!.device,
+        edit.fold,
+        id,
+      )
     if (Object.keys(edit).length)
       doc.devices = { ...doc.devices, [inFilm(film, id)]: { ...doc.devices[inFilm(film, id)], ...edit } }
+  }
+  const slots = slotsOf(film)
+  for (const [slot, name] of Object.entries(change.screens ?? {})) {
+    known(`screen in ${film.id}`, slot, slots, (s) => s)
+    const key = placeInFilm(film, doc, slot)
+    const { [key]: _, ...rest } = doc.slots
+    doc.slots = name === 'auto' ? rest : { ...rest, [key]: name === null ? null : assetNamed(product, name).id }
+  }
+  for (const [slot, at] of Object.entries(change.starts ?? {})) {
+    known(`screen in ${film.id}`, slot, slots, (s) => s)
+    const asset = planFilm(product, film, doc).media[slot]
+    if (!asset || !isVideo(asset)) return stop(`"${slot}" shows no recording, so it has no start.`)
+    doc.starts = { ...doc.starts, [inFilm(film, slot)]: { asset: asset.id, at } }
   }
   return doc
 }

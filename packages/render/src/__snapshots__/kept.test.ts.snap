@@ -18,12 +18,16 @@ exports[`films stand, move and are lit as they were 1`] = `
 
 exports[`mockups have the devices they had 1`] = `
 {
+  "android-fold": "85483f5abc4cd38f",
+  "android-fold-open": "49412023561223af",
   "android-round": "7d08154dc3ea4337",
   "android-square": "dfabbceb556e7bfa",
   "android-tablet": "f830f8aeb392eee3",
   "imac": "b00f2a701974b3f0",
   "ipad": "677726bf2cb5e456",
   "iphone": "877c1602c66b7737",
+  "iphone-duo": "44eb49b5f831b9ac",
+  "iphone-duo-open": "b8cf9cc7f2fdebc5",
   "iphone-notch": "31c13a77b960bf4d",
   "iphone-pro": "4546ccac210e2097",
   "laptop": "90aa6a861778d746",
