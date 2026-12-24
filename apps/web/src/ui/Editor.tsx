@@ -18,11 +18,12 @@ import {
 import { type Artifact, kitById, MOCKUPS } from '@storelit/kits'
 import { type KitDocument, type LayerEdit, NO_EDIT } from '@storelit/schema'
 import { FONT_IDS, FONTS, fontId, type Layer, type Template, templatesFor } from '@storelit/templates'
-import { type ReactNode, useEffect, useMemo, useState } from 'react'
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { editDocument, useStore } from '../store'
 import { ErrorBar } from './App'
-import { Canvas, type Selected } from './Canvas'
+import { Canvas, type Selected, type Spot } from './Canvas'
 import { Cinematics } from './Cinematics'
+import { type Aim, type Pointed, useDrops } from './Drop'
 import { type Exported, exportKit } from './exportKit'
 import { KeepTemplate } from './Keep'
 import { LayerOptions } from './LayerOptions'
@@ -43,6 +44,9 @@ const layerName = (l: Layer) =>
 /** One slide's number, or the first and last of a picture that runs over several. */
 const numbersOf = ({ frames }: PlannedScene) =>
   frames.length > 1 ? `${frames[0]!.number}–${frames.at(-1)!.number}` : `${frames[0]!.number}`
+
+/** A picture as the canvas and the layers call it. */
+const nameOf = (scene: PlannedScene & { artifact: Artifact }) => `${scene.artifact.label} ${numbersOf(scene)}`
 
 const NO_TEMPLATES: Template[] = []
 function Slider({
@@ -173,6 +177,50 @@ function Workspace({
   const { drawn, waits, lastMs, busy: drawing } = usePreviews(wanted)
   useEffect(() => onBusy?.({ drawing: undefined, exporting }), [onBusy, exporting])
 
+  const all = planned?.artifacts.flatMap((a) => a.scenes.map((s) => ({ ...s, artifact: a.artifact }))) ?? []
+  const current: (PlannedScene & { artifact: Artifact }) | undefined =
+    all.find((s) => s.job.key === selected.key) ?? all[0]
+  const platform =
+    kit?.screenshots && product.types.includes('android') && product.types.includes('ios') ? kit.screenshots : undefined
+  const spot = useRef<Spot>(() => undefined)
+  /** The device under the pointer, else that of the slide there, else what is selected. */
+  function aim(at: Pointed, own: boolean): Aim & { on: Selected } {
+    const under = spot.current(at, own ? ['screen'] : ['screen', 'logo'])
+    const scene = all.find((s) => s.job.key === under?.key) ?? current
+    if (!kit || !template || !scene) return { key: '', name: '', on: selected }
+    const chosen = under?.layer || (scene === current ? selected.layer : '')
+    const layers = scene.job.scene.layers.filter((l) => !scene.job.hidden.includes(l.id))
+    const screens = layers.filter((l) => l.type === 'screen')
+    const logos = own ? [] : layers.filter((l) => l.type === 'logo')
+    const layer = [...screens, ...logos].find((l) => l.id === chosen) ?? screens[0] ?? logos[0]
+    const { artifact, job } = scene
+    return {
+      key: `${job.key}/${layer?.id}`,
+      name: nameOf(scene),
+      on: { key: job.key, layer: layer?.id ?? '', index: under?.index ?? (scene === current ? selected.index : 0) },
+      target:
+        layer?.type === 'screen'
+          ? {
+              on: 'picture',
+              kit,
+              templateId: template.id,
+              artifact,
+              slot: layer.slot,
+              key: placeKey(template, artifact, job.scene.id, layer.slot),
+            }
+          : layer && { on: 'logo' },
+    }
+  }
+  const drops = useDrops({
+    aim,
+    held: exporting,
+    platform,
+    onDrop: ({ on }) => {
+      setWriting(null)
+      setSelected(on)
+    },
+  })
+
   if (!kit || !template || !doc || !planned)
     return (
       <p className="p-6">
@@ -184,9 +232,6 @@ function Workspace({
     )
 
   const theme = themeFor(template, doc)
-  const all = planned.artifacts.flatMap((a) => a.scenes.map((s) => ({ ...s, artifact: a.artifact })))
-  const current: (PlannedScene & { artifact: Artifact }) | undefined =
-    all.find((s) => s.job.key === selected.key) ?? all[0]
   const layers = current?.job.scene.layers ?? []
   /** Whether this template has devices to switch off. */
   const framed = all.some((s) => s.job.scene.layers.some((l) => l.type === 'screen' && l.frame !== 'plain'))
@@ -268,8 +313,7 @@ function Workspace({
   }
   const ownWords = all.some((s) => Object.keys(s.captions).some((key) => doc.texts[key]?.trim()))
   const usable = product.assets.filter((a) => allowedOn(kit, product, a))
-  /** The picture that is selected, as the canvas and the layers call it. */
-  const named = current && `${current.artifact.label} ${numbersOf(current)}`
+  const named = current && nameOf(current)
   const screens = layers.filter((l) => l.type === 'screen').length
 
   async function runExport() {
@@ -297,7 +341,8 @@ function Workspace({
   )
 
   return (
-    <div className="flex h-screen flex-col bg-back">
+    <div className="flex h-screen flex-col bg-back" {...drops.spread}>
+      {drops.note}
       <TopBar title={kit.name} note={lastMs > 0 ? `redraw ${lastMs} ms` : ''}>
         <button type="button" className="btn btn-go ml-3" disabled={exporting} onClick={runExport}>
           {exporting ? 'Rendering…' : isMockups ? 'Export mockup' : 'Export'}
@@ -375,6 +420,8 @@ function Workspace({
             ) : null
           }
           onSettle={(zoom, keys) => setSight({ zoom, keys })}
+          spot={spot}
+          aimed={exporting ? undefined : drops.over?.on}
         />
         <aside className="w-68 shrink-0 overflow-auto border-l border-edge bg-panel">
           <Section title={isMockups ? 'All sizes' : 'Whole kit'}>
@@ -599,11 +646,7 @@ function Workspace({
               : `${named} has no place for a screenshot.`
         }
         disabled={screen?.type !== 'screen'}
-        platform={
-          kit.screenshots && product.types.includes('android') && product.types.includes('ios')
-            ? kit.screenshots
-            : undefined
-        }
+        platform={platform}
         onPick={assign}
       />
       {result && <ExportResult result={result} onClose={() => setResult(null)} />}

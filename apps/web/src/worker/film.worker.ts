@@ -91,6 +91,8 @@ const api = {
   /** A realistic mockup for a sheet, in the light it is exported with. */
   picture: (job: FilmJob, width: number, height: number, light: Light, samples: number) =>
     inTurn(() => preview(drawer, job, 0, { width, height, light, samples })),
+  /** Not in turn: it draws nothing, and whoever drags a file over the picture does not wait for its light. */
+  outlines: async (job: FilmJob, time: number, ratio: number) => drawer.outlines(job, time, ratio),
   faults: (job: FilmJob, formats: FormatId[]) => inTurn(async () => drawer.faults(job, formats)),
   /** With traced light, or null when `stop` came first. */
   traced: (job: FilmJob, time: number, width: number, height: number) => {

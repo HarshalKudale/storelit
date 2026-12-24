@@ -4,7 +4,7 @@ import type { Faults, Said } from '@storelit/core'
 import { encodePng } from '@storelit/export'
 import { openRecording, type Recording, writeFilm } from '@storelit/export/video'
 import { eased, type Film, FORMATS, type FormatId, FPS, framesOf, PICTURES, shotAt, startsOf } from '@storelit/films'
-import { clashesOf } from './clash'
+import { clashesOf, outliner, type Point } from './clash'
 import { faultsOf } from './faults'
 import type { ScreenPicture } from './sets'
 import { createStage } from './stage'
@@ -203,15 +203,37 @@ export function filmDrawer(media: (key: string) => Media | undefined, tracing?: 
       for (const c of close) c()
     }
   }
+  function aspectsOf({ film, slots }: FilmJob) {
+    const aspects: Record<string, number> = {}
+    for (const { id, slot } of film.devices) {
+      const found = slots[slot] === undefined ? undefined : media(slots[slot])
+      const size = found && sizeOf(found)
+      aspects[id] = size ? size.width / size.height : EMPTY[slot.split('.')[0] as keyof typeof EMPTY]
+    }
+    return aspects
+  }
   return {
-    /** What is wrong with a studio picture in these shapes, or where words of a film meet a device. */
-    faults({ film, slots }: FilmJob, formats: readonly FormatId[]): Faults {
-      const aspects: Record<string, number> = {}
-      for (const { id, slot } of film.devices) {
-        const found = slots[slot] === undefined ? undefined : media(slots[slot])
-        const size = found && sizeOf(found)
-        aspects[id] = size ? size.width / size.height : EMPTY[slot.split('.')[0] as keyof typeof EMPTY]
+    /** Where every screen's device is in a picture of this width / height, the nearest first. See `outliner`. */
+    outlines(job: FilmJob, time: number, ratio: number): { slot: string; outline: Point[] }[] {
+      const { film } = job
+      const { shot } = shotAt(film, time)
+      const devices = outliner(film, aspectsOf(job))
+      try {
+        return devices
+          .at(ratio, time, shot.hide)
+          .sort((a, b) => a.far - b.far)
+          .map(({ device, outline }) => ({
+            slot: shot.slots[device] ?? film.devices.find((d) => d.id === device)!.slot,
+            outline,
+          }))
+      } finally {
+        devices.clear()
       }
+    },
+    /** What is wrong with a studio picture in these shapes, or where words of a film meet a device. */
+    faults(job: FilmJob, formats: readonly FormatId[]): Faults {
+      const { film } = job
+      const aspects = aspectsOf(job)
       if (!film.kit)
         return {
           seen: [],

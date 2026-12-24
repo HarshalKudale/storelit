@@ -5,13 +5,14 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { canTrace } from '../worker/film'
 import { ErrorBar } from './App'
+import { useDrops } from './Drop'
 import { exportFilm, exportStill } from './exportFilm'
 import type { Exported } from './exportKit'
 import { FilmWords } from './FilmWords'
 import { KeepFilm } from './Keep'
 import { Player } from './Player'
 import { ExportResult, type Place, Rail, Section, TopBar } from './parts'
-import { Captures, FilmCard, Settings, useCards, useScreens } from './Staged'
+import { Aimed, Captures, FilmCard, Settings, useCards, useScreens, useStageAim } from './Staged'
 import { toAssets } from './Tray'
 
 /** Time to go, once enough is done to tell. */
@@ -67,6 +68,8 @@ export function Cinematics({ go }: { go(place: Place): void }) {
   const change = (patch: (d: FilmChanges) => FilmChanges, merge?: string) =>
     update((p) => withFilmDocument(p, patch({ ...filmDocument(p), filmId: film.id })), merge)
   const { slot, setPicked, assign } = useScreens(film, slots, change)
+  const { aim, shapesOf } = useStageAim(film, planned, slot)
+  const drops = useDrops({ aim, held: exporting, onDrop: (on) => setPicked(on.slot) })
 
   async function runExport() {
     stopped.current = false
@@ -108,7 +111,8 @@ export function Cinematics({ go }: { go(place: Place): void }) {
   )
 
   return (
-    <div className="flex h-screen flex-col bg-back">
+    <div className="flex h-screen flex-col bg-back" {...drops.spread}>
+      {drops.note}
       <TopBar title="Cinematics">
         {exporting && (
           <button
@@ -165,7 +169,14 @@ export function Cinematics({ go }: { go(place: Place): void }) {
           <Player
             planned={planned}
             format={format}
-            held={exporting}
+            // A film that ran on would carry the device away from under the file.
+            held={exporting || !!drops.over}
+            mark={
+              drops.over &&
+              !exporting && (
+                <Aimed shapes={shapesOf(drops.over.slot)} ratio={FORMATS[format].width / FORMATS[format].height} />
+              )
+            }
             run={run}
             onBusy={setDrawing}
             at={at}

@@ -52,6 +52,7 @@ export function Thumb({ asset, className }: { asset: Asset; className: string })
   return asset.mime.startsWith('video/') ? (
     <video className={`${className} object-contain`} src={url} muted />
   ) : (
-    <img className={`${className} object-contain`} src={url} alt={asset.name} />
+    // Dragged by itself, a picture would count as a file from outside.
+    <img className={`${className} object-contain`} src={url} alt={asset.name} draggable={false} />
   )
 }

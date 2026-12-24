@@ -3,6 +3,7 @@ import type { Asset, AssetPlatform } from '@storelit/schema'
 import { useEffect, useRef } from 'react'
 import { ACCEPT } from '../files'
 import { label } from './Assets'
+import { dragAsset } from './Drop'
 import { Thumb } from './Thumb'
 import { useImport } from './useImport'
 
@@ -88,6 +89,8 @@ export function Tray({
             aria-label={`Use ${a.name}`}
             aria-pressed={used === a.id}
             disabled={disabled}
+            draggable={!disabled}
+            onDragStart={(e) => dragAsset(e, a.id)}
             onClick={() => onPick(a.id)}
             className="w-20 shrink-0 cursor-pointer rounded bg-edge p-1 disabled:cursor-default disabled:opacity-40 aria-pressed:outline-2 aria-pressed:outline-pick"
           >

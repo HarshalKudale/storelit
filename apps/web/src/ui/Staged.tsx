@@ -5,6 +5,7 @@ import { DEVICES, type DeviceId, type FilmDocument, familyOf } from '@storelit/s
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { filmWorker, supplyFilm } from '../worker/film'
+import type { Aim, Pointed } from './Drop'
 import { Picture, Spinner } from './Frame'
 import { Section } from './parts'
 import { Thumb } from './Thumb'
@@ -139,6 +140,78 @@ export function useScreens(film: Film, slots: string[], change: Change) {
   return { slot, setPicked, assign }
 }
 
+type Outlines = Awaited<ReturnType<ReturnType<typeof filmWorker>['outlines']>>
+/** Whether a point lies in a shape without dents. */
+const inside = (shape: Outlines[number]['outline'], x: number, y: number) =>
+  shape.length > 2 &&
+  shape.every(([ax, ay], i) => {
+    const [bx, by] = shape[(i + 1) % shape.length]!
+    return (bx - ax) * (y - ay) - (by - ay) * (x - ax) >= 0
+  })
+
+/**
+ * What a drop on the picture is for: the device under the pointer, or the screen whose row in the settings is, else the one
+ * that is selected. The picture is found by its `data-stage`, and says in `data-frame` which moment of the film it is.
+ */
+export function useStageAim(film: Film, { job }: PlannedFilm, slot: string) {
+  const [seen, setSeen] = useState<{ key: string; list: Outlines }>({ key: '', list: [] })
+  const asked = useRef('')
+  /** Measured when something is dragged, and again only once the picture is another one. */
+  function outlinesOn(stage: HTMLCanvasElement) {
+    const { width, height } = stage
+    const time = Number(stage.dataset.frame ?? 0) / FPS
+    const key = JSON.stringify([job, time, (width / height).toFixed(3)])
+    if (asked.current !== key) {
+      asked.current = key
+      filmWorker()
+        .outlines(job, time, width / height)
+        // Without them a drop is for the selected screen.
+        .then((list) => asked.current === key && setSeen({ key, list }))
+        .catch(() => {})
+    }
+    return seen.key === key ? seen.list : []
+  }
+  function under({ clientX, clientY, target }: Pointed): string | undefined {
+    const row = (target as Element | null)?.closest<HTMLElement>('[data-slot]')
+    if (row) return row.dataset.slot
+    const stage = document.querySelector<HTMLCanvasElement>('canvas[data-stage]')
+    if (!stage) return undefined
+    const { left, top, width, height } = stage.getBoundingClientRect()
+    // The picture lies whole in the middle of its element.
+    const wide = Math.min(width, (height * stage.width) / stage.height)
+    const x = (clientX - left - (width - wide) / 2) / wide
+    const y = (clientY - top - (height - (wide * stage.height) / stage.width) / 2) / wide
+    return outlinesOn(stage).find(({ outline }) => inside(outline, x, y))?.slot
+  }
+  return {
+    aim(at: Pointed): Aim & { slot: string } {
+      const on = under(at) ?? slot
+      return { key: on, slot: on, name: slotName(on), target: { on: 'film', film, slot: on } }
+    },
+    /** The devices that show a screen, to mark them. */
+    shapesOf: (on: string) =>
+      seen.key === asked.current ? seen.list.filter((s) => s.slot === on).map((s) => s.outline) : [],
+  }
+}
+/** Marks what a drop would fill, on top of a picture that lies whole in the middle of the same box. */
+export const Aimed = ({ shapes, ratio }: { shapes: Outlines[number]['outline'][]; ratio: number }) => (
+  <svg
+    aria-hidden="true"
+    data-testid="aim"
+    className="pointer-events-none absolute inset-6 size-[calc(100%-3rem)]"
+    viewBox={`0 0 1 ${1 / ratio}`}
+  >
+    {shapes.map((shape) => (
+      <polygon
+        key={shape.join()}
+        points={shape.join(' ')}
+        className="fill-pick/30 stroke-pick stroke-2"
+        vectorEffect="non-scaling-stroke"
+      />
+    ))}
+  </svg>
+)
+
 /** Every capture of the product, to put on the screen that is being changed. */
 export function Captures({
   planned,
@@ -241,7 +314,11 @@ export function Settings({
           const asset = planned.media[s]
           const key = inFilm(film, s)
           return (
-            <div key={s} className={`flex gap-2 rounded p-1.5 text-[11px] ${s === slot ? 'bg-[#4a4a4a]' : 'bg-head'}`}>
+            <div
+              key={s}
+              data-slot={s}
+              className={`flex gap-2 rounded p-1.5 text-[11px] ${s === slot ? 'bg-[#4a4a4a]' : 'bg-head'}`}
+            >
               <button
                 type="button"
                 aria-label={`Change ${slotName(s)}`}
