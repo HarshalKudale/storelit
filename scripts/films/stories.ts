@@ -10,6 +10,10 @@ const media = new Map<string, Media>()
 await loadModels(async (id) => (await fetch(`/packages/render/models/${id}.glb`)).arrayBuffer())
 const asked = new URLSearchParams(location.search)
 const light: Light = asked.get('light') === 'traced' ? 'traced' : 'quick'
+if (light === 'traced')
+  // A browser that has just started offers no graphics card for the first half second.
+  for (let tries = 0; navigator.gpu && !(await navigator.gpu.requestAdapter()) && tries < 20; tries++)
+    await new Promise((done) => setTimeout(done, 300))
 const drawer = filmDrawer(
   (key) => media.get(key),
   async () => ({

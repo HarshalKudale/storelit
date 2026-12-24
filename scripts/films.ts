@@ -42,7 +42,7 @@ const browser = await chromium.launch({
   args: own
     ? has('traced')
       ? ['--enable-unsafe-webgpu', '--enable-features=Vulkan,WebGPU', '--use-angle=vulkan', '--ignore-gpu-blocklist']
-      : ['--use-angle=gl-egl', '--ignore-gpu-blocklist']
+      : ['--use-angle=vulkan', '--ignore-gpu-blocklist', '--enable-features=Vulkan']
     : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
 })
 interface Page {

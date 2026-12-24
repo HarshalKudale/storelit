@@ -76,18 +76,18 @@ def mirror(line):
     return np.asarray(line)[::-1] * (-1, 1)
 
 
-def holes_below(s, places, r=0.76):
+def holes_below(s, places, r=0.66):
     for x in places:
         s.below(dot("dark", r, 0, 0, 0.02, 16), x)
 
 
-def port(s, wide=8.9, high=3.1):
-    s.below(slot(wide, high))
+def port(s, wide=8.4, high=2.8, lip=0.12):
+    s.below(slot(wide, high, lip=lip))
 
 
-def screws(s, x):
+def screws(s, x, r):
     for side in (-1, 1):
-        s.below(dot("chrome", 0.75, 0, 0, 0.02, 20) + dot("dark", 0.36, 0, 0, 0.03, 5), side * x)
+        s.below(dot("chrome", r, 0, 0, 0.02, 20) + dot("dark", r * 0.45, 0, 0, 0.03, 5), side * x)
 
 
 def window(s, line, role, groove=0.14):
@@ -126,41 +126,37 @@ def iphone_pro():
     s.behind(flash(3.35, x + 64.3, y - 13.9), high)
     s.behind(dot("dark", 0.5, x + 64.3, y - 24.1, 0.03), high)
     s.behind(plate("ring", circle(3.55, x + 64.3, y - 34.3, 48).p, 0.02) + dot("lens", 3.35, x + 64.3, y - 34.3, 0.04, 48), high)
-    s.left(button(6.6, 2.6, 0.45), y - 34.5)
-    s.left(button(11.0, 2.6, 0.45), y - 48.4)
-    s.left(button(11.0, 2.6, 0.45), y - 62.9)
-    s.right(button(17.5, 2.6, 0.45), y - 55.8)
-    s.right(plate("dark", pill(17.6, 3.1).p, 0.015, [pill(17.2, 2.7).p]) + plate("back", pill(17.2, 2.7).p, 0.02), y - 111.9)
-    port(s)
-    screws(s, 7.0)
-    holes_below(s, [side * (12.6 + i * 2.25) for side in (-1, 1) for i in range(6)])
+    iphone_buttons(s, 111.9)
+    pro_below(s)
     # The slit for the ear, between the glass and the metal.
     s.add(plate("dark", pill(25, 0.55, 0, h / 2 - 1.2).p, 0.03))
     return {"size": [w, h, d], "edge": edge, "corner": s.corner, "rim": 1.2, "cut": [15.9, 6.1, 5.3]}, [(FLAT, s.parts)]
 
 
-def iphone_buttons(s, action=6.6, control=None):
+def iphone_buttons(s, control=None):
+    """Action, louder and quieter on the left, the switch on the right. `control` is where the camera's button is, level
+    with the metal in a hollow of its own."""
     y = s.h / 2
-    s.left(button(action, 2.6, 0.45), y - 34.5)
-    s.left(button(11.2, 2.6, 0.45), y - 48.6)
-    s.left(button(11.2, 2.6, 0.45), y - 63.0)
-    s.right(button(17.6, 2.6, 0.45), y - 55.8)
+    s.left(button(6.6, 2.8, 0.6), y - 34.5)
+    s.left(button(11.0, 2.8, 0.6), y - 48.5)
+    s.left(button(11.0, 2.8, 0.6), y - 63.0)
+    s.right(button(17.8, 2.8, 0.6), y - 55.0)
     if control:
-        s.right(plate("dark", pill(17.6, 3.1).p, 0.015, [pill(17.2, 2.7).p]) + plate("back", pill(17.2, 2.7).p, 0.02), y - control)
+        s.right(plate("well", pill(17.9, 4.2).p, 0.012, [pill(16.9, 3.1).p]) + plate("back", pill(16.9, 3.1).p, 0.02), y - control)
 
 
-def iphone_below(s, left, right):
-    port(s)
-    screws(s, 7.0)
-    holes_below(s, [-(12.4 + i * 2.25) for i in range(left)] + [12.4 + i * 2.25 for i in range(right)])
-    s.add(plate("dark", pill(22, 0.5, 0, s.h / 2 - 1.2).p, 0.03))
+def pro_below(s):
+    """The lower edge, judged from a photograph of an iPhone 17 Pro in iFixit's repair guide."""
+    port(s, 8.3, 2.8, 0.5)
+    screws(s, 6.8, 0.72)
+    holes_below(s, [side * (12.05 + i * 2.2) for side in (-1, 1) for i in range(6)])
 
 
 def iphone():
     w, h, d = 71.5, 149.6, 7.95
     edge = screen_in(w, h, (1206, 2622), 460)
     s = Slab(w, h, d, 12.7)
-    s.body((0.95, 0.95), (1.3, 1.3), s.seams([("l", 15.6), ("r", 15.6), ("l", h - 15.6), ("r", h - 15.6), ("t", 56), ("b", 15.6)], 1.2))
+    s.body((0.95, 0.95), (1.3, 1.3), s.seams([("l", 14.6), ("r", 14.6), ("l", h - 14.6), ("r", h - 14.6), ("t", 56)], 1.05))
     x, y, high = -w / 2, h / 2, 1.7
     # Two cameras on a pill that grows out of the glass.
     island = pill(20.6, 36.6, x + 13.8, y - 22.9, 20)
@@ -170,8 +166,9 @@ def iphone():
         s.behind(lens(7.9, 1.9, x + 13.8, y - cy, 0.85, eye, clear, deep=1.6), high)
     s.behind(dot("dark", 0.45, x + 21.4, y - 22.9, 0.03), high)
     s.behind(flash(3.1, x + 30.7, y - 22.9))
-    iphone_buttons(s, 6.6, 98.1)
-    iphone_below(s, 5, 6)
+    iphone_buttons(s, 98.8)
+    pro_below(s)
+    s.add(plate("dark", pill(22, 0.5, 0, y - 1.2).p, 0.03))
     return {"size": [w, h, d], "edge": edge, "corner": s.corner, "rim": 1.25, "cut": [20.8, 6.0, 5.55]}, [(FLAT, s.parts)]
 
 
@@ -179,13 +176,17 @@ def iphone_notch():
     w, h, d = 71.5, 146.7, 7.8
     edge = screen_in(w, h, (1170, 2532), 460)
     s = Slab(w, h, d, 11.4)
-    s.body((0.55, 0.55), (0.6, 0.6), s.seams([("l", 15.0), ("r", 15.0), ("l", h - 15.0), ("r", h - 15.0), ("t", 57), ("b", 14.6)], 1.2))
+    s.body((0.55, 0.55), (0.6, 0.6), s.seams([("l", 15.0), ("r", 15.0), ("l", h - 15.0), ("r", h - 15.0), ("t", 57), ("b", 13.3)], 1.6))
     s.glass()
     x, y = -w / 2, h / 2
     s.behind(lens(8.2, 2.1, x + 14.0, y - 14.0, 0.9, 0.3, 0.6, deep=1.7))
     s.behind(dot("dark", 0.5, x + 25.2, y - 14.0, 0.03) + flash(3.1, x + 31.0, y - 14.0))
     iphone_buttons(s)
-    iphone_below(s, 6, 6)
+    # The lower edge of an iPhone 16e and 17e, from a photograph in iFixit's repair guide.
+    port(s, 9.1, 3.05, 0.5)
+    screws(s, 7.4, 0.95)
+    holes_below(s, [-(12.45 + i * 2.42) for i in range(3)] + [12.45 + i * 2.42 for i in range(5)], 0.84)
+    s.add(plate("dark", pill(22, 0.5, 0, y - 1.2).p, 0.03))
     return {"size": [w, h, d], "edge": edge, "corner": s.corner, "rim": 1.0, "cut": [26.8, 5.5, 2.74]}, [(FLAT, s.parts)]
 
 
@@ -205,8 +206,8 @@ def pixel():
     for cx, r, small, deep in eyes:
         s.behind(barrel(r, small, x + cx, at, high - 0.15, deep))
     s.behind(flash(3.1, x + 57.2, at, high - 0.15) + dot("iris", 0.8, x + 51.0, at + 7.2, high - 0.13))
-    s.right(button(11.7, 2.7, 0.45), y - 48.6)
-    s.right(button(20.8, 2.7, 0.45), y - 72.7)
+    s.right(button(11.7, 2.7, 0.6), y - 48.6)
+    s.right(button(20.8, 2.7, 0.6), y - 72.7)
     port(s, 9.0, 3.2)
     for side in (-1, 1):
         s.below(slot(11.5, 1.7), side * 16.5)
@@ -227,8 +228,8 @@ def galaxy():
     s.behind(lens(4.6, 1.5, x + 33.6, y - 13.8, 0.5, 0.26, 0.56, deep=1.15))
     s.behind(lens(4.6, 1.5, x + 33.6, y - 32.3, 0.5, 0.26, 0.56, deep=1.15))
     s.behind(flash(2.1, x + 33.6, y - 23.1))
-    s.right(button(20.0, 2.5, 0.45), y - 40.4)
-    s.right(button(13.4, 2.5, 0.45), y - 66.7)
+    s.right(button(20.0, 2.5, 0.6), y - 40.4)
+    s.right(button(13.4, 2.5, 0.6), y - 66.7)
     port(s, 9.0, 3.2)
     s.below(slot(12.5, 1.5), 18.5)
     s.below(plate("well", circle(3.1, steps=32).p, 0.02, [circle(2.85, steps=32).p]), -29.5)
@@ -248,8 +249,8 @@ def plain():
     for a, b, eye, clear in eyes:
         s.behind(lens(7.0, 0.5, x + a, y - b, 0.6, eye, clear, deep=1.6))
     s.behind(flash(2.6, x + 32.0, y - 33.2))
-    s.right(button(12.5, 2.6, 0.45), y - 66)
-    s.right(button(21.0, 2.6, 0.45), y - 44)
+    s.right(button(12.5, 2.6, 0.6), y - 66)
+    s.right(button(21.0, 2.6, 0.6), y - 44)
     port(s, 9.0, 3.2)
     s.below(slot(12.5, 1.5), 18.5)
     holes_below(s, [-11.5], 0.6)

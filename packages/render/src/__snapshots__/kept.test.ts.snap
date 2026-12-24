@@ -3,35 +3,35 @@
 exports[`films stand, move and are lit as they were 1`] = `
 {
   "desk": "38f4d3557dc7316d cf2cad580daec4fe 450b44ee36e250a2",
-  "family": "9bf0ebe8251bbac0 f9cd928a5f3ac62d b7df3934cea71dd9",
-  "glide": "38b43568cf44e2e2 24ed199f82f527c7 c93230bee6e9ee95",
-  "hero": "2ae1933003399ad6 4d0768e01baacc00 42d8154fc131e494",
-  "pair": "81ee098840086255 f15ae5dece6b8223 ece0f1302aad594a",
-  "steps": "20e9527687b17efa ebed11c3944c244b 8160e335d103ccb7",
+  "family": "1cb21dbc7c3f8bbd 24b36f7f121b6991 aa5cd05c45a67552",
+  "glide": "4f94a85f7bdff6e5 e167f9b68bc7a028 ef0372b1103ff295",
+  "hero": "2279fe62b87c3775 c42e32f1ada8d819 82f6430f2d90c565",
+  "pair": "742a5b9bfc87237c 790decc2fbfd683c 9851ee18e67a9fa4",
+  "steps": "f9b1bd8eec225ab1 f5937462a250b0d3 cb8ce8d39377e2c9",
   "studio": "cdbc3c55e64872d0 fb2f6f0197417509 f6a73b7a07db9de3",
   "tablet": "41619a95d7fe394b 75f94b19a98a7833 7155ed6918a73a97",
-  "trio": "1261f8405e83373a ddc6de9f6db2a4ed 24afcbb4cdcfa9a7",
-  "turntable": "30678578b1d74ab5 9733ae383a964cd6 5dc1b6d597f2419c",
+  "trio": "ef39cd04a45ba034 a8c3b799c959f7f8 2daa64209a3e68bd",
+  "turntable": "0da2b1cad2b00898 5cb95fc7e1a5a72b a247f79a345d1d68",
   "windows": "198683ef2476dbbb 74b900920d7b37c9 ad51002a09607059",
 }
 `;
 
 exports[`mockups have the devices they had 1`] = `
 {
-  "android-round": "b87fefea9b3cb988",
-  "android-square": "21f3b16cf40c6e55",
+  "android-round": "7d08154dc3ea4337",
+  "android-square": "dfabbceb556e7bfa",
   "android-tablet": "f830f8aeb392eee3",
   "imac": "b00f2a701974b3f0",
   "ipad": "677726bf2cb5e456",
-  "iphone": "d7a52e5637610da4",
-  "iphone-notch": "32b426fe3dd51a4c",
-  "iphone-pro": "6e8563a17b07c124",
+  "iphone": "877c1602c66b7737",
+  "iphone-notch": "31c13a77b960bf4d",
+  "iphone-pro": "4546ccac210e2097",
   "laptop": "90aa6a861778d746",
   "laptop-dark": "2bc31f705ed19a2a",
   "macbook-air": "f288867b6794f0d9",
   "macbook-pro": "a7e79b58081e732e",
   "monitor": "9db65ff7e06c2000",
-  "phone": "e14d59c9a3405b9b",
+  "phone": "2c43f2b9fbb0f437",
   "window": "7ec54cd3ab9088b6",
 }
 `;
