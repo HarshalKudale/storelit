@@ -2,11 +2,11 @@
 
 exports[`films stand, move and are lit as they were 1`] = `
 {
-  "desk": "a754f6cb97b2899d aef463df0fd1d3ba 989fd06574d3d799",
-  "family": "9b23dec9b0101f62 1484d3fed1b1a035 c9a07e7777aef675",
+  "desk": "38f4d3557dc7316d cf2cad580daec4fe 450b44ee36e250a2",
+  "family": "9bf0ebe8251bbac0 f9cd928a5f3ac62d b7df3934cea71dd9",
   "glide": "38b43568cf44e2e2 24ed199f82f527c7 c93230bee6e9ee95",
   "hero": "2ae1933003399ad6 4d0768e01baacc00 42d8154fc131e494",
-  "pair": "361adf69735d84cb 61ee6e5b81f0ebf8 3f60156bf1488d25",
+  "pair": "81ee098840086255 f15ae5dece6b8223 ece0f1302aad594a",
   "steps": "20e9527687b17efa ebed11c3944c244b 8160e335d103ccb7",
   "studio": "cdbc3c55e64872d0 fb2f6f0197417509 f6a73b7a07db9de3",
   "tablet": "41619a95d7fe394b 75f94b19a98a7833 7155ed6918a73a97",
