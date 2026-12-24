@@ -1,5 +1,5 @@
-/** The product's captures along the bottom of the editor: in sight whatever is being made from them. */
-import type { Asset, AssetPlatform, DeviceId } from '@storelit/schema'
+/** The product's captures along the bottom of the editor: in sight while a store kit is made from them. */
+import type { Asset, AssetPlatform } from '@storelit/schema'
 import { useEffect, useRef } from 'react'
 import { ACCEPT } from '../files'
 import { label } from './Assets'
@@ -8,6 +8,8 @@ import { Thumb } from './Thumb'
 import { useImport } from './useImport'
 
 const ID = 'assets'
+/** The same in the panel of a mockup or film. */
+export const CAPTURES = 'captures'
 
 /**
  * Takes the keyboard to the capture in use, to the first one, or to "Add assets…" where there is none. Waits until a new
@@ -15,11 +17,11 @@ const ID = 'assets'
  */
 export function toAssets() {
   requestAnimationFrame(() => {
-    const strip = document.getElementById(ID)
+    const strip = document.getElementById(CAPTURES) ?? document.getElementById(ID)
     const one =
       strip?.querySelector<HTMLElement>('[aria-pressed=true]') ??
       strip?.querySelector('button') ??
-      strip?.closest('section')?.querySelector('input')
+      strip?.closest('section')?.querySelector<HTMLElement>('input[type=file]')
     one?.focus()
   })
 }
@@ -30,7 +32,6 @@ export function Tray({
   note,
   disabled,
   platform,
-  device,
   onPick,
 }: {
   /** Those that can be used in what is on show. */
@@ -42,8 +43,6 @@ export function Tray({
   disabled: boolean
   /** What new files are taken to come from, where the place says it. */
   platform?: AssetPlatform
-  /** The device that new files are for, unless their size is that of another. */
-  device?: DeviceId | undefined
   onPick(id: string): void
 }) {
   const { busy, add } = useImport()
@@ -54,8 +53,7 @@ export function Tray({
   }, [used])
   return (
     <section aria-label="Assets" className="flex h-28 shrink-0 border-t border-edge bg-panel focus-within:border-pick">
-      {/* As wide as the rail and the list above it. */}
-      <div className="flex w-76 shrink-0 flex-col items-start gap-1.5 border-r border-edge p-2.5">
+      <div className="flex w-60 shrink-0 flex-col max-md:w-36 items-start gap-1.5 border-r border-edge p-2.5">
         <div className="flex w-full items-center justify-between">
           <h2 className="text-xs font-semibold">Assets</h2>
           <label className="btn focus-within:border-pick">
@@ -66,7 +64,7 @@ export function Tray({
               accept={ACCEPT}
               className="sr-only"
               onChange={(e) => {
-                void add([...(e.target.files ?? [])], platform, undefined, device)
+                void add([...(e.target.files ?? [])], platform)
                 // Or choosing the same file again would do nothing.
                 e.target.value = ''
               }}
@@ -95,7 +93,7 @@ export function Tray({
             draggable={!disabled}
             onDragStart={(e) => dragAsset(e, a.id)}
             onClick={() => onPick(a.id)}
-            className="w-20 shrink-0 cursor-pointer rounded bg-edge p-1 disabled:cursor-default disabled:opacity-40 aria-pressed:outline-2 aria-pressed:outline-pick"
+            className="w-20 shrink-0 cursor-pointer rounded bg-sunk p-1 disabled:cursor-default disabled:opacity-40 aria-pressed:outline-2 aria-pressed:outline-pick"
           >
             <Thumb asset={a} className="h-16 w-full" />
             <span className="block truncate text-[10px]">{a.name}</span>

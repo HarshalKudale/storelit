@@ -9,6 +9,8 @@ Each product is a folder, by default `~/Storelit/<name>`:
 project.json        names, choices, words, position changes
 assets/             your original files
 exports/<kit>/      the finished store images
+exports/mockups/    one folder for each device
+exports/cinematics/
 ```
 
 Under each screenshot in **Assets** there is room for a headline and a line below it. Every kit shows them on the picture
@@ -18,19 +20,38 @@ puts them on the screenshot, and **Automatic**, which goes back to what is writt
 
 You can move, rename or copy that folder like any other. The first page lists your products with the last changed one on
 top; "Find" tells it where a moved folder is now, "Open a folder…" takes one from another computer, and "Copy" makes a
-second product to try something on. Name, description and kind are under **Project**. **Kits** shows how far each kit is
-and when it was exported, and **Export all kits** writes every one that has its screenshots.
+second product to try something on.
 
-The buttons on the left are what can be made: **Kits** for the stores, **Mockups** and **Cinematics**. The last two belong to
-the project and not to a kit, so they are open as soon as there are assets. Your screenshots
-and recordings are in **Assets** along the bottom, in all three. Select a picture, a device or a screen, then click the
-one to show there; the one in use has a blue frame. "Add assets…" takes more files without leaving the editor. To put
-them in order, write their headlines or replace a file, open **Assets** at the top of the project's pages.
+## Find your way
+
+A project opens on its **Overview**: what you worked on last, and at the beginning a few things that are ready to look at.
+Name, description and kind are under **Details** there. The areas are on the left: **Overview**, **Assets**, **Store
+Kits**, **Mockups** and **Cinematics**. The path at the top says where you are and leads back.
+
+**Mockups and cinematics begin with the device.** Choose one, and its page shows its screenshots and recordings, and only
+the presets made for it. Open a preset, and the others for the same device are beside it. Nothing in there changes the
+device: for another one, go back in the path. What you change in a preset counts for this device alone, so the same preset
+on another phone stays as it was.
+
+Laptops, tablets and phones that stand together in one picture are under **Device Sets**, the last tile of the page.
+
+**⋯** at the top right keeps what is open as a preset of your own, renames or deletes it, and takes back your changes. It
+also copies the address, such as `mockups/samsung-fold/under-leaves`. Your agent and the command line know the preset by it.
+
+**Store Kits** shows how far each kit is and when it was exported, and **Export all kits** writes every one that has its
+screenshots.
+
+## Your screenshots
+
+In a store kit your screenshots are along the bottom. Select a picture or a device, then click the one to show there; the
+one in use has a blue frame. In a mockup or film they are on the right, under **Screens**: only those of the device whose
+screen is selected. "Add assets…" and the plus take more files without leaving. To put them in order, write their headlines or replace a
+file, open **Assets**.
 
 You can also **drag files from your computer onto the editor**, anywhere and at any time. They join the assets of the
 project, and the first one is shown where you drop it: on the device under the pointer, which is marked, or else on the
-picture or screen that is selected. A line at the bottom says which one that is. The captures in **Assets** can be dragged
-the same way. One undo takes back both the file and its place. What a picture cannot show, such as a recording in a store
+picture or screen that is selected. A line at the bottom says which one that is. The screenshots beside the picture can be
+dragged the same way. One undo takes back both the file and its place. What a picture cannot show, such as a recording in a store
 kit, is only added, and a note says why. A logo becomes the product's logo if there is none yet, or if you drop it on one.
 
 A screen without a screenshot says "Drop a screenshot here". That is only in the editor and in previews, never in an
@@ -48,7 +69,7 @@ exported file.
 | Nudge, hide             | Arrow keys (Shift for ten pixels), Delete                                  |
 | Change what covers what | Drag rows in Layers, or Alt + up and down on a row                         |
 
-Screenshots in the 3D templates sit on solid devices. Pick another device or angle in the bar above the canvas, or drag
+Screenshots in the 3D templates sit on solid devices. In a store kit, pick another device or angle in the bar above the canvas, or drag
 the round cube handle to turn it freely (Shift moves in steps of 15°). Any phone or window in the other templates can be
 made solid the same way. A logo can become a tile too.
 
@@ -58,10 +79,10 @@ to the one that is on show when you add it. **Device of …** below each file in
 size of every screen. A device without screenshots says which size to bring. Two devices share screenshots only where
 their screens have exactly the same proportions, such as the two plain laptops, or the iMac style and the monitor. A browser window takes any computer's. A device that has some of its own shows those.
 
-Mockups and films are shared by devices of about the same size: the six ordinary phones, the two tablets, the four laptops, the monitor and
-the iMac. Spacing, props and camera were measured with each of them, so no other device can be chosen there. Some films and mockups
-for phones also take tablets, and some for laptops also a monitor. Foldables have their own. A project from an older
-version that has another device somewhere keeps it until you choose a new one, and its files go by their kind as before.
+Many presets are shared by devices of about the same size: the ordinary phones, the two tablets, the four laptops, the monitor
+and the iMac. Spacing, props and camera were measured with each of them, and a device's page lists only what was. Foldables
+have their own. An iPhone with a notch and the plain phone are no longer offered; a project that has screenshots for one still
+shows it, under "No longer offered".
 
 Each kit offers the devices that belong in it: iPhones and iPads for the App Store, Macs for the Mac App Store, Android
 phones, folding phones and tablets for Play, laptops, monitors and windows for extensions and the desktop stores. Launch
@@ -69,10 +90,12 @@ kits follow the platform a screenshot came from, mockups and films the device it
 kind at once: "From the template" goes back. A file made for one section of a store and showing another device
 has the right size but may confuse people, so the kit says so.
 
-**A folding phone** has two screens, and one of them is on. Mockups and films for foldables have a layout for each, since an
-open phone is about twice as wide as a shut one: "Outer screen" and "Inner screen" choose which. **Opened** says how far it is open: the inner screenshot bends with it. Each screen shows screenshots of its own. Which screen
+**A folding phone** is one device with two screens and one hinge. **Hinge**, on the right, opens and closes it: up to 90° its
+outer screen is on, from there the inner one, and the inner screenshot bends with it. Some presets have a layout for each
+screen, since an open phone is about twice as wide as a shut one, and the hinge changes to the other at 90°. Each screen
+shows screenshots of its own. Which screen
 one came from is read from its exact size in pixels: 1398×2034 and 1878×2670 or 2007×2853 for an iPhone Duo, 1248×1972 and
-2448×1848 for a Galaxy Z Fold8. If yours has another size, choose the device below it in **Assets**. As soon as there is one, the App Store kit makes
+2448×1848 for a Galaxy Z Fold8. If yours has another size, choose the screen below it in **Assets**. As soon as there is one, the App Store kit makes
 the pictures for the iPhone Duo's two displays and the Play kit the ones for its foldable section, which must hold a square, a wide and an upright
 one: the kit names what is missing.
 
@@ -96,52 +119,50 @@ Mockups and cinematics keep their devices. Google Play recommends screenshots wi
 guidelines object to drawn or 3D ones like ours, so the app says so while they are on. None of the pages we read says
 that a phone or desktop listing is rejected for them. The kits for Google Play and the App Stores name the pages.
 
-Background shapes move only once selected, so dragging a background moves the canvas. "Save as new template" keeps the
-layout, colours and font for every product, in `~/Storelit/_templates/<kit>/`. Words and screenshots stay with the
-product. Your own templates can be updated, renamed and deleted beside their name on the left.
+Background shapes move only once selected, so dragging a background moves the canvas. "Save as new template", under **⋯**,
+keeps the layout, colours and font for every product, in `~/Storelit/_templates/<kit>/`. Words and screenshots stay with
+the product. Your own templates can be updated, renamed and deleted in the same place.
 
 ## Mockups
 
-**Mockups** puts your screenshots on devices for a website, a post or a press kit. It is a page of the project, beside its
-kits, and needs none of them. Pick one from the list and press **Export mockup**: it is written in three sizes to
-the folder of its device in `exports/mockups/`, beside the mockups you exported before. All of them are always on the list; those you
-have no screenshots for come last and say what they need. **Made for**, above the list, keeps only those for one device and shows them with
-it. What you change in one is kept when you pick another.
+**Mockups** puts your screenshots on devices for a website, a post or a press kit. It needs no store kit. Choose a device, open
+a preset and press **Export mockup**: it is written in three sizes to the folder of its device in `exports/mockups/`,
+beside the mockups you exported before. A preset that you have no screenshots for says what it needs.
 
-**Realistic** ones look photographed: devices among concrete, stone, wood or marble, with real light, shadows and focus.
+**Photographed** ones, which your agent calls realistic, look real: devices among concrete, stone, wood or marble, with real light, shadows and focus.
 They show at once in a simpler light, and a few seconds later in the light they are exported with. You can change the
-light, the colours, the devices, where they stand and what each screen shows. They are written as PNG in 3840×2160, 2880×2880 and
+light, the colours, where the devices stand and what each screen shows. They are written as PNG in 3840×2160, 2880×2880 and
 2400×3000, and each takes 10 to 25 seconds on a fast graphics card. **Export mockup** first asks how good they should be, as for
 films: see [Quality](#quality). Real light needs WebGPU; without it pictures are made with the simpler light, and the editor
-says so. Without WebGL there are only the simple ones.
+says so. Without WebGL there are only the flat ones.
 
-**Position**, on the right of a realistic one, turns each device, leans it back and moves it left, right, back and to the
+**Position**, on the right of a photographed one, turns each device, leans it back and moves it left, right, back and to the
 front. Camera and light stay where they are. A device stays on what it stands on, so the sliders end where its block or the
 free floor does, or where something is in its way, and after 30 cm at the latest. Laptops and monitors, and a phone that lies on a table, can be turned
 and moved but not leaned. Yellow lines say when a screen is hidden, cut off by the edge of the picture or turned away, and
 in which sizes. "Reset" puts one device back.
 
-**Simple** ones are drawn at once, on flat shapes and colours, in 2400×1350, 2000×2000 and 1600×2000. Devices, angles,
-colours and positions are changed on the canvas like in any kit.
+**Flat colour** ones are drawn at once, on flat shapes and colours, in 2400×1350, 2000×2000 and 1600×2000. Angles, colours
+and positions are changed on the canvas like in any kit.
 
 "Save as new mockup" keeps either kind for every product, under "My mockups". The files are in
-`~/Storelit/_templates/mockups/`, and in `~/Storelit/_templates/studio/` for realistic ones. You or an agent can also write
+`~/Storelit/_templates/mockups/`, and in `~/Storelit/_templates/studio/` for photographed ones. You or an agent can also write
 new ones: see `skills/storelit/mockups.md`.
 
 These pictures are not checked against any store's rules, and no store kit uses them.
 
 ## Cinematics
 
-**Cinematics** plays your screen recordings and screenshots on 3D devices with a moving camera. Like the mockups it needs no kit,
-and has the same **Made for** above its list.
+**Cinematics** plays your screen recordings and screenshots on 3D devices with a moving camera. Like the mockups it needs no kit
+and begins with the device.
 
-The first films on the list are **promo films**. They tell about your product: your tagline, your screens one after another with
+Those **with words** are promo films. They tell about your product: your tagline, your screens one after another with
 their headlines, and your logo and name at the end. They are ready as soon as there are captures. **Words** on the right
 changes a line in this film alone, and "Automatic" goes back to the project's own. "Leave out" takes a capture and its scene
-away. The colours follow your brand until you choose others. The films below them have no words.
+away. The colours follow your brand until you choose others. The films **without words** show the device alone.
 
-Pick a film and it plays; recordings go on the screens first, then screenshots. You can change the light, the colours, the
-devices, what is on each screen and where a recording starts. The preview shows every picture and waits for each, so on a slower
+Open a film and press **Play**; recordings go on the screens first, then screenshots. You can change the light, the
+colours, what is on each screen and where a recording starts. The preview shows every picture and waits for each, so on a slower
 computer it plays slower than the film, never with gaps. It is small while it moves and full size once it rests; the
 exported film always runs at full speed. **Save this moment as PNG** keeps the picture on show as a
 still, twice the size. **Export film** writes MP4 files (H.264, no sound), wide, square and tall, to the folder of the device in
@@ -156,9 +177,9 @@ Store previews: Apple wants only footage of the app itself there. A GIF does not
 
 ## Quality
 
-**Export film**, and **Export mockup** for a realistic one, open a window that asks how good the files should be:
+**Export film**, and **Export mockup** for a photographed one, open a window that asks how good the files should be:
 
-| Preset   | A film                                  | A realistic mockup      |
+| Preset   | A film                                  | A photographed mockup   |
 | -------- | --------------------------------------- | ----------------------- |
 | Quick    | Full HD in simple light, in seconds     | Simple light            |
 | Standard | Full HD, 64 samples                     | 128 samples             |

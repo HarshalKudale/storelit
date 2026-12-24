@@ -1,5 +1,5 @@
 import type { PlannedFilm } from '@storelit/core'
-import { FORMATS, type FormatId, FPS, framesOf } from '@storelit/films'
+import { coverOf, FORMATS, type FormatId, FPS, framesOf } from '@storelit/films'
 import { type ReactNode, type RefObject, useEffect, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { filmWorker, supplyFilm } from '../worker/film'
@@ -19,7 +19,6 @@ export function Player({
   planned,
   format,
   held,
-  run,
   onBusy,
   at,
   jump,
@@ -31,7 +30,6 @@ export function Player({
   traced: boolean
   format: FormatId
   held: boolean
-  run: number
   /** Hears whether it draws, so that lesser work can wait. */
   onBusy(busy: boolean): void
   /** The picture on show. */
@@ -55,16 +53,20 @@ export function Player({
   }
 
   jump.current = (second) => {
+    fresh.current = false
     setPlaying(false)
     move(Math.min(frames - 1, Math.round(second * FPS)))
   }
 
-  // Choosing a film plays it from the start.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: only a new choice starts it
+  /** Nobody has chosen a moment yet, so it plays from the start. */
+  const fresh = useRef(true)
+  // A film with words begins on an empty scene. It opens where there is something to see, as on its card.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only another film does
   useEffect(() => {
-    move(0)
-    setPlaying(run > 0 && !matchMedia('(prefers-reduced-motion: reduce)').matches)
-  }, [run])
+    fresh.current = true
+    setPlaying(false)
+    move(coverOf(film))
+  }, [film.id])
 
   const wish = useRef({ planned, format, traced, moving: false, held })
   wish.current = { planned, format, traced, moving: playing && !held, held }
@@ -207,13 +209,22 @@ export function Player({
         </p>
       </div>
       <div className="flex h-11 shrink-0 items-center gap-3 border-t border-edge bg-panel px-3 text-xs">
-        <button type="button" className="btn w-16" disabled={held} onClick={() => setPlaying(!playing)}>
+        <button
+          type="button"
+          className="btn w-16"
+          disabled={held}
+          onClick={() => {
+            if (!playing && fresh.current) move(0)
+            fresh.current = false
+            setPlaying(!playing)
+          }}
+        >
           {playing ? 'Pause' : 'Play'}
         </button>
         <input
           type="range"
           aria-label="Time"
-          className="grow accent-[#b4b4b4]"
+          className="min-w-0 grow accent-pick"
           min={0}
           max={frames - 1}
           value={Math.min(frame, frames - 1)}
@@ -221,16 +232,17 @@ export function Player({
           onChange={(e) => {
             touched.current = performance.now()
             setPlaying(false)
+            fresh.current = false
             move(Number(e.target.value))
           }}
         />
         <span
-          className="w-24 text-right text-dim"
+          className="text-right whitespace-nowrap text-dim max-md:hidden"
           title="The preview shows every picture and takes the time it needs. The exported film runs at full speed."
         >
           {playing && speed ? `Preview ${speed} fps` : ''}
         </span>
-        <span className="w-24 text-right tabular-nums text-dim">
+        <span className="w-20 text-right whitespace-nowrap tabular-nums text-dim">
           {(Math.min(frame, frames - 1) / FPS).toFixed(1)} / {(frames / FPS).toFixed(1)} s
         </span>
       </div>

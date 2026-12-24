@@ -1,6 +1,7 @@
 import { mkdtempSync, readdirSync, readFileSync, renameSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
+import { toArea } from './pages'
 
 /** Projects are folders that people rename, move and copy. */
 async function create(page: Page, name: string, type = 'Android app') {
@@ -17,20 +18,21 @@ const home = 'test-results-app/home'
 
 test('a project is renamed and gets another kind, and that can be undone', async ({ page }) => {
   await create(page, 'Working title')
-  await page.getByRole('link', { name: 'Project', exact: true }).click()
+  await toArea(page, 'Overview')
+  await page.getByRole('link', { name: 'Details' }).click()
   await page.getByLabel('Product name').fill('')
   await page.getByLabel('Product name').fill('Final name')
   await page.getByLabel('One-line description').fill('Now with words')
   await page.getByLabel('Chrome extension').check()
   await expect(page.getByRole('status')).toHaveText('Saved')
-  await page.getByRole('link', { name: 'Kits', exact: true }).click()
+  await toArea(page, 'Store Kits')
   await expect(page.getByRole('link', { name: 'Open Chrome Web Store kit' })).toBeVisible()
   await page.goto('/#/')
   await expect(row(page, 'Final name')).toContainText('Now with words')
   // The folder keeps its name.
   expect(JSON.parse(readFileSync(join(home, 'Working title/project.json'), 'utf8')).name).toBe('Final name')
   await row(page, 'Final name').getByRole('link', { name: 'Final name' }).click()
-  await page.getByRole('link', { name: 'Project', exact: true }).click()
+  await page.getByRole('link', { name: 'Details' }).click()
   await page.getByLabel('Chrome extension').uncheck()
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect(page.getByLabel('Chrome extension')).toBeChecked()
@@ -56,6 +58,7 @@ test('a moved project is found again, and a copy is a project of its own', async
   await expect(lost).toHaveCount(0)
   await expect(page.getByRole('alert')).toHaveCount(0)
   await row(page, to).getByRole('link', { name: 'Wanderer' }).click()
+  await toArea(page, 'Assets')
   await expect(page.getByTestId('asset')).toHaveCount(2)
 
   // Taken off the list and opened from its folder.
@@ -108,7 +111,7 @@ test('Apple’s guidelines are named wherever an Apple-style device is drawn', a
 
   await page.getByRole('link', { name: 'Open App Store kit' }).click()
   await page.getByRole('checkbox', { name: 'Device frames' }).uncheck()
-  await page.getByRole('link', { name: '← Kits' }).click()
+  await toArea(page, 'Store Kits')
   await expect(launch).toBeVisible()
   await expect(store).toHaveCount(0)
 })

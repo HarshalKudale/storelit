@@ -1,5 +1,6 @@
 import { resolve } from 'node:path'
 import { expect, type Locator, type Page, test } from '@playwright/test'
+import { toArea, toDevice, uses } from './pages'
 
 /** Files dragged in from outside, as the browser tells of them when a file manager does it. */
 async function fromOutside(page: Page) {
@@ -47,7 +48,7 @@ async function start(page: Page, name: string, types: string[], files: string[] 
   await page.getByRole('link', { name: 'Open Play Store kit' }).click()
 }
 const tray = (page: Page) => page.getByRole('region', { name: 'Assets' })
-const use = (page: Page, name: string) => tray(page).getByRole('button', { name: `Use ${name}`, exact: true })
+const use = (page: Page, name: string) => page.getByRole('button', { name: `Use ${name}`, exact: true })
 const slide = (page: Page, n: number) => page.getByRole('button', { name: `Phone screenshots ${n}`, exact: true })
 const note = (page: Page) => page.getByRole('status', { name: 'Drop' })
 const layerOptions = (page: Page) => page.getByRole('toolbar', { name: 'Layer options' })
@@ -92,7 +93,7 @@ test('a file dropped on a slide is added and shown there, and one undo takes bot
   await expect(use(page, 'phone-2.png')).toHaveAttribute('aria-pressed', 'true')
 
   // Beside the slides it is for the one that is selected. Of several files the first goes there, by name.
-  const list = await point(page.locator('aside').first(), 0.5, 0.6)
+  const list = await point(page.getByRole('complementary', { name: 'Templates' }), 0.5, 0.6)
   const two = ['phone-5.png', 'phone-4.png']
   await files.over(two, list, () =>
     expect(note(page)).toContainText('show the first on Phone screenshots 3', { timeout: 1 }),
@@ -140,8 +141,7 @@ test('what a picture cannot show is added all the same, and it says why', async 
   await put('logo.png', await point(icon), 'Drop to make it the logo')
   await expect(page.getByText('needs a logo')).toHaveCount(0)
 
-  await page.getByRole('link', { name: '← Kits' }).click()
-  await page.getByRole('link', { name: 'Assets', exact: true }).click()
+  await toArea(page, 'Assets')
   await expect(page.getByLabel('Use of phone-1.png')).toHaveValue('android')
   await expect(page.getByLabel('Use of logo.png')).toHaveValue('logo')
   await expect(page.getByTestId('asset')).toHaveCount(4)
@@ -150,8 +150,7 @@ test('what a picture cannot show is added all the same, and it says why', async 
 test('a file goes on the device of a realistic mockup that it is dropped on', async ({ page }) => {
   await start(page, 'Trio', ['Android app'])
   const files = await fromOutside(page)
-  await page.getByRole('button', { name: 'mockups', exact: true }).click()
-  await page.getByRole('button', { name: /^Clay trio/ }).click()
+  await toDevice(page, 'Mockups', 'Google Pixel Style', 'Clay trio')
   const scene = page.locator('[data-testid=scene][data-light]')
   // Without a graphics card the first one takes its time.
   await expect(scene).toBeVisible({ timeout: 60_000 })
@@ -173,7 +172,7 @@ test('a file goes on the device of a realistic mockup that it is dropped on', as
   )
   await expect(page.getByTestId('aim').locator('polygon')).toHaveCount(1)
   await files.drop(['phone-1.png'], right)
-  await expect(tray(page)).toContainText('show it on Phone 3.')
+  await expect(page.getByRole('button', { name: 'Change Phone 3' })).toHaveAttribute('aria-pressed', 'true')
   // Every other device fills itself with what there is.
   for (const n of [1, 2, 3]) await expect(row(n)).toContainText('phone-1.png')
   await expect(row(3)).toContainText('Automatic')
@@ -190,18 +189,17 @@ test('a file goes on the device of a realistic mockup that it is dropped on', as
   await expect(row(2)).toContainText('phone-6.png')
   await expect(row(3)).toContainText('phone-1.png')
 
-  // A capture of the tray can be dragged as well.
+  // One of those on offer can be dragged as well.
   await use(page, 'phone-6.png').dragTo(row(1))
   await expect(row(1)).toContainText('phone-6.png')
   await expect(row(1)).toContainText('Automatic')
-  await expect(tray(page).getByRole('button', { name: /^Use / })).toHaveCount(2)
+  await expect(uses(page)).toHaveCount(2)
 })
 
 test('a file that is let go at once still goes on the device under it', async ({ page }) => {
   await start(page, 'Hasty', ['Android app'])
   const files = await fromOutside(page)
-  await page.getByRole('button', { name: 'mockups', exact: true }).click()
-  await page.getByRole('button', { name: /^Clay trio/ }).click()
+  await toDevice(page, 'Mockups', 'Google Pixel Style', 'Clay trio')
   const scene = page.locator('[data-testid=scene][data-light]')
   await expect(scene).toBeVisible({ timeout: 60_000 })
   const row = (n: number) => page.getByRole('region', { name: 'Screens' }).locator(`[data-slot="phone.${n}"]`)
@@ -223,19 +221,18 @@ test('a file that is let go at once still goes on the device under it', async ({
   await expect(row(2)).toContainText('phone-2.png')
 
   // Each drop is a step of its own.
-  const captures = tray(page).getByRole('button', { name: /^Use / })
   for (const left of [2, 1, 0]) {
     await page.getByRole('button', { name: 'Undo' }).click()
-    await expect(captures).toHaveCount(left)
+    await expect(uses(page)).toHaveCount(left)
   }
 })
 
 test('a recording dropped on a film plays in it, and the film waits meanwhile', async ({ page }) => {
   await start(page, 'Rolling', ['Android app'])
   const files = await fromOutside(page)
-  await page.getByRole('button', { name: 'cinematics', exact: true }).click()
+  await toDevice(page, 'Cinematics', 'Google Pixel Style', 'Hero')
   const film = page.locator('[data-testid=film][data-frame]')
-  await expect(film).toBeVisible()
+  await expect(film).toBeVisible({ timeout: 60_000 })
   const name = await film.getAttribute('aria-label')
   const at = await point(film, 0.02, 0.02)
   await files.over(['recordings/phone.mp4'], at, () =>

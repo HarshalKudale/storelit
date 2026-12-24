@@ -16,7 +16,7 @@ export function Picture({ bitmap, width }: { bitmap: ImageBitmap; width: number 
 export const Spinner = ({ size = 20 }: { size?: number }) => (
   <span data-testid="loading" aria-hidden="true" className="absolute inset-0 flex items-center justify-center">
     <span
-      className="animate-spin rounded-full border-[#c4c4c4] border-t-transparent"
+      className="animate-spin rounded-full border-dim border-t-transparent"
       style={{ width: size, height: size, borderWidth: size / 9 }}
     />
   </span>

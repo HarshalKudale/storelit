@@ -1,9 +1,7 @@
 /** Parts that the kit editor and the cinematics share. */
-import { type ReactNode, useEffect } from 'react'
+import { type ReactNode, useEffect, useRef } from 'react'
 import { useStore } from '../store'
 import type { Exported } from './exportKit'
-
-export type Place = 'kit' | 'mockups' | 'cinematics'
 
 export const when = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 
@@ -35,11 +33,11 @@ export function Slider({
   onChange(v: number): void
 }) {
   return (
-    <label className="grid grid-cols-[4.5rem_1fr_auto] items-center gap-2 text-[11px] text-[#c4c4c4]">
+    <label className="grid grid-cols-[4.5rem_1fr_auto] items-center gap-2 text-[11px] text-dim">
       {name}
       <input
         type="range"
-        className="w-full accent-[#b4b4b4]"
+        className="w-full accent-pick"
         min={min}
         max={max}
         step={step}
@@ -48,7 +46,7 @@ export function Slider({
         disabled={disabled}
         onChange={(e) => onChange(Number(e.target.value))}
       />
-      <span className={`rounded bg-edge px-1 py-0.5 text-right tabular-nums ${shown === undefined ? 'w-10' : 'w-14'}`}>
+      <span className={`rounded bg-sunk px-1 py-0.5 text-right tabular-nums ${shown === undefined ? 'w-10' : 'w-14'}`}>
         {shown ?? Math.round(value * 100) / 100}
       </span>
     </label>
@@ -77,111 +75,6 @@ export function useUndoKeys(screen = '') {
   }, [undo, redo])
 }
 
-export function UndoButtons() {
-  const canUndo = useStore((s) => s.past.length > 0)
-  const canRedo = useStore((s) => s.future.length > 0)
-  const { undo, redo } = useStore.getState()
-  return (
-    <>
-      <button type="button" className="btn" disabled={!canUndo} onClick={undo}>
-        Undo
-      </button>
-      <button type="button" className="btn" disabled={!canRedo} onClick={redo}>
-        Redo
-      </button>
-    </>
-  )
-}
-
-export function TopBar({
-  title,
-  note,
-  place = 'kit',
-  children,
-}: {
-  title: string
-  note?: string
-  place?: Place
-  children: ReactNode
-}) {
-  const product = useStore((s) => s.product)!
-  const status = useStore((s) => (s.pending ? 'Saving…' : s.unsaved ? 'Not saved' : 'Saved'))
-  return (
-    <header className="flex h-10 shrink-0 items-center gap-3 border-b border-edge bg-panel px-3 text-xs">
-      {place === 'kit' ? (
-        <a href={`#/p/${product.id}/kits`}>← Kits</a>
-      ) : (
-        <a href={`#/p/${product.id}/assets`}>← Assets</a>
-      )}
-      <b>
-        {product.name} · {title}
-      </b>
-      <span role="status" className="text-dim">
-        {status}
-      </span>
-      <span className="text-dim" data-testid="redraw">
-        {note}
-      </span>
-      <div className="ml-auto flex items-center gap-1.5">
-        <UndoButtons />
-        <span className="w-1.5" />
-        {children}
-      </div>
-    </header>
-  )
-}
-
-const ICONS = {
-  kits: 'M3 3h7v18H3zM14 3h7v18h-7z',
-  mockups: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9',
-  cinematics: 'M3 5h12v14H3zM15 10l6-3v10l-6-3',
-}
-const PLACES = { kits: 'kit', mockups: 'mockups', cinematics: 'cinematics' } as const
-
-/** What can be made of a project. The captures it is made from are in the tray at the bottom, whichever place is open. */
-export function Rail({
-  place,
-  busy,
-}: {
-  place: Place
-  /** While exporting, no other place can be opened: the result is shown where it was started. */
-  busy: boolean
-}) {
-  const id = useStore((s) => s.product!.id)
-  return (
-    <nav
-      aria-label="Sections"
-      className="flex w-16 shrink-0 flex-col items-center gap-1 border-r border-edge bg-panel pt-2"
-    >
-      {(['kits', 'mockups', 'cinematics'] as const).map((key) => (
-        <button
-          key={key}
-          type="button"
-          disabled={busy}
-          aria-pressed={place === PLACES[key]}
-          onClick={() => {
-            if (place !== PLACES[key]) location.hash = `#/p/${id}/${key}`
-          }}
-          className="flex h-12 w-15 cursor-pointer flex-col items-center justify-center gap-1 rounded text-[10px] text-dim capitalize aria-pressed:bg-[#4a4a4a] aria-pressed:text-white"
-        >
-          <svg
-            aria-hidden="true"
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.6"
-          >
-            <path d={ICONS[key]} />
-          </svg>
-          {key}
-        </button>
-      ))}
-    </nav>
-  )
-}
-
 /** Every remark once, with the pictures it is about. */
 export function Issues({ issues }: { issues: Exported['issues'] }) {
   const said = new Map<string, { level: string; message: string; where: string[] }>()
@@ -206,19 +99,35 @@ export function Issues({ issues }: { issues: Exported['issues'] }) {
   )
 }
 
+/** What came of an export. It lies over everything, takes the keyboard, and goes with Escape too. */
+export function ResultDialog({ onClose, children }: { onClose(): void; children: ReactNode }) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    if (!dialog.current?.open) dialog.current?.showModal()
+  }, [])
+  return (
+    <dialog
+      ref={dialog}
+      aria-label="Export result"
+      className="card m-auto max-h-[80vh] w-[34rem] max-w-[94vw] space-y-3 overflow-auto text-text backdrop:bg-black/60"
+      onClose={onClose}
+    >
+      {children}
+      <button type="button" className="btn btn-go" onClick={onClose}>
+        Close
+      </button>
+    </dialog>
+  )
+}
+
 export function ExportResult({ result, onClose }: { result: Exported; onClose(): void }) {
   return (
-    <div className="fixed inset-0 flex items-center justify-center bg-black/60">
-      <div role="dialog" aria-label="Export result" className="card max-h-[80vh] w-[30rem] space-y-3 overflow-auto">
-        <h2 className="font-bold">
-          {result.files.length} {result.files.length === 1 ? 'file' : 'files'} written
-        </h2>
-        <p className="text-xs break-all text-dim">{result.folder}</p>
-        <Issues issues={result.issues} />
-        <button type="button" className="btn btn-go" onClick={onClose}>
-          Close
-        </button>
-      </div>
-    </div>
+    <ResultDialog onClose={onClose}>
+      <h2 className="font-bold">
+        {result.files.length} {result.files.length === 1 ? 'file' : 'files'} written
+      </h2>
+      <p className="text-xs break-all text-dim">{result.folder}</p>
+      <Issues issues={result.issues} />
+    </ResultDialog>
   )
 }

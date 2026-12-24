@@ -14,6 +14,7 @@ import {
   looksOf,
   type Moved,
   NOT_MOVED,
+  portraitOf,
   STUDIO,
   secondsOf,
 } from '@storelit/films'
@@ -23,14 +24,24 @@ import {
   DEVICE_IDS,
   DEVICES,
   type DeviceId,
-  type FilmDocument,
+  FilmDocument,
   LayerEdit,
   type Product,
   shapeOf,
 } from '@storelit/schema'
 import { fontId } from '@storelit/templates/fonts'
 import { folderOf, stemOf } from './address'
-import { alikeIn3d, appleNote, asItComes, capturesOn, mayBeOn, misfits, neededOn, type Standing3d } from './devices'
+import {
+  alikeIn3d,
+  appleNote,
+  asItComes,
+  capturesOf,
+  capturesOn,
+  mayBeOn,
+  misfits,
+  neededOn,
+  type Standing3d,
+} from './devices'
 import { emptyDocument } from './index'
 import { type Kind, kindOf, type Quality, qualityOf, sizeOf, withQuality } from './quality'
 import { brandColours, type Said, toldFor } from './story'
@@ -381,6 +392,16 @@ export function planFilm(product: Product, film: Film, doc: FilmChanges): Planne
       ...sizeOf(kind, format, resolution),
     })),
   }
+}
+/**
+ * One device by itself, on the page where people choose one. It is always that device, whatever the first capture is for,
+ * and shows a screenshot of its own rather than the start of a recording.
+ */
+export function planPortrait(product: Product, device: DeviceId, ground: string): PlannedFilm {
+  const film = portraitOf(device, ground)
+  const shots = capturesOf(product, device).filter((a) => !isVideo(a))
+  const devices = Object.fromEntries(film.devices.map(({ id }) => [inFilm(film, id), { device }]))
+  return planFilm(shots.length ? { ...product, assets: shots } : product, film, FilmDocument.parse({ devices }))
 }
 
 /**

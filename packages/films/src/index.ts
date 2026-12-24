@@ -1,6 +1,7 @@
 import { type Film, FilmSchema } from './schema'
 
 export * from './colour'
+export * from './portrait'
 export * from './schema'
 export * from './time'
 

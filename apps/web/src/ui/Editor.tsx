@@ -5,6 +5,7 @@ import {
   choicesFor,
   deviceIn,
   emptyDocument,
+  isChanged,
   mayBeOn,
   type Plan,
   type PlannedScene,
@@ -13,10 +14,9 @@ import {
   placeOfLayer,
   plan,
   type ScreenLayer,
-  sceneOf,
-  swapScale,
   templatesOf,
   themeFor,
+  twinOf,
   withScreen,
   withWords,
   withWordsForAll,
@@ -24,18 +24,20 @@ import {
 import { type Artifact, kitById, MOCKUPS } from '@storelit/kits'
 import { type KitDocument, type LayerEdit, NO_EDIT } from '@storelit/schema'
 import { FONT_IDS, FONTS, fontId, type Layer, type Template, templatesFor } from '@storelit/templates'
-import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
-import { editDocument, useStore } from '../store'
-import { ErrorBar } from './App'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useStore } from '../store'
 import { Canvas, type Selected, type Spot } from './Canvas'
 import { type Aim, type Pointed, useDrops } from './Drop'
 import { type Exported, exportKit } from './exportKit'
+import { useHere } from './here'
 import { KeepTemplate } from './Keep'
 import { KitDevices } from './KitDevices'
 import { LayerOptions } from './LayerOptions'
-import { TemplateCard, useMockupList } from './MockupList'
-import { ExportResult, type Place, Rail, Section, Slider, TopBar, useUndoKeys } from './parts'
-import { type Drawing, Realistic } from './Realistic'
+import { Picker } from './Picker'
+import { Editing, Hinge, More, type Open, useFolding, useKeeping } from './Preset'
+import { ExportResult, Section, Slider, useUndoKeys } from './parts'
+import { AREAS, areaPath, Shell } from './Shell'
+import { TemplateCard } from './TemplateCard'
 import { Tray, toAssets } from './Tray'
 import { usePreviews, type Wanted } from './usePreviews'
 import { shown } from './view'
@@ -54,48 +56,25 @@ const numbersOf = ({ frames }: PlannedScene) =>
 /** A picture as the canvas and the layers call it. */
 const nameOf = (scene: PlannedScene & { artifact: Artifact }) => `${scene.artifact.label} ${numbersOf(scene)}`
 
+/** The devices in some pictures, each by the name of its layer. */
+const devicesShownIn = (scenes: PlannedScene[]) =>
+  scenes.flatMap(({ job }) =>
+    job.scene.layers.flatMap((l) =>
+      l.type === 'screen' && l.frame !== 'plain' ? [{ id: l.id, device: deviceIn(l), fold: l.fold }] : [],
+    ),
+  )
+
 const NO_TEMPLATES: Template[] = []
 export function Editor({ kitId }: { kitId: string }) {
   useUndoKeys(kitId)
   return <Workspace key={kitId} kitId={kitId} />
 }
 
-/**
- * Mockups belong to the project and to no store. The one on show is a scene in real light, or a simple one that can be
- * taken apart. Both are on one list.
- */
-export function Mockups() {
-  // Both kinds are one screen, so that going from one to the other can be undone.
-  useUndoKeys('mockups')
-  const product = useStore((s) => s.product)!
-  const all = useStore((s) => s.myFilms)
-  const mine = useMemo(() => all.filter((f) => f.kit), [all])
-  const scene = sceneOf(product, mine)
-  /** What is on show is being drawn or exported, so the list waits. */
-  const [busy, setBusy] = useState<{ drawing: Drawing; exporting: boolean }>({ drawing: undefined, exporting: false })
-  const { list, drawn } = useMockupList({ scene, mine, ...busy })
-  const parts = { list, onBusy: setBusy }
-  return scene ? (
-    <Realistic {...parts} scene={scene} own={mine.includes(scene)} listDrawn={drawn} />
-  ) : (
-    <Workspace {...parts} key={MOCKUPS.id} kitId={MOCKUPS.id} />
-  )
-}
-
-function Workspace({
-  kitId,
-  list,
-  onBusy,
-}: {
-  kitId: string
-  /** Stands in for the kit's own list of templates. */
-  list?: ReactNode
-  onBusy?(busy: { drawing: undefined; exporting: boolean }): void
-}) {
+/** A store's pictures, or a mockup in flat colour, which is made of layers too. That one is `open` on one device. */
+export function Workspace({ kitId, open, preset }: { kitId: string; open?: Open; preset?: Template }) {
   const isMockups = kitId === MOCKUPS.id
-  const product = useStore((s) => s.product)!
+  const { product, update } = useHere()
   const { fail } = useStore.getState()
-  const here: Place = isMockups ? 'mockups' : 'kit'
   const [sight, setSight] = useState<{ zoom: number; keys: string[] }>({ zoom: 1, keys: [] })
   /** The words being typed on the canvas. */
   const [writing, setWriting] = useState<Selected | null>(null)
@@ -110,20 +89,21 @@ function Workspace({
 
   const kit = kitById(kitId)
   const mine = useStore((s) => s.mine) ?? NO_TEMPLATES
-  const listedFor = useStore((s) => s.device)
   const own = kit ? templatesFor(kit.id, mine) : []
   const stored = product.documents[kitId]
   // Kept between renders: every finished picture renders this again, and planning all templates each time is slow.
   const templates = useMemo(() => (kit ? templatesOf(product, kit, mine) : []), [product, kit, mine])
-  const template = templates.find((t) => t.id === stored?.templateId) ?? templates[0]
+  const template = preset ?? templates.find((t) => t.id === stored?.templateId) ?? templates[0]
+  const foldAt = useFolding(open?.at)
+  const keeping = useKeeping(open?.at)
   const doc = useMemo(() => stored ?? (template ? emptyDocument(template.id) : undefined), [stored, template])
   const planned = useMemo(
     () => (kit && template && doc ? plan(product, kit, template, doc) : null),
     [product, kit, template, doc],
   )
   const thumbs = useMemo(
-    () => (!list && kit && doc ? templates.map((t) => ({ t, p: plan(product, kit, t, doc) })) : []),
-    [list, product, kit, templates, doc],
+    () => (!open && kit && doc ? templates.map((t) => ({ t, p: plan(product, kit, t, doc) })) : []),
+    [open, product, kit, templates, doc],
   )
   const ratio = Math.min(2, devicePixelRatio)
 
@@ -149,6 +129,7 @@ function Workspace({
     ),
   ]
   const { drawn, waits, lastMs, busy: drawing } = usePreviews(wanted)
+  const onBusy = open?.onBusy
   useEffect(() => onBusy?.({ drawing: undefined, exporting }), [onBusy, exporting])
 
   const all = planned?.artifacts.flatMap((a) => a.scenes.map((s) => ({ ...s, artifact: a.artifact }))) ?? []
@@ -203,7 +184,7 @@ function Workspace({
     return (
       <p className="p-6">
         This kit has no template yet.{' '}
-        <a className="underline" href={`#/p/${product.id}/kits`}>
+        <a className="underline" href={areaPath(product.id, 'kits')}>
           Back to kits
         </a>
       </p>
@@ -221,8 +202,15 @@ function Workspace({
   )
   const layer = layers.find((l) => l.id === selected.layer)
 
-  const change = (patch: (d: KitDocument) => KitDocument, merge?: string) =>
-    editDocument(kit.id, template.id, (d) => patch({ ...d, templateId: template.id }), merge)
+  const change = (patch: (d: KitDocument) => KitDocument, merge?: string, saved?: Template) =>
+    update(
+      (p) => {
+        const now = p.documents[kit.id] ?? emptyDocument(template.id)
+        return { ...p, documents: { ...p.documents, [kit.id]: patch({ ...now, templateId: template.id }) } }
+      },
+      merge,
+      saved,
+    )
   const editLayer = (id: string, values: Partial<LayerEdit>, merge?: string) =>
     change((d) => {
       const mine = d.layers[template.id] ?? {}
@@ -269,17 +257,7 @@ function Workspace({
   }
   const pose = (values: Pick<LayerEdit, 'pose' | 'device' | 'fold'>) => {
     if (!current || !layer) return
-    const id = `${current.job.key}/${layer.id}`
-    const { width, height } = current.artifact.size
-    const before =
-      layer.type === 'screen' ? (layer.device ?? (layer.frame === 'phone' ? 'phone' : 'window')) : undefined
-    // In a mockup the device is the picture, so another one takes up as much room as the last.
-    const factor =
-      isMockups && layer.type === 'screen' && before && values.device
-        ? swapScale({ w: layer.w * width, h: layer.h && layer.h * height }, before, values.device)
-        : 1
-    const { scale } = doc.layers[template.id]?.[id] ?? NO_EDIT
-    editLayer(id, factor === 1 ? values : { ...values, scale: scale * factor })
+    editLayer(`${current.job.key}/${layer.id}`, values)
   }
   /** The capture a text is about, and what it says there. */
   const captionOf = (key: string) => {
@@ -292,24 +270,23 @@ function Workspace({
     // Cleared words stay cleared only where the capture's would show in their place.
     if (key !== 'name' && key !== 'tagline')
       change((d) => withWords(d, key, value || captionOf(key).words ? value : null), `text-${key}`)
-    else if (value.trim() || key === 'tagline')
-      useStore.getState().update((p) => ({ ...p, [key]: value }), `product-${key}`)
+    else if (value.trim() || key === 'tagline') update((p) => ({ ...p, [key]: value }), `product-${key}`)
   }
   /** Gives this kit's words, or one text, to the captures they are about. */
   const share = (only?: string) => {
-    if (stored) useStore.getState().update((p) => withWordsForAll(p, kit, template, p.documents[kit.id] ?? doc, only))
+    if (stored) update((p) => withWordsForAll(p, kit, template, p.documents[kit.id] ?? doc, only))
   }
   const ownWords = all.some((s) => Object.keys(s.captions).some((key) => doc.texts[key]?.trim()))
   const allowed = product.assets.filter((a) => allowedOn(kit, product, a))
+  const captures = allowed.filter((a) => a.kind !== 'logo')
   const usable =
-    isMockups && current && screen?.type === 'screen'
-      ? allowed.filter((a) => {
-          const place = placeOf(current.job.key, screen)
-          // With one device chosen for the list and on show here, only its captures are offered.
-          const chosen = place.chosen ?? (listedFor === place.shown ? listedFor : undefined)
-          return mayBeOn(product, a, { ...place, chosen })
-        })
-      : allowed
+    open && current && screen?.type === 'screen'
+      ? captures.filter((a) => mayBeOn(product, a, placeOf(current.job.key, screen)))
+      : []
+  /** Its folding phones by name. Every size of the picture has the same ones. */
+  const folding = open
+    ? devicesShownIn(all).filter((d, i, list) => list.findIndex((other) => other.id === d.id) === i)
+    : []
   const named = current && nameOf(current)
   const screens = layers.filter((l) => l.type === 'screen').length
 
@@ -337,321 +314,391 @@ function Workspace({
     />
   )
 
-  return (
-    <div className="flex h-screen flex-col bg-back" {...drops.spread}>
-      {drops.note}
-      <TopBar title={kit.name} place={here} note={lastMs > 0 ? `redraw ${lastMs} ms` : ''}>
-        <button type="button" className="btn btn-go ml-3" disabled={exporting} onClick={runExport}>
-          {exporting ? 'Rendering…' : isMockups ? 'Export mockup' : 'Export'}
-        </button>
-      </TopBar>
-      <ErrorBar />
-      <div className="flex min-h-0 grow">
-        <Rail place={here} busy={exporting} />
-        <aside className="w-60 shrink-0 overflow-auto border-r border-edge bg-panel">
-          <KeepTemplate
-            kit={kit}
-            template={template}
-            doc={doc}
-            own={own.some((t) => t.id === template.id)}
-            change={change}
+  const remarks = deviceNotes.map((i) => (
+    <p key={i.message} className="text-[11px] text-warn">
+      {i.message}
+      {i.rule === 'device-frames' && kit.deviceNote && (
+        <span className="block text-dim">
+          Read on {new URL(kit.deviceNote.source).host}, {kit.deviceNote.checkedOn}.
+        </span>
+      )}
+    </p>
+  ))
+  const canvas = (
+    <Canvas
+      artifacts={planned.artifacts}
+      drawn={drawn}
+      waits={waits}
+      busy={drawing}
+      selected={selected}
+      onSelect={setSelected}
+      editOf={(key, id) => doc.layers[template.id]?.[`${key}/${id}`] ?? NO_EDIT}
+      onEdit={(key, id, values, merge) => editLayer(`${key}/${id}`, values, merge)}
+      writing={writing}
+      onWrite={setWriting}
+      wordsOf={wordsOf}
+      onWords={write}
+      options={
+        current && layer ? (
+          <LayerOptions
+            layer={layer}
+            name={layerName(layer)}
+            theme={theme}
+            asset={inSlot}
+            edited={!!doc.layers[template.id]?.[`${current.job.key}/${layer.id}`]}
+            canPose={
+              layer.type === 'logo'
+                ? current.artifact.role !== 'icon'
+                : layer.type === 'screen' && layer.frame !== 'plain' && !current.artifact.forbid.includes('device')
+            }
+            devices={open ? undefined : spotFor ? choicesFor(kit, spotFor) : []}
+            whole={!!open && !!twinOf(template)}
+            bare={!!current.job.bare}
+            words={
+              layer.type === 'text' && doc.texts[layer.text] !== undefined
+                ? {
+                    canShare: !!captionOf(layer.text).about && !!doc.texts[layer.text]?.trim(),
+                    canGoBack: !!captionOf(layer.text).words,
+                  }
+                : undefined
+            }
+            onShare={() => layer.type === 'text' && share(layer.text)}
+            onGoBack={() => layer.type === 'text' && change((d) => withWords(d, layer.text, null))}
+            onPose={pose}
+            onFold={(fold) =>
+              open
+                ? foldAt(layer.id, fold)
+                : editLayer(`${current.job.key}/${layer.id}`, { fold }, `${current.job.key}/${layer.id}-fold`)
+            }
+            onColour={(color) =>
+              editLayer(`${current.job.key}/${layer.id}`, { color }, `${current.job.key}/${layer.id}-color`)
+            }
+            onWrite={() => setWriting({ ...selected, key: current.job.key })}
+            onPick={toAssets}
+            onAssign={assign}
+            onReset={() => resetLayer(`${current.job.key}/${layer.id}`)}
           />
-          {list ?? (
-            <>
-              {own.length > 0 && (
-                <Section title="My templates">{thumbs.filter(({ t }) => own.includes(t)).map(card)}</Section>
-              )}
-              <Section title={`Templates · ${kit.name}`}>
-                {thumbs.filter(({ t }) => !own.includes(t)).map(card)}
-              </Section>
-            </>
-          )}
-        </aside>
-        <Canvas
-          artifacts={planned.artifacts}
-          drawn={drawn}
-          waits={waits}
-          busy={drawing}
-          selected={selected}
-          onSelect={setSelected}
-          editOf={(key, id) => doc.layers[template.id]?.[`${key}/${id}`] ?? NO_EDIT}
-          onEdit={(key, id, values, merge) => editLayer(`${key}/${id}`, values, merge)}
-          writing={writing}
-          onWrite={setWriting}
-          wordsOf={wordsOf}
-          onWords={write}
-          options={
-            current && layer ? (
-              <LayerOptions
-                layer={layer}
-                name={layerName(layer)}
-                theme={theme}
-                asset={inSlot}
-                edited={!!doc.layers[template.id]?.[`${current.job.key}/${layer.id}`]}
-                canPose={
-                  layer.type === 'logo'
-                    ? current.artifact.role !== 'icon'
-                    : layer.type === 'screen' && layer.frame !== 'plain' && !current.artifact.forbid.includes('device')
-                }
-                devices={spotFor ? choicesFor(kit, spotFor) : []}
-                bare={!!current.job.bare}
-                words={
-                  layer.type === 'text' && doc.texts[layer.text] !== undefined
-                    ? {
-                        canShare: !!captionOf(layer.text).about && !!doc.texts[layer.text]?.trim(),
-                        canGoBack: !!captionOf(layer.text).words,
-                      }
-                    : undefined
-                }
-                onShare={() => layer.type === 'text' && share(layer.text)}
-                onGoBack={() => layer.type === 'text' && change((d) => withWords(d, layer.text, null))}
-                onPose={pose}
-                onFold={(fold) =>
-                  editLayer(`${current.job.key}/${layer.id}`, { fold }, `${current.job.key}/${layer.id}-fold`)
-                }
-                onColour={(color) =>
-                  editLayer(`${current.job.key}/${layer.id}`, { color }, `${current.job.key}/${layer.id}-color`)
-                }
-                onWrite={() => setWriting({ ...selected, key: current.job.key })}
-                onPick={toAssets}
-                onAssign={assign}
-                onReset={() => resetLayer(`${current.job.key}/${layer.id}`)}
+        ) : null
+      }
+      onSettle={(zoom, keys) => setSight({ zoom, keys })}
+      spot={spot}
+      aimed={exporting ? undefined : drops.over?.on}
+    />
+  )
+  const panel = (
+    <fieldset disabled={exporting} className="min-w-0">
+      <Section title={isMockups ? 'All sizes' : 'Whole kit'}>
+        <div className="flex justify-between text-[11px] text-dim">
+          {(['ground', 'ink', 'accent', 'alt'] as const).map((key) => (
+            <label key={key} className="flex items-center gap-1 capitalize">
+              <input
+                type="color"
+                className="h-5 w-6 border-0 bg-transparent p-0"
+                value={theme[key]}
+                onChange={(e) => setTheme(key, e.target.value)}
               />
-            ) : null
-          }
-          onSettle={(zoom, keys) => setSight({ zoom, keys })}
-          spot={spot}
-          aimed={exporting ? undefined : drops.over?.on}
-        />
-        <aside className="w-68 shrink-0 overflow-auto border-l border-edge bg-panel">
-          <Section title={isMockups ? 'All sizes' : 'Whole kit'}>
-            <div className="flex justify-between text-[11px] text-[#c4c4c4]">
-              {(['ground', 'ink', 'accent', 'alt'] as const).map((key) => (
-                <label key={key} className="flex items-center gap-1 capitalize">
-                  <input
-                    type="color"
-                    className="h-5 w-6 border-0 bg-transparent p-0"
-                    value={theme[key]}
-                    onChange={(e) => setTheme(key, e.target.value)}
-                  />
-                  {key}
-                </label>
-              ))}
-            </div>
-            {!isMockups && (
-              <>
-                <label className="grid grid-cols-[4.5rem_1fr] items-center gap-2 text-[11px] text-[#c4c4c4]">
-                  Headline
-                  <select
-                    className="rounded border border-line bg-edge px-1.5 py-1 text-xs"
-                    value={fontId(theme.font)}
-                    onChange={(e) => setTheme('font', e.target.value)}
-                  >
-                    {FONT_IDS.map((id) => (
-                      <option key={id} value={id}>
-                        {FONTS[id].name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <Slider
-                  name="Text size"
-                  value={theme.textScale}
-                  min={0.7}
-                  max={1.3}
-                  step={0.05}
-                  onChange={(v) => setTheme('textScale', v)}
-                />
-                {ownWords && (
-                  <button
-                    type="button"
-                    className="btn"
-                    title="Puts the headlines written here on their screenshots. Kits with words of their own keep them."
-                    onClick={() => share()}
-                  >
-                    Use these headlines in every kit
-                  </button>
-                )}
-              </>
-            )}
+              {key}
+            </label>
+          ))}
+        </div>
+        {!isMockups && (
+          <>
+            <label className="grid grid-cols-[4.5rem_1fr] items-center gap-2 text-[11px] text-dim">
+              Headline
+              <select
+                className="rounded border border-line bg-app px-1.5 py-1 text-xs"
+                value={fontId(theme.font)}
+                onChange={(e) => setTheme('font', e.target.value)}
+              >
+                {FONT_IDS.map((id) => (
+                  <option key={id} value={id}>
+                    {FONTS[id].name}
+                  </option>
+                ))}
+              </select>
+            </label>
             <Slider
-              name="Corners"
-              value={theme.radius}
-              min={0}
-              max={0.25}
-              step={0.005}
-              onChange={(v) => setTheme('radius', v)}
-            />
-            <Slider
-              name="Shadow"
-              value={theme.shadow}
-              min={0}
-              max={0.8}
+              name="Text size"
+              value={theme.textScale}
+              min={0.7}
+              max={1.3}
               step={0.05}
-              onChange={(v) => setTheme('shadow', v)}
+              onChange={(v) => setTheme('textScale', v)}
             />
-            <div className="flex gap-1">
+            {ownWords && (
               <button
                 type="button"
                 className="btn"
-                onClick={() =>
-                  change((d) => ({
-                    ...d,
-                    theme: {
-                      ...d.theme,
-                      [template.id]: {
-                        ...d.theme[template.id],
-                        accent: product.brand.accent,
-                        alt: product.brand.primary,
-                      },
-                    },
-                  }))
+                title="Puts the headlines written here on their screenshots. Kits with words of their own keep them."
+                onClick={() => share()}
+              >
+                Use these headlines in every kit
+              </button>
+            )}
+          </>
+        )}
+        <Slider
+          name="Corners"
+          value={theme.radius}
+          min={0}
+          max={0.25}
+          step={0.005}
+          onChange={(v) => setTheme('radius', v)}
+        />
+        <Slider
+          name="Shadow"
+          value={theme.shadow}
+          min={0}
+          max={0.8}
+          step={0.05}
+          onChange={(v) => setTheme('shadow', v)}
+        />
+        <div className="flex gap-1">
+          <button
+            type="button"
+            className="btn"
+            onClick={() =>
+              change((d) => ({
+                ...d,
+                theme: {
+                  ...d.theme,
+                  [template.id]: {
+                    ...d.theme[template.id],
+                    accent: product.brand.accent,
+                    alt: product.brand.primary,
+                  },
+                },
+              }))
+            }
+          >
+            Use logo colours
+          </button>
+          <button
+            type="button"
+            className="btn"
+            onClick={() => change((d) => ({ ...d, theme: { ...d.theme, [template.id]: {} } }))}
+          >
+            Reset
+          </button>
+        </div>
+      </Section>
+      {open && current && (
+        <Section title={screens > 1 && screen ? `Screen · ${screen.id.replace(/-/g, ' ')}` : 'Screen'}>
+          <Picker
+            assets={usable}
+            all={captures}
+            used={inSlot?.id}
+            device={screen?.type === 'screen' ? deviceIn(screen) : 'phone'}
+            disabled={screen?.type !== 'screen'}
+            onPick={assign}
+          />
+        </Section>
+      )}
+      {open && <Hinge at={open.at} made={template} devices={folding} />}
+      {open && deviceNotes.length > 0 && <Section title="Notes">{remarks}</Section>}
+      {!open && framed && (
+        <Section title="Devices">
+          <KitDevices product={product} kit={kit} template={template} doc={doc} planned={planned} change={change} />
+          <label className="flex cursor-pointer items-center gap-2 text-xs">
+            <input
+              type="checkbox"
+              checked={doc.devices}
+              onChange={(e) => change((d) => ({ ...d, devices: e.target.checked }))}
+            />
+            Device frames
+          </label>
+          <p className="text-[11px] text-dim">
+            {doc.devices
+              ? 'Switched off, only the screenshots stay, each exactly where it is now.'
+              : 'Only the screenshots, each exactly where it is on its device.'}
+          </p>
+          {remarks}
+        </Section>
+      )}
+      {current && (
+        <>
+          <Section title={`Layers · ${named}`}>
+            <label className="flex items-center gap-2 text-xs">
+              <input
+                type="checkbox"
+                checked={current.frames.every((f) => f.enabled)}
+                onChange={(e) =>
+                  change((d) => {
+                    const ids = current.frames.map((f) => f.id)
+                    const rest = d.disabled.filter((x) => !ids.includes(x))
+                    return { ...d, disabled: e.target.checked ? rest : [...rest, ...ids] }
+                  })
                 }
-              >
-                Use logo colours
-              </button>
-              <button
-                type="button"
-                className="btn"
-                onClick={() => change((d) => ({ ...d, theme: { ...d.theme, [template.id]: {} } }))}
-              >
-                Reset
-              </button>
-            </div>
+              />
+              Include in export
+            </label>
+            <p className="text-[11px] text-dim">Front first. Drag a row to change what covers what.</p>
+            <ul>
+              {[...layers].reverse().map((l) => {
+                const id = `${current.job.key}/${l.id}`
+                const hidden = doc.layers[template.id]?.[id]?.hidden ?? false
+                return (
+                  <li
+                    key={l.id}
+                    draggable
+                    onDragStart={(e) => {
+                      e.dataTransfer.effectAllowed = 'move'
+                      e.dataTransfer.setData('text/plain', l.id)
+                      setDragged(l.id)
+                    }}
+                    onDragOver={(e) => dragged && e.preventDefault()}
+                    onDrop={(e) => {
+                      e.preventDefault()
+                      if (dragged && dragged !== l.id)
+                        reorder(
+                          dragged,
+                          layers.findIndex((x) => x.id === l.id),
+                        )
+                    }}
+                    onDragEnd={() => setDragged('')}
+                    className={`flex cursor-grab border-b border-edge ${layer?.id === l.id ? 'bg-picked' : ''} ${dragged === l.id ? 'opacity-40' : ''}`}
+                  >
+                    <button
+                      type="button"
+                      className="w-7 cursor-pointer border-r border-edge text-xs"
+                      aria-label={`${hidden ? 'Show' : 'Hide'} ${l.id}`}
+                      onClick={() => editLayer(id, { hidden: !hidden })}
+                    >
+                      {hidden ? '○' : '●'}
+                    </button>
+                    <button
+                      type="button"
+                      title={l.type === 'text' ? 'Double-click to edit the words' : undefined}
+                      onDoubleClick={() =>
+                        l.type === 'text' && setWriting({ key: current.job.key, layer: l.id, index: selected.index })
+                      }
+                      onKeyDown={(e) => {
+                        if (e.key === 'Delete' || e.key === 'Backspace') return editLayer(id, { hidden: true })
+                        const by = e.altKey ? { ArrowUp: 1, ArrowDown: -1 }[e.key] : undefined
+                        if (!by) return
+                        e.preventDefault()
+                        reorder(l.id, layers.indexOf(l) + by)
+                      }}
+                      aria-pressed={layer?.id === l.id}
+                      className="grow cursor-pointer px-2 py-1.5 text-left text-xs"
+                      onClick={() => setSelected({ key: current.job.key, layer: l.id, index: selected.index })}
+                    >
+                      {layerName(l)} <span className="text-dim">{l.id}</span>
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
           </Section>
-          {framed && (
-            <Section title="Devices">
-              <KitDevices product={product} kit={kit} template={template} doc={doc} planned={planned} change={change} />
-              {!isMockups && (
-                <>
-                  <label className="flex cursor-pointer items-center gap-2 text-xs">
-                    <input
-                      type="checkbox"
-                      checked={doc.devices}
-                      onChange={(e) => change((d) => ({ ...d, devices: e.target.checked }))}
-                    />
-                    Device frames
-                  </label>
-                  <p className="text-[11px] text-dim">
-                    {doc.devices
-                      ? 'Switched off, only the screenshots stay, each exactly where it is now.'
-                      : 'Only the screenshots, each exactly where it is on its device.'}
-                  </p>
-                </>
-              )}
-              {deviceNotes.map((i) => (
-                <p key={i.message} className="text-[11px] text-warn">
-                  {i.message}
-                  {i.rule === 'device-frames' && kit.deviceNote && (
-                    <span className="block text-dim">
-                      Read on {new URL(kit.deviceNote.source).host}, {kit.deviceNote.checkedOn}.
-                    </span>
-                  )}
-                </p>
-              ))}
-            </Section>
-          )}
-          {current && (
-            <>
-              <Section title={`Layers · ${named}`}>
-                <label className="flex items-center gap-2 text-xs">
-                  <input
-                    type="checkbox"
-                    checked={current.frames.every((f) => f.enabled)}
-                    onChange={(e) =>
-                      change((d) => {
-                        const ids = current.frames.map((f) => f.id)
-                        const rest = d.disabled.filter((x) => !ids.includes(x))
-                        return { ...d, disabled: e.target.checked ? rest : [...rest, ...ids] }
-                      })
-                    }
-                  />
-                  Include in export
-                </label>
-                <p className="text-[11px] text-dim">Front first. Drag a row to change what covers what.</p>
-                <ul>
-                  {[...layers].reverse().map((l) => {
-                    const id = `${current.job.key}/${l.id}`
-                    const hidden = doc.layers[template.id]?.[id]?.hidden ?? false
-                    return (
-                      <li
-                        key={l.id}
-                        draggable
-                        onDragStart={(e) => {
-                          e.dataTransfer.effectAllowed = 'move'
-                          e.dataTransfer.setData('text/plain', l.id)
-                          setDragged(l.id)
-                        }}
-                        onDragOver={(e) => dragged && e.preventDefault()}
-                        onDrop={(e) => {
-                          e.preventDefault()
-                          if (dragged && dragged !== l.id)
-                            reorder(
-                              dragged,
-                              layers.findIndex((x) => x.id === l.id),
-                            )
-                        }}
-                        onDragEnd={() => setDragged('')}
-                        className={`flex cursor-grab border-b border-edge ${layer?.id === l.id ? 'bg-[#4f4f4f]' : ''} ${dragged === l.id ? 'opacity-40' : ''}`}
-                      >
-                        <button
-                          type="button"
-                          className="w-7 cursor-pointer border-r border-edge text-xs"
-                          aria-label={`${hidden ? 'Show' : 'Hide'} ${l.id}`}
-                          onClick={() => editLayer(id, { hidden: !hidden })}
-                        >
-                          {hidden ? '○' : '●'}
-                        </button>
-                        <button
-                          type="button"
-                          title={l.type === 'text' ? 'Double-click to edit the words' : undefined}
-                          onDoubleClick={() =>
-                            l.type === 'text' &&
-                            setWriting({ key: current.job.key, layer: l.id, index: selected.index })
-                          }
-                          onKeyDown={(e) => {
-                            if (e.key === 'Delete' || e.key === 'Backspace') return editLayer(id, { hidden: true })
-                            const by = e.altKey ? { ArrowUp: 1, ArrowDown: -1 }[e.key] : undefined
-                            if (!by) return
-                            e.preventDefault()
-                            reorder(l.id, layers.indexOf(l) + by)
-                          }}
-                          aria-pressed={layer?.id === l.id}
-                          className="grow cursor-pointer px-2 py-1.5 text-left text-xs"
-                          onClick={() => setSelected({ key: current.job.key, layer: l.id, index: selected.index })}
-                        >
-                          {layerName(l)} <span className="text-dim">{l.id}</span>
-                        </button>
-                      </li>
-                    )
-                  })}
-                </ul>
-              </Section>
-              {drawn[current.job.key]?.report.errors.concat(drawn[current.job.key]!.report.warnings).map((m) => (
-                <p key={m} className="px-2.5 py-1 text-[11px] text-warn">
-                  {m}
-                </p>
-              ))}
-            </>
-          )}
-        </aside>
-      </div>
-      <Tray
-        assets={usable}
-        used={inSlot?.id}
-        note={
-          usable.length === 0
-            ? `No screenshots for ${isMockups ? 'this device' : 'this kit'} yet.`
-            : screen?.type === 'screen'
-              ? `Click one to put it in ${named}${screens > 1 && layer === screen ? ', where the selected one is' : ''}.`
-              : `${named} has no place for a screenshot.`
-        }
-        disabled={screen?.type !== 'screen'}
-        platform={platform}
-        device={isMockups && screen?.type === 'screen' ? deviceIn(screen) : undefined}
-        onPick={assign}
-      />
+          {drawn[current.job.key]?.report.errors.concat(drawn[current.job.key]!.report.warnings).map((m) => (
+            <p key={m} className="px-2.5 py-1 text-[11px] text-warn">
+              {m}
+            </p>
+          ))}
+        </>
+      )}
+    </fieldset>
+  )
+  const menu = (
+    <KeepTemplate
+      kit={kit}
+      template={template}
+      doc={doc}
+      own={own.some((t) => t.id === template.id)}
+      change={change}
+      {...keeping}
+    />
+  )
+  const note = (
+    <span data-testid="redraw" hidden>
+      {lastMs > 0 && `redraw ${lastMs} ms`}
+    </span>
+  )
+  const over = (
+    <>
+      {drops.note}
       {result && <ExportResult result={result} onClose={() => setResult(null)} />}
-    </div>
+    </>
+  )
+  const action = (
+    <button type="button" className="btn btn-go ml-1.5 h-9 px-4 text-sm" disabled={exporting} onClick={runExport}>
+      {exporting ? 'Rendering…' : 'Export'}
+      {open && !exporting && <span className="max-md:sr-only">&nbsp;mockup</span>}
+    </button>
+  )
+  if (open)
+    return (
+      <Editing
+        open={open}
+        made={template}
+        busy={exporting}
+        menu={menu}
+        note={note}
+        action={action}
+        panel={panel}
+        over={over}
+        {...drops.spread}
+      >
+        {canvas}
+      </Editing>
+    )
+  return (
+    <Shell
+      area="kits"
+      busy={exporting}
+      path={[
+        { name: AREAS.kits, href: areaPath(product.id, 'kits') },
+        {
+          name: kit.name,
+          note: `${template.name}${isChanged(doc, template.id) ? ', changed' : own.includes(template) ? ', yours' : ''}`,
+        },
+      ]}
+      note={note}
+      tools={
+        <>
+          <More of="template" busy={exporting}>
+            {menu}
+          </More>
+          {action}
+        </>
+      }
+      {...drops.spread}
+    >
+      {over}
+      <div className="flex h-full flex-col">
+        <div className="edit edit-kit grow">
+          <aside
+            aria-label="Templates"
+            className="picks"
+            ref={(all) =>
+              all?.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+            }
+          >
+            {own.length > 0 && (
+              <Section title="My templates">{thumbs.filter(({ t }) => own.includes(t)).map(card)}</Section>
+            )}
+            <Section title={`Templates · ${kit.name}`}>{thumbs.filter(({ t }) => !own.includes(t)).map(card)}</Section>
+          </aside>
+          {canvas}
+          <aside className="insp" aria-label="Settings">
+            {panel}
+          </aside>
+        </div>
+        <Tray
+          assets={allowed}
+          used={inSlot?.id}
+          note={
+            allowed.length === 0
+              ? 'No screenshots for this kit yet.'
+              : screen?.type === 'screen'
+                ? `Click one to put it in ${named}${screens > 1 && layer === screen ? ', where the selected one is' : ''}.`
+                : `${named} has no place for a screenshot.`
+          }
+          disabled={screen?.type !== 'screen'}
+          platform={platform}
+          onPick={assign}
+        />
+      </div>
+    </Shell>
   )
 }

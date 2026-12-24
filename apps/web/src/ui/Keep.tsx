@@ -1,9 +1,9 @@
 import {
   type FilmChanges,
   isChanged,
-  isFilmChanged,
   savedFilm,
   savedTemplate,
+  titleOf,
   withFilmKept,
   withoutChanges,
   withoutFilmChanges,
@@ -146,31 +146,45 @@ export function KeepTemplate({
   template,
   doc,
   own,
+  changed = isChanged(doc, template.id),
   change,
+  onSaved,
+  onGone,
 }: {
   kit: Kit
   template: Template
   doc: KitDocument
   own: boolean
-  change(patch: (d: KitDocument) => KitDocument): void
+  /** Said by whoever knows it better. On its own page a preset always has a device, which is no change. */
+  changed?: boolean
+  change(patch: (d: KitDocument) => KitDocument, merge?: string, saved?: Template): void
+  /** Hears of a new one, and that this one is deleted. */
+  onSaved?(id: string): void
+  onGone?(): void
 }) {
   const { saveTemplate, renameTemplate, deleteTemplate } = useStore.getState()
   return (
     <Keep
       key={template.id}
       what={kit.id === MOCKUPS.id ? 'mockup' : 'template'}
-      name={template.name}
-      changed={isChanged(doc, template.id)}
+      name={kit.id === MOCKUPS.id ? titleOf(template) : template.name}
+      changed={changed}
       own={own}
       keeps="Keeps layout, colours and fonts. Your words and screenshots stay here."
       saveAs={async (name) => {
         const id = newId(name)
-        await saveTemplate(savedTemplate(kit, template, doc, { id, name }))
+        const saved = savedTemplate(kit, template, doc, { id, name })
+        await saveTemplate(saved)
         // The changes now live in the new template, so the old one goes back to how it came.
-        change((d) => {
-          const kept = kit.id === MOCKUPS.id ? withPlacesOf(d, template.id, id) : d
-          return { ...withoutChanges(kept, template.id), templateId: id }
-        })
+        change(
+          (d) => {
+            const kept = kit.id === MOCKUPS.id ? withPlacesOf(d, template.id, id) : d
+            return { ...withoutChanges(kept, template.id), templateId: id }
+          },
+          undefined,
+          saved,
+        )
+        onSaved?.(id)
       }}
       update={async () => {
         await saveTemplate(savedTemplate(kit, template, doc, template))
@@ -179,7 +193,10 @@ export function KeepTemplate({
       }}
       rename={(name) => renameTemplate(template, name)}
       discard={() => change((d) => withoutChanges(d, template.id))}
-      remove={() => deleteTemplate(template)}
+      remove={async () => {
+        onGone?.()
+        await deleteTemplate(template)
+      }}
     />
   )
 }
@@ -188,12 +205,18 @@ export function KeepFilm({
   film,
   doc,
   own,
+  changed,
   change,
+  onSaved,
+  onGone,
 }: {
   film: Film
   doc: FilmChanges
   own: boolean
-  change(patch: (d: FilmChanges) => FilmChanges): void
+  changed: boolean
+  change(patch: (d: FilmChanges) => FilmChanges, merge?: string, saved?: Film): void
+  onSaved(id: string): void
+  onGone(): void
 }) {
   const { saveFilm, renameFilm, deleteFilm } = useStore.getState()
   const brand = useStore((s) => s.product!.brand)
@@ -201,8 +224,8 @@ export function KeepFilm({
     <Keep
       key={film.id}
       what={film.kit ? 'mockup' : 'film'}
-      name={film.name}
-      changed={isFilmChanged(film, doc)}
+      name={titleOf(film)}
+      changed={changed}
       own={own}
       keeps={
         film.type
@@ -211,8 +234,10 @@ export function KeepFilm({
       }
       saveAs={async (name) => {
         const id = newId(name)
-        await saveFilm(savedFilm(film, doc, { id, name }, brand))
-        change((d) => withFilmKept(d, film, { id }))
+        const saved = savedFilm(film, doc, { id, name }, brand)
+        await saveFilm(saved)
+        change((d) => withFilmKept(d, film, { id }), undefined, saved)
+        onSaved(id)
       }}
       update={async () => {
         await saveFilm(savedFilm(film, doc, film, brand))
@@ -221,7 +246,10 @@ export function KeepFilm({
       }}
       rename={(name) => renameFilm(film, name)}
       discard={() => change((d) => withoutFilmChanges(d, film))}
-      remove={() => deleteFilm(film)}
+      remove={async () => {
+        onGone()
+        await deleteFilm(film)
+      }}
     />
   )
 }

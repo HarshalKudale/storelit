@@ -2,30 +2,99 @@
 
 @theme {
   --font-sans: "Inter Variable", system-ui, sans-serif;
-  --color-back: #1e1e1e;
-  --color-app: #262626;
-  --color-panel: #323232;
-  --color-head: #2b2b2b;
-  --color-control: #3d3d3d;
-  --color-edge: #1a1a1a;
-  --color-line: #555555;
-  --color-text: #e6e6e6;
-  --color-dim: #aaaaaa;
-  --color-go: #1469cc;
-  --color-pick: #4c9df3;
-  --color-bad: #ff8f85;
-  --color-warn: #f0c060;
+  /* Around a picture, behind fields and in place of what is still being drawn. */
+  --color-back: light-dark(#e4e4e9, #141416);
+  --color-sunk: light-dark(#e9e9ed, #151518);
+  --color-app: light-dark(#f4f4f6, #1b1b1e);
+  --color-panel: light-dark(#ffffff, #242428);
+  --color-head: light-dark(#f0f0f3, #2d2d32);
+  --color-control: light-dark(#e7e7eb, #34343a);
+  --color-edge: light-dark(#dcdce1, #38383e);
+  --color-line: light-dark(#c4c4cc, #55555e);
+  --color-text: light-dark(#1c1c1f, #f2f2f4);
+  --color-dim: light-dark(#5d5d66, #a9a9b2);
+  --color-go: light-dark(#1b46e8, #3a62ff);
+  --color-pick: light-dark(#1b46e8, #8ea5ff);
+  --color-picked: light-dark(#dfe6ff, #2a3462);
+  --color-bad: light-dark(#b3261e, #ff8f85);
+  --color-warn: light-dark(#805300, #f0c060);
 }
 
 @layer base {
-  body { @apply bg-app text-text antialiased; color-scheme: dark; }
-  :focus-visible { @apply outline-2 outline-offset-1 outline-pick; }
+  :root { color-scheme: light dark; }
+  body { @apply bg-app text-text antialiased; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-pick; }
 }
 
 @layer components {
-  .btn { @apply inline-flex cursor-pointer items-center justify-center rounded border border-line bg-control px-3 py-1 text-xs font-medium hover:border-dim disabled:cursor-default disabled:opacity-40; }
+  .btn { @apply inline-flex cursor-pointer items-center justify-center rounded-md border border-line bg-control px-3 py-1 text-xs font-medium hover:border-dim disabled:cursor-default disabled:opacity-40; }
   .btn-go { @apply border-go bg-go text-white; }
-  .field { @apply w-full rounded border border-line bg-edge px-3 py-2 text-sm; }
-  .card { @apply rounded-lg border border-edge bg-panel p-4; }
-  .bar { @apply border-y border-edge bg-head px-2.5 py-1.5 text-[11px] font-semibold text-[#cfcfcf]; }
+  .field { @apply w-full rounded-md border border-line bg-app px-3 py-2 text-sm; }
+  .card { @apply rounded-xl border border-edge bg-panel p-4; }
+  .bar { @apply border-y border-edge bg-head px-2.5 py-1.5 text-[11px] font-semibold text-dim; }
+  /* A button that is only a sign. */
+  .ico { @apply relative inline-grid size-9 shrink-0 cursor-pointer place-items-center rounded-lg hover:bg-control disabled:cursor-default disabled:opacity-35 disabled:hover:bg-transparent; }
+  /* A few choices of which one holds. */
+  .seg { @apply flex shrink-0 rounded-[9px] bg-sunk p-0.5; }
+  .seg > button { @apply flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-[7px] px-3 text-[13px] whitespace-nowrap disabled:cursor-default disabled:opacity-40 aria-pressed:bg-panel aria-pressed:font-semibold aria-pressed:shadow-sm; }
+
+  /* The window: areas on the left, where you are above, and what is open. */
+  .shell { @apply grid h-dvh grid-cols-[13.25rem_minmax(0,1fr)] overflow-hidden; }
+  .side { @apply flex min-w-0 flex-col gap-3.5 border-r border-edge bg-app px-2.5 py-3; }
+  .side nav { @apply grid gap-0.5; }
+  .side nav a { @apply flex min-h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm hover:bg-head aria-[current=page]:bg-control aria-[current=page]:font-semibold aria-disabled:opacity-40; }
+  .side nav svg { @apply text-dim; }
+  .side nav [aria-current="page"] svg { @apply text-pick; }
+  .page { @apply grid h-full content-start gap-7 overflow-auto px-6 pt-6 pb-10; }
+  .tiles { @apply grid grid-cols-[repeat(auto-fill,minmax(11.6rem,1fr))] gap-x-4 gap-y-4.5; }
+  .shots { @apply grid grid-cols-[repeat(auto-fill,minmax(13.25rem,1fr))] gap-x-4 gap-y-4.5; }
+  .shelf { @apply grid grid-cols-3 gap-4; }
+
+  /* One preset: the others beside it, the picture, and what can be changed. */
+  .edit { @apply grid h-full min-h-0 grid-cols-[9.25rem_minmax(0,1fr)_17rem]; }
+  .picks { @apply grid content-start gap-1 overflow-auto border-r border-edge p-2.5; }
+  .picks a { @apply grid gap-1 rounded-[10px] p-1.25 text-xs hover:bg-head aria-[current=page]:bg-picked aria-[current=page]:font-semibold aria-disabled:opacity-40; }
+  /* A store kit: its templates in place of the other presets, a little wider. */
+  .edit-kit { @apply grid-cols-[15rem_minmax(0,1fr)_17rem]; }
+  .edit-kit .picks { @apply gap-0 p-0; }
+  .insp { @apply overflow-auto border-l border-edge bg-panel; }
+
+  @media (width < 80rem) {
+    .edit { @apply grid-cols-[minmax(0,1fr)_16rem] grid-rows-[auto_minmax(0,1fr)]; }
+    .picks { @apply col-span-full auto-cols-[6.75rem] grid-flow-col overflow-x-auto overflow-y-hidden border-r-0 border-b px-2.5 py-1.5; }
+    .picks a > span:last-child { @apply truncate; }
+    /* One row of cards, each with as many of its pictures as fit. */
+    .edit-kit { @apply grid-cols-[minmax(0,1fr)_16rem]; }
+    .edit-kit .picks { @apply auto-cols-[13rem] gap-1.5 px-2.5 py-1.5; }
+    .edit-kit .picks section, .edit-kit .picks section > div { @apply contents; }
+    .edit-kit .picks h2 { @apply hidden; }
+    .edit-kit .picks button > span { @apply h-19 flex-nowrap overflow-hidden; }
+  }
+  @media (width < 64rem) {
+    .shell { @apply grid-cols-[3.75rem_minmax(0,1fr)]; }
+    .side { @apply px-2; }
+    .side nav a { @apply min-h-11 justify-center px-0; }
+    .side nav a > span, .side .words { @apply sr-only; }
+    .shelf { @apply grid-cols-[repeat(auto-fill,minmax(10.6rem,1fr))]; }
+  }
+  @media (width < 48rem) {
+    .shell { @apply grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto]; }
+    .side { @apply order-last border-t border-r-0 px-1.5 py-1; }
+    .side nav { @apply auto-cols-fr grid-flow-col; }
+    .side nav a[aria-current="page"] { @apply bg-transparent; }
+    .page { @apply px-3.5 pt-4 pb-8; }
+    .tiles, .shots { @apply grid-cols-2 gap-x-3 gap-y-4; }
+    .shelf { @apply -mx-3.5 flex overflow-x-auto px-3.5 pb-1; }
+    .shelf > * { @apply w-44 shrink-0; }
+    .edit { @apply grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(12rem,1fr)_minmax(0,40%)]; }
+    .picks { @apply auto-cols-[5.25rem]; }
+    .edit-kit { @apply grid-cols-[minmax(0,1fr)]; }
+    .edit-kit .picks { @apply auto-cols-[9rem]; }
+    .insp { @apply border-t border-l-0; }
+    .ico { @apply size-11; }
+    .seg { @apply order-last my-1 w-full; }
+    .seg > button { @apply h-10 flex-1 px-1.5; }
+    /* Phones enlarge the page when a field with smaller letters is touched. */
+    .field, .insp input[type="number"], .insp select { @apply text-base; }
+  }
 }

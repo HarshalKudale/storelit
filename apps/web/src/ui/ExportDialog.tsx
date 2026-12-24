@@ -243,7 +243,7 @@ export function ExportDialog({
                       <input
                         type="range"
                         aria-label="Moment"
-                        className="grow accent-[#b4b4b4]"
+                        className="grow accent-pick"
                         min={0}
                         max={frames - 1}
                         value={frame}
@@ -437,7 +437,7 @@ function Going({
         role="progressbar"
         aria-label="Export"
         aria-valuenow={percent}
-        className="h-2 overflow-hidden rounded-full bg-edge"
+        className="h-2 overflow-hidden rounded-full bg-sunk"
       >
         <div className="h-full rounded-full bg-go transition-[width]" style={{ width: `${p.part * 100}%` }} />
       </div>
@@ -477,7 +477,7 @@ function Choice({
   onChoose(value: string): void
 }) {
   return (
-    <label className="block text-[11px] text-[#c4c4c4]">
+    <label className="block text-[11px] text-dim">
       {name}
       <select
         aria-label={name}
@@ -504,7 +504,7 @@ function Samples({ value, disabled, onChange }: { value: number; disabled: boole
     return n >= SAMPLES.least && n <= SAMPLES.most ? n : undefined
   }
   return (
-    <label className="block text-[11px] text-[#c4c4c4]">
+    <label className="block text-[11px] text-dim">
       Samples
       <input
         type="number"

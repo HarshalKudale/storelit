@@ -3,6 +3,7 @@ import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
+import { projectNamed } from './pages'
 
 /** Work is kept, whatever else happens to the project or the server. */
 const app = resolve('test-results-app')
@@ -39,7 +40,7 @@ test('an open editor takes in what the command line changes, and both keep their
   await expect(status(page)).toHaveText('Saved')
 
   await storelit(own, 'set', 'Together', '{"name":"Together again","kits":{"play-store":{"words":{"head.1":"Hello"}}}}')
-  await expect(page.getByRole('banner')).toContainText('Together again')
+  await expect(projectNamed(page, 'Together again')).toBeVisible()
   await size(page).fill('1.2')
   await expect(status(page)).toHaveText('Saved')
   const kit = () => onDisk(folder).documents['play-store']
@@ -87,7 +88,7 @@ test('work that cannot be saved is not dropped on leaving', async ({ page }) => 
   await expect(page.getByText('“Stuck” has changes that could not be saved')).toBeVisible()
   // Once there is room again, it is saved by itself and the other project opens.
   await page.unroute('**/api/projects/*')
-  await expect(page.getByRole('banner')).toContainText('Other', { timeout: 10_000 })
+  await expect(projectNamed(page, 'Other')).toBeVisible({ timeout: 10_000 })
   expect(Object.values(onDisk(join(own, 'Stuck')).documents['play-store'].theme)).toEqual([{ textScale: 1.2 }])
 })
 

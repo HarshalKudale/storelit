@@ -7,6 +7,7 @@ import { promisify } from 'node:util'
 import { chromium, expect, type Page, test } from '@playwright/test'
 import { BufferSource, Input, MP4 } from 'mediabunny'
 import { decodePng } from '../../packages/export/src/png'
+import { path, pick, toDevice } from './pages'
 
 /** Promo films: made from captures and a logo alone, in the editor and by command. */
 const work = mkdtempSync(join(tmpdir(), 'ak-story-'))
@@ -150,21 +151,14 @@ async function start(page: Page, name: string, files: string[]) {
   await page.getByLabel('Drop everything here').setInputFiles(files)
   await expect(page.getByTestId('asset')).toHaveCount(files.length)
 }
-const section = (page: Page) =>
-  page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'cinematics', exact: true })
-async function toFilms(page: Page) {
-  await page.getByRole('link', { name: 'Show my kits' }).click()
-  await page.getByRole('link', { name: 'Open Play Store kit' }).click()
-  await section(page).click()
-}
 
 test('the words of a promo film are its own, and come back with undo and after a reload', async ({ page }) => {
   await start(page, 'Told here', ['fixtures/logo.png', 'fixtures/phone-1.png', 'fixtures/phone-2.png'])
   await page.getByLabel('Headline').first().fill('From the project')
-  await toFilms(page)
-  const promo = page.getByRole('region', { name: 'Promo films', exact: true })
-  await expect(promo.getByRole('button', { name: /^Story, laptop/ })).toContainText('for “Dell XPS Style”')
-  await promo.getByRole('button', { name: /^Story, phone/ }).click()
+  await toDevice(page, 'Cinematics', 'Dell XPS Style')
+  const promo = page.getByRole('region', { name: 'With words', exact: true })
+  await expect(promo.getByRole('link', { name: 'Story' })).toContainText('for “Dell XPS Style”')
+  await toDevice(page, 'Cinematics', 'Google Pixel Style', 'Story')
 
   const words = page.getByRole('region', { name: 'Words' })
   const opening = words.getByLabel('Title, Opening')
@@ -173,19 +167,24 @@ test('the words of a promo film are its own, and come back with undo and after a
   await expect(first).toHaveValue('From the project')
   await expect(words.getByLabel('Title, End')).toHaveValue('Told here')
   // Writing shows the scene that is written for.
-  await first.click()
   const time = page.getByRole('slider', { name: 'Time' })
-  await expect.poll(async () => Number(await time.inputValue())).toBeGreaterThan(30)
+  const now = async () => Number(await time.inputValue())
+  const rested = await now()
+  await opening.click()
+  await expect.poll(now).toBeLessThan(rested)
+  const opened = await now()
+  await first.click()
+  await expect.poll(now).toBeGreaterThan(opened + 30)
   await first.fill('For this film alone')
   await words.getByRole('combobox', { name: 'Font' }).selectOption('nunito')
   await expect(page.getByRole('status').filter({ hasText: /^Saved$/ })).toBeVisible()
 
   // Another film still says what the project says.
-  await promo.getByRole('button', { name: /^Poster, phone/ }).click()
+  await pick(page, 'Poster')
   await expect(first).toHaveValue('From the project')
   // It stands in plain colours, so there is no light to choose.
   await expect(page.getByRole('combobox', { name: 'Light' })).toHaveCount(0)
-  await promo.getByRole('button', { name: /^Story, phone/ }).click()
+  await pick(page, 'Story')
   await expect(page.getByRole('combobox', { name: 'Light' })).toHaveValue('dark')
   await expect(first).toHaveValue('For this film alone')
 
@@ -198,7 +197,7 @@ test('the words of a promo film are its own, and come back with undo and after a
 
   await expect(page.getByRole('status').filter({ hasText: /^Saved$/ })).toBeVisible()
   await page.reload()
-  await section(page).click()
+  await expect(path(page)).toContainText('changed')
   await expect(first).toHaveValue('For this film alone')
   await expect(words.getByRole('combobox', { name: 'Font' })).toHaveValue('nunito')
   await words.getByRole('button', { name: 'Automatic' }).click()
@@ -213,11 +212,7 @@ test('the words of a promo film are its own, and come back with undo and after a
 
 test('films without words have no place for them, and are as they were', async ({ page }) => {
   await start(page, 'Quiet', ['fixtures/phone-1.png'])
-  await toFilms(page)
-  await page
-    .getByRole('region', { name: 'Cinematics', exact: true })
-    .getByRole('button', { name: /^Turntable/ })
-    .click()
+  await toDevice(page, 'Cinematics', 'Google Pixel Style', 'Turntable')
   await expect(page.getByRole('region', { name: 'Screens' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Words' })).toHaveCount(0)
 })

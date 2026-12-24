@@ -1,10 +1,20 @@
 import { kitState, withAssetAt, withCaption, withDevice, withoutAsset, withPlatform } from '@storelit/core'
 import { kitsFor, productTypes } from '@storelit/kits'
-import { type Asset, AssetPlatform, DEVICE_IDS, DEVICES, type DeviceId, type Product } from '@storelit/schema'
+import {
+  type Asset,
+  AssetPlatform,
+  DEVICE_GROUPS,
+  DEVICES,
+  type DeviceId,
+  foldingOf,
+  isHidden,
+  type Product,
+} from '@storelit/schema'
 import { useState } from 'react'
 import { ACCEPT } from '../files'
 import { useStore } from '../store'
 import { useUndoKeys } from './parts'
+import { AREAS, areaPath, Page, Shell } from './Shell'
 import { Thumb } from './Thumb'
 import { setLogo, useImport } from './useImport'
 
@@ -13,7 +23,7 @@ export const label = (a: Asset) =>
 
 type Add = ReturnType<typeof useImport>['add']
 
-function DropZone({
+export function DropZone({
   title,
   note,
   platform,
@@ -93,6 +103,12 @@ function Use({ asset, types }: { asset: Asset; types: Product['types'] }) {
 function ForDevice({ asset }: { asset: Asset }) {
   const { update } = useStore.getState()
   if (asset.kind === 'logo') return null
+  const { device } = asset
+  // One that is no longer offered stays for as long as it is chosen.
+  const groups = [
+    ...DEVICE_GROUPS,
+    ...(device && isHidden(device) ? [{ name: 'No longer offered', ids: [device] }] : []),
+  ]
   return (
     <select
       aria-label={`Device of ${asset.name}`}
@@ -101,15 +117,21 @@ function ForDevice({ asset }: { asset: Asset }) {
       onChange={(e) => update((p) => withDevice(p, asset.id, (e.target.value || undefined) as DeviceId | undefined))}
     >
       <option value="">{asset.device ? 'Go by its size' : 'Any device of its kind'}</option>
-      {DEVICE_IDS.map((id) => {
-        const it = DEVICES[id]
-        return (
-          <option key={id} value={id}>
-            {it.name}
-            {'screen' in it ? ` · ${it.screen[0]} × ${it.screen[1]}` : ''}
-          </option>
-        )
-      })}
+      {groups.map(({ name, ids }) => (
+        <optgroup key={name} label={name}>
+          {ids
+            .flatMap((id) => [id, foldingOf(id)?.open ?? []].flat())
+            .map((id) => {
+              const it = DEVICES[id]
+              return (
+                <option key={id} value={id}>
+                  {it.name}
+                  {'screen' in it ? ` · ${it.screen[0]} × ${it.screen[1]}` : ''}
+                </option>
+              )
+            })}
+        </optgroup>
+      ))}
     </select>
   )
 }
@@ -144,163 +166,165 @@ export function Assets() {
   const { busy, add, replace } = useImport()
   const [dragged, setDragged] = useState('')
   const [typing, setTyping] = useState(false)
-  useUndoKeys()
+  useUndoKeys('assets')
   const both = product.types.includes('android') && product.types.includes('ios')
   const elsewhere = productTypes.some((t) => !t.platform && product.types.includes(t.id))
   const note = 'Files or whole folders. What each one is gets read from the file.'
   const move = (id: string, index: number) => update((p) => withAssetAt(p, id, index))
 
   return (
-    <div className="space-y-6">
-      {both ? (
-        <div className={`grid gap-4 ${elsewhere ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
-          <DropZone
-            title="Drop Android files here"
-            note="Screenshots from Android. A logo can go in either box."
-            platform="android"
-            busy={busy}
-            add={add}
-          />
-          <DropZone
-            title="Drop iOS files here"
-            note="Screenshots from iPhone and iPad. Kept apart from Android ones."
-            platform="ios"
-            busy={busy}
-            add={add}
-          />
-          {elsewhere && (
+    <Shell area="assets" path={[{ name: AREAS.assets }]}>
+      <Page>
+        {both ? (
+          <div className={`grid gap-4 ${elsewhere ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
             <DropZone
-              title="Drop other files here"
-              note="Desktop, browser and website screenshots."
+              title="Drop Android files here"
+              note="Screenshots from Android. A logo can go in either box."
+              platform="android"
               busy={busy}
               add={add}
             />
-          )}
-        </div>
-      ) : (
-        <DropZone title="Drop everything here" note={note} busy={busy} add={add} />
-      )}
-      <div className="grid items-start gap-6 md:grid-cols-[1fr_16rem]">
-        <div className="space-y-3">
-          {product.assets.length > 1 && (
-            <p className="text-xs text-dim">
-              The first screenshot goes on the first picture, and so on. Drag a file, or use its arrows, to change the
-              order.
-            </p>
-          )}
-          {product.assets.some((a) => a.kind === 'screenshot') && (
-            <p className="text-xs text-dim">
-              A headline written here shows in every kit that has a place for it. You can still change it in one kit.
-            </p>
-          )}
-          <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {product.assets.map((asset, i) => (
-              <li
-                key={asset.id}
-                className={`card cursor-grab space-y-1.5 p-3 ${dragged === asset.id ? 'opacity-40' : ''}`}
-                data-testid="asset"
-                draggable={!typing}
-                onDragStart={(e) => {
-                  e.dataTransfer.effectAllowed = 'move'
-                  e.dataTransfer.setData('text/plain', asset.id)
-                  setDragged(asset.id)
-                }}
-                onDragOver={(e) => dragged && e.preventDefault()}
-                onDrop={(e) => {
-                  e.preventDefault()
-                  if (dragged && dragged !== asset.id) move(dragged, i)
-                }}
-                onDragEnd={() => setDragged('')}
-              >
-                <Thumb asset={asset} className="h-36 w-full rounded bg-edge" />
-                <div className="flex items-center gap-1">
-                  <p className="grow truncate text-xs font-semibold" title={asset.name}>
-                    {asset.name}
-                  </p>
-                  <button
-                    type="button"
-                    className="btn px-1.5 py-0"
-                    disabled={i === 0}
-                    aria-label={`Move ${asset.name} earlier`}
-                    onClick={() => move(asset.id, i - 1)}
-                  >
-                    ←
-                  </button>
-                  <button
-                    type="button"
-                    className="btn px-1.5 py-0"
-                    disabled={i === product.assets.length - 1}
-                    aria-label={`Move ${asset.name} later`}
-                    onClick={() => move(asset.id, i + 1)}
-                  >
-                    →
-                  </button>
-                </div>
-                <p className="text-xs text-dim">
-                  {asset.width}×{asset.height} · {asset.orientation}
-                </p>
-                {asset.kind === 'screenshot' && <Caption asset={asset} onTyping={setTyping} />}
-                <Use asset={asset} types={product.types} />
-                <ForDevice asset={asset} />
-                <div className="flex gap-1">
-                  <label className="btn focus-within:border-pick">
-                    Replace…
-                    <input
-                      type="file"
-                      accept={ACCEPT}
-                      aria-label={`Replace ${asset.name}`}
-                      className="sr-only"
-                      onChange={(e) => {
-                        const [file] = e.target.files ?? []
-                        if (file) void replace(asset, file)
-                        e.target.value = ''
-                      }}
-                    />
-                  </label>
-                  <button
-                    type="button"
-                    className="btn"
-                    onClick={() => update((p) => withoutAsset(p, asset.id))}
-                    aria-label={`Remove ${asset.name}`}
-                  >
-                    Remove
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <aside className="card space-y-3">
-          <h2 className="font-semibold">Ready for your kits?</h2>
-          {kitsFor(product.types).map((kit) => {
-            const { ready, total, complete, waiting } = kitState(product, kit, mine)
-            return (
-              <p key={kit.id} className="text-xs">
-                <b className="block">
-                  {complete ? '✓' : '!'} {kit.name}
-                </b>
-                <span className="text-dim">
-                  {ready} of {total} pictures{waiting.length > 0 && ` · ${waiting.join(', ')}`}
-                </span>
-              </p>
-            )
-          })}
-          <a className="btn btn-go w-full py-2" href={`#/p/${product.id}/kits`}>
-            Show my kits
-          </a>
-          <p className="text-xs text-dim">
-            Mockups and films need no kit. They show each screenshot on the device it is for.
-          </p>
-          <div className="grid grid-cols-2 gap-2">
-            <a className="btn py-2 text-center" href={`#/p/${product.id}/mockups`}>
-              Make mockups
-            </a>
-            <a className="btn py-2 text-center" href={`#/p/${product.id}/cinematics`}>
-              Make films
-            </a>
+            <DropZone
+              title="Drop iOS files here"
+              note="Screenshots from iPhone and iPad. Kept apart from Android ones."
+              platform="ios"
+              busy={busy}
+              add={add}
+            />
+            {elsewhere && (
+              <DropZone
+                title="Drop other files here"
+                note="Desktop, browser and website screenshots."
+                busy={busy}
+                add={add}
+              />
+            )}
           </div>
-        </aside>
-      </div>
-    </div>
+        ) : (
+          <DropZone title="Drop everything here" note={note} busy={busy} add={add} />
+        )}
+        <div className="grid items-start gap-6 md:grid-cols-[1fr_16rem]">
+          <div className="space-y-3">
+            {product.assets.length > 1 && (
+              <p className="text-xs text-dim">
+                The first screenshot goes on the first picture, and so on. Drag a file, or use its arrows, to change the
+                order.
+              </p>
+            )}
+            {product.assets.some((a) => a.kind === 'screenshot') && (
+              <p className="text-xs text-dim">
+                A headline written here shows in every kit that has a place for it. You can still change it in one kit.
+              </p>
+            )}
+            <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              {product.assets.map((asset, i) => (
+                <li
+                  key={asset.id}
+                  className={`card cursor-grab space-y-1.5 p-3 ${dragged === asset.id ? 'opacity-40' : ''}`}
+                  data-testid="asset"
+                  draggable={!typing}
+                  onDragStart={(e) => {
+                    e.dataTransfer.effectAllowed = 'move'
+                    e.dataTransfer.setData('text/plain', asset.id)
+                    setDragged(asset.id)
+                  }}
+                  onDragOver={(e) => dragged && e.preventDefault()}
+                  onDrop={(e) => {
+                    e.preventDefault()
+                    if (dragged && dragged !== asset.id) move(dragged, i)
+                  }}
+                  onDragEnd={() => setDragged('')}
+                >
+                  <Thumb asset={asset} className="h-36 w-full rounded bg-sunk" />
+                  <div className="flex items-center gap-1">
+                    <p className="grow truncate text-xs font-semibold" title={asset.name}>
+                      {asset.name}
+                    </p>
+                    <button
+                      type="button"
+                      className="btn px-1.5 py-0"
+                      disabled={i === 0}
+                      aria-label={`Move ${asset.name} earlier`}
+                      onClick={() => move(asset.id, i - 1)}
+                    >
+                      ←
+                    </button>
+                    <button
+                      type="button"
+                      className="btn px-1.5 py-0"
+                      disabled={i === product.assets.length - 1}
+                      aria-label={`Move ${asset.name} later`}
+                      onClick={() => move(asset.id, i + 1)}
+                    >
+                      →
+                    </button>
+                  </div>
+                  <p className="text-xs text-dim">
+                    {asset.width}×{asset.height} · {asset.orientation}
+                  </p>
+                  {asset.kind === 'screenshot' && <Caption asset={asset} onTyping={setTyping} />}
+                  <Use asset={asset} types={product.types} />
+                  <ForDevice asset={asset} />
+                  <div className="flex gap-1">
+                    <label className="btn focus-within:border-pick">
+                      Replace…
+                      <input
+                        type="file"
+                        accept={ACCEPT}
+                        aria-label={`Replace ${asset.name}`}
+                        className="sr-only"
+                        onChange={(e) => {
+                          const [file] = e.target.files ?? []
+                          if (file) void replace(asset, file)
+                          e.target.value = ''
+                        }}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() => update((p) => withoutAsset(p, asset.id))}
+                      aria-label={`Remove ${asset.name}`}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <aside className="card space-y-3">
+            <h2 className="font-semibold">Ready for your kits?</h2>
+            {kitsFor(product.types).map((kit) => {
+              const { ready, total, complete, waiting } = kitState(product, kit, mine)
+              return (
+                <p key={kit.id} className="text-xs">
+                  <b className="block">
+                    {complete ? '✓' : '!'} {kit.name}
+                  </b>
+                  <span className="text-dim">
+                    {ready} of {total} pictures{waiting.length > 0 && ` · ${waiting.join(', ')}`}
+                  </span>
+                </p>
+              )
+            })}
+            <a className="btn btn-go w-full py-2" href={areaPath(product.id, 'kits')}>
+              Show my kits
+            </a>
+            <p className="text-xs text-dim">
+              Mockups and films need no kit. They show each screenshot on the device it is for.
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              <a className="btn py-2 text-center" href={areaPath(product.id, 'mockups')}>
+                Make mockups
+              </a>
+              <a className="btn py-2 text-center" href={areaPath(product.id, 'cinematics')}>
+                Make films
+              </a>
+            </div>
+          </aside>
+        </div>
+      </Page>
+    </Shell>
   )
 }
