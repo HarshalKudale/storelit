@@ -21,6 +21,10 @@ async function fromOutside(page: Page) {
       }).toPass({ intervals: [50] })
     },
     drop: (files: string[], at: [number, number]) => send('drop', files, at),
+    /** Brought in and let go at once, before the editor can say anything. */
+    async throwAt(files: string[], at: [number, number]) {
+      for (const type of ['dragEnter', 'dragOver', 'drop'] as const) await send(type, files, at)
+    },
   }
 }
 /** A point of an element, from its upper left corner, as parts of its size. */
@@ -156,7 +160,8 @@ test('a file goes on the device of a realistic mockup that it is dropped on', as
   // What it asks for is only on the screen: no file is made of it.
   await page.getByRole('button', { name: 'Export mockup' }).click()
   const result = page.getByRole('dialog', { name: 'Export result' })
-  await expect(result).toContainText('Not exported: needs a phone screenshot.')
+  // It asks first what light there can be, which takes long without a graphics card.
+  await expect(result).toContainText('Not exported: needs a phone screenshot.', { timeout: 120_000 })
   await result.getByRole('button', { name: 'Close' }).click()
 
   const screens = page.getByRole('region', { name: 'Screens' })
@@ -188,6 +193,39 @@ test('a file goes on the device of a realistic mockup that it is dropped on', as
   await expect(row(1)).toContainText('phone-6.png')
   await expect(row(1)).toContainText('Automatic')
   await expect(tray(page).getByRole('button', { name: /^Use / })).toHaveCount(2)
+})
+
+test('a file that is let go at once still goes on the device under it', async ({ page }) => {
+  await start(page, 'Hasty', ['Android app'])
+  const files = await fromOutside(page)
+  await page.getByRole('button', { name: 'mockups', exact: true }).click()
+  await page.getByRole('button', { name: /^Clay trio/ }).click()
+  const scene = page.locator('[data-testid=scene][data-light]')
+  await expect(scene).toBeVisible({ timeout: 60_000 })
+  const row = (n: number) => page.getByRole('region', { name: 'Screens' }).locator(`[data-slot="phone.${n}"]`)
+  const [left, right] = [await point(scene, 0.33, 0.45), await point(scene, 0.67, 0.45)]
+  await files.throwAt(['phone-1.png'], right)
+  await files.throwAt(['phone-2.png'], left)
+  // Only what was put on a screen can be made automatic again.
+  await expect(row(3)).toContainText('Automatic', { timeout: 30_000 })
+  await expect(row(2)).toContainText('Automatic', { timeout: 30_000 })
+  await expect(row(3)).toContainText('phone-1.png')
+  await expect(row(2)).toContainText('phone-2.png')
+  await expect(row(1)).not.toContainText('Automatic')
+
+  // The picture is a new one now, and is being drawn again.
+  await files.throwAt(['phone-3.png'], await point(scene, 0.505, 0.65))
+  await expect(row(1)).toContainText('phone-3.png', { timeout: 30_000 })
+  await expect(row(1)).toContainText('Automatic')
+  await expect(row(3)).toContainText('phone-1.png')
+  await expect(row(2)).toContainText('phone-2.png')
+
+  // Each drop is a step of its own.
+  const captures = tray(page).getByRole('button', { name: /^Use / })
+  for (const left of [2, 1, 0]) {
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect(captures).toHaveCount(left)
+  }
 })
 
 test('a recording dropped on a film plays in it, and the film waits meanwhile', async ({ page }) => {

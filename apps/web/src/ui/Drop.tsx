@@ -21,6 +21,8 @@ export interface Aim {
   /** Missing where nothing can be shown. */
   target?: Target
 }
+/** There while it is still being found out what lies at the point: says so once it is known. Until then the rest is a guess. */
+type Unsure<T> = T & { sure?: () => Promise<T> }
 
 /** A point on the screen, and what lies there. */
 export type Pointed = Pick<DragEvent, 'clientX' | 'clientY' | 'target'>
@@ -36,7 +38,7 @@ export function useDrops<T extends Aim>({
   platform,
   onDrop,
 }: {
-  aim(at: Pointed, own: boolean): T
+  aim(at: Pointed, own: boolean): Unsure<T>
   /** While exporting, files are only added. */
   held: boolean
   /** What new files are taken to come from, where the place says it. */
@@ -45,7 +47,7 @@ export function useDrops<T extends Aim>({
   onDrop(on: T): void
 }) {
   const { busy, add } = useImport()
-  const [over, setOver] = useState<{ on: T; own: boolean; many: boolean } | null>(null)
+  const [over, setOver] = useState<{ on: Unsure<T>; own: boolean; many: boolean } | null>(null)
   const dragging = !!over
   // The browser tells of no pointer while something is dragged. One that moves means that the drag ended out of sight.
   useEffect(() => {
@@ -67,7 +69,11 @@ export function useDrops<T extends Aim>({
       e.dataTransfer.dropEffect = usable ? 'copy' : 'none'
       const next = { on, own: kind === 'own', many: e.dataTransfer.items.length > 1 }
       // Told many times a second, also while the pointer rests.
-      setOver((old) => (old && old.on.key === on.key && old.own === next.own && old.many === next.many ? old : next))
+      setOver((old) =>
+        old && old.on.key === on.key && !old.on.sure === !on.sure && old.own === next.own && old.many === next.many
+          ? old
+          : next,
+      )
     },
     onDragLeave(e: DragEvent) {
       if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(null)
@@ -77,15 +83,25 @@ export function useDrops<T extends Aim>({
       if (!kind) return
       e.preventDefault()
       setOver(null)
+      // Where the pointer is and what it brings is only known now, though what lies there may take a moment to be found.
       const on = aim(e, kind === 'own')
-      const target = held ? undefined : on.target
-      if (target) onDrop(on)
+      const place = (found: T) => {
+        if (found.target) onDrop(found)
+        return found.target
+      }
+      const target = held ? undefined : on.sure ? on.sure().then(place) : place(on)
       if (kind === 'files') return void add(e.dataTransfer, platform, target)
-      const { product, update } = useStore.getState()
-      if (!target || !product) return
-      const { product: next, why } = withAssetOn(product, target, e.dataTransfer.getData(OWN))
-      if (why) useStore.setState({ notice: why })
-      else update(() => next)
+      const { product } = useStore.getState()
+      const id = e.dataTransfer.getData(OWN)
+      const show = (target: Target | undefined) => {
+        const { product: now, update } = useStore.getState()
+        if (!target || !now || now.id !== product?.id) return
+        const { product: next, why } = withAssetOn(now, target, id)
+        if (why) useStore.setState({ notice: why })
+        else update(() => next)
+      }
+      if (target instanceof Promise) void target.then(show)
+      else show(target)
     },
     onDragEnd: () => setOver(null),
   }
@@ -96,7 +112,8 @@ export function useDrops<T extends Aim>({
     if (held) return own ? 'Wait until the export is done' : 'Drop to add to the assets'
     if (!on.target) return own ? `${on.name} has no place for it` : 'Drop to add to the assets'
     if (on.target.on === 'logo') return 'Drop to make it the logo'
-    return many ? `Drop to add them all and show the first on ${on.name}` : `Drop to show it on ${on.name}`
+    const there = on.sure ? 'here' : `on ${on.name}`
+    return many ? `Drop to add them all and show the first ${there}` : `Drop to show it ${there}`
   }
   const note = (over || busy) && (
     <div

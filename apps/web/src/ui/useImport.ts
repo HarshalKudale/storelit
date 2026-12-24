@@ -20,12 +20,21 @@ export async function setLogo(assetId: string, merge?: string) {
 
 export function useImport() {
   const [busy, setBusy] = useState(false)
-  /** Of files that come with a `target`, the first that can be shown there is. The others are only added. */
-  async function add(from: File[] | DataTransfer, platform?: AssetPlatform, target?: Target) {
+  /**
+   * Of files that come with a `target`, the first that can be shown there is. The others are only added. It is one step to
+   * undo.
+   */
+  async function add(
+    from: File[] | DataTransfer,
+    platform?: AssetPlatform,
+    target?: Target | Promise<Target | undefined>,
+  ) {
     const { product, update, fail } = useStore.getState()
     if (!product) return
     const reading = Array.isArray(from) ? { files: from, others: 0 } : dropped(from)
     setBusy(true)
+    // Another drop right after is a step of its own.
+    const step = `import ${performance.now()}`
     const { files, others } = await Promise.resolve(reading).catch((e) => {
       fail(e)
       return { files: [], others: 0 }
@@ -33,7 +42,7 @@ export function useImport() {
     const problems: string[] = []
     const remarks: string[] = []
     let replaced = 0
-    let open = target
+    let open = await target
     let why = ''
     for (const file of [...files].sort((a, b) => byName(a.name, b.name))) {
       try {
@@ -47,12 +56,12 @@ export function useImport() {
           ? withDropped(now, asset, product.assets, open)
           : withAsset(now, asset, product.assets)
         if (next.replaced) replaced++
-        update(() => next.product, 'import')
+        update(() => next.product, step)
         if (next.why) why ||= next.why
         else open = undefined
         const logo = next.product.brand.logoAssetId
-        if (logo && logo !== had) await setLogo(logo, 'import')
-        else if (asset.kind === 'logo' && !logo) await setLogo(asset.id, 'import')
+        if (logo && logo !== had) await setLogo(logo, step)
+        else if (asset.kind === 'logo' && !logo) await setLogo(asset.id, step)
       } catch (e) {
         problems.push(`${file.name}: ${e instanceof Error ? e.message : e}`)
       }

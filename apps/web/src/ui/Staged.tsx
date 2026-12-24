@@ -148,49 +148,59 @@ const inside = (shape: Outlines[number]['outline'], x: number, y: number) =>
     const [bx, by] = shape[(i + 1) % shape.length]!
     return (bx - ax) * (y - ay) - (by - ay) * (x - ax) >= 0
   })
+/** The screen at a point of a picture, from the nearest device to the farthest. */
+const slotAt = (list: Outlines, x: number, y: number) => list.find(({ outline }) => inside(outline, x, y))?.slot
 
 /**
  * What a drop on the picture is for: the device under the pointer, or the screen whose row in the settings is, else the one
  * that is selected. The picture is found by its `data-stage`, and says in `data-frame` which moment of the film it is.
+ * Where its devices are takes a moment to be known, longer than some people need to drop a file.
  */
 export function useStageAim(film: Film, { job }: PlannedFilm, slot: string) {
   const [seen, setSeen] = useState<{ key: string; list: Outlines }>({ key: '', list: [] })
-  const asked = useRef('')
+  const asked = useRef<{ key: string; list: Promise<Outlines> }>({ key: '', list: Promise.resolve([]) })
   /** Measured when something is dragged, and again only once the picture is another one. */
   function outlinesOn(stage: HTMLCanvasElement) {
     const { width, height } = stage
     const time = Number(stage.dataset.frame ?? 0) / FPS
     const key = JSON.stringify([job, time, (width / height).toFixed(3)])
-    if (asked.current !== key) {
-      asked.current = key
-      filmWorker()
-        .outlines(job, time, width / height)
-        // Without them a drop is for the selected screen.
-        .then((list) => asked.current === key && setSeen({ key, list }))
-        .catch(() => {})
+    if (asked.current.key !== key) {
+      // Without them a drop is for the selected screen.
+      const list = Promise.resolve(filmWorker().outlines(job, time, width / height)).catch((): Outlines => [])
+      asked.current = { key, list }
+      void list.then((list) => asked.current.key === key && setSeen({ key, list }))
     }
-    return seen.key === key ? seen.list : []
+    return seen.key === key ? seen.list : asked.current.list
   }
-  function under({ clientX, clientY, target }: Pointed): string | undefined {
+  function under({ clientX, clientY, target }: Pointed): string | undefined | Promise<string | undefined> {
     const row = (target as Element | null)?.closest<HTMLElement>('[data-slot]')
     if (row) return row.dataset.slot
     const stage = document.querySelector<HTMLCanvasElement>('canvas[data-stage]')
     if (!stage) return undefined
+    const list = outlinesOn(stage)
+    // Beside the picture there is nothing to wait for.
+    if (!stage.parentElement!.contains(target as Node | null)) return undefined
     const { left, top, width, height } = stage.getBoundingClientRect()
     // The picture lies whole in the middle of its element.
     const wide = Math.min(width, (height * stage.width) / stage.height)
     const x = (clientX - left - (width - wide) / 2) / wide
     const y = (clientY - top - (height - (wide * stage.height) / stage.width) / 2) / wide
-    return outlinesOn(stage).find(({ outline }) => inside(outline, x, y))?.slot
+    return list instanceof Promise ? list.then((l) => slotAt(l, x, y)) : slotAt(list, x, y)
   }
+  const made = (on = slot): Aim & { slot: string } => ({
+    key: on,
+    slot: on,
+    name: slotName(on),
+    target: { on: 'film', film, slot: on },
+  })
   return {
-    aim(at: Pointed): Aim & { slot: string } {
-      const on = under(at) ?? slot
-      return { key: on, slot: on, name: slotName(on), target: { on: 'film', film, slot: on } }
+    aim(at: Pointed) {
+      const on = under(at)
+      return on instanceof Promise ? { ...made(), sure: () => on.then(made) } : made(on)
     },
     /** The devices that show a screen, to mark them. */
     shapesOf: (on: string) =>
-      seen.key === asked.current ? seen.list.filter((s) => s.slot === on).map((s) => s.outline) : [],
+      seen.key === asked.current.key ? seen.list.filter((s) => s.slot === on).map((s) => s.outline) : [],
   }
 }
 /** Marks what a drop would fill, on top of a picture that lies whole in the middle of the same box. */
