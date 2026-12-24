@@ -14,6 +14,47 @@ export const Section = ({ title, children }: { title: string; children: ReactNod
   </section>
 )
 
+export function Slider({
+  name,
+  value,
+  min,
+  max,
+  step = 1,
+  shown,
+  disabled,
+  onChange,
+}: {
+  name: string
+  value: number
+  min: number
+  max: number
+  step?: number
+  /** The value in words, where the number alone says too little. */
+  shown?: string
+  disabled?: boolean
+  onChange(v: number): void
+}) {
+  return (
+    <label className="grid grid-cols-[4.5rem_1fr_auto] items-center gap-2 text-[11px] text-[#c4c4c4]">
+      {name}
+      <input
+        type="range"
+        className="w-full accent-[#b4b4b4]"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        aria-valuetext={shown}
+        disabled={disabled}
+        onChange={(e) => onChange(Number(e.target.value))}
+      />
+      <span className={`rounded bg-edge px-1 py-0.5 text-right tabular-nums ${shown === undefined ? 'w-10' : 'w-14'}`}>
+        {shown ?? Math.round(value * 100) / 100}
+      </span>
+    </label>
+  )
+}
+
 /** Undo by keyboard. It starts afresh on each screen, so it never changes what is out of sight. */
 export function useUndoKeys(screen = '') {
   const { undo, redo } = useStore.getState()

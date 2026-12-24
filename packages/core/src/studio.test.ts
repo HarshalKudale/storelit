@@ -1,4 +1,4 @@
-import { allFilms, scenes } from '@storelit/films'
+import { allFilms, type Film, scenes } from '@storelit/films'
 import { MOCKUPS } from '@storelit/kits'
 import { type Asset, type Product, parseProduct, SCHEMA_VERSION } from '@storelit/schema'
 import { templatesFor } from '@storelit/templates'
@@ -7,17 +7,22 @@ import {
   applyChange,
   describeScene,
   emptyDocument,
+  type Fault,
   filmOf,
   isFilmChanged,
   listFilms,
   listScenes,
+  mergedProduct,
   planScene,
   readFilm,
   savedFilm,
   sceneOf,
   studioDocument,
   templateOf,
+  toldToAgent,
+  toldToPeople,
   withFilmKept,
+  withoutFilmChanges,
   withStudioDocument,
 } from './index'
 
@@ -134,6 +139,92 @@ describe('changing it', () => {
   it('has no name twice among all mockups', () => {
     const ids = [...scenes, ...templatesFor(MOCKUPS.id)].map((m) => m.id)
     expect(new Set(ids).size).toBe(ids.length)
+  })
+})
+
+describe('moving a device', () => {
+  const move = (p: Product, moved: object | null, template = 'leaf-shade', id = 'phone') =>
+    applyChange(p, { kits: { mockups: { template, devices: { [id]: { moved } } } } })
+  const movedIn = (p: Product, mine: Film[] = []) => planScene(p, sceneOf(p, mine)!).job.film.devices[0]!.moved
+  const twice = { right: 1.2, near: -0.4, turn: -30, lean: 12 }
+
+  it('is kept with the kits, where an app that knows nothing of it can read it', () => {
+    const next = move(phones, twice)
+    expect(movedIn(next)).toEqual(twice)
+    expect(next.cinematics).toEqual(phones.cinematics)
+    const { dx, dy, pose } = next.documents.studio!.layers['leaf-shade']!.phone!
+    expect({ dx, dy, pose }).toEqual({ dx: 1.2, dy: -0.4, pose: { yaw: -30, pitch: 12, spin: 0 } })
+    expect(parseProduct(JSON.parse(JSON.stringify(next)))).toEqual(next)
+    expect(describeScene(planScene(next, sceneOf(next)!))).toMatchObject({ moved: { phone: twice } })
+  })
+  it('leaves the scene, its other devices, other scenes and films as they are', () => {
+    const next = move(phones, twice)
+    const { place } = byId('leaf-shade').devices[0]!
+    expect(planScene(next, byId('leaf-shade')).job.film.devices[0]!.place).toEqual(place)
+    expect(planScene(next, byId('night-edge')).job).toEqual(planScene(phones, byId('night-edge')).job)
+    const filmed = applyChange(next, { cinematics: { film: 'hero', look: 'dark' } })
+    expect(movedIn(filmed)).toEqual(twice)
+    expect(parseProduct(JSON.parse(JSON.stringify(filmed)))).toEqual(filmed)
+    // Something else that changes in the scene does not put it back.
+    const lit = applyChange(next, {
+      kits: { mockups: { look: 'dark', devices: { phone: { device: 'android-square' } } } },
+    })
+    expect(movedIn(lit)).toEqual(twice)
+  })
+  it('takes the place of an earlier move, and null puts the device back', () => {
+    expect(movedIn(move(move(phones, twice), { right: 0.5 }))).toEqual({ right: 0.5, near: 0, turn: 0, lean: 0 })
+    const back = move(move(phones, twice), null)
+    expect(movedIn(back)).toBeUndefined()
+    expect(isFilmChanged(byId('leaf-shade'), studioDocument(back))).toBe(false)
+  })
+  it('refuses what cannot be', () => {
+    expect(() => move(phones, { up: 1 })).toThrow(/no "up" here.*right, near, turn, lean/)
+    expect(() => move(phones, { lean: 5 }, 'plinth', 'laptop')).toThrow(/"laptop" stands flat in plinth/)
+    expect(() =>
+      applyChange(phones, { cinematics: { film: 'hero', devices: { phone: { moved: { right: 1 } } } } }),
+    ).toThrow(/no "moved" here/)
+  })
+  it('goes along into a scene of one’s own, which can be moved further and set back', () => {
+    const scene = byId('leaf-shade')
+    const changed = move(phones, twice)
+    const saved = readFilm(
+      JSON.parse(JSON.stringify(savedFilm(scene, studioDocument(changed), { id: 'my-shade', name: 'Shade' }))),
+    )
+    expect(saved.devices[0]).toMatchObject({ place: scene.devices[0]!.place, moved: twice })
+    const next = withStudioDocument(changed, withFilmKept(studioDocument(changed), scene, saved))
+    // It looks as before, and the one it was made from is as it came.
+    expect(movedIn(next, [saved])).toEqual(twice)
+    expect(isFilmChanged(scene, studioDocument(next))).toBe(false)
+    expect(isFilmChanged(saved, studioDocument(next))).toBe(false)
+    const further = applyChange(
+      next,
+      { kits: { mockups: { template: 'my-shade', devices: { phone: { moved: { right: 0.1, turn: 5 } } } } } },
+      { scenes: [saved] },
+    )
+    expect(movedIn(further, [saved])).toEqual({ right: 1.3, near: -0.4, turn: -25, lean: 12 })
+    const discarded = withStudioDocument(further, withoutFilmChanges(studioDocument(further), saved))
+    expect(movedIn(discarded, [saved])).toEqual(twice)
+  })
+  it('is joined with what someone else changes meanwhile', () => {
+    const base = move(phones, { right: 1 })
+    const { value, clash } = mergedProduct(base, move(base, { right: 1, turn: 20 }), move(base, { right: 2 }))
+    expect(clash).toBe(false)
+    expect(movedIn(value)).toEqual({ right: 2, near: 0, turn: 20, lean: 0 })
+  })
+  it('is spoken of to people in their words, once for all sizes', () => {
+    const found: Fault[] = [
+      { is: 'cut', format: 'tall', device: 'phone', part: 0.4 },
+      { is: 'cut', format: 'square', device: 'phone', part: 0.2 },
+      { is: 'stuck', device: 'left-phone', other: 'block' },
+      { is: 'held', device: 'phone', on: 'block', right: 1, near: 0 },
+    ]
+    const all = ['wide', 'square', 'tall'] as const
+    expect(toldToPeople(found, all)).toEqual([
+      'Phone: a part of its screen is outside the picture. (Tall, Square)',
+      'Left phone: stands partly inside “block”.',
+    ])
+    expect(toldToPeople(found, ['square', 'tall'])[0]).toBe('Phone: a part of its screen is outside the picture.')
+    expect(toldToAgent(found[3]!)).toContain('"phone" stays on "block", so it was moved less far: "right" 1, "near" 0')
   })
 })
 

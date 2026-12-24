@@ -2,12 +2,16 @@
 import {
   allFilms,
   CINEMATICS,
+  canLean,
   type Film,
   FilmSchema,
   FORMAT_IDS,
   FORMATS,
+  isMoved,
   LookId,
   looksOf,
+  Moved,
+  NOT_MOVED,
   PICTURES,
   scenes,
   secondsOf,
@@ -17,7 +21,6 @@ import {
   type Asset,
   DEVICE_IDS,
   type DeviceId,
-  type FilmDocument,
   familyOf,
   type KitDocument,
   LayerEdit,
@@ -99,7 +102,17 @@ const Staged = {
   devices: z.record(z.string(), only({ device: Device.optional(), body: Color.optional() })).optional(),
 }
 /** For a mockup in real light. */
-const SceneChange = only({ template: z.string().optional(), ...Staged })
+const SceneChange = only({
+  template: z.string().optional(),
+  ...Staged,
+  /** `moved` replaces what was set before, and null puts the device back where the scene has it. */
+  devices: z
+    .record(
+      z.string(),
+      only({ device: Device.optional(), body: Color.optional(), moved: only(Moved.shape).nullable().optional() }),
+    )
+    .optional(),
+})
 /** Both in one, as only the product and the name tell which it is. `changeKits` then reads it as that one. */
 const InKit = z.looseObject({
   ...SceneChange.shape,
@@ -307,7 +320,7 @@ function changeKit(
 
 function changeFilm(product: Product, change: z.infer<typeof FilmChange>, mine: readonly Film[]): Product {
   const film = change.film ? known('film', change.film, [...allFilms, ...mine], (f) => f.id) : filmOf(product, mine)
-  const doc: FilmChanges = changeStaged(product, film, filmDocument(product), change)
+  const doc = changeStaged(product, film, filmDocument(product), change)
   if (change.quality) doc.quality = change.quality
   if (change.resolution) doc.resolution = change.resolution
   if (change.fps) doc.fps = change.fps
@@ -358,13 +371,13 @@ function changeKits(product: Product, id: string, given: z.infer<typeof InKit>, 
   const doc = changeKit(product, kit, read(KitChange), mine.templates ?? [])
   return { ...product, documents: { ...product.documents, [id]: doc } }
 }
-function changeStaged<T extends FilmDocument>(
+function changeStaged(
   product: Product,
   film: Film,
-  was: T,
+  was: FilmChanges,
   change: Omit<z.infer<typeof SceneChange>, 'template'>,
-): T {
-  const doc: T = { ...was, filmId: film.id }
+): FilmChanges {
+  const doc: FilmChanges = { ...was, filmId: film.id }
   if (change.look) {
     known(`look for ${film.id}`, change.look, looksOf(film), (l) => l)
     doc.looks = { ...doc.looks, [film.id]: change.look }
@@ -391,13 +404,16 @@ function changeStaged<T extends FilmDocument>(
     const device = change.use?.[shapeOf(d.device)]
     if (device) devices[d.id] = { device, ...devices[d.id] }
   }
-  for (const [id, edit] of Object.entries(devices)) {
+  for (const [id, { moved, ...edit }] of Object.entries(devices)) {
     const own = known(`device in ${film.id}`, id, film.devices, (d) => d.id)
+    if (moved?.lean && !canLean(own)) stop(`"${id}" stands flat in ${film.id}, so it cannot lean. Use "turn".`)
+    if (moved !== undefined) doc.moved = { ...doc.moved, [inFilm(film, id)]: moved ?? NOT_MOVED }
     if (edit.device && familyOf(edit.device) !== familyOf(own.device)) {
       const fits = DEVICE_IDS.filter((d) => familyOf(d) === familyOf(own.device))
       stop(`"${edit.device}" cannot stand where "${id}" does. These can: ${fits.join(', ')}.`)
     }
-    doc.devices = { ...doc.devices, [inFilm(film, id)]: { ...doc.devices[inFilm(film, id)], ...edit } }
+    if (Object.keys(edit).length)
+      doc.devices = { ...doc.devices, [inFilm(film, id)]: { ...doc.devices[inFilm(film, id)], ...edit } }
   }
   return doc
 }
@@ -504,8 +520,10 @@ export const describeFilm = (planned: PlannedFilm) => ({
 })
 export const describeScene = (planned: PlannedFilm) => {
   const { shots: _, files: __, ...rest } = describeFilm(planned)
+  const moved = planned.job.film.devices.flatMap((d) => (isMoved(d.moved) ? [[d.id, d.moved] as const] : []))
   return {
     ...rest,
+    ...(moved.length ? { moved: Object.fromEntries(moved) } : {}),
     theme: planned.job.film.theme,
     files: planned.files.map((f) => `${f.name} (${PICTURES[f.format].width}×${PICTURES[f.format].height})`),
   }

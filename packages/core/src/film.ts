@@ -1,6 +1,7 @@
 /** What a product's film is made of: the preset with the user's changes, and what plays on each screen. */
 import {
   allFilms,
+  bothMoved,
   CINEMATICS,
   type Film,
   type FilmDevice,
@@ -8,8 +9,11 @@ import {
   FORMAT_IDS,
   type FormatId,
   films,
+  isMoved,
   LookId,
   looksOf,
+  type Moved,
+  NOT_MOVED,
   STUDIO,
   secondsOf,
 } from '@storelit/films'
@@ -30,7 +34,7 @@ import { emptyDocument, shapeOfAsset } from './index'
 import { brandColours, type Said, toldFor } from './story'
 
 /**
- * The user's changes to films. The last three are kept with the kits' documents rather than in the cinematics: they came
+ * The user's changes to films. The last ones are kept with the kits' documents rather than in the cinematics: they came
  * later, and a version from before them can still open a project that has them.
  */
 export interface FilmChanges extends FilmDocument {
@@ -40,6 +44,8 @@ export interface FilmChanges extends FilmDocument {
   fonts?: Record<string, string>
   /** What is tapped in a shot of a film, from the upper left corner of the screen. */
   points?: Record<string, { x: number; y: number }>
+  /** How far a device of a studio scene was moved, on top of what the scene itself says. Read by `studioDocument`. */
+  moved?: Record<string, Moved>
 }
 export function filmDocument(product: Product): FilmChanges {
   const kept = product.documents[CINEMATICS]
@@ -57,7 +63,7 @@ export function filmDocument(product: Product): FilmChanges {
 }
 /** The product with such changes kept. */
 export function withFilmDocument(product: Product, changes: FilmChanges): Product {
-  const { words = {}, fonts = {}, points = {}, ...cinematics } = changes
+  const { words = {}, fonts = {}, points = {}, moved: _, ...cinematics } = changes
   const kept = product.documents[CINEMATICS]
   if (!kept && ![words, fonts, points].some((all) => Object.keys(all).length)) return { ...product, cinematics }
   const layers: Record<string, Record<string, LayerEdit>> = {}
@@ -185,7 +191,13 @@ export function savedFilm(
     devices: film.devices.map((d) => {
       const device = chosenDevice(film, doc, d)
       const body = doc.devices[inFilm(film, d.id)]?.body
-      return { ...d, ...(device ? { device } : {}), ...(body ? { body } : {}) }
+      const further = doc.moved?.[inFilm(film, d.id)]
+      return {
+        ...d,
+        ...(device ? { device } : {}),
+        ...(body ? { body } : {}),
+        ...(isMoved(further) ? { moved: bothMoved(d.moved ?? NOT_MOVED, further) } : {}),
+      }
     }),
   }
 }
@@ -219,6 +231,7 @@ const without = <T>(all: Record<string, T>, gone: (key: string) => boolean) =>
 export const withoutFilmChanges = (doc: FilmChanges, film: Pick<Film, 'id'>): FilmChanges => ({
   ...doc,
   ...(doc.fonts ? { fonts: without(doc.fonts, (id) => id === film.id) } : {}),
+  ...(doc.moved ? { moved: without(doc.moved, (key) => key.endsWith(inFilm(film, ''))) } : {}),
   theme: without(doc.theme, (id) => id === film.id),
   looks: without(doc.looks, (id) => id === film.id),
   devices: without(doc.devices, (key) => key.endsWith(inFilm(film, ''))),

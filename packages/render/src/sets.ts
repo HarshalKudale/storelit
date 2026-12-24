@@ -8,6 +8,7 @@ import {
   colourIn,
   type Film,
   type FilmDevice,
+  isMoved,
   offsetAt,
   type Place,
   plus,
@@ -19,6 +20,7 @@ import {
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { frontOf } from './devices'
+import { bendOf, type Foot, type Footing, footingOf, footOf, settled } from './footing'
 import { LOOKS, type Look, mirrorFloor, spot } from './looks'
 import { buildSolid } from './solid'
 import { rock, shade as shadeOf, surfaceOf, turnOf, wrapped } from './surfaces'
@@ -118,6 +120,9 @@ function drum(w: number, h: number, d: number, rim = 0.05) {
   return g
 }
 
+const inside = (group: THREE.Object3D, o: THREE.Object3D | null): boolean =>
+  !!o && (o === group || inside(group, o.parent))
+
 /** How far away the sun is, in units of the set's size. */
 const SUN = 28
 
@@ -136,6 +141,8 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
   const dot = new OffscreenCanvas(4, 4).getContext('2d', { willReadFrequently: true })!
   dot.imageSmoothingQuality = 'high'
   const rests = new WeakMap<Standing, Map<string, number>>()
+  const footings = new WeakMap<Standing, Footing>()
+  const feet = new WeakMap<Standing, Map<string, Foot>>()
 
   function build(film: Film, aspects: Aspects): Built {
     const look = film.stage.look === 'flat' ? undefined : LOOKS[film.stage.look]
@@ -313,7 +320,7 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
         const floor = paint(0.6)
         mirror = look.mirror ? mirrorFloor(floor, look) : undefined
         // Lines run from the top down, or the faces would look away.
-        const bend = stage.wall ? 0.4 : Math.min(5, -behind * 0.6)
+        const bend = bendOf(stage, behind)
         strip(
           [
             { y: 0, z: behind + bend, color: under },
@@ -501,6 +508,24 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
     return found
   }
 
+  /** What a device stands on where its scene has it. Asked only once someone moves it. */
+  function footing(film: Film, set: Built, nth: number) {
+    const d = set.devices[nth]!
+    const known = footings.get(d) ?? footingOf(film, set, d.spec.place, d.hull)
+    footings.set(d, known)
+    return known
+  }
+
+  /** What of a device touches at some angle. */
+  function footAt(d: Standing, place: Place) {
+    const known = feet.get(d) ?? new Map<string, Foot>()
+    feet.set(d, known)
+    const key = `${place.yaw}/${place.pitch}/${place.spin}`
+    const foot = known.get(key) ?? footOf(d.hull, place)
+    known.set(key, foot)
+    return foot
+  }
+
   /** Puts a picture on a screen, whole. Where the shapes differ, dark bars fill the rest. */
   function show(d: Standing, picture: ScreenPicture | undefined) {
     const stamp = picture ? picture.stamp : ''
@@ -558,8 +583,10 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
   return {
     /** Kept until the film's stage, props or devices change, and only moved. `aspect` is the picture's. */
     pose(film: Film, aspects: Aspects, time: number, aspect: number, screens: Record<string, ScreenPicture>): Posed {
-      const { shots, name: _, ...standing } = film
-      const key = JSON.stringify([standing, film.devices.map((d) => aspects[d.id]!.toFixed(4))])
+      const { shots, name: _, devices: all, ...standing } = film
+      // How far a device was moved is no part of the set.
+      const kept = all.map(({ moved, ...d }) => [d, aspects[d.id]!.toFixed(4)])
+      const key = JSON.stringify([standing, kept])
       if (built?.key !== key) {
         clear()
         built = { key, set: build(film, aspects) }
@@ -596,19 +623,33 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
         600,
       )
       camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
-      if (c.blur === undefined) return { set: built.set, camera, distance: c.distance }
+      const moved = film.kit ? all.flatMap((d, i) => (isMoved(d.moved) ? [{ d, on: devices[i]! }] : [])) : []
+      if (c.blur === undefined && !moved.length) return { set: built.set, camera, distance: c.distance }
 
       // Sharp is what stands at that point of the picture, whatever the device's shape and angle are.
       camera.updateMatrixWorld()
       built.set.scene.updateMatrixWorld()
       const eye = new THREE.Raycaster()
-      eye.setFromCamera(new THREE.Vector2(...c.sharp!), camera)
+      eye.setFromCamera(new THREE.Vector2(...(c.sharp ?? [c.shift[0] * 2, c.shift[1] * 2])), camera)
       const seen = devices.filter((d) => d.group.visible).map((d) => d.group)
       const hit = eye.intersectObjects(seen, true)[0]
       const ahead = camera.getWorldDirection(new THREE.Vector3())
-      const distance = hit ? hit.point.sub(camera.position).dot(ahead) : c.distance
+      const sharp = hit?.point.clone()
+      const deep = (p: THREE.Vector3) => p.sub(camera.position).dot(ahead)
+      let distance = hit ? deep(hit.point) : c.distance
+      // Everything up to here goes by where the scene has its devices, so moving one is seen. The focus goes along with it.
+      const was = distance
+      for (const { d, on } of moved) {
+        const own = sharp && inside(on.group, hit!.object) ? on.group.worldToLocal(sharp.clone()) : undefined
+        const place = settled(film, d, footing(film, built.set, devices.indexOf(on)), (at) => footAt(on, at))
+        put(on.group, place, restOf(on, place))
+        if (own) distance = deep(on.group.localToWorld(own))
+      }
+      if (c.blur === undefined) return { set: built.set, camera, distance: c.distance + distance - was }
       return { set: built.set, camera, distance, blur: c.blur }
     },
+    footing,
+    footAt,
     clear,
   }
 }

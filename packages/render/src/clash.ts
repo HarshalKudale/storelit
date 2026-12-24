@@ -1,6 +1,7 @@
 /** Where words of a film and a device would be in the same place, measured on the set itself at every moment. */
 import { type Film, FORMATS, type FormatId, secondsOf, wordsFor } from '@storelit/films'
 import * as THREE from 'three'
+import { around, type Point } from './geometry'
 import { type Aspects, createSets } from './sets'
 import { wordsAt } from './words'
 
@@ -12,25 +13,6 @@ export interface Clash {
   at: number
   /** How far the device reaches into the words' area, as a fraction of the picture's width. */
   deep: number
-}
-export type Point = readonly [number, number]
-
-/** The corners round a cloud of points, in order. */
-function around(points: Point[]): Point[] {
-  const all = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1])
-  const half = (list: Point[]) => {
-    const out: Point[] = []
-    for (const p of list) {
-      while (out.length > 1) {
-        const [a, b] = [out.at(-2)!, out.at(-1)!]
-        if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) > 0) break
-        out.pop()
-      }
-      out.push(p)
-    }
-    return out.slice(0, -1)
-  }
-  return [...half(all), ...half(all.reverse())]
 }
 /** How far two shapes without dents reach into each other. 0 where a line fits between them. */
 function overlap(a: Point[], b: Point[]) {

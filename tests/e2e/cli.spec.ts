@@ -184,6 +184,26 @@ test('an agent makes a realistic mockup of its own, and hears what is wrong with
   expect((await json('list', 'films')).map((f: { id: string }) => f.id)).not.toContain('my-dusk')
 })
 
+test('an agent moves a device of a realistic mockup, and hears where what it stands on ends', async () => {
+  await json('create', 'Shifted', '--type', 'android')
+  await json('add', 'Shifted', 'fixtures/samples/loam/phone-1-today.png')
+  const set = (devices: object) =>
+    storelit(['set', 'Shifted', JSON.stringify({ kits: { mockups: { template: 'clay-trio', devices } } })])
+  const check = async () => (await json('check', 'Shifted', 'mockups'))[0]
+  expect((await set({ left: { moved: { right: 0.2, turn: -10 } } })).code).toBe(0)
+  const little = await check()
+  expect(little.moved).toEqual({ left: { right: 0.2, near: 0, turn: -10, lean: 0 } })
+  expect(little.faults).toEqual([])
+  await set({ left: { moved: { near: 5 } } })
+  expect((await check()).faults.join()).toMatch(
+    /"left" stays on "disc", so it was moved less far: "right" \d\.\d+, "near" 1\.\d+/,
+  )
+  const wrong = await set({ left: { moved: { up: 1 } } })
+  expect(wrong.err).toMatch(/no "up" here.*right, near, turn, lean/)
+  await set({ left: { moved: null } })
+  expect((await check()).moved).toBeUndefined()
+})
+
 test('one size of a mockup is written as it is among all, with the note about Apple’s rules', async () => {
   await json('create', 'Sized', '--type', 'ios')
   await json('add', 'Sized', 'fixtures/samples/halfpace/phone-1-today.png')
