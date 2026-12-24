@@ -110,6 +110,7 @@ function Workspace({
 
   const kit = kitById(kitId)
   const mine = useStore((s) => s.mine) ?? NO_TEMPLATES
+  const listedFor = useStore((s) => s.device)
   const own = kit ? templatesFor(kit.id, mine) : []
   const stored = product.documents[kitId]
   // Kept between renders: every finished picture renders this again, and planning all templates each time is slow.
@@ -302,7 +303,12 @@ function Workspace({
   const allowed = product.assets.filter((a) => allowedOn(kit, product, a))
   const usable =
     isMockups && current && screen?.type === 'screen'
-      ? allowed.filter((a) => mayBeOn(product, a, placeOf(current.job.key, screen)))
+      ? allowed.filter((a) => {
+          const place = placeOf(current.job.key, screen)
+          // With one device chosen for the list, only its captures are offered.
+          const chosen = place.chosen ?? (listedFor && place.choices.includes(listedFor) ? listedFor : undefined)
+          return mayBeOn(product, a, { ...place, chosen })
+        })
       : allowed
   const named = current && nameOf(current)
   const screens = layers.filter((l) => l.type === 'screen').length

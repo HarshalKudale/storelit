@@ -30,7 +30,7 @@ test('mockups and films need no kit, and each device shows only captures of its 
   // Straight from the assets, with no kit opened.
   await page.getByRole('link', { name: 'Make mockups' }).click()
   const list = page.locator('aside').first()
-  const picker = list.getByRole('combobox', { name: 'Device', exact: true })
+  const picker = list.getByRole('combobox', { name: 'Made for', exact: true })
   const uses = page.getByRole('region', { name: 'Assets' }).getByRole('button', { name: /^Use / })
   await expect(picker).toHaveValue('')
   const all = await list.getByRole('button', { pressed: false }).count()

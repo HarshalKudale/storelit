@@ -68,7 +68,7 @@ export function DevicePicker({ shown, onPick }: { shown: Film | Template; onPick
   return (
     <div className="space-y-1.5 border-b border-edge p-2.5 text-[11px] text-dim">
       <DeviceSelect
-        label="Device"
+        label="Made for"
         ids={DEVICE_IDS}
         value={device ?? ''}
         onChange={(id) => {

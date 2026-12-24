@@ -142,9 +142,11 @@ export function FilmCard({
   )
 }
 
-/** The device that a slot is on, as the film is drawn. */
-const deviceOf = (film: Film, slot: string) =>
-  film.devices.find((d) => d.slot === slot || film.shots.some((s) => s.slots[d.id] === slot))!.device
+/** The device that a slot is on, as the film is `drawn`. A story leaves out scenes, so the slot is looked up in the whole one. */
+const deviceOf = (film: Film, drawn: Film, slot: string) => {
+  const place = film.devices.find((d) => d.slot === slot || film.shots.some((s) => s.slots[d.id] === slot))!
+  return (drawn.devices.find((d) => d.id === place.id) ?? place).device
+}
 
 /** Which slot is being changed, and what puts another capture on it. */
 export function useScreens(film: Film, slots: string[], change: Change) {
@@ -210,12 +212,12 @@ export function useStageAim(film: Film, { job }: PlannedFilm, slot: string, doc:
   const made = (on = slot): Aim & { slot: string } => ({
     key: on,
     slot: on,
-    name: slotName(on, deviceOf(job.film, on)),
+    name: slotName(on, deviceOf(film, job.film, on)),
     target: {
       on: 'film',
       film,
       slot: on,
-      place: { ...placeOfSlot(film, doc, on), shown: deviceOf(job.film, on) },
+      place: { ...placeOfSlot(film, doc, on), shown: deviceOf(film, job.film, on) },
     },
   })
   return {
@@ -265,9 +267,12 @@ export function Captures({
 }) {
   const product = useStore((s) => s.product)!
   const all = product.assets.filter((a) => a.kind !== 'logo')
+  const listed = useStore((s) => s.device)
   const place = placeOfSlot(film, doc, slot)
+  // With one device chosen for the list, only its captures are offered.
+  if (!place.chosen && listed && place.choices.includes(listed)) place.chosen = listed
   const assets = all.filter((a) => mayBeOn(product, a, place))
-  const device = deviceOf(planned.job.film, slot)
+  const device = deviceOf(film, planned.job.film, slot)
   const others = all.length - assets.length
   return (
     <Tray
@@ -370,7 +375,7 @@ export function Settings({
             >
               <button
                 type="button"
-                aria-label={`Change ${slotName(s, deviceOf(planned.job.film, s))}`}
+                aria-label={`Change ${slotName(s, deviceOf(film, planned.job.film, s))}`}
                 aria-pressed={s === slot}
                 className="shrink-0 cursor-pointer rounded bg-edge"
                 onClick={() => {
@@ -380,7 +385,7 @@ export function Settings({
                 {asset ? <Thumb asset={asset} className="h-14 w-14" /> : <span className="block h-14 w-14" />}
               </button>
               <div className="min-w-0 grow space-y-1">
-                <b className="block">{slotName(s, deviceOf(planned.job.film, s))}</b>
+                <b className="block">{slotName(s, deviceOf(film, planned.job.film, s))}</b>
                 <span className="block truncate text-dim">{asset?.name ?? (film.story ? 'Left out' : 'Empty')}</span>
                 {asset && isVideo(asset) && (
                   <label className="flex items-center gap-1 text-dim">

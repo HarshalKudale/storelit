@@ -414,6 +414,8 @@ test('mockups fill themselves, take another device and are exported beside each 
   await expect(page.getByText(/marketing guidelines/)).toBeVisible()
   await expect(device.getByRole('option', { name: /laptop|tablet|fold/i })).toHaveCount(0)
   await device.selectOption('android-square')
+  await expect(lacking).toHaveText('needs a screenshot for “Android phone, square corners”, 1440 × 3120')
+  await device.selectOption('android-round')
   await expect(lacking).toHaveCount(0)
 
   // Choosing a screenshot stays with the mockup. The button leads to the one that is there now.
@@ -460,6 +462,7 @@ test('mockups fill themselves, take another device and are exported beside each 
 
   // The kit is as it was.
   await section('kits').click()
+  await page.getByRole('link', { name: 'Open Play Store kit' }).click()
   await expect(page.getByTestId('frame')).toHaveCount(10)
   expect(await headers(kitFolder)).toEqual(kitFiles)
   await expect(page.getByRole('status')).toHaveText('Saved')
@@ -568,13 +571,16 @@ test('cinematics play a recording, and changes to a film are kept', async ({ pag
   await expect(screens).toContainText('phone.mp4')
   await page.getByLabel('Starts at').fill('2')
   await page.getByRole('combobox', { name: 'Light' }).selectOption('glow')
-  await page.getByRole('combobox', { name: 'Device phone' }).selectOption('android-square')
   await page.getByRole('button', { name: 'Change Phone 1' }).click()
   await page.getByRole('button', { name: 'Use phone-1.png' }).click()
   await expect(screens).toContainText('phone-1.png')
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect(screens).toContainText('phone.mp4')
   await expect(page.getByLabel('Starts at')).toHaveValue('2')
+  // Another phone has captures of its own, and there are none yet.
+  await page.getByRole('combobox', { name: 'Device phone' }).selectOption('android-square')
+  await expect(page.getByText(/^This film needs a recording or screenshot for “Android phone, square/)).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Assets' })).toContainText('2 are for other devices.')
 
   await expect(page.getByRole('status').filter({ hasText: /^Saved$/ })).toBeVisible()
   await page.reload()

@@ -134,6 +134,11 @@ test('both kinds of mockup are on one list, and each keeps what was changed in i
   await expect(light).toHaveValue('glow')
 
   await page.getByRole('combobox', { name: 'Device phone' }).selectOption('android-square')
+  // What is added while a device is on show is for that one.
+  const screens = page.getByRole('region', { name: 'Screens' })
+  await expect(screens).toContainText('Empty')
+  await page.getByRole('region', { name: 'Assets' }).getByLabel('Add assets…').setInputFiles(['fixtures/phone-2.png'])
+  await expect(screens).toContainText('phone-2.png')
   await page.getByRole('button', { name: 'Save as new mockup…' }).click()
   await page.getByRole('textbox', { name: 'Mockup name' }).fill('Neon')
   await page.getByRole('button', { name: 'Save mockup' }).click()

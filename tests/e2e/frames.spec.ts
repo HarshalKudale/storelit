@@ -79,6 +79,7 @@ test('device frames switch off for a whole kit, and mockups keep theirs', async 
   await expect(page.getByTestId('frame').first()).toBeVisible()
   await expect(frames).toHaveCount(0)
   await page.getByRole('button', { name: 'kits', exact: true }).click()
+  await page.getByRole('link', { name: 'Open Play Store kit' }).click()
   await page.getByRole('button', { name: DAYLIGHT }).click()
   await frames.check()
   await slide.click()
