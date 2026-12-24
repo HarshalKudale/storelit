@@ -29,8 +29,8 @@
     {
       "id": "cube",
       "shape": "box",
-      "size": [1.9, 1.15, 1.9],
-      "at": [1.6, 0, -1],
+      "size": [2.4, 1.15, 2.1],
+      "at": [1.45, 0, -1],
       "yaw": 20,
       "color": "ground",
       "surface": "matte"

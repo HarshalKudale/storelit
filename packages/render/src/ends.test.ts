@@ -1,11 +1,13 @@
 /** Films for foldables end with every phone whole in the picture, in every format, however far it is open and turned. */
 
 import { alikeIn3d } from '@storelit/core'
-import { FORMAT_IDS, FORMATS, films, secondsOf, startsOf, stories } from '@storelit/films'
+import { FORMAT_IDS, FORMATS, films, scenes, secondsOf, startsOf, stories } from '@storelit/films'
 import { anglesOf, foldingOf, screenOf } from '@storelit/schema'
+import * as THREE from 'three'
 import { describe, expect, it, vi } from 'vitest'
 import { modelsFromDisk } from '../../../scripts/models/read'
 import { outliner } from './clash'
+import { createSets } from './sets'
 
 vi.stubGlobal(
   'OffscreenCanvas',
@@ -85,3 +87,56 @@ describe.each(stories.filter((f) => f.otherScreen).map((f) => [f.id, f] as const
     expect(cut).toEqual([])
   })
 })
+
+/** A phone that opens is twice as wide, and its other half must not hang in the air beside the block. */
+const ON = [...films, ...scenes].flatMap((film) => {
+  const under = film.devices.flatMap((d) => {
+    const prop = film.props.find((p) => {
+      const [dx, dz] = [d.place.x - p.at[0], d.place.z - p.at[2]]
+      return Math.abs(p.at[1] + p.size[1] - d.place.y) < 0.001 && Math.hypot(dx, dz) < p.size[0] / 2
+    })
+    return foldingOf(d.device) && prop ? [{ device: d, prop }] : []
+  })
+  return under.length ? [[film.id, film, under] as const] : []
+})
+describe.each(ON)('%s', (_, film, under) => {
+  it.each(alikeIn3d(film.devices[0]!.device))('has room below for all of %s', (device) => {
+    const sets = createSets(() => new THREE.Texture(), 1)
+    const [least, most] = anglesOf(device)!
+    const off: string[] = []
+    for (const part of [0, 1 / 3, 2 / 3, 1])
+      for (const turned of [false, true]) {
+        const fold = Math.round(least + (most - least) * part)
+        const aspect = turned ? 1 / screenOf(device) : screenOf(device)
+        const cast = { ...film, devices: film.devices.map((d) => ({ ...d, device, fold })) }
+        const { set } = sets.pose(
+          cast,
+          Object.fromEntries(cast.devices.map((d) => [d.id, aspect])),
+          secondsOf(film) - 0.04,
+          1,
+          {},
+        )
+        for (const { device: own, prop } of under) {
+          const { group, hull } = set.devices.find((d) => d.spec.id === own.id)!
+          group.updateMatrixWorld()
+          const points = hull.map((h) => h.clone().applyMatrix4(group.matrixWorld))
+          const low = Math.min(...points.map((p) => p.y))
+          for (const p of points.filter((q) => q.y < low + 0.02)) {
+            const local = p
+              .sub(new THREE.Vector3(...prop.at))
+              .applyAxisAngle(new THREE.Vector3(0, 1, 0), (-(prop.yaw ?? 0) * Math.PI) / 180)
+            const out =
+              prop.shape === 'cylinder'
+                ? Math.hypot(local.x, local.z) - prop.size[0] / 2
+                : Math.max(Math.abs(local.x) - prop.size[0] / 2, Math.abs(local.z) - prop.size[2] / 2)
+            if (out > 0.02)
+              off.push(`${own.id} at ${fold}°${turned ? ', turned' : ''}: ${out.toFixed(2)} beside ${prop.id}`)
+          }
+        }
+      }
+    sets.clear()
+    expect([...new Set(off)]).toEqual([])
+  })
+})
+it('looks at what stands on something', () =>
+  expect(ON.map(([id]) => id)).toEqual(expect.arrayContaining(['fold-podium', 'fold-terraces', 'fold-clay'])))
