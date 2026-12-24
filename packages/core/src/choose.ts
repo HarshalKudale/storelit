@@ -1,0 +1,115 @@
+/** Choosing a device: what there is to choose from, and one device for all pictures of a kind. */
+import type { Artifact, Kit } from '@storelit/kits'
+import {
+  anglesOf,
+  type DeviceId,
+  foldingOf,
+  foldOf,
+  type KitDocument,
+  kindOf,
+  type LayerEdit,
+  NO_EDIT,
+  type Product,
+  type Shape,
+  shapeOf,
+  stands,
+} from '@storelit/schema'
+import type { Template } from '@storelit/templates'
+import { deviceIn, type ScreenLayer } from './devices'
+import { type Plan, plan } from './index'
+
+/** A folding phone stands here once, shut. Its screen is a choice of its own. */
+export interface DeviceGroup {
+  name: 'Phones' | 'Foldables' | 'Tablets' | 'Computers'
+  ids: DeviceId[]
+}
+export function groupsOf(ids: readonly DeviceId[]): DeviceGroup[] {
+  const kind = (id: DeviceId): DeviceGroup['name'] =>
+    foldingOf(id) ? 'Foldables' : kindOf(id) === 'phone' ? 'Phones' : kindOf(id) === 'tablet' ? 'Tablets' : 'Computers'
+  const listed = ids.filter((id) => !foldingOf(id)?.isOpen)
+  return (['Phones', 'Foldables', 'Tablets', 'Computers'] as const).flatMap((name) => {
+    const own = listed.filter((id) => kind(id) === name) as DeviceId[]
+    return own.length ? [{ name, ids: own }] : []
+  })
+}
+
+/** The kind of picture a device stands in: what the store asks for there, or else what the device is. */
+export const pictureKind = (artifact: Pick<Artifact, 'screen'>, device: DeviceId): Shape =>
+  artifact.screen ?? kindOf(device)
+
+export interface Placed {
+  /** `artifact/scene/layer` */
+  key: string
+  artifact: Artifact
+  layer: ScreenLayer
+  device: DeviceId
+  kind: Shape
+}
+/** Every device in a kit's pictures as they are drawn, except where a store allows none. */
+export const placedIn = (planned: Plan): Placed[] =>
+  planned.artifacts.flatMap(({ artifact, scenes }) =>
+    artifact.forbid.includes('device')
+      ? []
+      : scenes.flatMap(({ job }) =>
+          job.scene.layers.flatMap((layer) => {
+            if (layer.type !== 'screen' || layer.frame === 'plain') return []
+            const device = deviceIn(layer)
+            return [{ key: `${job.key}/${layer.id}`, artifact, layer, device, kind: pictureKind(artifact, device) }]
+          }),
+        ),
+  )
+
+/** The angle to see another device from. Lying down suits only what does not stand on a desk. */
+export function poseFor(layer: ScreenLayer, device: DeviceId): NonNullable<LayerEdit['pose']> {
+  // Without an angle it would be drawn flat, which is no device at all.
+  const pose = layer.pose ?? { yaw: 0, pitch: 0, spin: 0 }
+  return stands(layer.device ?? 'window') === stands(device) ? pose : { ...pose, pitch: 0 }
+}
+
+/**
+ * The document with one device in all pictures of a kind, or with the folding phones in them open as far as asked for.
+ * `device: null` goes back to those of the template.
+ */
+export function withDevices(
+  product: Product,
+  kit: Kit,
+  template: Template,
+  doc: KitDocument,
+  kind: Shape | undefined,
+  to: { device?: DeviceId | null; fold?: number },
+): KitDocument {
+  const edits = { ...doc.layers[template.id] }
+  for (const { key, layer, device: now, kind: own } of placedIn(plan(product, kit, template, doc))) {
+    if (kind && own !== kind) continue
+    const was = edits[key]
+    if (to.device === null) {
+      if (!was) continue
+      const { device: _, fold: __, ...rest } = was
+      edits[key] = rest
+      continue
+    }
+    const device = to.device ?? now
+    const angles = anglesOf(device)
+    const next: LayerEdit = { ...NO_EDIT, ...was }
+    if (to.device) {
+      next.device = to.device
+      if (next.pose === undefined) next.pose = poseFor(layer, to.device)
+    }
+    if (to.fold !== undefined) {
+      // In a kit with pictures of both screens, each keeps to the angles at which its own is on.
+      if (!angles || to.fold < angles[0] || to.fold > angles[1]) {
+        if (!to.device) continue
+      } else next.fold = to.fold
+    }
+    edits[key] = next
+  }
+  return { ...doc, layers: { ...doc.layers, [template.id]: edits } }
+}
+
+/** What all of a kind have in common, for a control that changes them together. */
+export function inCommon(placed: readonly Placed[]) {
+  const [first] = placed
+  const same = <T>(of: (p: Placed) => T) => (first && placed.every((p) => of(p) === of(first)) ? of(first) : undefined)
+  const device = same((p) => p.device)
+  return { device, fold: device && same((p) => foldOf(p.device, p.layer.fold)), shape: device && shapeOf(device) }
+}

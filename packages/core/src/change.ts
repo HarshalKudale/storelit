@@ -30,12 +30,14 @@ import {
   LayerEdit,
   NO_EDIT,
   type Product,
-  stands,
+  SCREENS,
+  type Shape,
 } from '@storelit/schema'
 import { type Layer, type Scene, type Template, TemplateSchema, Theme } from '@storelit/templates'
 import { FONT_IDS } from '@storelit/templates/fonts'
 import { z } from 'zod'
-import { withAssetAt, withLogo, withoutAsset } from './assets'
+import { withAssetAt, withLogo, withoutAsset, withScreenKind } from './assets'
+import { placedIn, poseFor, withDevices } from './choose'
 import { deviceIn, devicesFor } from './devices'
 import { editedLayer } from './edit'
 import {
@@ -82,8 +84,10 @@ const KitChange = only({
   template: z.string().optional(),
   /** Colours, font and so on, for the chosen template. */
   theme: z.record(z.string(), z.union([z.string(), z.number()])).optional(),
-  /** One device for every screen of its kind. `layers` can still set others. */
+  /** One device for every picture of its kind. `layers` can still set others. */
   use: Devices.optional(),
+  /** How far every folding phone is open, in degrees, where its screen is on at that angle. */
+  fold: Fold.optional(),
   /** false shows only the screenshots, each where it is on its device. Not for mockups, which are about the device. */
   devices: z.boolean().optional(),
   /** Words of this kit alone. null goes back to the words of the capture. */
@@ -106,6 +110,7 @@ const Staged = {
   }).optional(),
   formats: z.array(z.enum(FORMAT_IDS)).min(1).optional(),
   use: Devices.optional(),
+  fold: Fold.optional(),
   /** Slot to a file name. */
   screens: z.record(z.string(), Choice).optional(),
   /** Slot to the second its recording starts at. */
@@ -163,7 +168,15 @@ export const Change = only({
   order: z.array(z.string()).optional(),
   /** File name to the words about it, which every kit shows until it has its own. */
   captures: z
-    .record(z.string(), only({ headline: z.string().nullable().optional(), subline: z.string().nullable().optional() }))
+    .record(
+      z.string(),
+      only({
+        headline: z.string().nullable().optional(),
+        subline: z.string().nullable().optional(),
+        /** The kind of screen it came from, where the size was taken for another. null goes by the size again. */
+        screen: z.enum(SCREENS).nullable().optional(),
+      }),
+    )
     .optional(),
   /** By kit. A mockup in real light takes what a film does. */
   kits: z.record(z.string(), InKit).optional(),
@@ -220,11 +233,15 @@ function belongs(kit: Kit, device: DeviceId, at: string) {
   if (!all.includes(device)) stop(`${at}: "${device}" does not belong in ${kit.name} pictures. Use ${all.join(', ')}.`)
 }
 
+const isOnAt = (device: DeviceId, fold: number) => {
+  const angles = anglesOf(device)
+  return !!angles && fold >= angles[0] && fold <= angles[1]
+}
 /** Refuses an angle that a device cannot have: only a folding phone has one, and its screens are on at some of them. */
 function foldable(device: DeviceId, fold: number, at: string) {
   const angles = anglesOf(device)
   if (!angles) return stop(`${at}: "${device}" does not fold. These do: ${DEVICE_IDS.filter(anglesOf).join(', ')}.`)
-  if (fold >= angles[0] && fold <= angles[1]) return
+  if (isOnAt(device, fold)) return
   const { shut, open, isOpen } = foldingOf(device)!
   stop(
     `${at}: "${device}" has its screen on from ${angles[0]} to ${angles[1]} degrees. For ${fold} use "${isOpen ? shut : open}".`,
@@ -288,24 +305,28 @@ function changeKit(
     }
     return next
   }
-  const given: Record<string, Record<string, unknown> | null> = { ...change.layers }
+  for (const [kind, device] of Object.entries(change.use ?? {})) {
+    if (!device) continue
+    const [first] = placedIn(plan(product, kit, template, showing(doc))).filter((p) => p.kind === kind)
+    if (first) belongs(kit, device, first.key)
+    doc = withDevices(product, kit, template, showing(doc), kind as Shape, { device })
+  }
+  if (change.fold !== undefined) {
+    const { fold } = change
+    const folding = placedIn(plan(product, kit, template, showing(doc))).filter((p) => foldingOf(p.device))
+    if (!folding.length) stop(`fold: no picture of ${template.id} shows a folding phone. Choose one with "use".`)
+    if (!folding.some((p) => isOnAt(p.device, fold))) foldable(folding[0]!.device, fold, 'fold')
+    doc = withDevices(product, kit, template, doc, undefined, { fold })
+  }
   /** The layers as they are drawn now: with a phone's capture on it, a launch kit's window is a phone. */
   const drawn = new Map<string, Layer>(
     plan(product, kit, template, showing(doc)).artifacts.flatMap((a) =>
       a.scenes.flatMap(({ job }) => job.scene.layers.map((l) => [`${job.key}/${l.id}`, l] as const)),
     ),
   )
-  if (change.use) {
-    for (const [key, l] of drawn) {
-      const { artifact } = find(key)
-      if (l.type !== 'screen' || l.frame === 'plain' || artifact.forbid.includes('device')) continue
-      const device = change.use[artifact.screen ?? kindOf(deviceIn(l))]
-      if (device && given[key] !== null) given[key] = { device, ...given[key] }
-    }
-  }
-  if (change.layers || change.use) {
+  if (change.layers) {
     const edits = { ...doc.layers[template.id] }
-    for (const [key, edit] of Object.entries(given)) {
+    for (const [key, edit] of Object.entries(change.layers)) {
       const { artifact, layer } = find(key)
       if (edit === null) {
         delete edits[key]
@@ -336,11 +357,7 @@ function changeKit(
         foldable(read.data.device ?? deviceIn(now), read.data.fold!, key)
       }
       if (edit.device && read.data.pose === undefined && now?.type === 'screen') {
-        // Without an angle it would be drawn flat, which is no device at all. Lying down suits only laptops.
-        const next = read.data.device as DeviceId
-        const pose = now.pose ?? { yaw: 0, pitch: 0, spin: 0 }
-        const swaps = stands(now.device ?? 'window') !== stands(next)
-        read.data.pose = swaps ? { ...pose, pitch: 0 } : pose
+        read.data.pose = poseFor(now, read.data.device as DeviceId)
       }
       edits[key] = read.data
     }
@@ -431,6 +448,17 @@ function changeStaged(
     const device = change.use?.[kindOf(d.device)]
     if (device) devices[d.id] = { device, ...devices[d.id] }
   }
+  if (change.fold !== undefined) {
+    const { fold } = change
+    const now = planFilm(product, film, doc).job.film.devices.map((d) => ({
+      id: d.id,
+      device: devices[d.id]?.device ?? d.device,
+    }))
+    const folding = now.filter((d) => anglesOf(d.device))
+    if (!folding.length) stop(`fold: ${film.id} shows no folding phone. Choose one with "use" or "devices".`)
+    if (!folding.some((d) => isOnAt(d.device, fold))) foldable(folding[0]!.device, fold, 'fold')
+    for (const { id, device } of folding) if (isOnAt(device, fold)) devices[id] = { fold, ...devices[id] }
+  }
   for (const [id, { moved, ...edit }] of Object.entries(devices)) {
     const own = known(`device in ${film.id}`, id, film.devices, (d) => d.id)
     if (moved?.lean && !canLean(own)) stop(`"${id}" stands flat in ${film.id}, so it cannot lean. Use "turn".`)
@@ -490,6 +518,8 @@ export function applyChange(product: Product, input: unknown, mine: Partial<Own>
   if (logo) next = withLogo(next, assetNamed(next, logo).id)
   for (const [file, said] of Object.entries(captures ?? {})) {
     const asset = assetNamed(next, file)
+    if (said.screen !== undefined) next = withScreenKind(next, asset.id, said.screen ?? undefined)
+    if (said.headline === undefined && said.subline === undefined) continue
     if (asset.kind !== 'screenshot') stop(`"${file}" is a ${asset.kind}. Only screenshots have a headline.`)
     for (const field of ['headline', 'subline'] as const)
       if (said[field] !== undefined) next = withCaption(next, asset.id, field, said[field] ?? '')

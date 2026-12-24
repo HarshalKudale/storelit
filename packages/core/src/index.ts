@@ -32,6 +32,7 @@ import { slotAbout, wordsAbout } from './words'
 
 export * from './assets'
 export * from './change'
+export * from './choose'
 export * from './devices'
 export * from './drop'
 export * from './edit'

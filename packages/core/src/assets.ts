@@ -1,6 +1,6 @@
 /** What can be done with the files of a project, the same for the editor and the command line. */
 import { kitById, MOCKUPS } from '@storelit/kits'
-import type { Asset, AssetPlatform, Product } from '@storelit/schema'
+import type { Asset, AssetPlatform, Product, Shape } from '@storelit/schema'
 import { allowedOn } from './index'
 
 /**
@@ -77,6 +77,12 @@ export function withPlatform(product: Product, id: string, platform: AssetPlatfo
   })
 }
 
+/** The product with a file from another kind of screen than its size says. Without one the size tells again. */
+export const withScreenKind = (product: Product, id: string, screen: Shape | undefined): Product => ({
+  ...product,
+  assets: changed(product, id, ({ screen: _, ...a }) => ({ ...a, ...(screen ? { screen } : {}) })),
+})
+
 /** The product with another file in the place of one: same order, same words, same choices, on every picture and film. */
 export function withFile(product: Product, id: string, file: Asset): Product {
   const old = product.assets.find((a) => a.id === id)
@@ -93,6 +99,7 @@ export function withFile(product: Product, id: string, file: Asset): Product {
       id,
       kind: old.kind,
       ...(old.platform ? { platform: old.platform } : {}),
+      ...(old.screen ? { screen: old.screen } : {}),
       ...(old.headline ? { headline: old.headline } : {}),
       ...(old.subline ? { subline: old.subline } : {}),
     })),

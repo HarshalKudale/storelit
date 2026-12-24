@@ -1,12 +1,13 @@
 /** The user's changes to a template's layout, turned back into layout. Preview, export and saved templates share it. */
 import type { Artifact, Kit } from '@storelit/kits'
-import type { KitDocument, LayerEdit } from '@storelit/schema'
+import { isFolding, type KitDocument, type LayerEdit, screenOf, shapeOf } from '@storelit/schema'
 import type { Layer, Scene, Template, Theme } from '@storelit/templates'
+import { deviceIn, type ScreenLayer } from './devices'
 
 /** One layer with a change applied. Offsets are fractions of the whole frame, also where an icon has a margin. */
 export function editedLayer(layer: Layer, edit: LayerEdit | undefined, artifact: Artifact): Layer {
   if (!edit) return layer
-  const moved = placedLayer(layer, edit, artifact)
+  const moved = placedLayer(reshaped(layer, edit, artifact), edit, artifact)
   const placed =
     moved.type === 'screen'
       ? {
@@ -18,6 +19,26 @@ export function editedLayer(layer: Layer, edit: LayerEdit | undefined, artifact:
   if (edit.pose === undefined || (placed.type !== 'screen' && placed.type !== 'logo')) return placed
   const { pose: _, ...flat } = placed
   return edit.pose ? { ...flat, pose: edit.pose } : flat
+}
+/**
+ * A device of quite another shape in place of a store picture's own: it goes into the room that one had, as far as it
+ * was seen, and may be wider. Nothing of this is kept, so the old device comes back as it was.
+ */
+function reshaped(layer: Layer, edit: LayerEdit, artifact: Artifact): Layer {
+  if (layer.type !== 'screen' || layer.h !== undefined || !edit.device || layer.frame === 'plain') return layer
+  const [was, now] = [shapeOf(deviceIn(layer)), shapeOf(edit.device)]
+  if (was === now || artifact.role === 'mockup' || !(artifact.screen || isFolding(now))) return layer
+  const { width, height } = artifact.size
+  const tall = (layer.w * width) / screenOf(deviceIn(layer)) / height
+  const top = (layer as ScreenLayer).anchor === 'bottom' ? layer.y - tall : layer.y
+  // Where the old one ran off the picture, the new one stays clear of the edge.
+  const [from, to] = [top < 0 ? 0.04 : top, top + tall > 1 ? 0.96 : top + tall]
+  if (to - from < 0.1) return layer
+  const alone = layer.x >= 0 && layer.x + layer.w <= 1
+  const w = Math.max(layer.w, alone ? 0.9 : layer.w * 1.3)
+  const middle = alone && w > layer.w ? 0.5 : layer.x + layer.w / 2
+  const { anchor: _, ...rest } = layer
+  return { ...rest, anchor: 'top', x: middle - w / 2, w, y: from, h: to - from }
 }
 function placedLayer(layer: Layer, edit: LayerEdit, artifact: Artifact): Layer {
   const inset = (artifact.iconPadding ?? 0) * 2
