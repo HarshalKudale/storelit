@@ -50,22 +50,24 @@ export const shapeOf = (id: DeviceId): Shape => {
   return id === 'ipad' || id === 'android-tablet' ? 'tablet' : id === 'window' || stands(id) ? 'desktop' : 'phone'
 }
 export const isFolding = (shape: Shape): shape is 'cover' | 'inner' => shape === 'cover' || shape === 'inner'
-/** Devices that can take each other's place in a 3D scene: they stand the same way and are about as large. */
-export const familyOf = (id: DeviceId) =>
-  id === 'window'
-    ? 'window'
-    : id === 'monitor' || id === 'imac'
-      ? 'monitor'
-      : stands(id)
-        ? 'laptop'
-        : shapeOf(id) === 'tablet'
-          ? 'tablet'
-          : 'phone'
-/** The kind of slot in a film that a device can show. A folding phone takes a phone's place. */
-export const kindOf = (id: DeviceId): 'phone' | 'tablet' | 'desktop' => {
+/**
+ * Kinds of devices that have store pictures, mockups and films of their own. A device only ever gives way to one of its
+ * own category, as spacing, props and cameras are made for that. Foldables have everything twice, for a shut one and for
+ * an open one, which is up to three times as wide: see `otherScreen` of a template and of a film.
+ */
+export const CATEGORIES = { phone: 'Phones', foldable: 'Foldables', tablet: 'Tablets', computer: 'Computers' } as const
+export type Category = keyof typeof CATEGORIES
+export const CATEGORY_IDS = Object.keys(CATEGORIES) as Category[]
+export const categoryOf = (id: DeviceId): Category => {
   const shape = shapeOf(id)
-  return isFolding(shape) ? 'phone' : shape
+  return isFolding(shape) ? 'foldable' : shape === 'desktop' ? 'computer' : shape
 }
+/**
+ * Devices that can take each other's place in a 3D scene: they stand the same way and are about as large. It is a part of
+ * a category: a laptop never stands where a monitor does.
+ */
+export const familyOf = (id: DeviceId) =>
+  id === 'window' ? 'window' : id === 'monitor' || id === 'imac' ? 'monitor' : stands(id) ? 'laptop' : shapeOf(id)
 /** For people: which screen it is. */
 export const SCREEN_NAMES: Record<Shape, string> = {
   phone: 'Phone',

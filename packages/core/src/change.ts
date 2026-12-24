@@ -23,23 +23,23 @@ import {
   DEVICE_IDS,
   type DeviceId,
   Fold,
-  familyOf,
   foldingOf,
   foldOf,
+  isFolding,
   type KitDocument,
-  kindOf,
   LayerEdit,
   NO_EDIT,
   type Product,
   SCREENS,
   type Shape,
+  shapeOf,
 } from '@storelit/schema'
-import { type Layer, type Scene, type Template, TemplateSchema, Theme } from '@storelit/templates'
+import { type Layer, type Scene, type Template, TemplateSchema, Theme, templatesFor } from '@storelit/templates'
 import { FONT_IDS } from '@storelit/templates/fonts'
 import { z } from 'zod'
 import { withAssetAt, withLogo, withoutAsset, withScreenKind } from './assets'
-import { placedIn, poseFor, sourceOf, withDevices } from './choose'
-import { deviceIn, devicesFor } from './devices'
+import { hasScreen, type Placed, placedIn, poseFor, sourceOf, withDevices } from './choose'
+import { alikeIn3d, deviceIn, devicesFor } from './devices'
 import { editedLayer } from './edit'
 import {
   type FilmChanges,
@@ -48,13 +48,12 @@ import {
   inFilm,
   isVideo,
   type PlannedFilm,
-  placeInFilm,
   planFilm,
   slotsOf,
   textsOf,
   withFilmDocument,
 } from './film'
-import { emptyDocument, type Plan, placeOf, plan, templateOf, templatesOf, withScreen } from './index'
+import { emptyDocument, type Plan, placeKey, plan, templateOf, templatesOf, withScreen } from './index'
 import { isClose, slotIn } from './story'
 import { sceneOf, studioDocument, withStudioDocument } from './studio'
 import { withCaption, withWords } from './words'
@@ -72,7 +71,7 @@ export const only = <T extends z.ZodRawShape>(shape: T) =>
         : undefined,
   })
 const Device = z.enum(DEVICE_IDS)
-/** Kind of picture to the device that shows it, everywhere in a kit or film. `cover` and `inner` are a store's foldables. */
+/** Kind of screen to the device that shows it, everywhere in a kit or film. `cover` and `inner` are those of foldables. */
 const Devices = only({
   phone: Device.optional(),
   tablet: Device.optional(),
@@ -234,6 +233,35 @@ function belongs(kit: Kit, device: DeviceId, at: string) {
   if (!all.includes(device)) stop(`${at}: "${device}" does not belong in ${kit.name} pictures. Use ${all.join(', ')}.`)
 }
 
+type What = 'mockup' | 'film' | 'kit'
+/** A name for each kind of screen, as in "where a phone stands". */
+const STANDS: Record<Shape, string> = {
+  phone: 'a phone',
+  tablet: 'a tablet',
+  desktop: 'a computer',
+  cover: 'a shut foldable',
+  inner: 'an open foldable',
+}
+/** Where to go with a device that has no place here: what is made for its screen. */
+function madeFor(what: What, shape: Shape): string {
+  if (what === 'kit') return ''
+  const all = what === 'film' ? allFilms : [...scenes, ...templatesFor(MOCKUPS.id)]
+  return ` The ${what}s for ${STANDS[shape]}: ${all
+    .filter((m) => hasScreen(m, shape))
+    .map((m) => m.id)
+    .join(', ')}.`
+}
+const kindOfPlace = (kit: Kit): What => (kit.id === MOCKUPS.id ? 'mockup' : 'kit')
+/** Refuses a device of another category than a place was made for. */
+function suitsPlace(own: Shape, device: DeviceId, fits: readonly DeviceId[], at: string, what: What) {
+  if (fits.includes(device)) return
+  const other = shapeOf(device) === own ? '' : madeFor(what, shapeOf(device))
+  stop(`${at}: "${device}" cannot stand where ${STANDS[own]} does. These can: ${fits.join(', ')}.${other}`)
+}
+/** Refuses a choice of a foldable for something that has none. */
+const noneOf = (at: string, id: string, shape: Shape, what: What) =>
+  stop(`${at}: ${id} has no place for ${STANDS[shape]}.${madeFor(what, shape)}`)
+
 const isOnAt = (device: DeviceId, fold: number) => {
   const angles = anglesOf(device)
   return !!angles && fold >= angles[0] && fold <= angles[1]
@@ -302,20 +330,27 @@ function changeKit(
       const now = editedLayer(layer, own.layers[template.id]?.[key], artifact)
       if (now.type !== 'screen') return stop(`"${key}" is not a screen.`)
       const id = name === null ? null : name === 'auto' ? undefined : assetNamed(product, name).id
-      next = withScreen(kit, next, artifact, now.slot, placeOf(template, artifact, scene.id, now), id)
+      next = withScreen(kit, next, artifact, now.slot, placeKey(template, artifact, scene.id, now.slot), id)
     }
     return next
   }
   for (const [kind, device] of Object.entries(change.use ?? {})) {
     if (!device) continue
-    const [first] = placedIn(plan(product, kit, template, showing(doc))).filter((p) => p.kind === kind)
-    if (first) belongs(kit, device, first.key)
+    const [shape, what] = [kind as Shape, kindOfPlace(kit)]
+    const [first] = placedIn(product, kit, template, showing(doc)).filter((p) => p.kind === shape)
+    const at = `use.${shape}`
+    if (shapeOf(device) === shape) belongs(kit, device, at)
+    else suitsPlace(shape, device, devicesFor(kit, shape), at, what)
+    if (!first && isFolding(shape)) noneOf(at, template.id, shape, what)
     doc = withDevices(product, kit, template, showing(doc), kind as Shape, { device })
   }
   if (change.fold !== undefined) {
     const { fold } = change
-    const folding = placedIn(plan(product, kit, template, showing(doc))).filter((p) => foldingOf(p.device))
-    if (!folding.length) stop(`fold: no picture of ${template.id} shows a folding phone. Choose one with "use".`)
+    const folding = placedIn(product, kit, template, showing(doc)).filter((p) => foldingOf(p.device))
+    if (!folding.length)
+      stop(
+        `fold: no picture of ${template.id} shows a folding phone.${madeFor(kindOfPlace(kit), fold < 90 ? 'cover' : 'inner')}`,
+      )
     const chosen = Object.values(change.use ?? {}).find((id) => id && anglesOf(id))
     if (chosen ?? !folding.some((x) => isOnAt(x.device, fold))) foldable(chosen ?? folding[0]!.device, fold, 'fold')
     doc = withDevices(product, kit, template, doc, undefined, { fold })
@@ -328,6 +363,7 @@ function changeKit(
   )
   if (change.layers) {
     const edits = { ...doc.layers[template.id] }
+    let places: Placed[] | undefined
     for (const [key, edit] of Object.entries(change.layers)) {
       const { artifact, layer } = find(key)
       if (edit === null) {
@@ -352,7 +388,17 @@ function changeKit(
         if (layer.type === 'screen' && artifact.forbid.includes('device'))
           stop(`${kit.name} does not allow devices in "${artifact.id}".`)
       }
-      if (edit.device !== undefined) belongs(kit, read.data.device as DeviceId, key)
+      if (edit.device !== undefined) {
+        const device = read.data.device as DeviceId
+        belongs(kit, device, key)
+        places ??= placedIn(product, kit, template, showing(doc))
+        const own = places.find((p) => p.key === key)?.own
+        // What a project from before this rule has there already may be said again.
+        if (own && edits[key]?.device !== device) {
+          const shape = shapeOf(own)
+          suitsPlace(shape, device, devicesFor(kit, shape), key, kindOfPlace(kit))
+        }
+      }
       const now = drawn.get(key)
       if (edit.fold !== undefined) {
         if (now?.type !== 'screen') return stop(`"${key}" is no device, so it does not fold.`)
@@ -444,11 +490,21 @@ function changeStaged(
   // Colours that follow the brand are left out, so that they go on following it.
   const base = film.story?.colours ? {} : film.theme
   if (change.theme) doc.theme = { ...doc.theme, [film.id]: { ...base, ...doc.theme[film.id], ...change.theme } }
-  // First, as each screen of a folding phone has a capture of its own.
+  const what = film.kit ? 'mockup' : 'film'
   const devices = { ...change.devices }
-  for (const d of film.devices) {
-    const device = change.use?.[kindOf(d.device)]
-    if (device) devices[d.id] = { device, ...devices[d.id] }
+  for (const [kind, device] of Object.entries(change.use ?? {})) {
+    if (!device) continue
+    const [shape, at] = [kind as Shape, `use.${kind}`]
+    if (shapeOf(device) !== shape)
+      suitsPlace(
+        shape,
+        device,
+        DEVICE_IDS.filter((d) => shapeOf(d) === shape),
+        at,
+        what,
+      )
+    if (isFolding(shape) && !hasScreen(film, shape)) noneOf(at, film.id, shape, what)
+    for (const d of film.devices) if (shapeOf(d.device) === shape) devices[d.id] = { device, ...devices[d.id] }
   }
   if (change.fold !== undefined) {
     const { fold } = change
@@ -457,7 +513,7 @@ function changeStaged(
       device: devices[d.id]?.device ?? d.device,
     }))
     const folding = now.filter((d) => anglesOf(d.device))
-    if (!folding.length) stop(`fold: ${film.id} shows no folding phone. Choose one with "use" or "devices".`)
+    if (!folding.length) stop(`fold: ${film.id} shows no folding phone.${madeFor(what, fold < 90 ? 'cover' : 'inner')}`)
     const chosen = Object.values(change.use ?? {}).find((id) => id && anglesOf(id))
     if (chosen ?? !folding.some((x) => isOnAt(x.device, fold))) foldable(chosen ?? folding[0]!.device, fold, 'fold')
     for (const { id, device } of folding) if (isOnAt(device, fold)) devices[id] = { fold, ...devices[id] }
@@ -466,10 +522,7 @@ function changeStaged(
     const own = known(`device in ${film.id}`, id, film.devices, (d) => d.id)
     if (moved?.lean && !canLean(own)) stop(`"${id}" stands flat in ${film.id}, so it cannot lean. Use "turn".`)
     if (moved !== undefined) doc.moved = { ...doc.moved, [inFilm(film, id)]: moved ?? NOT_MOVED }
-    if (edit.device && familyOf(edit.device) !== familyOf(own.device)) {
-      const fits = DEVICE_IDS.filter((d) => familyOf(d) === familyOf(own.device))
-      stop(`"${edit.device}" cannot stand where "${id}" does. These can: ${fits.join(', ')}.`)
-    }
+    if (edit.device) suitsPlace(shapeOf(own.device), edit.device, alikeIn3d(own.device), id, what)
     if (edit.fold !== undefined)
       foldable(
         edit.device ?? planFilm(product, film, doc).job.film.devices.find((d) => d.id === id)!.device,
@@ -482,7 +535,7 @@ function changeStaged(
   const slots = slotsOf(film)
   for (const [slot, name] of Object.entries(change.screens ?? {})) {
     known(`screen in ${film.id}`, slot, slots, (s) => s)
-    const key = placeInFilm(film, doc, slot)
+    const key = inFilm(film, slot)
     const { [key]: _, ...rest } = doc.slots
     doc.slots = name === 'auto' ? rest : { ...rest, [key]: name === null ? null : assetNamed(product, name).id }
   }
@@ -665,6 +718,10 @@ export function readTemplate(input: unknown): Template {
         if (artifact.forbid.includes('device') && (l.frame !== 'plain' || l.pose || l.device))
           stop(`${at}/${l.id}: ${kit.name} does not allow devices here. Use "frame": "plain".`)
         if (l.device) belongs(kit, l.device, `${at}/${l.id}`)
+        // A phone's picture may show a tablet in a template from before devices had categories, but never a foldable.
+        const shape = shapeOf(l.device ?? 'phone')
+        if (l.device && artifact.screen && shape !== artifact.screen && [shape, artifact.screen].some(isFolding))
+          suitsPlace(artifact.screen, l.device, devicesFor(kit, artifact.screen), `${at}/${l.id}`, 'kit')
       }
     }
   }

@@ -23,8 +23,6 @@ import {
   DEVICES,
   type FilmDocument,
   familyOf,
-  isFolding,
-  kindOf,
   LayerEdit,
   type Product,
   type Shape,
@@ -32,8 +30,8 @@ import {
 } from '@storelit/schema'
 import { fontId } from '@storelit/templates/fonts'
 import { appleNote, asItComes, misfits, neededFor } from './devices'
-import { capturesFor, emptyDocument, keyOn, shapeOfAsset } from './index'
-import { brandColours, type Said, toldFor, withRoom } from './story'
+import { emptyDocument, ofPlatform, shapeOfAsset } from './index'
+import { brandColours, type Said, toldFor } from './story'
 
 /**
  * The user's changes to films. The last ones are kept with the kits' documents rather than in the cinematics: they came
@@ -122,23 +120,8 @@ export const textsOf = (film: Film) =>
 export const slotsOf = (film: Film) => [
   ...new Set([...film.devices.map((d) => d.slot), ...film.shots.flatMap((s) => Object.values(s.slots))]),
 ]
-const shapeIn = (slot: string) => slot.split('.')[0] as Shape
-/** The device a slot plays on, with the user's choice. */
-function deviceOn(film: Film, doc: FilmDocument, slot: string) {
-  const own = film.devices.find((d) => d.slot === slot || film.shots.some((s) => s.slots[d.id] === slot))
-  return own && (chosenDevice(film, doc, own) ?? own.device)
-}
-/** The kind of screen a slot plays on: the one it is named after, or that of a folding phone standing there. */
-export function screenOn(film: Film, doc: FilmDocument, slot: string): Shape {
-  const device = deviceOn(film, doc, slot)
-  return device && isFolding(shapeOf(device)) ? shapeOf(device) : shapeIn(slot)
-}
-/** Where the choice for a slot is kept. Both screens of a folding phone have one of their own, as in pictures. */
-export function placeInFilm(film: Film, doc: FilmDocument, slot: string) {
-  const shape = screenOn(film, doc, slot)
-  return keyOn(inFilm(film, slot), isFolding(shape) ? shape : undefined)
-}
-
+/** The kind of screen that a slot is named after, and so of every device that it is on. */
+export const shapeIn = (slot: string) => slot.split('.')[0] as Shape
 /**
  * What can be on a screen of this slot: recordings first, since a film is there to show movement. In a picture that
  * stands `still` they come last.
@@ -151,14 +134,12 @@ export function filmCandidates(product: Product, film: Film, doc: FilmDocument, 
   return still ? [...shots, ...moving] : [...moving, ...shots]
 }
 function fitting(product: Product, film: Film, doc: FilmDocument, slot: string): Asset[] {
-  const device = deviceOn(film, doc, slot)
-  const may = (a: Asset) => a.kind !== 'logo'
-  return device && isFolding(shapeOf(device))
-    ? capturesFor(product, device, may)
-    : product.assets.filter((a) => may(a) && shapeOfAsset(product, a) === shapeIn(slot))
+  const own = film.devices.find((d) => d.slot === slot || film.shots.some((s) => s.slots[d.id] === slot))
+  const fits = product.assets.filter((a) => a.kind !== 'logo' && shapeOfAsset(product, a) === shapeIn(slot))
+  return own ? ofPlatform(fits, chosenDevice(film, doc, own) ?? own.device) : fits
 }
 function mediaFor(product: Product, film: Film, doc: FilmDocument, slot: string): Asset | undefined {
-  const chosen = doc.slots[placeInFilm(film, doc, slot)]
+  const chosen = doc.slots[inFilm(film, slot)]
   if (chosen === null) return undefined
   const asset = chosen && product.assets.find((a) => a.id === chosen)
   if (asset) return asset
@@ -174,7 +155,7 @@ function mediaFor(product: Product, film: Film, doc: FilmDocument, slot: string)
 export function storyCandidates(product: Product, film: Film, doc: FilmDocument, slot: string): Asset[] {
   const fits = fitting(product, film, doc, slot)
   const chosen = film.devices
-    .filter((d) => kindOf(d.device) === shapeIn(slot))
+    .filter((d) => shapeOf(d.device) === shapeIn(slot))
     .map((d) => doc.devices[inFilm(film, d.id)]?.device)
     .find(Boolean)
   const of = chosen && DEVICES[chosen].of
@@ -202,20 +183,10 @@ export function savedFilm(
   const look = LookId.safeParse(doc.looks[film.id])
   const font = doc.fonts?.[film.id]
   const painted = Object.keys(doc.theme[film.id] ?? {}).length > 0
-  const devices = film.devices.map((d) => {
-    const device = chosenDevice(film, doc, d)
-    const { body, fold } = doc.devices[inFilm(film, d.id)] ?? {}
-    const further = doc.moved?.[inFilm(film, d.id)]
-    return {
-      ...d,
-      ...(device ? { device } : {}),
-      ...(body ? { body } : {}),
-      ...(fold === undefined ? {} : { fold }),
-      ...(isMoved(further) ? { moved: bothMoved(d.moved ?? NOT_MOVED, further) } : {}),
-    }
-  })
+  // The one for the other screen is not made along with it.
+  const { otherScreen: _, ...alone } = film
   return {
-    ...film,
+    ...(as.id === film.id ? film : alone),
     ...(film.story && painted ? { story: {} } : {}),
     ...(film.type && font ? { type: { ...film.type, font: fontId(font) } } : {}),
     id: as.id,
@@ -225,8 +196,18 @@ export function savedFilm(
       brand && painted
         ? themeOf({ brand }, film, doc)
         : { ...film.theme, ...(doc.theme[film.id] as Partial<FilmTheme>) },
-    devices,
-    shots: withRoom(film, devices),
+    devices: film.devices.map((d) => {
+      const device = chosenDevice(film, doc, d)
+      const { body, fold } = doc.devices[inFilm(film, d.id)] ?? {}
+      const further = doc.moved?.[inFilm(film, d.id)]
+      return {
+        ...d,
+        ...(device ? { device } : {}),
+        ...(body ? { body } : {}),
+        ...(fold === undefined ? {} : { fold }),
+        ...(isMoved(further) ? { moved: bothMoved(d.moved ?? NOT_MOVED, further) } : {}),
+      }
+    }),
   }
 }
 /** The preset with the user's changes, on the devices of the platform that each capture came from. */
@@ -294,7 +275,7 @@ export function planFilm(product: Product, film: Film, doc: FilmChanges): Planne
   for (const slot of slotsOf(film)) {
     const asset = mediaFor(product, film, doc, slot)
     // A story leaves out what it has nothing for, so only a screen that someone emptied is worth a word.
-    if (asset || !film.story || doc.slots[placeInFilm(film, doc, slot)] === null) media[slot] = asset
+    if (asset || !film.story || doc.slots[inFilm(film, slot)] === null) media[slot] = asset
     if (!asset) continue
     slots[slot] = asset.hash
     const start = doc.starts[inFilm(film, slot)]
@@ -321,7 +302,7 @@ export function planFilm(product: Product, film: Film, doc: FilmChanges): Planne
     job: { film: made, slots, starts, ...(told ? { say: told.say } : {}), ...(logo ? { logo: logo.hash } : {}) },
     media,
     ...(logo ? { logo } : {}),
-    ...(empty ? { missing: neededFor(screenOn(film, doc, empty), `${still ? '' : 'recording or '}screenshot`) } : {}),
+    ...(empty ? { missing: neededFor(shapeIn(empty), `${still ? '' : 'recording or '}screenshot`) } : {}),
     issues: [
       ...misfits(
         made.shots.flatMap((shot) =>

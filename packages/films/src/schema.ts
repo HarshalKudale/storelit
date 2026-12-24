@@ -2,7 +2,7 @@
  * A film as data: devices standing in one 3D scene, and shots that look at them. One unit is ten centimetres; the floor
  * is at height 0, x runs to the right and z towards the viewer.
  */
-import { DEVICE_IDS, Fold, kindOf, stands } from '@storelit/schema'
+import { DEVICE_IDS, Fold, SCREENS, shapeOf, stands } from '@storelit/schema'
 import { FONT_IDS } from '@storelit/templates/fonts'
 import { z } from 'zod'
 
@@ -10,7 +10,7 @@ const Hex = z.string().regex(/^#[0-9a-fA-F]{6}$/)
 /** A theme colour name, or a fixed one. */
 const Color = z.string().regex(/^(ground|ink|accent|alt|#[0-9a-fA-F]{6})$/)
 const Id = z.string().regex(/^[a-z0-9-]+$/)
-const Slot = z.string().regex(/^(phone|tablet|desktop)\.[1-9]$/)
+const Slot = z.string().regex(new RegExp(`^(${SCREENS.join('|')})\\.[1-9]$`))
 
 /** Where films stand among the kits: in folders, in changes and on the command line. */
 export const CINEMATICS = 'cinematics'
@@ -271,6 +271,11 @@ const Plain = z.strictObject({
     })
     .optional(),
   order: z.number().default(0),
+  /**
+   * The same film for the other screen of a folding phone, by its id. An open one is about twice as wide, so each has a
+   * film of its own. Both have the same devices and shots, so what someone changed can go along.
+   */
+  otherScreen: Id.optional(),
   theme: FilmTheme,
   stage: z.strictObject({
     look: LookId.default('soft'),
@@ -309,7 +314,7 @@ const Plain = z.strictObject({
       z.strictObject({
         id: Id,
         device: z.enum(DEVICE_IDS),
-        /** Named after the kind of screen, as in mockups: `phone.1`, `desktop.2`. */
+        /** Named after the kind of screen, as in mockups: `phone.1`, `desktop.2`, `cover.1`, `inner.1`. */
         slot: Slot,
         place: Place,
         /** Only in a studio scene. */
@@ -346,8 +351,8 @@ export const FilmSchema = Plain.superRefine((film, ctx) => {
   }
   const suits = (id: string, slot: string, path: (string | number)[]) => {
     const own = film.devices.find((d) => d.id === id)
-    if (own && slot.split('.')[0] !== kindOf(own.device))
-      say(path, `"${id}" has a ${kindOf(own.device)} screen, so it cannot show "${slot}".`)
+    if (own && slot.split('.')[0] !== shapeOf(own.device))
+      say(path, `"${id}" has a ${shapeOf(own.device)} screen, so it cannot show "${slot}".`)
   }
   for (const [i, d] of film.devices.entries()) {
     suits(d.id, d.slot, ['devices', i, 'slot'])

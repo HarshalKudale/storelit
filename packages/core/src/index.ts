@@ -15,18 +15,7 @@ import {
   stands,
 } from '@storelit/schema'
 import { type Scene, type Template, type Theme, templatesFor } from '@storelit/templates'
-import {
-  appleNote,
-  belonging,
-  deviceIn,
-  handheldFor,
-  misfits,
-  neededFor,
-  otherScreen,
-  type ScreenLayer,
-  shownOn,
-  showsOn,
-} from './devices'
+import { appleNote, belonging, deviceIn, handheldFor, misfits, neededFor, type ScreenLayer, shownOn } from './devices'
 import { editedScene } from './edit'
 import { slotAbout, wordsAbout } from './words'
 
@@ -121,14 +110,6 @@ export function placeKey(template: Template, artifact: Artifact, sceneId: string
   if (artifact.role === 'mockup') return `${artifact.id}:${slot}@${template.id}`
   return slotKey(artifact, template.artifacts[artifact.id] ?? [], sceneId, slot)
 }
-/**
- * One place can have several kinds of screens on it in turn: both of a folding phone, or a tablet where a phone was.
- * Each keeps a capture of its own, so going back to the device before finds what was on it.
- */
-export const keyOn = (key: string, other: Shape | undefined) => (other ? key.replace(/(?=@|$)/, `~${other}`) : key)
-/** Where the capture on a layer is kept, for the device that the layer is now. */
-export const placeOf = (template: Template, artifact: Artifact, sceneId: string, layer: ScreenLayer) =>
-  keyOn(placeKey(template, artifact, sceneId, layer.slot), otherScreen(artifact, layer))
 /** The document with a mockup's chosen screenshots also given to the preset saved from it. */
 export function withPlacesOf(doc: KitDocument, from: string, to: string): KitDocument {
   const copies = Object.entries(doc.slots)
@@ -139,7 +120,7 @@ export function withPlacesOf(doc: KitDocument, from: string, to: string): KitDoc
 /** Keys an older project may hold for a device that has the plain key: one choice for several artifacts. */
 const sharedKeys = (artifact: Artifact, slot: string) => [`${artifact.group ?? artifact.id}:${slot}`, slot]
 const chosenKey = (slots: KitDocument['slots'], artifact: Artifact, slot: string, key: string) =>
-  [key, ...(/[@~]/.test(key) ? [] : sharedKeys(artifact, slot))].find((k) => k in slots)
+  [key, ...(/@/.test(key) ? [] : sharedKeys(artifact, slot))].find((k) => k in slots)
 
 /** The document with another screenshot in one device. null leaves it empty, undefined fills it automatically. */
 export function withScreen(
@@ -161,7 +142,7 @@ export function withScreen(
       if (other.id !== artifact.id && theirs) slots[own] = slots[theirs]!
     }
   delete slots[key]
-  if (!/[@~]/.test(key)) for (const k of sharedKeys(artifact, slot)) delete slots[k]
+  if (!/@/.test(key)) for (const k of sharedKeys(artifact, slot)) delete slots[k]
   return { ...doc, slots }
 }
 
@@ -244,48 +225,29 @@ export function shapeOfAsset(product: Pick<Product, 'types'>, asset: Asset): Sha
   return 'desktop'
 }
 /**
+ * Of the captures that fit a folding phone, those of its own platform where there are any: the screens of the two are not
+ * alike, so one's captures leave bars on the other.
+ */
+export function ofPlatform(fits: Asset[], device: DeviceId): Asset[] {
+  if (!isFolding(shapeOf(device))) return fits
+  const own = fits.filter((a) => a.platform === (DEVICES[device].of === 'apple' ? 'ios' : 'android'))
+  return own.length ? own : fits
+}
+/**
  * What fills a mockup's device on its own: the Nth capture from that kind of screen. Starts again when they run out,
  * since a mockup may show one screen on several devices.
  */
 function forDevice(product: Product, layer: ScreenLayer): Asset | undefined {
   const shape = shapeOf(deviceIn(layer))
-  const fits = product.assets.filter((a) => a.kind === 'screenshot' && shapeOfAsset(product, a) === shape)
+  const fits = ofPlatform(
+    product.assets.filter((a) => a.kind === 'screenshot' && shapeOfAsset(product, a) === shape),
+    deviceIn(layer),
+  )
   const n = Number(/(\d+)$/.exec(layer.slot)?.[1] ?? 1)
   return fits[(n - 1) % fits.length]
 }
 
-/** Captures that a device can show, from the kind of screen that suits it best. */
-export function capturesFor(
-  product: Product,
-  device: DeviceId,
-  may: (a: Asset) => boolean,
-  shapes = showsOn(shapeOf(device)),
-) {
-  for (const shape of shapes) {
-    const fits = product.assets.filter((a) => may(a) && shapeOfAsset(product, a) === shape)
-    // An app for both looks different on each, so one device keeps to its own platform where it can.
-    const other = DEVICES[device].of === 'apple' ? 'android' : 'ios'
-    const own = isFolding(shapeOf(device)) ? fits.filter((a) => a.platform !== other) : fits
-    if (fits.length) return own.length ? own : fits
-  }
-  return []
-}
-/** What fills another kind of screen than the picture is of: captures from such a screen, else what was there before. */
-function forOther(kit: Kit, product: Product, artifact: Artifact, doc: KitDocument, layer: ScreenLayer, key: string) {
-  const mockup = artifact.role === 'mockup'
-  const device = deviceIn(layer)
-  const may = (a: Asset) => (mockup ? a.kind === 'screenshot' : allowedOn(kit, product, a))
-  const shapes = showsOn(shapeOf(device)).filter((s) => s !== 'phone' || !isFolding(shapeOf(device)))
-  const fits = capturesFor(product, device, may, shapes)
-  const n = Number(/(\d+)$/.exec(layer.slot)?.[1] ?? 1)
-  const own = mockup ? fits[(n - 1) % fits.length] : fits[n - 1]
-  if (own) return own
-  const before = key.replace(/~[a-z]+/, '')
-  if (mockup && !(before in doc.slots)) return forDevice(product, { ...layer, frame: 'phone', device: 'phone' })
-  return assetForSlot(kit, product, artifact, doc, layer.slot, before)
-}
-
-/** The asset on one device of a scene, chosen or automatic. `key` is its `placeOf`. */
+/** The asset on one device of a scene, chosen or automatic. `key` is its `placeKey`. */
 export function assetForLayer(
   kit: Kit,
   product: Product,
@@ -294,10 +256,7 @@ export function assetForLayer(
   layer: ScreenLayer,
   key: string,
 ) {
-  if (!(key in doc.slots)) {
-    if (otherScreen(artifact, layer)) return forOther(kit, product, artifact, doc, layer, key)
-    if (artifact.role === 'mockup') return forDevice(product, layer)
-  }
+  if (artifact.role === 'mockup' && !(key in doc.slots)) return forDevice(product, layer)
   return assetForSlot(kit, product, artifact, doc, layer.slot, key)
 }
 
@@ -383,7 +342,7 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
       const captures = new Map<string, Asset>()
       for (const layer of scene.layers) {
         if (layer.type !== 'screen') continue
-        const key = placeOf(template, artifact, scene.id, layer)
+        const key = placeKey(template, artifact, scene.id, layer.slot)
         const asset = assetForLayer(kit, product, artifact, doc, layer, key)
         if (asset) captures.set(layer.slot, asset)
       }
@@ -403,7 +362,8 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
           const edit = doc.layers[template.id]?.[`${job.key}/${layer.id}`]
           const launch = kit.productTypes.includes('any') && artifact.role !== 'mockup'
           const as = belonging(kit, product, launch && asset ? suited(product, layer, asset, edit) : layer, asset, edit)
-          if (kit.screenshots && artifact.screen && otherScreen(artifact, as)) others.add(deviceIn(as))
+          if (kit.screenshots && artifact.screen && as.frame !== 'plain' && shapeOf(deviceIn(as)) !== artifact.screen)
+            others.add(deviceIn(as))
           if (as !== layer) job.scene = { ...job.scene, layers: job.scene.layers.map((l) => (l === layer ? as : l)) }
           if (asset) {
             job.screens[layer.id] = asset.hash

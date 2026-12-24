@@ -3,17 +3,17 @@ import type { Film } from '@storelit/films'
 import type { Artifact, Kit } from '@storelit/kits'
 import type { Asset, Product } from '@storelit/schema'
 import { withLogo } from './assets'
-import { placeInFilm } from './film'
+import { inFilm } from './film'
 import { allowedOn, emptyDocument, withAsset, withScreen } from './index'
 
 /** A place that a file can be dropped on. */
 export type Target =
-  /** One device or screenshot of a store picture or a simple mockup. `key` is its `placeOf`. */
+  /** One device or screenshot of a store picture or a simple mockup. `key` is its `placeKey`. */
   | { on: 'picture'; kit: Kit; templateId: string; artifact: Artifact; slot: string; key: string }
   /** The product's logo, wherever it is shown. */
   | { on: 'logo' }
   /** One screen of a film or a realistic mockup. */
-  | { on: 'film'; film: Film; slot: string }
+  | { on: 'film'; film: Pick<Film, 'id' | 'kit'>; slot: string }
 
 /** Why a file cannot be shown there. */
 function against(product: Product, target: Target, asset: Asset): string | undefined {
@@ -45,7 +45,7 @@ function shownAt(product: Product, target: Target, asset: Asset): Product {
       cinematics: {
         ...cinematics,
         filmId: film.kit ? cinematics.filmId : cinematics.filmId || film.id,
-        slots: { ...cinematics.slots, [placeInFilm(film, cinematics, slot)]: asset.id },
+        slots: { ...cinematics.slots, [inFilm(film, slot)]: asset.id },
       },
     }
   }

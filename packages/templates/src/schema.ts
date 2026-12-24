@@ -129,6 +129,8 @@ export const TemplateSchema = z.strictObject({
   kit: z.string(),
   name: z.string(),
   order: z.number().default(0),
+  /** The same mockup for the other screen of a folding phone, by its id. Its scenes and layers have the same ids. */
+  otherScreen: z.string().optional(),
   theme: Theme,
   /** Scenes per artifact id. */
   artifacts: z.record(z.string(), z.array(Scene)),

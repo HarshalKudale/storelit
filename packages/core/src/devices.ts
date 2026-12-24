@@ -21,24 +21,11 @@ export type ScreenLayer = Extract<Layer, { type: 'screen' }>
 /** The device a screenshot layer stands for, also while it is drawn flat. */
 export const deviceIn = (layer: ScreenLayer): DeviceId => layer.device ?? (layer.frame === 'phone' ? 'phone' : 'window')
 
-/** Devices a kit's pictures may show, best first. With a kind of screen, only those made for it. */
+/** Devices a kit's pictures may show, best first. With a kind of screen, only those that can take the place of one such. */
 export function devicesFor(kit: Pick<Kit, 'devices'>, shape?: Shape): DeviceId[] {
   const all = (kit.devices as DeviceId[] | undefined) ?? DEVICE_IDS
   return shape ? all.filter((id) => shapeOf(id) === shape) : all
 }
-/**
- * The kind of screen in a place, where it is not the one that its picture is of: a folding phone's, or in a store any
- * other than its section asks for. Such a screen has a capture of its own, see `placeOf`.
- */
-export function otherScreen(artifact: Pick<Artifact, 'screen'>, layer: ScreenLayer): Shape | undefined {
-  if (layer.frame === 'plain') return undefined
-  const shape = shapeOf(deviceIn(layer))
-  if (artifact.screen) return shape === artifact.screen ? undefined : shape
-  return isFolding(shape) ? shape : undefined
-}
-/** What a kind of screen can show, best first. A folding phone also runs what was made for other ones. */
-export const showsOn = (shape: Shape): Shape[] =>
-  shape === 'cover' ? ['cover', 'phone'] : shape === 'inner' ? ['inner', 'tablet', 'phone'] : [shape]
 /** For people: what is missing for a kind of screen. */
 export const neededFor = (shape: Shape, what = 'screenshot') =>
   isFolding(shape)
@@ -135,6 +122,14 @@ export const shownOn = (layers: readonly Layer[], hidden: readonly string[] = []
         l.type === 'screen' && l.frame !== 'plain' && !hidden.includes(l.id) ? [l.pose ? deviceIn(l) : l.frame] : [],
       )
 export const mayShowDevice = (artifact: Pick<Artifact, 'forbid'>) => !artifact.forbid.includes('device')
+/**
+ * Whether a device can be in a place made for another at all. Projects from before devices had categories have tablets
+ * where a phone was, and keep them. A folding phone never was anywhere but in its own place.
+ */
+export const standsIn = (own: DeviceId, device: DeviceId) =>
+  shapeOf(own) === shapeOf(device) || !(isFolding(shapeOf(own)) || isFolding(shapeOf(device)))
+/** Devices that can take the place of one in a film or a realistic mockup. */
+export const alikeIn3d = (device: DeviceId) => DEVICE_IDS.filter((id) => familyOf(id) === familyOf(device))
 /** How much larger another device must be drawn in the same box to look as big as the one it replaces. */
 export function swapScale(box: { w: number; h?: number }, from: DeviceId, to: DeviceId) {
   const size = (id: DeviceId) => {
