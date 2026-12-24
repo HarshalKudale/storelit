@@ -65,7 +65,7 @@ describe('a studio picture', () => {
     ])
   })
   it('says what is missing, and comes after those that miss nothing', () => {
-    expect(planScene(phones, byId('plinth')).missing).toBe('needs a screenshot for “Laptop, silver”, 2880 × 1800')
+    expect(planScene(phones, byId('plinth')).missing).toBe('needs a screenshot for “Dell XPS Style”, 2880 × 1800')
     const missing = listScenes(phones).map((s) => !!s.missing)
     expect(missing).toEqual([...missing].sort())
     // A product is shown a simple one until someone chooses.
@@ -90,7 +90,7 @@ describe('changing it', () => {
     expect(filmOf(after).id).toBe('hero')
     expect(after.cinematics).toMatchObject({ filmId: 'hero', resolution: '4k', skip: before.cinematics.skip })
     const planned = planScene(after, sceneOf(after)!)
-    expect(planned.files.map((f) => f.name)).toEqual(['night-edge-square.png'])
+    expect(planned.files.map((f) => f.name)).toEqual(['edge-of-night-square.png'])
     expect(planned.job.film.stage.look).toBe('dark')
     expect(planned.job.film.theme.ground).toBe('#101014')
     // It is still a project that can be read, also by an app that knows only the simple ones.
@@ -113,7 +113,7 @@ describe('changing it', () => {
     expect(mockup({ look: 'flat' })).toThrow(/clean/)
     expect(mockup({ look: 'nice' })).toThrow(/^kits\.mockups\.look: .*clean/)
     expect(mockup({ devices: { phone: { device: 'brick' } } })).toThrow(
-      /^kits\.mockups\.devices\.phone\.device: .*android/,
+      /^kits\.mockups\.devices\.phone\.device: .*samsung/,
     )
     expect(no({ cinematics: { film: 'hero', look: 'clean' } })).toThrow(/soft/)
     // Each kind takes its own changes, and says which.

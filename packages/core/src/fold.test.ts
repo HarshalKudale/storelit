@@ -324,7 +324,7 @@ describe('a mockup and a film for each screen of a foldable', () => {
       const media = Object.values(planFilm(duo, f, doc).media).flatMap((a) => (a ? [a.name] : []))
       expect(new Set(media), f.id).toEqual(new Set([own]))
       const phones = product(['ios'], [phone(1), phone(2)])
-      expect(planFilm(phones, f, doc).missing, f.id).toMatch(/screenshot for “iPhone Duo style/)
+      expect(planFilm(phones, f, doc).missing, f.id).toMatch(/screenshot for “Apple Duo Style/)
     }
   })
   it('change nothing of what a product without a foldable opens on', () => {
@@ -348,7 +348,7 @@ describe('changes by an agent', () => {
   }
   it('open the folding phones of a kit', () => {
     const next = kits({ fold: 130 })
-    const all = devices(next, 'app-store').filter((s) => s.device === 'iphone-duo-open')
+    const all = devices(next, 'app-store').filter((s) => s.device === 'apple-duo' && s.fold !== 0)
     expect(all.length).toBeGreaterThan(1)
     expect(new Set(all.map((s) => s.fold))).toEqual(new Set([130]))
     expect(kits({ fold: 130 }, next)).toEqual(next)
@@ -390,7 +390,7 @@ describe('changes by an agent', () => {
     )
   })
   it('are refused with what is possible', () => {
-    expect(() => kits({ use: { cover: 'android-fold' } })).toThrow(/iphone-duo/)
+    expect(() => kits({ use: { cover: 'android-fold' } })).toThrow(/apple-duo/)
     expect(() => kits({ fold: 120 }, product(['ios'], [phone(1)]))).toThrow(/no picture of .* shows a folding phone/)
     expect(() => kits({ use: { inner: 'iphone-duo-open' }, fold: 200 })).toThrow()
     expect(() => kits({ template: 'fold-one-open', fold: 10 }, duo, 'mockups')).toThrow(/40.*180/)

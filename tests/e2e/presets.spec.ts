@@ -109,7 +109,7 @@ test('both kinds of mockup are on one list, and each keeps what was changed in i
   await ground.fill('#123456')
 
   // Those that this product has no capture for say so.
-  await expect(card(/^Concrete plinth/)).toContainText('needs a screenshot for “Laptop, silver”')
+  await expect(card(/^Concrete plinth/)).toContainText('needs a screenshot for “Dell XPS Style”')
   await card(/^Edge of night/).click()
   const scene = page.getByTestId('scene')
   await expect(scene).toHaveAttribute('aria-label', 'Edge of night, Wide')

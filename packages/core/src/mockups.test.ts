@@ -74,7 +74,7 @@ describe('mockups', () => {
   })
   it('say which kind of capture is missing and are not exported without it', () => {
     const { missing, file } = first(product(['android'], shot('e', 1080, 2400))).frames[0]!
-    expect([missing, file]).toEqual(['needs a screenshot for “Laptop, silver”, 2880 × 1800', undefined])
+    expect([missing, file]).toEqual(['needs a screenshot for “Dell XPS Style”, 2880 × 1800', undefined])
   })
   it('follow the device the user puts in place', () => {
     const doc = {
@@ -83,7 +83,7 @@ describe('mockups', () => {
     }
     const { frames, job } = first(product(['ios'], shot('e', 1290, 2796)), doc)
     expect(job.screens.c).toBe(hash('e'))
-    expect(frames[0]!.file).toBe('pair-wide.png')
+    expect(frames[0]!.file).toBe('solo-wide.png')
   })
   it('keep a chosen capture, one size and one preset at a time', () => {
     const p = product(['android'], shot('e', 1080, 2400), shot('f', 1080, 2400))

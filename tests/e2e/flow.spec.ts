@@ -398,7 +398,7 @@ test('mockups fill themselves, take another device and are exported beside each 
 
   // A laptop's mockup wants a desktop capture, which this product does not have.
   await page.getByRole('button', { name: /^Laptop(?! and)/ }).click()
-  await expect(lacking.first()).toHaveText('needs a screenshot for “Laptop, silver”, 2880 × 1800')
+  await expect(lacking.first()).toHaveText('needs a screenshot for “Dell XPS Style”, 2880 × 1800')
   await page.getByRole('button', { name: 'Solo', exact: true }).click()
   await expect(lacking).toHaveCount(0)
 
@@ -414,7 +414,7 @@ test('mockups fill themselves, take another device and are exported beside each 
   await expect(page.getByText(/marketing guidelines/)).toBeVisible()
   await expect(device.getByRole('option', { name: /laptop|tablet|fold/i })).toHaveCount(0)
   await device.selectOption('android-square')
-  await expect(lacking).toHaveText('needs a screenshot for “Android phone, square corners”, 1440 × 3120')
+  await expect(lacking).toHaveText('needs a screenshot for “Samsung Ultra Style”, 1440 × 3120')
   await device.selectOption('android-round')
   await expect(lacking).toHaveCount(0)
 
@@ -454,7 +454,7 @@ test('mockups fill themselves, take another device and are exported beside each 
   // Said once, with the three pictures it is about.
   const remark = refused
     .getByRole('listitem')
-    .filter({ hasText: 'Not exported: needs a screenshot for “Laptop, silver”' })
+    .filter({ hasText: 'Not exported: needs a screenshot for “Dell XPS Style”' })
   await expect(remark).toHaveCount(1)
   await expect(remark.locator('span')).toHaveText(/^[^,]+, [^,]+, [^,]+$/)
   await refused.getByRole('button', { name: 'Close' }).click()
@@ -544,7 +544,7 @@ test('cinematics play a recording, and changes to a film are kept', async ({ pag
   await section('cinematics').click()
   // Films without a capture for every screen say so.
   await expect(page.getByRole('button', { name: /^Desk/ })).toContainText(
-    'needs a recording or screenshot for “Laptop, silver”',
+    'needs a recording or screenshot for “Dell XPS Style”',
   )
 
   await page.getByRole('button', { name: /^Hero/ }).click()
@@ -579,7 +579,7 @@ test('cinematics play a recording, and changes to a film are kept', async ({ pag
   await expect(page.getByLabel('Starts at')).toHaveValue('2')
   // Another phone has captures of its own, and there are none yet.
   await page.getByRole('combobox', { name: 'Device phone' }).selectOption('android-square')
-  await expect(page.getByText(/^This film needs a recording or screenshot for “Android phone, square/)).toBeVisible()
+  await expect(page.getByText(/^This film needs a recording or screenshot for “Samsung Ultra/)).toBeVisible()
   await expect(page.getByRole('region', { name: 'Assets' })).toContainText('2 are for other devices.')
 
   await expect(page.getByRole('status').filter({ hasText: /^Saved$/ })).toBeVisible()

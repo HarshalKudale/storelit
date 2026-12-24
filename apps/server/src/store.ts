@@ -24,6 +24,8 @@ const EXPORT_NAME = /^(?!\.)[a-z0-9._-]{1,80}\.(png|txt|mp4)$/
 /** What an export of a kit replaces. Kits write no videos, so one found there is the user's own. */
 const KIT_FILE = /^(?!\.)[a-z0-9._-]{1,80}\.(png|txt)$/
 const KIT_NAME = /^[a-z0-9-]{1,40}$/
+/** A folder below `exports`: a kit, and for mockups and films their device in it. */
+const EXPORT_FOLDER = /^[a-z0-9-]{1,40}(\/[a-z0-9-]{1,40})?$/
 /** The user's own templates. The prefix keeps them apart from the ones that come with the app. */
 const TEMPLATE_ID = /^my-[a-z0-9-]{1,80}$/
 /** A film's id is part of the names of the files it makes, so it is shorter. */
@@ -357,23 +359,31 @@ export function createStore(home: string) {
         if (KIT_FILE.test(name) && !files.includes(name)) await rm(join(dir, name), { force: true })
       return { folder: dir }
     },
-    /** What is in the export folders: how many files for each kit, and when the last one was written. */
+    /**
+     * What is in the export folders: how many files for each kit, and when the last one was written. Mockups and films
+     * are counted with those of all their devices, and for each device by itself, as in `mockups/iphone`.
+     */
     async exported(id: string) {
-      const folder = await folderOf(id)
       const all: Record<string, { files: number; at: string }> = {}
-      for (const kit of (await contents(join(folder, 'exports'))).filter((k) => KIT_NAME.test(k))) {
-        const dir = join(folder, 'exports', kit)
-        if (!(await lstat(dir)).isDirectory()) continue
-        const files = (await readdir(dir)).filter((n) => EXPORT_NAME.test(n))
-        const times = await Promise.all(files.map(async (n) => (await lstat(join(dir, n))).mtimeMs))
-        if (files.length) all[kit] = { files: files.length, at: new Date(Math.max(...times)).toISOString() }
+      const look = async (path: string[]): Promise<number[]> => {
+        const dir = join(await folderOf(id), 'exports', ...path)
+        const times: number[] = []
+        for (const name of await contents(dir)) {
+          const info = await lstat(join(dir, name))
+          if (info.isDirectory() && path.length < 2 && KIT_NAME.test(name)) times.push(...(await look([...path, name])))
+          else if (path.length && info.isFile() && EXPORT_NAME.test(name)) times.push(info.mtimeMs)
+        }
+        if (path.length && times.length)
+          all[path.join('/')] = { files: times.length, at: new Date(Math.max(...times)).toISOString() }
+        return times
       }
+      await look([])
       return all
     },
     /** Written as it comes in: a long film in 4K has more than fits a request that is read whole. */
-    async writeExport(id: string, kit: string, name: string, data: Uint8Array | AsyncIterable<Uint8Array>) {
-      if (!KIT_NAME.test(kit) || !EXPORT_NAME.test(name)) throw new Fail(400, 'Bad file name.')
-      await writeAtomic(await inside(await folderOf(id), ['exports', kit], name), data)
+    async writeExport(id: string, where: string, name: string, data: Uint8Array | AsyncIterable<Uint8Array>) {
+      if (!EXPORT_FOLDER.test(where) || !EXPORT_NAME.test(name)) throw new Fail(400, 'Bad file name.')
+      await writeAtomic(await inside(await folderOf(id), ['exports', ...where.split('/')], name), data)
     },
     /** Templates, realistic mockups and films the user saved, shared by all projects. A file that cannot be read is named, not hidden. */
     async listTemplates() {

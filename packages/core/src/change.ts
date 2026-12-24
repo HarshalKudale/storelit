@@ -20,15 +20,21 @@ import {
   type Asset,
   anglesOf,
   DEVICE_IDS,
+  DEVICE_NAMES,
+  DEVICES,
   type DeviceId,
+  deviceNamed,
+  emptyOn,
   Fold,
   foldingOf,
   foldOf,
   isFolding,
   type KitDocument,
   LayerEdit,
+  LISTED,
   NO_EDIT,
   type Product,
+  publicId,
   SCREENS,
   type Shape,
   shapeOf,
@@ -36,9 +42,39 @@ import {
 import { type Layer, type Scene, type Template, TemplateSchema, Theme, templatesFor } from '@storelit/templates'
 import { FONT_IDS } from '@storelit/templates/fonts'
 import { z } from 'zod'
+import {
+  type At,
+  addressOf,
+  devicesIn,
+  hasOwn,
+  inside,
+  isChangedAt,
+  laidOut,
+  type Made,
+  OPENS,
+  type Own,
+  outside,
+  SETS,
+  type StageId,
+  titleOf,
+  twinOf,
+  whereIs,
+  withChosen,
+} from './address'
 import { withAssetAt, withDevice, withLogo, withoutAsset, withScreenKind } from './assets'
-import { choicesFor, hasScreen, type Placed, placedIn, placesOf, poseFor, sourceOf, withDevices } from './choose'
-import { deviceIn, devicesFor, mayBeOn, type Standing3d } from './devices'
+import {
+  choicesFor,
+  filmOnOther,
+  hasScreen,
+  mockupOnOther,
+  type Placed,
+  placedIn,
+  placesOf,
+  poseFor,
+  sourceOf,
+  withDevices,
+} from './choose'
+import { deviceIn, devicesFor, mayBeOn, type ScreenLayer, type Standing3d } from './devices'
 import { editedLayer } from './edit'
 import {
   choicesAt,
@@ -57,7 +93,7 @@ import {
 import { emptyDocument, type Plan, placeKey, placeOfLayer, plan, templateOf, templatesOf, withScreen } from './index'
 import { changedQuality, kindOf, PRESET_IDS, qualityInWords, RESOLUTION_IDS, SAMPLES, SPEEDS } from './quality'
 import { isClose, slotIn } from './story'
-import { sceneOf, studioDocument, withStudioDocument } from './studio'
+import { type Looked, sceneOf, studioDocument, withStudioDocument } from './studio'
 import { withCaption, withWords } from './words'
 
 const Color = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Give a colour as #rrggbb.')
@@ -72,7 +108,21 @@ export const only = <T extends z.ZodRawShape>(shape: T) =>
         ? `There is no ${e.keys.map((k) => `"${k}"`).join(' or ')} here. There are: ${Object.keys(shape).join(', ')}.`
         : undefined,
   })
-const Device = z.enum(DEVICE_IDS)
+const names = (ids: readonly DeviceId[]) => [...new Set(ids.map(publicId))].join(', ')
+/**
+ * A device by any name it has. It stays the name that was given, since a change may be read twice, and `asked` says
+ * which device that is. Agents are told the names of today only.
+ */
+const Device = z
+  .enum(DEVICE_NAMES, { error: () => `Invalid option. The devices are ${names(LISTED)}.` })
+  .meta({ enum: [...new Set(LISTED.map(publicId))] })
+/** The device that a name stands for on a kind of screen: both screens of a folding phone have one name. */
+const asked = (name: string, shape?: Shape) => deviceNamed(name, shape === 'inner')!
+/** The same for a capture, whose shape says which screen it came from. */
+export function deviceFor(name: string, { width, height }: Pick<Asset, 'width' | 'height'>): DeviceId | undefined {
+  const [shut, open] = [deviceNamed(name), deviceNamed(name, true)]
+  return shut && open && emptyOn(open, width / height) < emptyOn(shut, width / height) ? open : shut
+}
 /** Kind of screen to the device that shows it, everywhere in a kit or film. `cover` and `inner` are those of foldables. */
 const Devices = z.partialRecord(z.enum(SCREENS), Device, {
   // A record and not an object, so that the tools an agent reads list the devices once and not for each kind.
@@ -241,7 +291,8 @@ const layersOf = (kit: Kit, template: Template): Map<string, Found> =>
 /** Refuses a device that would look wrong in a kit's pictures. */
 function belongs(kit: Kit, device: DeviceId, at: string) {
   const all = devicesFor(kit)
-  if (!all.includes(device)) stop(`${at}: "${device}" does not belong in ${kit.name} pictures. Use ${all.join(', ')}.`)
+  if (!all.includes(device))
+    stop(`${at}: "${publicId(device)}" does not belong in ${kit.name} pictures. Use ${names(all)}.`)
 }
 
 type What = 'mockup' | 'film' | 'kit'
@@ -263,18 +314,20 @@ function madeFor(what: What, shape: Shape): string {
     .join(', ')}.`
 }
 const kindOfPlace = (kit: Kit): What => (kit.id === MOCKUPS.id ? 'mockup' : 'kit')
+const called = (id: DeviceId) =>
+  `"${publicId(id)}"${foldingOf(id) ? ` (${foldingOf(id)!.isOpen ? 'inner' : 'outer'} screen)` : ''}`
 /** Refuses a capture that is for another device than the one it is asked on. */
 function suitsDevice(product: Product, asset: Asset, place: Standing3d, at: string) {
   if (mayBeOn(product, asset, place)) return
   stop(
-    `${at}: "${asset.name}" is for "${asset.device}", not for "${place.chosen ?? place.own}". Bring one of that device, or say in "captures" which device it is for.`,
+    `${at}: "${asset.name}" is for ${called(asset.device!)}, not for ${called(place.chosen ?? place.own)}. Bring one of that device, or say in "captures" which device it is for.`,
   )
 }
 /** Refuses a device that a place was not made for. */
 function suitsPlace(own: Shape, device: DeviceId, fits: readonly DeviceId[], at: string, what: What) {
   if (fits.includes(device)) return
   const other = shapeOf(device) === own ? '' : madeFor(what, shapeOf(device))
-  stop(`${at}: "${device}" cannot stand where ${STANDS[own]} does. These can: ${fits.join(', ')}.${other}`)
+  stop(`${at}: "${publicId(device)}" cannot stand where ${STANDS[own]} does. These can: ${names(fits)}.${other}`)
 }
 /** Refuses a choice of a foldable for something that has none. */
 const noneOf = (at: string, id: string, shape: Shape, what: What) =>
@@ -287,13 +340,20 @@ const isOnAt = (device: DeviceId, fold: number) => {
 /** Refuses an angle that a device cannot have: only a folding phone has one, and its screens are on at some of them. */
 function foldable(device: DeviceId, fold: number, at: string) {
   const angles = anglesOf(device)
-  if (!angles) return stop(`${at}: "${device}" does not fold. These do: ${DEVICE_IDS.filter(anglesOf).join(', ')}.`)
+  if (!angles)
+    return stop(`${at}: "${publicId(device)}" does not fold. These do: ${names(DEVICE_IDS.filter(anglesOf))}.`)
   if (isOnAt(device, fold)) return
-  const { shut, open, isOpen } = foldingOf(device)!
+  const [here, other] = foldingOf(device)!.isOpen ? ['inner', 'outer'] : ['outer', 'inner']
   stop(
-    `${at}: "${device}" has its screen on from ${angles[0]} to ${angles[1]} degrees. For ${fold} use "${isOpen ? shut : open}".`,
+    `${at}: "${publicId(device)}" has its ${here} screen on from ${angles[0]} to ${angles[1]} degrees. For ${fold} take what is made for its ${other} screen.`,
   )
 }
+
+/** The folding phone that a change puts on a screen of its kind. */
+const chosenFolding = (use: z.infer<typeof Devices> = {}) =>
+  Object.entries(use)
+    .map(([kind, name]) => name && asked(name, kind as Shape))
+    .find((id): id is DeviceId => !!id && !!anglesOf(id))
 
 function changeKit(
   product: Product,
@@ -356,9 +416,10 @@ function changeKit(
     }
     return next
   }
-  for (const [kind, device] of Object.entries(change.use ?? {})) {
-    if (!device) continue
+  for (const [kind, name] of Object.entries(change.use ?? {})) {
+    if (!name) continue
     const [shape, what] = [kind as Shape, kindOfPlace(kit)]
+    const device = asked(name, shape)
     const places = placedIn(product, kit, template, showing(doc)).filter((p) => p.kind === shape)
     const at = `use.${shape}`
     if (shapeOf(device) === shape) belongs(kit, device, at)
@@ -375,7 +436,7 @@ function changeKit(
       stop(
         `fold: no picture of ${template.id} shows a folding phone.${madeFor(kindOfPlace(kit), fold < 90 ? 'cover' : 'inner')}`,
       )
-    const chosen = Object.values(change.use ?? {}).find((id) => id && anglesOf(id))
+    const chosen = chosenFolding(change.use)
     if (chosen ?? !folding.some((x) => isOnAt(x.device, fold))) foldable(chosen ?? folding[0]!.device, fold, 'fold')
     doc = withDevices(product, kit, template, doc, undefined, { fold })
   }
@@ -405,7 +466,7 @@ function changeKit(
       )
         stop(`"${key}" keeps its shape. Use "scale".`)
       // Checked together with the earlier changes: on its own, every value left out would become its default.
-      const read = LayerEdit.safeParse({ ...NO_EDIT, ...edits[key], ...edit })
+      const read = LayerEdit.safeParse({ ...NO_EDIT, ...edits[key], ...edit, ...deviceOfLayer(edit, layer, key) })
       if (!read.success) return stop(`${key}: ${problemsOf(read.error)}`)
       if (edit.device || edit.pose) {
         if (layer.type !== 'screen' && !(layer.type === 'logo' && !edit.device)) stop(`"${key}" cannot be a device.`)
@@ -446,8 +507,43 @@ function changeKit(
   return doc
 }
 
+/** Of a change, only the devices it chooses: they say whose changes the rest goes to. */
+interface Choosing {
+  use?: z.infer<typeof Devices> | undefined
+  layers?: Record<string, Record<string, unknown> | null> | undefined
+  /** In a kit it is no list of devices, but whether there are any. */
+  devices?: Record<string, { device?: string | undefined }> | boolean | undefined
+}
+function choosing({ use, layers, devices }: Choosing): Choosing | undefined {
+  const only = (all: Choosing['layers'] | Choosing['devices']) => {
+    const chosen = Object.entries(typeof all === 'object' ? all : {}).flatMap(([id, v]) =>
+      v?.device ? [[id, { device: v.device as string }] as const] : [],
+    )
+    return chosen.length ? Object.fromEntries(chosen) : undefined
+  }
+  const [on, by] = [only(layers), only(devices)]
+  return use || on || by ? { use, layers: on, devices: by } : undefined
+}
+/** Makes a change that names no device where its device keeps its own, and otherwise with those that count for all. */
+function changeInForce<C extends Choosing>(
+  product: Product,
+  kit: StageId,
+  made: Made,
+  change: C,
+  make: (product: Product, change: C) => Product,
+): Product {
+  const first = choosing(change)
+  const chosen = first ? make(product, first as C) : product
+  const at = whereIs(chosen, kit, made)
+  if (at.device === SETS || !hasOwn(chosen, at.device, made)) return make(product, change)
+  return withChosen(outside(chosen, at, make(inside(chosen, at), change)), at)
+}
+
 function changeFilm(product: Product, change: z.infer<typeof FilmChange>, mine: readonly Film[]): Product {
   const film = change.film ? known('film', change.film, [...allFilms, ...mine], (f) => f.id) : filmOf(product, mine)
+  return changeInForce(product, CINEMATICS, film, change, (p, c) => changedFilm(p, film, c, mine))
+}
+function changedFilm(product: Product, film: Film, change: z.infer<typeof FilmChange>, mine: readonly Film[]): Product {
   const doc = changeStaged(product, film, filmDocument(product), change)
   const texts = textsOf(film)
   if (!texts.length && (change.words || change.font || change.taps)) {
@@ -472,6 +568,13 @@ function changeFilm(product: Product, change: z.infer<typeof FilmChange>, mine: 
   }
   return withFilmDocument(product, doc)
 }
+/** The device that a change puts on a layer, as projects hold it. */
+function deviceOfLayer(edit: Record<string, unknown>, layer: Layer, key: string): { device?: DeviceId } {
+  if (edit.device === undefined) return {}
+  const shape = layer.type === 'screen' ? shapeOf(deviceIn(layer)) : undefined
+  const device = typeof edit.device === 'string' ? deviceNamed(edit.device, shape === 'inner') : undefined
+  return { device: device ?? stop(`${key}: device: Invalid option. The devices are ${names(LISTED)}.`) }
+}
 /** Every mockup by name: in real light, or simple. */
 export const mockupNamed = (product: Product, id: string, mine: Partial<Own> = {}): Film | Template =>
   known(
@@ -482,19 +585,34 @@ export const mockupNamed = (product: Product, id: string, mine: Partial<Own> = {
   )
 export const isScene = (mockup: Film | Template): mockup is Film => 'shots' in mockup
 
-function changeKits(product: Product, id: string, given: z.infer<typeof InKit>, mine: Partial<Own>): Product {
+function changeKits(
+  product: Product,
+  id: string,
+  given: z.infer<typeof InKit>,
+  mine: Partial<Own>,
+  /** It is the product `inside` an address already. */
+  there = false,
+): Product {
   const kit = knownKit(id)
   const { template } = given
   const read = <T extends z.ZodType>(schema: T): z.output<T> => {
     const found = schema.safeParse(given)
-    return found.success ? found.data : stop(problemsOf(found.error, ['kits', id]))
+    return found.success ? found.data : stop(problemsOf(found.error, there ? [] : ['kits', id]))
   }
   const mockup = kit.id === MOCKUPS.id && template ? mockupNamed(product, template, mine) : undefined
   const scene = mockup ? (isScene(mockup) ? mockup : undefined) : kit.id === MOCKUPS.id && sceneOf(product, mine.scenes)
-  if (scene)
-    return withStudioDocument(product, changeStaged(product, scene, studioDocument(product), read(SceneChange)))
-  const doc = changeKit(product, kit, read(KitChange), mine.templates ?? [])
-  return { ...product, documents: { ...product.documents, [id]: doc } }
+  if (scene) {
+    const change = read(SceneChange)
+    const make = (p: Product, c: typeof change) => withStudioDocument(p, changeStaged(p, scene, studioDocument(p), c))
+    return there ? make(product, change) : changeInForce(product, 'mockups', scene, change, make)
+  }
+  const change = read(KitChange)
+  const make = (p: Product, c: typeof change) => ({
+    ...p,
+    documents: { ...p.documents, [id]: changeKit(p, kit, { ...c, template }, mine.templates ?? []) },
+  })
+  const simple = kit.id === MOCKUPS.id && (mockup ?? templateOf(product, kit, mine.templates))
+  return simple && !there ? changeInForce(product, 'mockups', simple, change, make) : make(product, change)
 }
 function changeStaged(
   product: Product,
@@ -517,10 +635,17 @@ function changeStaged(
   const base = film.story?.colours ? {} : film.theme
   if (change.theme) doc.theme = { ...doc.theme, [film.id]: { ...base, ...doc.theme[film.id], ...change.theme } }
   const what = film.kit ? 'mockup' : 'film'
-  const devices = { ...change.devices }
-  for (const [kind, device] of Object.entries(change.use ?? {})) {
-    if (!device) continue
+  type Edit = Omit<NonNullable<typeof change.devices>[string], 'device'> & { device?: DeviceId }
+  const devices: Record<string, Edit> = Object.fromEntries(
+    Object.entries(change.devices ?? {}).map(([id, { device: name, ...edit }]) => {
+      const own = film.devices.find((d) => d.id === id)
+      return [id, { ...edit, ...(name ? { device: asked(name, own && shapeOf(own.device)) } : {}) }]
+    }),
+  )
+  for (const [kind, name] of Object.entries(change.use ?? {})) {
+    if (!name) continue
     const [shape, at] = [kind as Shape, `use.${kind}`]
+    const device = asked(name, shape)
     // A tablet in a film made with a phone, where one was tried: by the kind it takes the place of, or by its own.
     const own = film.devices.filter((d) => shapeOf(d.device) === shape)
     const places = own.length ? own : film.devices.filter((d) => choicesAt(d).includes(device))
@@ -543,7 +668,7 @@ function changeStaged(
     }))
     const folding = now.filter((d) => anglesOf(d.device))
     if (!folding.length) stop(`fold: ${film.id} shows no folding phone.${madeFor(what, fold < 90 ? 'cover' : 'inner')}`)
-    const chosen = Object.values(change.use ?? {}).find((id) => id && anglesOf(id))
+    const chosen = chosenFolding(change.use)
     if (chosen ?? !folding.some((x) => isOnAt(x.device, fold))) foldable(chosen ?? folding[0]!.device, fold, 'fold')
     for (const { id, device } of folding) if (isOnAt(device, fold)) devices[id] = { fold, ...devices[id] }
   }
@@ -579,13 +704,6 @@ function changeStaged(
   return doc
 }
 
-/** What the user added to ours, for every project. */
-export interface Own {
-  templates: readonly Template[]
-  films: readonly Film[]
-  scenes: readonly Film[]
-}
-
 /** The product with a change made, or an error that names what is wrong and what would be right. */
 export function applyChange(product: Product, input: unknown, mine: Partial<Own> = {}): Product {
   const read = Change.safeParse(input)
@@ -606,7 +724,8 @@ export function applyChange(product: Product, input: unknown, mine: Partial<Own>
   for (const [file, said] of Object.entries(captures ?? {})) {
     const asset = assetNamed(next, file)
     if (said.screen !== undefined) next = withScreenKind(next, asset.id, said.screen ?? undefined)
-    if (said.device !== undefined) next = withDevice(next, asset.id, said.device ?? undefined)
+    if (said.device !== undefined)
+      next = withDevice(next, asset.id, said.device === null ? undefined : deviceFor(said.device, asset))
     if (said.headline === undefined && said.subline === undefined) continue
     if (asset.kind !== 'screenshot') stop(`"${file}" is a ${asset.kind}. Only screenshots have a headline.`)
     for (const field of ['headline', 'subline'] as const)
@@ -615,6 +734,322 @@ export function applyChange(product: Product, input: unknown, mine: Partial<Own>
   for (const [id, change] of Object.entries(inKits ?? {})) next = changeKits(next, id, change, mine)
   if (cinematics) next = changeFilm(next, cinematics, mine.films ?? [])
   return next
+}
+
+/** Of a device in a preset at an address. Angles are where it stands, lengths how far from where the preset has it. */
+const DeviceAt = only({
+  screen: Choice.optional(),
+  /** Second its recording starts at. */
+  start: z.number().nonnegative().optional(),
+  fold: Fold.optional(),
+  body: Color.optional(),
+  /** Degrees. */
+  turn: z.number().optional(),
+  lean: z.number().optional(),
+  /** Centimetres. */
+  right: z.number().optional(),
+  near: z.number().optional(),
+  /** As in a change without an address: replaces all four, in degrees and tenths of a metre from the preset. */
+  moved: only(Moved.shape).nullable().optional(),
+})
+type DeviceAt = z.infer<typeof DeviceAt>
+/** What the address says already, and what cannot be changed yet, with the reason. */
+const NOT_AT: Record<string, string> = {
+  use: 'The address says the device. For another one, change the preset at its address.',
+  device: 'The address says the device. For another one, change the preset at its address.',
+  devices: 'Name the device itself, as in {"phone": {"turn": -12}}.',
+  film: 'The address says the film.',
+  template: 'The address says the preset.',
+  keys: 'Keyframes cannot be set yet. A film moves as its preset does.',
+}
+const MOVES = ['turn', 'lean', 'right', 'near'] as const
+const cm = (units: number) => Math.round(units * 1e3) / 100
+
+/** The devices of a preset by the names that a change gives them. */
+export const placesIn = (made: Made): string[] =>
+  isScene(made) ? made.devices.map((d) => d.id) : [...new Set(devicesIn(made).map(({ layer }) => layer.id))]
+
+/** The product with a preset changed on the device of its address, and nowhere else. */
+export function applyChangeAt(product: Product, asked: At, input: unknown, mine: Partial<Own> = {}): Product {
+  if (typeof input !== 'object' || !input || Array.isArray(input)) return stop('A change is an object.')
+  const { kit, device } = asked
+  const at = laidOut(product, asked)
+  const names = placesIn(at.made)
+  const devices: Record<string, DeviceAt> = {}
+  const rest: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(input)) {
+    if (names.includes(key)) {
+      if (value && typeof value === 'object')
+        for (const [part, reason] of Object.entries(NOT_AT)) if (part in value) stop(`${key}.${part}: ${reason}`)
+      if (value && typeof (value as DeviceAt).screen === 'object' && (value as DeviceAt).screen !== null)
+        stop(`${key}.screen: A device has one capture for the whole film yet. Give a file name, null or "auto".`)
+      const read = DeviceAt.safeParse(value)
+      devices[key] = read.success ? read.data : stop(problemsOf(read.error, [key]))
+    } else if (NOT_AT[key]) stop(`${key}: ${NOT_AT[key]}`)
+    else rest[key] = value
+  }
+  const schema = isScene(at.made) ? (at.made.kit ? SceneChange : FilmChange) : KitChange
+  const parts = Object.keys(schema.shape).filter((k) => !NOT_AT[k])
+  for (const key of Object.keys(rest))
+    if (!parts.includes(key))
+      stop(`There is no "${key}" at ${addressOf(at)}. There are: ${[...names, ...parts].join(', ')}.`)
+
+  // The angle picks the screen that is on, and with it the layout.
+  const angles = [rest.fold, ...Object.values(devices).map((d) => d.fold)].filter((n) => typeof n === 'number')
+  const twin = twinOf(at.made)
+  let to = at
+  if (twin && angles.length) {
+    if (new Set(angles.map((n) => n < OPENS)).size > 1)
+      stop(`fold: The devices of a picture cannot have different screens on yet. Stay below ${OPENS}, or from it on.`)
+    const wanted = angles[0]! < OPENS ? 'cover' : 'inner'
+    to = { ...at, made: hasScreen(at.made, wanted) ? at.made : twin }
+  }
+  let there = inside(product, to)
+  if (to.made !== at.made) {
+    there = alongTo(there, at.made, to.made)
+    // A device that this change does not name would otherwise still ask for the other screen.
+    if (angles[0]! < OPENS) there = withAngle(there, to.made, angles[0]!)
+  }
+  const { made } = to
+  const change = isScene(made) ? stagedAt(there, made, kit, devices, rest) : simpleAt(there, made, devices, rest)
+  there = isScene(made)
+    ? made.kit
+      ? changeKits(there, kit, { template: made.id, ...change }, mine, true)
+      : changedFilm(there, made, readAs(FilmChange, change), mine.films ?? [])
+    : changeKits(there, kit, { template: made.id, ...change }, mine, true)
+  let next = outside(product, to, there)
+  if (twin && angles.length && device !== SETS) {
+    // The shut layout keeps the angle for both, so that it is known which of them is on show.
+    const shut = { ...to, made: hasScreen(twin, 'cover') ? twin : at.made }
+    if (shut.made !== made) next = outside(next, shut, withAngle(inside(next, shut), shut.made, angles[0]!))
+  }
+  return next
+}
+const readAs = <T extends z.ZodType>(schema: T, given: unknown): z.output<T> => {
+  const found = schema.safeParse(given)
+  return found.success ? found.data : stop(problemsOf(found.error))
+}
+/** Colours, light and words go along to the other layout, as nobody asked for two. */
+function alongTo(product: Product, from: Made, to: Made): Product {
+  if (!isScene(from) || !isScene(to)) {
+    const doc = product.documents[MOCKUPS.id] ?? emptyDocument(to.id)
+    const next = mockupOnOther(doc, from as Template, to as Template)
+    return { ...product, documents: { ...product.documents, [MOCKUPS.id]: next } }
+  }
+  return from.kit
+    ? withStudioDocument(product, filmOnOther(studioDocument(product), from, to))
+    : withFilmDocument(product, filmOnOther(filmDocument(product), from, to))
+}
+function withAngle(product: Product, shut: Made, angle: number): Product {
+  if (isScene(shut)) {
+    const devices = { ...product.cinematics.devices }
+    for (const { id } of shut.devices) devices[inFilm(shut, id)] = { ...devices[inFilm(shut, id)], fold: angle }
+    return { ...product, cinematics: { ...product.cinematics, devices } }
+  }
+  const doc = product.documents[MOCKUPS.id] ?? emptyDocument(shut.id)
+  const edits = { ...doc.layers[shut.id] }
+  for (const { key } of devicesIn(shut)) edits[key] = { ...NO_EDIT, ...edits[key], fold: angle }
+  const next = { ...doc, layers: { ...doc.layers, [shut.id]: edits } }
+  return { ...product, documents: { ...product.documents, [MOCKUPS.id]: next } }
+}
+/** A change at an address as one without: for a film or a realistic mockup. */
+function stagedAt(
+  product: Product,
+  film: Film,
+  kit: StageId,
+  given: Record<string, DeviceAt>,
+  rest: Record<string, unknown>,
+) {
+  const doc = kit === CINEMATICS ? filmDocument(product) : studioDocument(product)
+  const [devices, screens, starts]: Record<string, Record<string, unknown>>[] = [{}, {}, {}]
+  for (const [id, { screen, start, fold, body, moved, ...move }] of Object.entries(given)) {
+    const d = film.devices.find((x) => x.id === id)!
+    const asks = MOVES.filter((m) => move[m] !== undefined)
+    if (asks.length && moved !== undefined) stop(`${id}: "moved" replaces ${asks.join(' and ')}. Use one of them.`)
+    if ((asks.length || moved !== undefined) && !film.kit)
+      stop(
+        `${id}.${asks[0] ?? 'moved'}: A device cannot be moved in a film yet, as it moves along the scenes. It can in realistic mockups.`,
+      )
+    const own = d.moved ?? NOT_MOVED
+    const was = doc.moved?.[inFilm(film, id)] ?? NOT_MOVED
+    const to = {
+      turn: move.turn === undefined ? was.turn : move.turn - d.place.yaw - own.turn,
+      lean: move.lean === undefined ? was.lean : move.lean - d.place.pitch - own.lean,
+      right: move.right === undefined ? was.right : move.right / 10 - own.right,
+      near: move.near === undefined ? was.near : move.near / 10 - own.near,
+    }
+    const edit = {
+      ...(fold === undefined ? {} : { fold }),
+      ...(body ? { body } : {}),
+      ...(moved !== undefined ? { moved } : asks.length ? { moved: to } : {}),
+    }
+    if (Object.keys(edit).length) devices![id] = edit
+    if (screen !== undefined) (screens as Record<string, unknown>)[d.slot] = screen
+    if (start !== undefined) (starts as Record<string, unknown>)[d.slot] = start
+  }
+  const join = (key: string, all: object) =>
+    Object.keys(all).length ? { [key]: { ...all, ...(rest[key] as object | undefined) } } : {}
+  return { ...rest, ...join('devices', devices!), ...join('screens', screens!), ...join('starts', starts!) }
+}
+/** The same for a simple mockup: a device there is one layer in each size. */
+function simpleAt(
+  product: Product,
+  template: Template,
+  given: Record<string, DeviceAt>,
+  rest: Record<string, unknown>,
+) {
+  const doc = product.documents[MOCKUPS.id] ?? emptyDocument(template.id)
+  const layers: Record<string, Record<string, unknown>> = {}
+  const screens: Record<string, string | null> = {}
+  for (const [id, { screen, fold, turn, lean, ...none }] of Object.entries(given)) {
+    const wrong = Object.keys(none)[0]
+    if (wrong)
+      stop(
+        `${id}.${wrong}: In a simple mockup a device has screen, fold, turn and lean. "layers" moves it, by "dx" and "dy".`,
+      )
+    for (const { key, layer } of devicesIn(template)) {
+      if (layer.id !== id) continue
+      if (screen !== undefined) screens[key] = screen
+      const pose = doc.layers[template.id]?.[key]?.pose ?? layer.pose ?? { yaw: 0, pitch: 0, spin: 0 }
+      const edit = {
+        ...(fold === undefined ? {} : { fold }),
+        ...(turn === undefined && lean === undefined
+          ? {}
+          : { pose: { ...pose, yaw: turn ?? pose.yaw, pitch: lean ?? pose.pitch } }),
+      }
+      if (Object.keys(edit).length) layers[key] = edit
+    }
+  }
+  const join = (key: string, all: object) =>
+    Object.keys(all).length ? { [key]: { ...all, ...(rest[key] as object | undefined) } } : {}
+  return { ...rest, ...join('layers', layers), ...join('screens', screens) }
+}
+
+/** A value that can be changed: what it is now, and the furthest it can go each way. */
+interface Range {
+  now: number
+  least: number
+  most: number
+}
+const range = (now: number, [least, most]: readonly [number, number]): Range => ({
+  now: Math.round(now * 100) / 100,
+  least: Math.round(Math.min(least, now) * 100) / 100,
+  most: Math.round(Math.max(most, now) * 100) / 100,
+})
+/** How far a device of a realistic mockup can be turned about, so that some of its screen is still seen. */
+export const turnsOf = (scene: Film, { place }: Pick<Film['devices'][number], 'place'>): readonly [number, number] => {
+  const from = scene.shots[0]!.from.yaw
+  return place.pitch < 45 ? [from - 80, from + 80] : [-180, 180]
+}
+export const LEANS = [0, 60] as const
+/**
+ * A preset on the device of its address, for an agent: what can be changed there, each value as `applyChangeAt` takes
+ * it, with its limits. `room` is how far devices can go, measured by the page that draws them.
+ */
+export function describeAt(product: Product, asked: At, room?: Looked['room']) {
+  const at = laidOut(product, asked)
+  const { kit, device, made } = at
+  const there = inside(product, at)
+  const captures = there.assets.filter((a) => a.kind !== 'logo')
+  const fits = (place: Standing3d) => captures.filter((a) => mayBeOn(there, a, place)).map((a) => a.name)
+  const head = {
+    address: addressOf(asked),
+    name: titleOf(made),
+    device: device === SETS ? SETS : DEVICES[device].name,
+    ...(twinOf(made) ? { layout: `for the ${hasScreen(made, 'inner') ? 'inner' : 'outer'} screen` } : {}),
+    changed: isChangedAt(product, at),
+  }
+  // Both screens of a folding phone are one range where the preset has a layout for each.
+  const folds = (id: DeviceId, fold: number | undefined) => {
+    const angles = anglesOf(id)
+    return angles ? { fold: range(foldOf(id, fold)!, twinOf(made) ? [0, 180] : angles) } : {}
+  }
+  if (!isScene(made)) {
+    const doc = there.documents[MOCKUPS.id] ?? emptyDocument(made.id)
+    const planned = plan(there, MOCKUPS, made, doc)
+    const first = new Map<string, { key: string; layer: ScreenLayer; hash: string | undefined }>()
+    for (const { scenes: all } of planned.artifacts)
+      for (const { job } of all)
+        for (const layer of job.scene.layers)
+          if (layer.type === 'screen' && layer.frame !== 'plain' && !first.has(layer.id))
+            first.set(layer.id, { key: `${job.key}/${layer.id}`, layer, hash: job.screens[layer.id] })
+    return {
+      ...head,
+      kind: 'simple',
+      problem:
+        planned.artifacts.flatMap((a) => a.scenes.flatMap((s) => s.frames)).find((f) => f.missing)?.missing ?? null,
+      devices: Object.fromEntries(
+        [...first].map(([id, { key, layer, hash }]) => [
+          id,
+          {
+            is: publicId(deviceIn(layer)),
+            screen: there.assets.find((a) => a.hash === hash)?.name ?? null,
+            fits: fits(placeOfLayer(layer, doc.layers[made.id]?.[key])),
+            turn: range(layer.pose?.yaw ?? 0, [-80, 80]),
+            lean: range(layer.pose?.pitch ?? 0, [-90, 90]),
+            ...folds(deviceIn(layer), layer.fold),
+          },
+        ]),
+      ),
+      theme: { ...made.theme, ...doc.theme[made.id] },
+      layers: devicesIn(made).map(({ key }) => key),
+      files: planned.artifacts.flatMap((a) =>
+        a.scenes.flatMap((s) =>
+          s.frames.flatMap((f) => (f.file ? [`${f.file} (${a.artifact.size.width}×${a.artifact.size.height})`] : [])),
+        ),
+      ),
+      folder: `exports/${planned.folder}`,
+    }
+  }
+  const doc = kit === CINEMATICS ? filmDocument(there) : studioDocument(there)
+  const planned = planFilm(there, made, doc)
+  const {
+    devices: _,
+    screens,
+    fold: __,
+    id: ___,
+    look,
+    ...said
+  } = made.kit ? { ...describeScene(planned) } : describeFilm(planned)
+  const inFilms = Object.fromEntries(slotsOf(made).map((slot) => [slot, fits(placeOfSlot(made, doc, slot))]))
+  return {
+    ...head,
+    kind: made.kit ? 'realistic' : textsOf(made).length ? 'promo film' : 'film without words',
+    ...said,
+    look: { now: look, can: looksOf(made) },
+    theme: planned.job.film.theme,
+    devices: Object.fromEntries(
+      planned.job.film.devices.map((d) => {
+        const own = made.devices.find((x) => x.id === d.id)!
+        const moved = d.moved ?? NOT_MOVED
+        const its = room?.[d.id]
+        return [
+          d.id,
+          {
+            is: publicId(d.device),
+            screen: planned.media[d.slot]?.name ?? null,
+            ...(d.body ? { body: d.body } : {}),
+            ...(made.kit
+              ? {
+                  turn: range(d.place.yaw + moved.turn, turnsOf(made, own)),
+                  ...(canLean(own) ? { lean: range(d.place.pitch + moved.lean, LEANS) } : {}),
+                  ...(its
+                    ? {
+                        right: range(cm(its.right), [cm(its.across[0]), cm(its.across[1])]),
+                        near: range(cm(its.near), [cm(its.along[0]), cm(its.along[1])]),
+                      }
+                    : { right: { now: cm(moved.right) }, near: { now: cm(moved.near) } }),
+                }
+              : {}),
+            ...folds(d.device, d.fold),
+          },
+        ]
+      }),
+    ),
+    screens,
+    fits: inFilms,
+    folder: `exports/${planned.folder}`,
+  }
 }
 
 /** How far a folding phone is open, where one is shown. */
@@ -653,12 +1088,7 @@ export function describePlan(product: Product, planned: Plan) {
                   `${job.key}/${l.id}`,
                   {
                     shows: nameOf(job.screens[l.id]),
-                    device:
-                      job.bare || l.frame === 'plain'
-                        ? null
-                        : l.pose
-                          ? ((l.device ?? l.frame) as DeviceId)
-                          : `flat ${l.frame}`,
+                    device: job.bare || l.frame === 'plain' ? null : l.pose ? publicId(deviceIn(l)) : `flat ${l.frame}`,
                     ...foldIn(job.bare || l.frame === 'plain' || !l.pose ? undefined : l.device, l.fold),
                   },
                 ],
@@ -682,7 +1112,7 @@ export const describeFilm = (planned: PlannedFilm) => ({
   look: planned.job.film.stage.look,
   problem: planned.missing ?? null,
   screens: Object.fromEntries(Object.entries(planned.media).map(([slot, a]) => [slot, a?.name ?? null])),
-  devices: Object.fromEntries(planned.job.film.devices.map((d) => [d.id, d.device])),
+  devices: Object.fromEntries(planned.job.film.devices.map((d) => [d.id, publicId(d.device)])),
   ...foldsOf(planned),
   shots: planned.job.film.shots.map((s) => `${s.id} ${s.seconds} s`),
   ...(planned.job.say

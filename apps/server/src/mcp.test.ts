@@ -166,26 +166,26 @@ describe('the tools', () => {
     const mockups = { what: 'templates', kit: 'mockups' }
     expect(await of(mockups, 'solo')).toMatchObject({
       kind: 'simple',
-      for: ['android-round', 'android-square', 'phone', 'iphone-pro', 'iphone', 'iphone-notch'],
+      for: ['google-pixel', 'samsung-ultra', 'iphone-pro', 'iphone'],
     })
-    expect((await of(mockups, 'every-screen')).for).toEqual(expect.arrayContaining(['phone', 'ipad', 'laptop']))
+    expect((await of(mockups, 'every-screen')).for).toEqual(expect.arrayContaining(['iphone', 'ipad', 'dell-xps']))
     expect(await of(mockups, 'fold-night-open')).toMatchObject({
       kind: 'realistic',
-      for: ['iphone-duo-open', 'android-fold-open'],
+      for: ['apple-duo', 'samsung-fold'],
       screen: 'inner screen, the other one is fold-night',
     })
     expect(await of({ what: 'films' }, 'fold-podium')).toMatchObject({
-      for: ['iphone-duo', 'android-fold'],
+      for: ['apple-duo', 'samsung-fold'],
       screen: 'outer screen, the other one is fold-podium-open',
     })
     expect(await of({ what: 'devices' }, 'ipad')).toMatchObject({
       captures: '2064×2752',
-      shares: ['android-tablet'],
+      shares: ['samsung-tab'],
     })
     const { data: made } = await call('create', { name: 'Kinds', type: ['android'] })
     const set = (kits: object) => call('set', { project: made.id, change: { kits } })
     expect((await set({ mockups: { template: 'solo', use: { phone: 'iphone-pro' } } })).wrong).toBeFalsy()
-    for (const device of ['android-fold', 'android-tablet', 'laptop']) {
+    for (const device of ['android-fold', 'android-tablet', 'laptop', 'samsung-fold', 'samsung-tab', 'dell-xps']) {
       const refused = await set({ mockups: { template: 'solo', use: { phone: device } } })
       expect(refused, device).toMatchObject({ wrong: true })
     }

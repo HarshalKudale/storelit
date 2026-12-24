@@ -29,6 +29,7 @@ import {
   shapeOf,
 } from '@storelit/schema'
 import { fontId } from '@storelit/templates/fonts'
+import { folderOf, stemOf } from './address'
 import { alikeIn3d, appleNote, asItComes, capturesOn, mayBeOn, misfits, neededOn, type Standing3d } from './devices'
 import { emptyDocument } from './index'
 import { type Kind, kindOf, type Quality, qualityOf, sizeOf, withQuality } from './quality'
@@ -117,6 +118,8 @@ export interface PlannedFilm {
   kind: Kind
   /** How it is exported. Plain colours have no light to follow, whatever was chosen. */
   quality: Quality
+  /** Where its files go, below `exports`: by its device. */
+  folder: string
   files: PlannedFile[]
 }
 export interface PlannedFile {
@@ -368,9 +371,13 @@ export function planFilm(product: Product, film: Film, doc: FilmChanges): Planne
     ],
     kind,
     quality,
+    folder: folderOf(
+      still ? 'mockups' : CINEMATICS,
+      made.devices.map((d) => d.device),
+    ),
     files: FORMAT_IDS.filter((f) => !doc.skip.includes(f)).map((format) => ({
       format,
-      name: `${film.id}-${format}${as}`,
+      name: `${stemOf(film)}-${format}${as}`,
       ...sizeOf(kind, format, resolution),
     })),
   }

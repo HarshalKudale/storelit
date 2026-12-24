@@ -82,9 +82,11 @@ export function createApi(store: Store, token: string, agent?: Agent) {
     } else if (a === 'exports' && !b && method === 'GET') {
       return store.exported(project)
     } else if (a === 'exports' && b) {
-      const file = url.pathname.split('/')[6]
+      // The folder may be one in another: `mockups/iphone`.
+      const path = url.pathname.split('/').slice(5).map(decodeURIComponent)
+      const file = path.length > 1 ? path.pop() : undefined
       if (method === 'POST') return store.finishExport(project, b, (await json(req)).files)
-      if (method === 'PUT' && file) return store.writeExport(project, b, decodeURIComponent(file), req)
+      if (method === 'PUT' && file) return store.writeExport(project, path.join('/'), file, req)
     }
     throw new Fail(404, 'Not found.')
   }

@@ -26,7 +26,7 @@ export interface Tool {
 }
 
 export const INSTRUCTIONS = `Storelit makes store images, device mockups, from plain to photo-real, promo films with words and logo, and 3D product films from the user's own screenshots and recordings, on this computer. It holds the store rules, sizes, templates, devices and camera moves, so never draw images yourself.
-Call "guide" before anything else: it says how to go from a request to finished files. In short: "list" projects or "create" one, "add" captures and a logo, "preview" with all to choose a template, "set" words and colours, "preview" again and look, "check", "export".
+Call "guide" before anything else: it says how to go from a request to finished files. In short: "list" projects or "create" one, "add" captures and a logo, "preview" with all to choose a template, "set" words and colours, "preview" again and look, "check", "export". Mockups and films are kept for each device: name one by its address, "mockups" or "cinematics", a device and a preset, as in mockups/samsung-fold/under-leaves.
 Storelit itself sends nothing anywhere; you see the previews, and so does whatever runs you. The user can open the same project in the editor by running storelit, and sees your changes there.`
 
 const PREFACE = `You reach Storelit through its tools, so step 1 of the guide, installing it, is done. Where the guide shows a command, call the tool of that name with the same options:
@@ -39,10 +39,21 @@ Long work, such as a film with traced light, answers with a job. Call "job" with
 
 `
 
+const schemaOf = (type: z.ZodType) => {
+  const { $schema: _, ...schema } = z.toJSONSchema(type, { io: 'input' })
+  return schema
+}
 const Project = z.string().min(1).describe('Name, id or folder of a project')
 const Path = z.string().refine(isAbsolute, 'Give the full path, from the root.')
 const KITS = [...kits.map((k) => k.id), MOCKUPS.id, FILMS] as string[] as [string, ...string[]]
-const Kits = z.array(z.enum(KITS)).min(1)
+/** One preset on one device. */
+const Address = z
+  .string()
+  .regex(/^(mockups|cinematics)\/./, 'Give an address such as mockups/samsung-fold/under-leaves.')
+const Kits = z
+  .array(z.union([z.enum(KITS), Address]))
+  .min(1)
+  .describe('Ids of kits, or addresses')
 /** For one run only: the project keeps its own. */
 const forRun = {
   template: z.string().optional().describe('Another template or mockup for this run, with one kit'),
@@ -55,7 +66,7 @@ const quality = {
     .enum([...PRESET_IDS, 'custom', 'traced'])
     .optional()
     .describe(
-      'For films and realistic mockups. "quick" takes seconds. "standard", "high" and "best" follow real light, each longer than the one before; a film takes minutes to hours. Without it, the project\'s own. The values below change parts of it',
+      'For films and realistic mockups. "quick" takes seconds. "standard", "high" and "best" follow real light, each longer than the one before; a film takes minutes to hours. Without it, the project\'s own',
     ),
   samples: z
     .number()
@@ -63,11 +74,11 @@ const quality = {
     .min(SAMPLES.least)
     .max(SAMPLES.most)
     .optional()
-    .describe('Paths of light for each pixel. More are smoother and take longer in proportion'),
+    .describe('Paths of light for each pixel. More are smoother and slower'),
   resolution: z
     .enum(RESOLUTION_IDS)
     .optional()
-    .describe('4k has four times the pixels of 1080p, and takes as much longer'),
+    .describe('4k has four times the pixels of 1080p, and takes four times as long'),
   fps: z.literal(SPEEDS).optional().describe('Frames a second of a film'),
 }
 
@@ -88,8 +99,7 @@ function tool<T extends z.ZodRawShape>(
   },
 ): Tool {
   const input = only(shape)
-  const { $schema: _, ...schema } = z.toJSONSchema(input, { io: 'input' })
-  return { ...rest, input: input as unknown as Tool['input'], schema }
+  return { ...rest, input: input as unknown as Tool['input'], schema: schemaOf(input) }
 }
 
 export const tools = (): Tool[] => [
@@ -143,7 +153,7 @@ export const tools = (): Tool[] => [
       files: z.array(Path).min(1).describe('Full paths of files or folders'),
       platform: AssetPlatform.optional().describe('If the product has both an Android and an iOS app'),
       as: z.enum(['logo', 'screenshot', 'recording']).optional().describe('What they are, if guessed wrong'),
-      device: z.string().optional().describe('Id of their device, if their size does not tell'),
+      device: z.string().optional().describe('Id of their device, such as samsung-fold, if their size does not tell'),
     },
     {
       name: 'add',
@@ -154,24 +164,39 @@ export const tools = (): Tool[] => [
     },
   ),
   tool(
-    { project: Project },
+    {
+      project: Project,
+      address: z.string().optional().describe('Whole, or only its first one or two parts'),
+    },
     {
       name: 'show',
-      title: 'Show a project',
-      description: 'What is in a project: its colours, logo, captures with their headlines, and the kits it can make.',
+      title: 'Show a project, or a preset in it',
+      description:
+        'What is in a project: colours, logo, captures, headlines, and the kits it can make. With an address: the devices, the presets for one, or all that can be changed in a preset, with its limits.',
       reads: true,
-      command: ({ project }) => ['show', '--', project],
+      command: ({ project, address }) => ['show', '--', project, ...(address ? [address] : [])],
     },
   ),
   tool(
-    { project: Project, change: Change },
+    {
+      project: Project,
+      address: Address.optional().describe('The change is then about that preset on that device alone'),
+      // With an address it names the devices of that preset, which only the project knows.
+      change: z.record(z.string(), z.unknown()).meta({ ...schemaOf(Change), additionalProperties: true }),
+    },
     {
       name: 'set',
       title: 'Change a project',
       description:
-        'Changes a project: words, colours, templates, devices, how far a folding phone is open, layers, mockups, films. Give only what should change. A name that does not exist is refused and the right ones are listed. The guide changes.md explains every part.',
+        'Changes a project: words, colours, templates, devices, layers, mockups, films. With an address it takes what "show" gives there, as in {"phone": {"turn": -12, "fold": 130}, "look": "sun"}. Give only what should change. A name that does not exist is refused and the right ones are listed. The guide changes.md explains every part.',
       replaces: true,
-      command: ({ project, change }) => ['set', '--', project, JSON.stringify(change)],
+      command: ({ project, address, change }) => [
+        'set',
+        '--',
+        project,
+        ...(address ? [address] : []),
+        JSON.stringify(change),
+      ],
     },
   ),
   tool(

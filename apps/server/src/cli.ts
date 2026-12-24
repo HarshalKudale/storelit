@@ -5,41 +5,63 @@ import { mkdir, readdir, readFile, realpath, stat, writeFile } from 'node:fs/pro
 import { basename, extname, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import {
+  type At,
+  addressOf,
   alikeIn3d,
   applyChange,
+  applyChangeAt,
   byName,
+  describeAt,
   describeFilm,
   describePlan,
   describeScene,
+  deviceAt,
+  deviceFor,
+  devicesOf,
   emptyDocument,
   type Faults,
   filmDocument,
   filmOf,
   hasScreen,
-  isScene,
+  inForce,
+  inside,
+  isAddress,
+  isChangedAt,
   known,
   knownKit,
+  type Looked,
+  laidOut,
   lasting,
   listFilms,
   listScenes,
+  type Made,
+  missingAt,
   mockupNamed,
   type Own,
   type PlannedFilm,
+  type PlannedScene,
   type Progress,
   placesOf,
   plan,
   planFilm,
   planScene,
+  presetsAt,
   qualityInWords,
+  readAddress,
   readFilm,
   readTemplate,
+  SETS,
+  type StageId,
   sceneOf,
   shapeOfAsset,
+  slugOf,
   templateOf,
   templatesOf,
   textsOf,
+  titleOf,
   wholeTime,
   withAsset,
+  withChosen,
   withDevice,
 } from '@storelit/core'
 import {
@@ -68,9 +90,14 @@ import {
   DEVICE_IDS,
   DEVICES,
   type DeviceId,
+  deviceNamed,
   FILE_NAMES,
   foldingOf,
+  isHidden,
+  LISTED,
   type Product,
+  publicId,
+  shutOf,
   typeOfFile,
 } from '@storelit/schema'
 import { FONTS, type Template } from '@storelit/templates'
@@ -93,8 +120,10 @@ Projects
                                    --device <id> for the device they are for, when their size does not say it
   open <folder>                     Put a project folder from elsewhere on the list.
   copy <project>                    A second project beside it, with the same files and settings.
-  show <project>                    What is in it and what it can make.
-  set <project> <change>            Change its data. <change> is JSON, a JSON file, or - for standard input.
+  show <project> [address]          What is in it and what it can make. With an address, what is there: the presets for
+                                   a device, or everything that can be changed in one of them, with its limits.
+  set <project> [address] <change>  Change its data. <change> is JSON, a JSON file, or - for standard input. With an
+                                   address it is about that preset on that device, and no other.
 
 Making pictures and films
   check <project> <kit>...          What a kit will write, what is missing, and the names used in changes.
@@ -103,7 +132,9 @@ Making pictures and films
                                     --still <second> draws one frame of a film exactly as the export will, in the
                                     quality asked for, and says how long the whole export takes.
   export <project> <kit>...         Write the files.
-  <kit> is a kit's id, "mockups" or "cinematics".
+  <kit> is a kit's id, "mockups" or "cinematics", or an address: mockups or cinematics, a device and a preset, as in
+        mockups/samsung-fold/under-leaves. Files go to the folder of that device. "preview" also takes an address
+        without a preset, and then shows all of them on that device. "sets" stands for several kinds of device.
   --template <id>                   Another template or mockup for this run only.
   For mockups: --format wide|square|tall, and for realistic ones --quality, --resolution and --samples
   For cinematics: --film <id>, --format wide|square|tall, --quality, --resolution, --samples, --fps,
@@ -151,6 +182,16 @@ const OPTIONS = {
 const stop = (message: string): never => {
   throw new Error(message)
 }
+/** The lines of a list. */
+const inLines = (rows: Record<string, unknown>[]) =>
+  rows
+    .map((r) =>
+      Object.values(r)
+        .filter((v) => v !== '')
+        .map((v) => (Array.isArray(v) ? (v.length ? `\n    ${v.join('\n    ')}` : '') : String(v)))
+        .join('  '),
+    )
+    .join('\n') || 'None.'
 const one = <T extends string>(what: string, value: string, all: readonly T[]): T => known(what, value, all, (v) => v)
 
 interface Exported {
@@ -254,7 +295,7 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
       id: a.id,
       kind: a.kind,
       ...(a.kind === 'logo' ? {} : { screen: shapeOfAsset(product, a) }),
-      ...(a.device ? { device: a.device } : {}),
+      ...(a.device ? { device: publicId(a.device) } : {}),
       ...(a.platform ? { platform: a.platform } : {}),
       size: `${a.width}×${a.height}`,
       ...(a.headline ? { headline: a.headline } : {}),
@@ -273,35 +314,86 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
       `Kits: ${[...s.kits, MOCKUPS.id, FILMS].join(', ')}`,
     ].join('\n')
 
-  /** The project as this run uses it: options stand in for its own settings without being saved. */
+  /** One thing that a command is about: a kit, the mockups or the films, and for those perhaps one preset on a device. */
+  interface Run {
+    kit: string
+    /** The project as this run uses it: options stand in for its own settings without being saved. */
+    product: Product
+    /** Without a preset it is about all of them on that device. */
+    at?: { kit: StageId; device: At['device']; made?: Made }
+    /** What people call it: the kit or the address, as it was asked for. */
+    name: string
+  }
   async function forRun(name: string | undefined) {
     const { id, folder } = await find(name)
-    let { product } = await store.open(id)
+    const { product: saved } = await store.open(id)
     const own = await mine()
+    const list = rest.slice(1)
+    if (!list.length) stop(`Name a kit, "${MOCKUPS.id}" or "${FILMS}". "storelit list kits" shows them.`)
+    for (const kit of list) if (kit !== FILMS && !isAddress(kit)) knownKit(kit)
+    if (o.template && list.length > 1) stop('--template goes with one kit at a time.')
     const number = (given: string | undefined) => (given === undefined ? undefined : Number(given))
     const quality = { quality: o.quality, resolution: o.resolution, samples: number(o.samples) }
     const asks = Object.values(quality).some((v) => v !== undefined)
-    const [films, mockups] = [FILMS, MOCKUPS.id].map((id) => rest.slice(1).includes(id))
-    if (o.film || o.format || (films && (asks || o.fps)))
-      product = applyChange(
-        product,
-        { cinematics: { film: o.film, formats: o.format, ...(films ? { ...quality, fps: number(o.fps) } : {}) } },
-        own,
-      )
-    const scene = mockups ? sceneRun(product, MOCKUPS.id, own)?.job.film.id : undefined
-    if (scene && asks) product = applyChange(product, { kits: { mockups: { template: scene, ...quality } } }, own)
+    if (o.film) known('film', o.film, [...allFilms, ...own.films], (f) => f.id)
+    let lit = false
+    const runs = list.map((asked): Run => {
+      const address = isAddress(asked) ? readAddress(asked, own, saved) : undefined
+      const kit = address?.kit ?? asked
+      let product = saved
+      let at: Run['at']
+      if (address?.device) {
+        if (o.film ?? o.template) stop(`--${o.film ? 'film' : 'template'}: "${asked}" says that already.`)
+        at = { kit: address.kit, device: address.device, ...(address.made ? { made: address.made } : {}) }
+        if (address.made) {
+          const laid = laidOut(product, at as At)
+          product = inside(product, laid)
+          at = laid
+        }
+      }
+      if (kit === FILMS) {
+        if (o.film || o.format || asks || o.fps)
+          product = applyChange(
+            product,
+            { cinematics: { film: o.film, formats: o.format, ...quality, fps: number(o.fps) } },
+            own,
+          )
+        if (!at) product = inForce(product, FILMS, filmOf(product, own.films))
+        lit = true
+      }
+      if (kit === MOCKUPS.id) {
+        if (o.template) product = withChosen(product, { kit: 'mockups', made: mockupNamed(product, o.template, own) })
+        // The sizes of a realistic mockup are kept apart from those of films.
+        if (o.format) {
+          const skip = FORMAT_IDS.filter((f) => !o.format?.includes(f))
+          const kept = product.documents[STUDIO] ?? emptyDocument('')
+          product = { ...product, documents: { ...product.documents, [STUDIO]: { ...kept, disabled: skip } } }
+        }
+        const scene = sceneOf(product, own.scenes)
+        if (scene && asks)
+          product = applyChange(product, { kits: { mockups: { template: scene.id, ...quality } } }, own)
+        if (!at) {
+          const made = scene ?? templateOf(product, MOCKUPS, own.templates)
+          if (made) product = inForce(product, 'mockups', made)
+        }
+        lit ||= !!scene
+      }
+      return { kit, product, name: asked, ...(at ? { at } : {}) }
+    })
     // Said rather than passed over in silence. Flat pictures are always quick, so that much may be asked of them.
-    const idle =
-      !films && !scene && (['samples', 'resolution', 'quality'] as const).find((k) => o[k] && o[k] !== 'quick')
+    const idle = !lit && (['samples', 'resolution', 'quality'] as const).find((k) => o[k] && o[k] !== 'quick')
     if (idle) stop(`--${idle} goes with cinematics and realistic mockups only.`)
-    if (o.fps && !films) stop('--fps goes with cinematics only.')
-    // The sizes of a realistic mockup are kept apart from those of films.
-    if (o.format) {
-      const skip = FORMAT_IDS.filter((f) => !o.format?.includes(f))
-      const kept = product.documents[STUDIO] ?? emptyDocument('')
-      product = { ...product, documents: { ...product.documents, [STUDIO]: { ...kept, disabled: skip } } }
-    }
-    return { product, folder, own }
+    if (o.fps && !runs.some((x) => x.kit === FILMS)) stop('--fps goes with cinematics only.')
+    return { folder, own, runs }
+  }
+  /** Runs about one thing each. An address without a preset has too much for some commands. */
+  const single = (runs: Run[]) => {
+    for (const { at, name } of runs)
+      if (at && !at.made)
+        stop(
+          `Name a preset: ${name.replace(/\/$/, '')}/<preset>. There are: ${presetsAt(at.kit, at.device).map(slugOf).join(', ')}.`,
+        )
+    return runs
   }
   const kitRun = (product: Product, id: string, { templates: own }: Own) => {
     const whole = knownKit(id)
@@ -320,19 +412,12 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
     planFilm(product, filmOf(product, own.films), filmDocument(product))
   /** The mockup for this run, where it is one in real light. */
   const sceneRun = (product: Product, id: string, own: Own): PlannedFilm | undefined => {
-    if (id !== MOCKUPS.id) return undefined
-    const mockup = o.template ? mockupNamed(product, o.template, own) : sceneOf(product, own.scenes)
-    return mockup && isScene(mockup) ? planScene(product, mockup) : undefined
+    const scene = id === MOCKUPS.id ? sceneOf(product, own.scenes) : undefined
+    return scene && planScene(product, scene)
   }
   /** What is wrong with a scene, or with a film that has words, seen by the page that draws it. */
   const faultsIn = async (product: Product, planned: PlannedFilm) =>
     (await browser()).ask<Faults>({ do: 'faults', product, planned, formats: planned.files.map((f) => f.format) })
-  const asked = (list: string[]) => {
-    if (!list.length) stop(`Name a kit, "${MOCKUPS.id}" or "${FILMS}". "storelit list kits" shows them.`)
-    for (const id of list) if (id !== FILMS) knownKit(id)
-    if (o.template && list.length > 1) stop('--template goes with one kit at a time.')
-    return list
-  }
   /** Whether a film or realistic mockup can be made here. */
   function ready(planned: PlannedFilm, page: Hidden) {
     const { film } = planned.job
@@ -359,8 +444,9 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
       ...(p.left === undefined ? [] : [`about ${lasting(p.left)} left`]),
     ].join(', ')
   /** One frame of a film as the export will have it, and what that says about the whole. */
-  async function trial(product: Product, folder: string, own: Own, list: string[]) {
-    if (list.length !== 1 || list[0] !== FILMS) return stop('--still goes with cinematics only.')
+  async function trial(folder: string, own: Own, runs: Run[]) {
+    const [{ kit, product }] = single(runs) as [Run]
+    if (runs.length !== 1 || kit !== FILMS) return stop('--still goes with cinematics only.')
     const planned = filmRun(product, own)
     const page = await browser()
     const { light } = ready(planned, page)
@@ -446,7 +532,8 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
     case 'add': {
       const { id, folder } = await find(rest[0])
       const platform = o.platform === undefined ? undefined : one('platform', o.platform, AssetPlatform.options)
-      const device = o.device === undefined ? undefined : one('device', o.device, DEVICE_IDS)
+      if (o.device !== undefined && !deviceNamed(o.device))
+        stop(`There is no device "${o.device}". There are: ${LISTED.map(publicId).join(', ')}.`)
       const as = o.as === undefined ? undefined : one('kind', o.as, ['logo', 'screenshot', 'recording'] as const)
       const paths: string[] = []
       for (const given of rest.slice(1)) {
@@ -459,7 +546,7 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
       paths.sort((a, b) => byName(basename(a), basename(b)))
       const before = (await store.open(id)).product.assets
       const page = await browser()
-      const added: { name: string; kind: string; device?: DeviceId; replaced: boolean; remark?: string }[] = []
+      const added: { name: string; kind: string; device?: string; replaced: boolean; remark?: string }[] = []
       const problems: string[] = []
       for (const path of paths) {
         const name = basename(path)
@@ -496,16 +583,22 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
             const next = withAsset(p, asset, before)
             replaced = next.replaced
             const shot = next.product.assets.find((a) => a.hash === asset.hash && a.kind !== 'logo')
-            if (device && shot) next.product = withDevice(next.product, shot.id, device)
+            if (o.device && shot) next.product = withDevice(next.product, shot.id, deviceFor(o.device, asset))
             target = next.product.assets.find((a) => a.id === shot?.id)?.device
             // The first logo is the product's, and so is one that was named as such.
             const own = next.product.assets.find((a) => a.hash === asset.hash && a.kind === 'logo')
             if (!own || (p.brand.logoAssetId && as !== 'logo')) return next.product
             return { ...next.product, brand: { ...next.product.brand, ...colours, logoAssetId: own.id } }
           })
-          added.push({ name, kind, ...(target ? { device: target } : {}), replaced, ...(remark ? { remark } : {}) })
+          added.push({
+            name,
+            kind,
+            ...(target ? { device: publicId(target) } : {}),
+            replaced,
+            ...(remark ? { remark } : {}),
+          })
           step(
-            `${replaced ? 'Replaced' : 'Added'} ${name} (${kind}, ${seen.width}×${seen.height}${target ? `, for ${target}` : ''})`,
+            `${replaced ? 'Replaced' : 'Added'} ${name} (${kind}, ${seen.width}×${seen.height}${target ? `, for ${publicId(target)}` : ''})`,
           )
           if (remark) step(`${name}: ${remark}`)
         } catch (e) {
@@ -528,24 +621,34 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
     case 'show': {
       const { id, folder } = await find(rest[0])
       const { product } = await store.open(id)
+      if (rest[1]) return await showAt(product, rest[1], await mine())
       const s = summary(product, folder)
       give(s, inWords(s))
       return 0
     }
     case 'set': {
       const { id, folder } = await find(rest[0])
-      const given = rest[1] ?? stop('Give the change as JSON, as a JSON file, or - for standard input.')
-      const input = await data(given, 'The change')
+      const address = rest.length > 2 || (rest[1] && isAddress(rest[1])) ? rest[1] : undefined
+      const change_ = address ? rest[2] : rest[1]
+      const input = await data(
+        change_ ?? stop('Give the change as JSON, as a JSON file, or - for standard input.'),
+        'The change',
+      )
       const own = await mine()
-      const product = await change(id, (p) => applyChange(p, input, own))
+      const product = await change(id, (p) =>
+        address ? applyChangeAt(p, wholeAddress(address, own, p), input, own) : applyChange(p, input, own),
+      )
       const s = summary(product, folder)
-      give({ saved: true, project: s }, 'Saved.')
+      if (address) {
+        const at = wholeAddress(address, own, product)
+        give({ saved: true, now: describeAt(product, at) }, `Saved for ${addressOf(at)}.`)
+      } else give({ saved: true, project: s }, 'Saved.')
       return 0
     }
     case 'check': {
-      const { product, own } = await forRun(rest[0])
+      const { own, runs } = await forRun(rest[0])
       let bad = false
-      const look = async (id: string) => {
+      const look = async ({ kit: id, product }: Run) => {
         const planned = sceneRun(product, id, own)
         if (planned) {
           const scene = describeScene(planned)
@@ -573,9 +676,9 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
         }
       }
       const out: Awaited<ReturnType<typeof look>>[] = []
-      for (const id of asked(rest.slice(1))) out.push(await look(id))
+      for (const run of single(runs)) out.push(await look(run))
       give(
-        out,
+        out.map((k, i) => ({ ...k, ...(runs[i]!.at?.made ? { address: addressOf(runs[i]!.at as At) } : {}) })),
         out
           .map((k) => {
             if (!('pictures' in k) || !k.pictures)
@@ -619,37 +722,39 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
       return bad ? 1 : 0
     }
     case 'preview': {
-      const { product, folder, own } = await forRun(rest[0])
-      const list = asked(rest.slice(1))
+      const { folder, own, runs } = await forRun(rest[0])
       const files: string[] = []
       const faults: string[] = []
       let looked = false
       let room = way.room ?? 0
-      if (o.still !== undefined) return await trial(product, folder, own, list)
+      if (o.still !== undefined) return await trial(folder, own, runs)
       if (o.quality ?? o.samples ?? o.resolution ?? o.fps)
         stop('Add --still <second> to see one frame of a film in that quality. The usual preview is always the same.')
-      for (const [i, id] of list.entries()) {
-        const scene = sceneRun(product, id, own)
+      for (const [i, { kit: id, product, at, name: asked }] of runs.entries()) {
+        const all = o.all || (at && !at.made)
+        const scene = all ? undefined : sceneRun(product, id, own)
         const rows =
-          id === FILMS
-            ? filmRows(product, own)
-            : id === MOCKUPS.id && o.all
-              ? mockupRows(product, own, (await browser()).able.webgl)
-              : scene
-                ? sceneRows(scene)
-                : kitRows(product, id, own)
-        const name = `${id}${o.all ? '-all' : ''}.png`
-        step(`Drawing ${id}…`)
+          at && !at.made
+            ? await rowsAt(product, at.kit, at.device, own)
+            : id === FILMS
+              ? filmRows(product, own)
+              : id === MOCKUPS.id && o.all
+                ? mockupRows(product, own, (await browser()).able.webgl)
+                : scene
+                  ? sceneRows(scene)
+                  : kitRows(product, id, own)
+        const name = `${asked.replace(/\/$/, '').replaceAll('/', '-').slice(0, 72)}${o.all ? '-all' : ''}.png`
+        step(`Drawing ${asked}…`)
         const page = await browser()
         // What a small one leaves over is for the next.
-        const most = way.show ? Math.max(1, Math.floor(room / (list.length - i))) : 0
+        const most = way.show ? Math.max(1, Math.floor(room / (runs.length - i))) : 0
         const { views } = await page.ask<{ views: string[] }>({ do: 'sheet', product, name, rows, most })
         for (const v of views) room -= v.length
         way.show?.(views)
         files.push(join(folder, 'exports', 'previews', name))
-        const film = id === FILMS && !o.all ? filmRun(product, own) : undefined
+        const film = id === FILMS && !all ? filmRun(product, own) : undefined
         const seen = scene ?? (film?.job.say && !film.missing ? film : undefined)
-        if (seen && !o.all) {
+        if (seen && !all) {
           looked = true
           faults.push(...(await faultsIn(product, seen)).problems)
         }
@@ -658,16 +763,16 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
       return 0
     }
     case 'export': {
-      const { product, folder, own } = await forRun(rest[0])
-      const list = asked(rest.slice(1))
-      if (o.still !== undefined && !(list.length === 1 && list[0] === FILMS)) stop('--still goes with cinematics only.')
+      const { folder, own, runs } = await forRun(rest[0])
+      if (o.still !== undefined && !(runs.length === 1 && runs[0]!.kit === FILMS))
+        stop('--still goes with cinematics only.')
       const results: (Exported & { kit: string; light?: string })[] = []
       const page = await browser()
       if (page.able.software) say('No graphics card can be used here, so the processor draws. That is slow for films.')
-      for (const id of list) {
+      for (const { kit: id, product, name } of single(runs)) {
         const planned = sceneRun(product, id, own) ?? (id === FILMS ? filmRun(product, own) : undefined)
         if (!planned) {
-          step(`Exporting ${id}…`)
+          step(`Exporting ${name}…`)
           const { planned } = kitRun(product, id, own)
           const made = await page.ask<Exported>({ do: 'kit', product, folder, kit: id, plan: planned })
           results.push({ kit: id, ...made })
@@ -759,7 +864,7 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
             about: f.about ?? '',
             ...madeFor(f),
             look: f.stage.look,
-            devices: f.devices.map((d) => `${d.id}: ${d.device} shows ${d.slot}`),
+            devices: f.devices.map((d) => `${d.id}: ${publicId(d.device)} shows ${d.slot}`),
           }))
           const others = templatesOf(blank, kit, own.templates).map((t) => ({
             id: t.id,
@@ -778,18 +883,28 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
             ...madeFor(f),
             seconds: Number(secondsOf(f).toFixed(1)),
             look: f.stage.look,
-            devices: f.devices.map((d) => `${d.id}: ${d.device} shows ${d.slot}`),
+            devices: f.devices.map((d) => `${d.id}: ${publicId(d.device)} shows ${d.slot}`),
           })),
+        // A folding phone is one device with two screens.
         devices: () =>
-          Object.entries(DEVICES).map(([id, d]) => {
-            const angles = anglesOf(id as DeviceId)
-            const screen = foldingOf(id as DeviceId)?.isOpen ? 'inner screen' : 'outer screen'
+          LISTED.map((id) => {
+            const folding = foldingOf(id)
+            const sizeOf = (one: DeviceId) => {
+              const d = DEVICES[one]
+              return 'screen' in d ? `${d.screen[0]}×${d.screen[1]}` : 'any size'
+            }
+            const [out, in_] = [anglesOf(id), folding && anglesOf(folding.open)]
             return {
-              id,
-              name: d.name,
-              captures: 'screen' in d ? `${d.screen[0]}×${d.screen[1]}` : 'any size',
-              shares: alikeIn3d(id as DeviceId).filter((other) => other !== id),
-              ...(angles ? { fold: `${screen}, "fold" ${angles[0]} to ${angles[1]}` } : {}),
+              id: publicId(id),
+              name: DEVICES[id].name,
+              captures: folding ? `${sizeOf(id)} outer screen, ${sizeOf(folding.open)} inner screen` : sizeOf(id),
+              shares: alikeIn3d(id)
+                .filter((other) => other !== id && !isHidden(other))
+                .map(publicId),
+              ...(out && in_
+                ? { fold: `outer screen, "fold" ${out[0]} to ${out[1]}; inner screen, "fold" ${in_[0]} to ${in_[1]}` }
+                : {}),
+              before: [id, ...(folding ? [folding.open] : [])].filter((old) => old !== publicId(id)),
             }
           }),
         fonts: () => Object.entries(FONTS).map(([id, f]) => ({ id, name: f.name })),
@@ -802,16 +917,7 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
       }
       const what = one('list', rest[0] ?? '', Object.keys(lists))
       const found = await lists[what]!()
-      give(
-        found,
-        found
-          .map((r) =>
-            Object.values(r)
-              .map((v) => (Array.isArray(v) ? `\n    ${v.join('\n    ')}` : String(v)))
-              .join('  '),
-          )
-          .join('\n') || 'None.',
-      )
+      give(found, inLines(found))
       return 0
     }
     case 'template': {
@@ -877,6 +983,130 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
       return stop(`There is no command "${command}". "storelit help" shows them.`)
   }
 
+  /** An address with a preset. */
+  function wholeAddress(text: string, own: Own, product: Product): At {
+    const { kit, device, made } = readAddress(text, own, product)
+    if (device && made) return { kit, device, made }
+    return stop(
+      device
+        ? `Name a preset: ${kit}/${deviceAt(device)}/<preset>. There are: ${presetsAt(kit, device, own, product).map(slugOf).join(', ')}.`
+        : `Name a device and a preset, as in ${kit}/iphone/hero. The devices are ${[...LISTED.map(publicId), SETS].join(', ')}.`,
+    )
+  }
+  /** What there is at an address: the devices, the presets for one, or what can be changed in a preset. */
+  async function showAt(product: Product, address: string, own: Own) {
+    const { kit, device, made } = readAddress(address, own, product)
+    const link = `http://127.0.0.1:${Number(process.env.STORELIT_PORT || 4178)}/#/p/${product.id}`
+    const captured = (id: At['device']) =>
+      id === SETS ? [] : product.assets.filter((a) => a.device && shutOf(a.device) === shutOf(id)).map((a) => a.name)
+    if (!device) {
+      // One that is no longer offered is there while the project has captures for it.
+      const all: At['device'][] = [...LISTED, ...DEVICE_IDS.filter((id) => isHidden(id) && captured(id).length), SETS]
+      const rows = all.map((id) => {
+        const presets = presetsAt(kit, id, own, product)
+        return {
+          address: `${kit}/${deviceAt(id)}`,
+          name: id === SETS ? 'Device Sets' : DEVICES[id].name,
+          presets: presets.length,
+          captures: captured(id).length,
+          changed: presets.filter((m) => isChangedAt(product, laidOut(product, { kit, device: id, made: m }))).length,
+        }
+      })
+      give(
+        { link: `${link}/${kit}`, devices: rows },
+        rows
+          .map(
+            (r) =>
+              `${r.address}  ${r.name}  ${r.presets} presets${r.address.endsWith(SETS) ? '' : `, ${r.captures} captures`}${r.changed ? `, ${r.changed} changed` : ''}`,
+          )
+          .join('\n'),
+      )
+      return 0
+    }
+    if (!made) {
+      const presets = presetsAt(kit, device, own, product).map((m) => {
+        const at = laidOut(product, { kit, device, made: m })
+        return {
+          address: addressOf(at),
+          name: titleOf(m),
+          kind:
+            'shots' in m ? (m.kit ? 'realistic' : textsOf(m).length ? 'promo film' : 'film without words') : 'simple',
+          problem: missingAt(product, at) ?? null,
+          changed: isChangedAt(product, at),
+        }
+      })
+      const captures = captured(device)
+      give(
+        { link: `${link}/${kit}/${deviceAt(device)}`, captures, presets },
+        [
+          ...presets.map(
+            (p) =>
+              `${p.address}  ${p.name}  ${p.kind}${p.changed ? ', changed' : ''}${p.problem ? `  ${p.problem}` : ''}`,
+          ),
+          ...(device === SETS ? [] : [`Captures: ${captures.join(', ') || 'none'}`]),
+        ].join('\n'),
+      )
+      return 0
+    }
+    const at = laidOut(product, { kit, device, made })
+    const there = inside(product, at)
+    // How far each device can go is measured on the set, by the page that draws it.
+    const planned = 'shots' in at.made && at.made.kit ? planScene(there, at.made) : undefined
+    const page = planned && !planned.missing ? await browser() : undefined
+    const room = page?.able.webgl
+      ? (await page.ask<Looked>({ do: 'look', product: there, planned, formats: planned!.files.map((f) => f.format) }))
+          .room
+      : undefined
+    const found = { ...describeAt(product, { kit, device, made }, room), link: `${link}/${addressOf(at)}` }
+    const { devices, link: _, address: __, name, ...others } = found as typeof found & Record<string, unknown>
+    const words = (v: unknown): string =>
+      typeof v !== 'object' || v === null
+        ? String(v ?? 'none')
+        : 'now' in v
+          ? `${(v as { now: unknown }).now}${'least' in v ? ` (${(v as { least: number }).least} to ${(v as unknown as { most: number }).most})` : 'can' in v ? ` (of ${(v as { can: string[] }).can.join(', ')})` : ''}`
+          : Array.isArray(v)
+            ? v.join(', ') || 'none'
+            : Object.entries(v)
+                .map(([k, x]) => `${k} ${words(x)}`)
+                .join(', ')
+    give(
+      found,
+      [
+        `${addressOf(at)}  ${name}`,
+        ...Object.entries(devices).map(([id, d]) => `  ${id}: ${words(d)}`),
+        ...Object.entries(others).map(([k, v]) => `  ${k}: ${words(v)}`),
+        `  ${found.link}`,
+      ].join('\n'),
+    )
+    return 0
+  }
+  /** Every preset for a device, on that device. */
+  async function rowsAt(product: Product, kit: StageId, device: At['device'], own: Own) {
+    const solid = (await browser()).able.webgl
+    if (!solid && kit !== FILMS)
+      say('Realistic mockups need WebGL, which this browser does not offer, so only simple ones are shown.')
+    const all = presetsAt(kit, device, own, product).map((made) => {
+      const at = laidOut(product, { kit, device, made })
+      return { at, there: inside(product, at) }
+    })
+    if (kit === FILMS)
+      return all.flatMap(({ at, there }) =>
+        filmStrip(there, planFilm(there, at.made as Film, filmDocument(there)), [0.5], 200),
+      )
+    return sheetOf(
+      (solid ? all : []).flatMap(({ at, there }) => ('shots' in at.made ? [planScene(there, at.made)] : [])),
+      all.flatMap(({ at, there }) =>
+        'shots' in at.made
+          ? []
+          : [
+              {
+                id: slugOf(at.made),
+                scenes: plan(there, MOCKUPS, at.made, there.documents[MOCKUPS.id]!).artifacts[0]!.scenes,
+              },
+            ],
+      ),
+    )
+  }
   function kitRows(product: Product, id: string, own: Own) {
     if (!o.all) {
       const { kit, template, planned } = kitRun(product, id, own)
@@ -924,17 +1154,19 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
   }
   /** Every mockup, three in a row. Without 3D only the simple ones, which are then drawn flat. */
   function mockupRows(product: Product, own: Own, solid: boolean) {
-    const threes = <T>(all: T[]) =>
-      Array.from({ length: Math.ceil(all.length / 3) }, (_, i) => all.slice(i * 3, i * 3 + 3))
     if (!solid) say('Realistic mockups need WebGL, which this browser does not offer, so only simple ones are shown.')
-    const realistic = (solid ? listScenes(product, own.scenes) : []).map(({ film }) => {
-      const planned = planScene(product, film)
-      return { planned, format: 'wide' as FormatId, note: nameOf(planned) }
-    })
+    const realistic = (solid ? listScenes(product, own.scenes) : []).map(({ film }) => planScene(product, film))
     const simple = templatesOf(product, MOCKUPS, own.templates).map((t) => {
       const doc = { ...(product.documents[MOCKUPS.id] ?? emptyDocument(t.id)), templateId: t.id }
-      return { id: t.id, scenes: plan(product, MOCKUPS, t, doc).artifacts[0]!.scenes.slice(0, 1) }
+      return { id: t.id, scenes: plan(product, MOCKUPS, t, doc).artifacts[0]!.scenes }
     })
+    return sheetOf(realistic, simple)
+  }
+  /** Mockups in their wide size, three in a row, the realistic ones first. */
+  function sheetOf(scenes: PlannedFilm[], simple: { id: string; scenes: PlannedScene[] }[]) {
+    const threes = <T>(all: T[]) =>
+      Array.from({ length: Math.ceil(all.length / 3) }, (_, i) => all.slice(i * 3, i * 3 + 3))
+    const realistic = scenes.map((planned) => ({ planned, format: 'wide' as FormatId, note: nameOf(planned) }))
     return [
       ...threes(realistic).map((some, i) => ({
         label: i ? '' : 'Realistic mockups',
@@ -945,31 +1177,32 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
       ...threes(simple).map((some, i) => ({
         label: `${i ? '' : 'Simple mockups: '}${some.map((s) => s.id).join(' · ')}`,
         height: 290,
-        scenes: some.flatMap((s) => s.scenes),
+        scenes: some.flatMap((s) => s.scenes.slice(0, 1)),
       })),
     ]
   }
-  function filmRows(product: Product, own: Own) {
+  /** Moments of a film, a part of the way into each of its shots. */
+  function filmStrip(product: Product, planned: PlannedFilm, parts: number[], height: number) {
     const [format = 'wide'] = FORMAT_IDS.filter((f) => !product.cinematics.skip.includes(f))
-    const rows = (planned: PlannedFilm, parts: number[], height: number) => {
-      let start = 0
-      const times = planned.job.film.shots.flatMap((s) => {
-        const at = parts.map((p) => start + s.seconds * p)
-        start += s.seconds
-        return at
-      })
-      const { film } = planned.job
-      return inRows(times, () => (height * FORMATS[format].width) / FORMATS[format].height).map((some, i) => ({
-        label: `${film.id}${planned.missing ? ` · ${planned.missing}` : ''}${i ? ', more' : ''}`,
-        height,
-        film: { planned, format, times: some },
-      }))
-    }
+    let start = 0
+    const times = planned.job.film.shots.flatMap((s) => {
+      const at = parts.map((p) => start + s.seconds * p)
+      start += s.seconds
+      return at
+    })
+    const { film } = planned.job
+    return inRows(times, () => (height * FORMATS[format].width) / FORMATS[format].height).map((some, i) => ({
+      label: `${film.id}${planned.missing ? ` · ${planned.missing}` : ''}${i ? ', more' : ''}`,
+      height,
+      film: { planned, format, times: some },
+    }))
+  }
+  function filmRows(product: Product, own: Own) {
     const one = filmRun(product, own)
     // Words need a moment to come, and every scene of a story has some.
-    if (!o.all) return rows(one, one.job.say ? [0.25, 0.8] : [0.1, 0.5, 0.9], 360)
+    if (!o.all) return filmStrip(product, one, one.job.say ? [0.25, 0.8] : [0.1, 0.5, 0.9], 360)
     return listFilms(product, own.films).flatMap(({ film }) =>
-      rows(planFilm(product, film, filmDocument(product)), [0.5], 200),
+      filmStrip(product, planFilm(product, film, filmDocument(product)), [0.5], 200),
     )
   }
 }
@@ -978,7 +1211,9 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
 function madeFor(made: Film | Template) {
   const screen = hasScreen(made, 'inner') ? 'inner' : 'outer'
   return {
-    for: [...new Set(placesOf(made).flat())],
+    address: slugOf(made),
+    for: [...new Set(placesOf(made).flat())].filter((id) => !isHidden(id)).map(publicId),
+    ...(devicesOf(made).length ? {} : { several: 'kinds of device, so it is under "sets"' }),
     ...(made.otherScreen ? { screen: `${screen} screen, the other one is ${made.otherScreen}` } : {}),
   }
 }

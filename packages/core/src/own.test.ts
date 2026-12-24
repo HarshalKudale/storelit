@@ -6,7 +6,9 @@ import {
   DEVICE_IDS,
   DEVICES,
   type DeviceId,
+  emptyOn,
   foldingOf,
+  isHidden,
   type Product,
   parseProduct,
   SCHEMA_VERSION,
@@ -81,7 +83,7 @@ describe('a new capture', () => {
   it('is for the device whose screen has its size, either way up', () => {
     const type = (id: DeviceId) =>
       DEVICES[id].of === 'android' ? 'android' : id.startsWith('ip') ? 'ios' : id === 'phone' ? 'android' : 'desktop'
-    for (const id of DEVICE_IDS.filter((d) => d !== 'window')) {
+    for (const id of DEVICE_IDS.filter((d) => d !== 'window' && !isHidden(d))) {
       const [w, h] = size(id)
       const p = bring(empty(type(id)), file('a.png', [w, h]), file('b.png', [h, w]))
       expect(p.assets[0]!.device, id).toBe(id)
@@ -104,14 +106,28 @@ describe('a new capture', () => {
   it('never lands on a device of another platform', () => {
     // An iPhone 12 mini and many Android phones have 1080 × 2340.
     const same = [1080, 2340] as const
-    expect(bring(empty('ios'), file('a.png', same)).assets[0]!.device).toBe('iphone-notch')
+    expect(bring(empty('ios'), file('a.png', same)).assets[0]!.device).toBe('iphone')
     expect(bring(empty('android'), file('a.png', same)).assets[0]!.device).toBe('android-round')
     const both = bring(
       empty('android', 'ios'),
       file('a.png', same, { platform: 'android' }),
       file('b.png', same, { platform: 'ios' }),
     )
-    expect(both.assets.map((a) => a.device)).toEqual(['android-round', 'iphone-notch'])
+    expect(both.assets.map((a) => a.device)).toEqual(['android-round', 'iphone'])
+  })
+  it('is never for a device that is no longer offered, and fills the one it goes to', () => {
+    for (const [w, h] of [
+      [1170, 2532],
+      [1284, 2778],
+      [1242, 2688],
+      [1125, 2436],
+      [1080, 2340],
+      [828, 1792],
+    ] as const) {
+      expect(bring(empty('ios'), file('a.png', [w, h])).assets[0]!.device, `${w}×${h}`).toBe('iphone')
+      expect(emptyOn('iphone', w / h), `${w}×${h}`).toBeLessThan(0.005)
+    }
+    expect(bring(empty('android'), file('a.png', size('phone'))).assets[0]!.device).toBe('android-round')
   })
   it('keeps its kind of screen, so stores get what they got before', () => {
     for (const types of [['ios'], ['android'], ['web'], ['android', 'web'], ['web', 'ios']])
@@ -145,7 +161,7 @@ describe('a new capture', () => {
     expect(odd.why).toBeUndefined()
     expect(odd.product.assets[0]!.device).toBe('iphone')
     const other = withDropped({ ...p, cinematics: doc }, file('pro.png', size('iphone-pro')), [], target)
-    expect(other.why).toMatch(/is for “iPhone Pro style”.*not shown on “iPhone style”/)
+    expect(other.why).toMatch(/is for “iPhone Pro Model”.*not shown on “iPhone Base Model”/)
     expect(other.product.assets).toHaveLength(1)
     expect(other.product.cinematics.slots).toEqual({})
   })
@@ -177,7 +193,7 @@ describe('a device in a film or mockup', () => {
     expect(on('trio', 'iphone-pro').files).toEqual(['pro-1.png', 'pro-2.png', 'pro-1.png'])
     expect(on('trio', 'iphone-notch')).toMatchObject({
       files: [undefined, undefined, undefined],
-      missing: 'needs a recording or screenshot for “iPhone style, notch”, 1170 × 2532',
+      missing: 'needs a recording or screenshot for “iPhone Notch Style”, 1170 × 2532',
     })
     for (const f of [...allFilms, ...scenes])
       for (const device of DEVICE_IDS.filter((d) => isFor(f, d))) {
@@ -206,7 +222,7 @@ describe('a device in a film or mockup', () => {
     }
     expect(look()).toEqual([['iphone-pro'], 'pro-1.png', undefined])
     expect(look('iphone')).toEqual([['iphone'], 'small.png', undefined])
-    expect(look('phone')).toEqual([['phone'], undefined, 'needs a screenshot for “Phone, no camera”, 1216 × 2688'])
+    expect(look('phone')).toEqual([['phone'], undefined, 'needs a screenshot for “Plain Phone”, 1216 × 2688'])
   })
   it('keeps a chosen capture for when it comes back', () => {
     const chosen = applyChange(p, {
@@ -317,6 +333,6 @@ describe('mockups and films', () => {
     expect(p.assets[0]!.device && foldingOf(p.assets[0]!.device)?.isOpen).toBe(true)
     const doc = filmDocument(p)
     expect(planFilm(p, film('fold-podium-open'), doc).missing).toBeUndefined()
-    expect(planFilm(p, film('fold-podium'), doc).missing).toMatch(/“Android foldable”/)
+    expect(planFilm(p, film('fold-podium'), doc).missing).toMatch(/“Samsung Fold Style”/)
   })
 })
