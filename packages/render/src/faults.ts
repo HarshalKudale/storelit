@@ -206,24 +206,34 @@ export function createExaminer() {
           })),
         ]
         const at = new THREE.Vector3()
-        const meets = (dx: number, dz: number) =>
-          tests.some(({ points, box, is, side }) =>
-            points.some((p) => {
-              at.set(p.x + dx * side, p.y, p.z + dz * side)
-              return box.containsPoint(at) && is(at)
-            }),
-          )
+        /** Whether they meet somewhere on the way to `x` and `z`. Most points never come near, so those go first. */
+        const meeting = (x: number, z: number) => {
+          const close = tests.flatMap(({ points, box, is, side }) => {
+            const passed = box.clone().union(box.clone().translate(at.set(-x * side, 0, -z * side)))
+            const left = points.filter((p) => passed.containsPoint(p))
+            return left.length ? [{ left, box, is, side }] : []
+          })
+          return (part: number) =>
+            close.some(({ left, box, is, side }) =>
+              left.some((p) => {
+                at.set(p.x + x * part * side, p.y, p.z + z * part * side)
+                return box.containsPoint(at) && is(at)
+              }),
+            )
+        }
         // What stands in something already may leave it any way.
-        const free = !tests.length || meets(0, 0)
+        const free = !tests.length || meeting(0, 0)(0)
         const ways = (way: readonly [number, number], now: number) => {
-          const ends = span(area, [group.position.x, group.position.z], way)
           const until = (end: number) => {
+            if (free || !end) return end
+            const meets = meeting(way[0] * end, way[1] * end)
             const side = Math.sign(end)
-            for (let far = STEP; !free && far < Math.abs(end); far += STEP)
-              if (meets(way[0] * far * side, way[1] * far * side)) return (far - STEP) * side
+            for (let far = STEP; far < Math.abs(end); far += STEP)
+              if (meets(far / Math.abs(end))) return (far - STEP) * side
             return end
           }
-          return [now + until(ends[0]), now + until(ends[1])] as const
+          const [least, most] = span(area, [group.position.x, group.position.z], way)
+          return [now + until(least), now + until(most)] as const
         }
         return [body.id, { right, near, across: ways(axes.right, right), along: ways(axes.near, near) }]
       }),
