@@ -301,13 +301,22 @@ export const OPENS = 90
  * a capture. Any other preset is itself.
  */
 export function laidOut(product: Product, at: At): At {
-  const twin = twinOf(at.made)
-  if (!twin || at.device === SETS || !foldingOf(at.device)) return at
-  const [shut, open] = isOpenOne(at.made) ? [twin, at.made] : [at.made, twin]
-  const angle = angleOf(product, at.device, shut)
+  const both = layoutsOf(at)
+  if (!both || at.device === SETS) return at
+  const angle = angleOf(product, at.device, both.shut)
+  return angle === undefined ? comesAs(product, at) : { ...at, made: angle < OPENS ? both.shut : both.open }
+}
+/** The one that it comes in, before anybody opened or shut it. */
+export function comesAs(product: Product, at: At): At {
+  const both = layoutsOf(at)
+  if (!both) return at
   const lacks = (made: Made) => !!missingAt(product, { ...at, made })
-  const made = angle !== undefined ? (angle < OPENS ? shut : open) : lacks(shut) && !lacks(open) ? open : shut
-  return { ...at, made }
+  return { ...at, made: lacks(both.shut) && !lacks(both.open) ? both.open : both.shut }
+}
+function layoutsOf({ device, made }: At) {
+  const twin = twinOf(made)
+  if (!twin || device === SETS || !foldingOf(device)) return undefined
+  return isOpenOne(made) ? { shut: twin, open: made } : { shut: made, open: twin }
 }
 /** How far a foldable was opened in a preset. Kept with the shut layout, whose screen could be on at any such angle. */
 function angleOf(product: Product, device: DeviceId, shut: Made): number | undefined {

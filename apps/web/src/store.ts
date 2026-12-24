@@ -33,7 +33,7 @@ interface State {
   retry(): void
   /** Gives up the changes that could not be saved. */
   drop(): void
-  /** `merge` joins rapid changes of one control into a single undo step. */
+  /** `merge` joins rapid changes of one control into a single undo step, and all of one gesture. */
   update(change: (p: Product) => Product, merge?: string): void
   undo(): void
   redo(): void
@@ -50,6 +50,18 @@ let dirty = false
 let stale = false
 let opened = 0
 let lastMerge = { key: '', at: 0 }
+let gestures = 0
+/** What joins everything that one hand does until it lets go, however long it rests in between. */
+export const newGesture = () => `${GESTURE}${++gestures}`
+const GESTURE = 'gesture-'
+const joins = (merge: string) =>
+  merge !== '' && lastMerge.key === merge && (merge.startsWith(GESTURE) || performance.now() - lastMerge.at < 800)
+/** A change that is still being worked out, and the `merge` that it will come with. */
+let coming: { merge: string; callOff(): void } | undefined
+/** Whoever works out a change says so, and when it is done. Undone meanwhile, it must not come after all. */
+export const announce = (change: typeof coming) => {
+  coming = change
+}
 
 /** Takes in what was changed outside this window. Undo goes on taking back only what was done in it. */
 async function takeIn(id: string) {
@@ -220,13 +232,18 @@ export const useStore = create<State>((set, get) => ({
     const current = get().product
     if (!current) return
     const product = change(current)
-    const now = performance.now()
-    const joined = merge !== '' && lastMerge.key === merge && now - lastMerge.at < 800
-    lastMerge = { key: merge, at: now }
+    const joined = joins(merge)
+    lastMerge = { key: merge, at: performance.now() }
     set((s) => ({ product, past: joined ? s.past : [...s.past.slice(-99), current], future: [] }))
     schedule()
   },
   undo() {
+    if (coming) {
+      const { merge, callOff } = coming
+      callOff()
+      // Nothing of it is here yet, so there is nothing else to take back.
+      if (!joins(merge)) return
+    }
     const { past, product, future } = get()
     const previous = past.at(-1)
     if (!previous || !product) return

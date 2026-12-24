@@ -1,7 +1,21 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { chromium, expect, type Page, test } from '@playwright/test'
-import { captures, menu, path, pick, picks, remove, saveAs, toArea, toDevice } from './pages'
+import { chromium, expect, type Locator, type Page, test } from '@playwright/test'
+import {
+  captures,
+  menu,
+  number,
+  onPicture,
+  path,
+  pick,
+  picks,
+  remove,
+  saveAs,
+  screenOf,
+  selectDevice,
+  toArea,
+  toDevice,
+} from './pages'
 
 /** Templates and films that people keep as their own, for every product. */
 async function create(page: Page, name: string) {
@@ -132,10 +146,12 @@ test('both kinds of mockup are on one page, and each keeps what was changed in i
   // On another phone it is as it came. What is added there is for that one.
   await toDevice(page, 'Mockups', 'Samsung Ultra Style', 'Edge of night')
   await expect(light).not.toHaveValue('glow')
-  const screens = page.getByRole('region', { name: 'Screens' })
-  await expect(screens).toContainText('Empty')
+  await expect(page.getByRole('region', { name: 'Devices' })).toContainText('Empty')
+  await selectDevice(page, 'Phone')
+  await expect(screenOf(page)).toContainText('Empty')
   await captures(page).getByLabel('Add captures for Samsung Ultra Style').setInputFiles(['fixtures/phone-2.png'])
-  await expect(screens).toContainText('phone-2.png')
+  await expect(screenOf(page)).toContainText('Shows phone-2.png')
+  await page.getByRole('button', { name: 'Back to the scene' }).click()
   await light.selectOption('glow')
   await saveAs(page, 'mockup', 'Neon')
   const [file] = named('studio', 'Neon')
@@ -195,61 +211,78 @@ test('both kinds of mockup are on one page, and each keeps what was changed in i
 test('a device of a realistic mockup is turned and moved, and stays that way in one’s own', async ({ page }) => {
   await create(page, 'Mover')
   await toDevice(page, 'Mockups', 'Google Pixel Style', 'On marble')
-  const phone = page.getByRole('group', { name: 'Position of phone' })
-  const slider = (name: RegExp) => phone.getByRole('slider', { name })
+  const phone = onPicture(page).getByRole('button', { name: 'Phone' })
+  const [turn, lean] = ['Turn phone', 'Lean phone'].map((name) => page.getByRole('slider', { name }))
+  const [turned, leaned, across, forward] = (['Turn', 'Lean back', 'Sideways', 'Forward'] as const).map((name) =>
+    number(page, name),
+  )
+  const put = async (field: Locator, n: number) => {
+    await field.fill(String(n))
+    await field.press('Enter')
+  }
+  const reset = page.getByRole('button', { name: 'Reset this device' })
   const notes = page.getByRole('status', { name: 'Position notes' })
+  // Drawn and measured by the processor here, beside other tests.
+  await expect(phone).toBeVisible({ timeout: 120_000 })
+  await selectDevice(page, 'Phone')
   // What lies on its back can be turned right round, but not leaned.
-  await expect(slider(/^Turn/)).toHaveAttribute('max', '180')
-  await expect(slider(/^Lean/)).toHaveCount(0)
+  await expect(turn!).toHaveAttribute('max', '180')
+  await expect(turned!).toHaveAttribute('max', '180')
+  await expect(lean!).toHaveCount(0)
+  await expect(leaned!).toHaveCount(0)
 
   await pick(page, 'Leaf shade')
-  await expect(slider(/^Turn/)).toHaveValue('14')
-  const across = slider(/^Left, right/)
-  // Drawn and measured by the processor here, beside other tests.
-  await expect(across).toBeEnabled({ timeout: 120_000 })
-  await expect(phone.getByRole('button', { name: 'Reset' })).toBeDisabled()
+  // What was selected belongs to the mockup it was selected in.
+  await expect(turned!).toHaveCount(0)
+  await selectDevice(page, 'Phone')
+  await expect(turned!).toHaveValue('14')
+  await expect(reset).toBeDisabled()
   await expect(notes).toBeEmpty()
-  await across.press('End')
-  await expect(across).toHaveAttribute('aria-valuetext', '30.0 cm')
+  await put(across!, 99)
+  await expect(across!).toHaveValue('30', { timeout: 60_000 })
   await expect(notes).toContainText('Phone: outside the picture.', { timeout: 60_000 })
   await expect(path(page)).toContainText('changed')
   // The wall ends the way back.
-  await slider(/^Back, front/).press('Home')
-  const back = Number(await slider(/^Back, front/).inputValue())
-  expect(back).toBeLessThan(-0.5)
-  expect(back).toBeGreaterThan(-1.7)
+  await put(forward!, -99)
+  await expect.poll(async () => Number(await forward!.inputValue()), { timeout: 60_000 }).toBeLessThan(-5)
+  expect(Number(await forward!.inputValue())).toBeGreaterThan(-17)
 
-  await phone.getByRole('button', { name: 'Reset' }).click()
-  await expect(across).toHaveValue('0')
+  await reset.click()
+  await expect(across!).toHaveValue('0')
   await expect(path(page)).not.toContainText('changed')
   await expect(notes).toBeEmpty({ timeout: 60_000 })
   await page.getByRole('button', { name: 'Undo' }).click()
-  await expect(across).toHaveAttribute('aria-valuetext', '30.0 cm')
-  await phone.getByRole('button', { name: 'Reset' }).click()
+  await expect(across!).toHaveValue('30')
+  await reset.click()
 
-  for (let n = 0; n < 4; n++) await slider(/^Turn/).press('ArrowLeft')
-  for (let n = 0; n < 9; n++) await slider(/^Lean back/).press('ArrowRight')
-  for (let n = 0; n < 10; n++) await across.press('ArrowRight')
-  await expect(across).toHaveAttribute('aria-valuetext', '2.0 cm')
+  for (let n = 0; n < 4; n++) await turn!.press('ArrowLeft')
+  for (let n = 0; n < 9; n++) await lean!.press('ArrowRight')
+  for (let n = 0; n < 4; n++) await phone.press('ArrowRight')
+  await expect(across!).toHaveValue('2', { timeout: 60_000 })
   await saveAs(page, 'mockup', 'Aside')
   const moved = { right: 0.2, near: 0, turn: -4, lean: 9 }
   const [file] = named('studio', 'Aside')
   expect(JSON.parse(readFileSync(join(own('studio'), file!), 'utf8')).devices[0].moved).toEqual(moved)
+  await selectDevice(page, 'Phone')
   // There is nothing to set back in it, as this is how it is now.
-  await expect(phone.getByRole('button', { name: 'Reset' })).toBeDisabled()
-  await expect(slider(/^Turn/)).toHaveValue('10')
+  await expect(reset).toBeDisabled()
+  await expect(turned!).toHaveValue('10')
   await pick(page, 'Leaf shade')
-  await expect(slider(/^Turn/)).toHaveValue('14')
+  await selectDevice(page, 'Phone')
+  await expect(turned!).toHaveValue('14')
 
   // Moved again, it is still there after the page is opened anew.
-  await slider(/^Turn/).press('ArrowRight')
+  await turn!.press('ArrowRight')
+  await expect(turned!).toHaveValue('15')
   await expect(page.getByRole('status').filter({ hasText: /^Saved$/ })).toBeVisible()
   await page.reload()
-  await expect(slider(/^Turn/)).toHaveValue('15')
+  await selectDevice(page, 'Phone')
+  await expect(turned!).toHaveValue('15')
   // Films move their devices themselves.
   await toDevice(page, 'Cinematics', 'Google Pixel Style', 'Hero')
   await expect(page.getByRole('region', { name: 'Screens' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Position' })).toHaveCount(0)
+  await expect(onPicture(page)).toHaveCount(0)
   await toDevice(page, 'Mockups', 'Google Pixel Style', 'Aside')
   await remove(page)
   await expect(page.getByRole('link', { name: 'Leaf shade' })).toBeVisible()

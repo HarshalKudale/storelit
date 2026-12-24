@@ -44,8 +44,9 @@ screenshots.
 ## Your screenshots
 
 In a store kit your screenshots are along the bottom. Select a picture or a device, then click the one to show there; the
-one in use has a blue frame. In a mockup or film they are on the right, under **Screens**: only those of the device whose
-screen is selected. "Add assets…" and the plus take more files without leaving. To put them in order, write their headlines or replace a
+one in use has a blue frame. In a mockup or film they are on the right, and only those of the device that is selected: in a
+photographed mockup click it on the picture, in a film choose its screen under **Screens**. **Auto** there lets a screen take
+the first one that no other screen has. "Add assets…" and the plus take more files without leaving. To put them in order, write their headlines or replace a
 file, open **Assets**.
 
 You can also **drag files from your computer onto the editor**, anywhere and at any time. They join the assets of the
@@ -90,7 +91,7 @@ kits follow the platform a screenshot came from, mockups and films the device it
 kind at once: "From the template" goes back. A file made for one section of a store and showing another device
 has the right size but may confuse people, so the kit says so.
 
-**A folding phone** is one device with two screens and one hinge. **Hinge**, on the right, opens and closes it: up to 90° its
+**A folding phone** is one device with two screens and one hinge. **Hinge**, on the right, opens and closes it; in a photographed mockup select the phone first. Up to 90° its
 outer screen is on, from there the inner one, and the inner screenshot bends with it. Some presets have a layout for each
 screen, since an open phone is about twice as wide as a shut one, and the hinge changes to the other at 90°. Each screen
 shows screenshots of its own. Which screen
@@ -136,11 +137,18 @@ light, the colours, where the devices stand and what each screen shows. They are
 films: see [Quality](#quality). Real light needs WebGPU; without it pictures are made with the simpler light, and the editor
 says so. Without WebGL there are only the flat ones.
 
-**Position**, on the right of a photographed one, turns each device, leans it back and moves it left, right, back and to the
-front. Camera and light stay where they are. A device stays on what it stands on, so the sliders end where its block or the
-free floor does, or where something is in its way, and after 30 cm at the latest. Laptops and monitors, and a phone that lies on a table, can be turned
-and moved but not leaned. Yellow lines say when a screen is hidden, cut off by the edge of the picture or turned away, and
-in which sizes. "Reset" puts one device back.
+**Take hold of a device** in a photographed one to move it: left, right, back and to the front. Click it, and a ring lies on the
+ground around it. Drag the ring to turn the device, and pull the knob above it down to lean it back. Camera and light stay where
+they are. A device stays on what it stands on, so it stops where its block or the free floor ends, and after 30 cm at the
+latest; the dashed line shows how far it can go. It slides along whatever is in its way. Laptops and monitors, and a phone that
+lies on a table, can be turned and moved but not leaned. One undo takes back one drag, and Shift turns and leans in steps of 15°.
+
+By keyboard, Tab goes to each device, and after them to the ring and the knob of the selected one. The arrow keys move a device by half a centimetre and with Shift by
+five, or turn and lean it by 1° and with Shift to the next 15°. Escape, or a click beside the device, goes back to the scene.
+
+On the right are the light, the colours and the devices, or what belongs to the device that is selected: its screenshot, its hinge
+and its position in numbers. Yellow lines say when a screen is hidden, cut off by the edge of the picture or turned away, and in
+which sizes. "Reset this device" gives back everything it came with.
 
 **Flat colour** ones are drawn at once, on flat shapes and colours, in 2400×1350, 2000×2000 and 1600×2000. Angles, colours
 and positions are changed on the canvas like in any kit.

@@ -93,7 +93,7 @@ import {
 import { emptyDocument, type Plan, placeKey, placeOfLayer, plan, templateOf, templatesOf, withScreen } from './index'
 import { changedQuality, kindOf, PRESET_IDS, qualityInWords, RESOLUTION_IDS, SAMPLES, SPEEDS } from './quality'
 import { isClose, slotIn } from './story'
-import { type Looked, sceneOf, studioDocument, withStudioDocument } from './studio'
+import { LEANS, type Looked, sceneOf, studioDocument, turnsOf, withStudioDocument } from './studio'
 import { withCaption, withWords } from './words'
 
 const Color = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Give a colour as #rrggbb.')
@@ -945,13 +945,7 @@ const range = (now: number, [least, most]: readonly [number, number]): Range => 
   least: Math.round(Math.min(least, now) * 100) / 100,
   most: Math.round(Math.max(most, now) * 100) / 100,
 })
-/** How far a device of a realistic mockup can be turned about, so that some of its screen is still seen. */
-export const turnsOf = (scene: Film, { place }: Pick<Film['devices'][number], 'place'>): readonly [number, number] => {
-  const from = scene.shots[0]!.from.yaw
-  return place.pitch < 45 ? [from - 80, from + 80] : [-180, 180]
-}
-export const LEANS = [0, 60] as const
-/** The same for a device of a simple one. */
+/** How far a device of a simple mockup can be turned, and leaned. */
 const FACING = [-80, 80] as const
 const TIPPED = [-90, 90] as const
 /**

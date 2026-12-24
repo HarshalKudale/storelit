@@ -9,7 +9,7 @@ import {
   placeOfSlot,
   WORD_RULES,
 } from '@storelit/core'
-import { type Film, FPS, LOOK_NAMES, looksOf } from '@storelit/films'
+import { calledIn, coloursOf, type Film, FPS, LOOK_NAMES, looksOf } from '@storelit/films'
 import { type DeviceId, type FilmDocument, shapeOf } from '@storelit/schema'
 import { useRef, useState } from 'react'
 import { filmWorker } from '../worker/film'
@@ -101,7 +101,9 @@ export function useStageAim(film: Film, { job }: PlannedFilm, slot: string, doc:
   const made = (on = slot): Aim & { slot: string } => ({
     key: on,
     slot: on,
-    name: slotName(on, deviceOf(film, job.film, on)),
+    name: film.kit
+      ? `the ${calledIn(film.devices.find((d) => d.slot === on)!)}`
+      : slotName(on, deviceOf(film, job.film, on)),
     target: {
       on: 'film',
       film,
@@ -138,7 +140,124 @@ export const Aimed = ({ shapes, ratio }: { shapes: Outlines[number]['outline'][]
   </svg>
 )
 
-/** Light, colours, screens and hinges of the film or scene on show. */
+/** The light and the colours of the film or scene on show: those that are seen in it, by what they paint. */
+export function Look({
+  film,
+  planned,
+  doc,
+  change,
+}: {
+  film: Film
+  planned: PlannedFilm
+  doc: FilmDocument
+  change: Change
+}) {
+  const { product } = useHere()
+  const drawn = planned.job.film
+  const own = doc.theme[film.id] ?? {}
+  const setColours = (colours: Record<string, string>, merge?: string) =>
+    change((d) => ({ ...d, theme: { ...d.theme, [film.id]: colours } }), merge)
+  const looks = looksOf(film)
+  const colours = coloursOf(drawn)
+  return (
+    <>
+      {looks.length > 1 && (
+        <Section title="Light">
+          <select
+            aria-label="Light"
+            className="field py-0.5 text-xs"
+            value={drawn.stage.look}
+            onChange={(e) => change((d) => ({ ...d, looks: { ...d.looks, [film.id]: e.target.value } }))}
+          >
+            {looks.map((id) => (
+              <option key={id} value={id}>
+                {LOOK_NAMES[id]}
+              </option>
+            ))}
+          </select>
+        </Section>
+      )}
+      <Section title="Colours">
+        {colours.map(({ key, name }) => (
+          <label key={key} className="flex min-h-7 cursor-pointer items-center justify-between gap-2 text-xs">
+            {name}
+            <input
+              type="color"
+              className="h-6 w-9 shrink-0 cursor-pointer border-0 bg-transparent p-0"
+              value={drawn.theme[key]}
+              onChange={(e) => setColours({ ...own, [key]: e.target.value }, `film-${key}`)}
+            />
+          </label>
+        ))}
+        <div className="flex gap-1">
+          {!film.story?.colours && colours.some(({ key }) => key === 'accent' || key === 'alt') && (
+            <button
+              type="button"
+              className="btn"
+              onClick={() => setColours({ ...own, accent: product.brand.accent, alt: product.brand.primary })}
+            >
+              Use logo colours
+            </button>
+          )}
+          <button type="button" className="btn" disabled={!Object.keys(own).length} onClick={() => setColours({})}>
+            {film.story?.colours ? 'Follow the logo' : 'Reset'}
+          </button>
+        </div>
+      </Section>
+    </>
+  )
+}
+
+/** Second at which the recording on a screen starts. */
+export function StartsAt({
+  film,
+  planned,
+  slot,
+  change,
+}: {
+  film: Film
+  planned: PlannedFilm
+  slot: string
+  change: Change
+}) {
+  const asset = planned.media[slot]
+  const key = inFilm(film, slot)
+  if (!asset || !isVideo(asset)) return null
+  return (
+    <label className="flex items-center gap-1 text-[11px] text-dim">
+      Starts at
+      <input
+        type="number"
+        min={0}
+        step={0.5}
+        className="w-14 rounded border border-line bg-app px-1"
+        value={planned.job.starts[slot] ?? 0}
+        onChange={(e) => {
+          const start = { asset: asset.id, at: Math.max(0, Number(e.target.value) || 0) }
+          change((d) => ({ ...d, starts: { ...d.starts, [key]: start } }), key)
+        }}
+      />
+      s
+    </label>
+  )
+}
+
+/** What is worth knowing about the captures in it. */
+export function Notes({ planned }: { planned: PlannedFilm }) {
+  const notes = planned.issues.filter((i) => !WORD_RULES.includes(i.rule))
+  if (!notes.length) return null
+  return (
+    <Section title="Notes">
+      {notes.map((i) => (
+        <p key={i.message} className="text-[11px] text-warn">
+          {i.message}
+        </p>
+      ))}
+    </Section>
+  )
+}
+
+/** The settings of a film: light, colours, screens and hinges. */
 export function Settings({
   at,
   film,
@@ -163,59 +282,9 @@ export function Settings({
 }) {
   const { product } = useHere()
   const captures = product.assets.filter((a) => a.kind !== 'logo')
-  const setColours = (colours: Record<string, string>, merge?: string) =>
-    change((d) => ({ ...d, theme: { ...d.theme, [film.id]: colours } }), merge)
-  const looks = looksOf(film)
-  const notes = planned.issues.filter((i) => !WORD_RULES.includes(i.rule))
   return (
     <>
-      {looks.length > 1 && (
-        <Section title="Light">
-          <select
-            aria-label="Light"
-            className="field py-0.5 text-xs"
-            value={planned.job.film.stage.look}
-            onChange={(e) => change((d) => ({ ...d, looks: { ...d.looks, [film.id]: e.target.value } }))}
-          >
-            {looks.map((id) => (
-              <option key={id} value={id}>
-                {LOOK_NAMES[id]}
-              </option>
-            ))}
-          </select>
-        </Section>
-      )}
-      <Section title="Colours">
-        <div className="flex justify-between text-[11px] text-dim">
-          {(['ground', 'ink', 'accent', 'alt'] as const).map((key) => (
-            <label key={key} className="flex items-center gap-1 capitalize">
-              <input
-                type="color"
-                className="h-5 w-6 border-0 bg-transparent p-0"
-                value={planned.job.film.theme[key]}
-                onChange={(e) => setColours({ ...doc.theme[film.id], [key]: e.target.value }, `film-${key}`)}
-              />
-              {key}
-            </label>
-          ))}
-        </div>
-        <div className="flex gap-1">
-          {!film.story?.colours && (
-            <button
-              type="button"
-              className="btn"
-              onClick={() =>
-                setColours({ ...doc.theme[film.id], accent: product.brand.accent, alt: product.brand.primary })
-              }
-            >
-              Use logo colours
-            </button>
-          )}
-          <button type="button" className="btn" onClick={() => setColours({})}>
-            {film.story?.colours ? 'Follow the logo' : 'Reset'}
-          </button>
-        </div>
-      </Section>
+      <Look film={film} planned={planned} doc={doc} change={change} />
       <Section title="Screens">
         {slots.map((s) => {
           const asset = planned.media[s]
@@ -242,23 +311,7 @@ export function Settings({
                 <div className="min-w-0 grow space-y-1">
                   <b className="block">{name}</b>
                   <span className="block truncate text-dim">{asset?.name ?? (film.story ? 'Left out' : 'Empty')}</span>
-                  {asset && isVideo(asset) && (
-                    <label className="flex items-center gap-1 text-dim">
-                      Starts at
-                      <input
-                        type="number"
-                        min={0}
-                        step={0.5}
-                        className="w-14 rounded border border-line bg-app px-1"
-                        value={planned.job.starts[s] ?? 0}
-                        onChange={(e) => {
-                          const start = { asset: asset.id, at: Math.max(0, Number(e.target.value) || 0) }
-                          change((d) => ({ ...d, starts: { ...d.starts, [key]: start } }), key)
-                        }}
-                      />
-                      s
-                    </label>
-                  )}
+                  <StartsAt film={film} planned={planned} slot={s} change={change} />
                   {key in doc.slots && (
                     <button
                       type="button"
@@ -290,15 +343,7 @@ export function Settings({
         })}
       </Section>
       <Hinge at={at} made={film} devices={planned.job.film.devices} />
-      {notes.length > 0 && (
-        <Section title="Notes">
-          {notes.map((i) => (
-            <p key={i.message} className="text-[11px] text-warn">
-              {i.message}
-            </p>
-          ))}
-        </Section>
-      )}
+      <Notes planned={planned} />
     </>
   )
 }

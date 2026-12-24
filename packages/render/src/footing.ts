@@ -57,7 +57,8 @@ const along = (way: Point, points: readonly Point[]) => {
   const all = points.map((p) => dot(way, p))
   return [Math.min(...all), Math.max(...all)] as const
 }
-const isWithin = (limits: readonly Limit[], p: Point) => limits.every(({ way, most }) => dot(way, p) <= most + 1e-6)
+export const isWithin = (limits: readonly Limit[], p: Point) =>
+  limits.every(({ way, most }) => dot(way, p) <= most + 1e-6)
 
 /** The point of an area that is nearest to one. */
 export function nearest({ corners, limits }: Area, p: Point): Point {
@@ -184,7 +185,16 @@ export function areaFor(film: Film, footing: Footing, home: Place, foot: Foot): 
     for (const limit of own) corners = cut(corners, limit)
     if (corners.length) return { corners, limits: [...sidesOf(square), ...own] }
     // Not for want of a surface, so only a wall can be the reason.
-    if (more > FAR) return { corners: [[home.x, home.z]], limits: [] }
+    if (more > FAR) {
+      const at: Point = [home.x, home.z]
+      const ways: Point[] = [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ]
+      return { corners: [at], limits: ways.map((way) => ({ way, most: dot(way, at) })) }
+    }
   }
 }
 /** Where a device stands that someone moved. */

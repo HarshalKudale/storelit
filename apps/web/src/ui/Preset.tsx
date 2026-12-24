@@ -268,10 +268,10 @@ export function Hinge({
 /** Opens one of them. Where that turns on the other screen, the rest go along, as they share a layout. */
 export function useFolding(at: Address | undefined) {
   const own = useOwn()
-  return (id: string, fold: number) => {
+  return (id: string, fold: number, merge = `fold-${id}`) => {
     if (!at) return
     try {
-      useStore.getState().update((p) => applyChangeAt(p, at, { [id]: { fold } }, own), `fold-${id}`)
+      useStore.getState().update((p) => applyChangeAt(p, at, { [id]: { fold } }, own), merge)
     } catch (e) {
       useStore.getState().fail(e)
     }

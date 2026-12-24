@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
-import { picks, toDevice } from './pages'
+import { number, path, picks, screenOf, selectDevice, toDevice } from './pages'
 
 /** Folding phones have store pictures, mockups and films made for them. */
 const folder = (of: string) => readdirSync(`fixtures/folding/${of}`).map((f) => `fixtures/folding/${of}/${f}`)
@@ -174,6 +174,68 @@ test('a foldable is one device, and how far it is open says which screen is on',
 
   // One in real light, too.
   await toDevice(page, 'Mockups', 'Samsung Fold Style', 'Night fold')
+  await selectDevice(page, 'Phone')
+  await expect(screenOf(page)).toContainText('Shows cover-1-today.png')
   await opened.fill('140')
-  await expect(screens.getByText('inner-1-today.png')).toBeVisible()
+  await expect(screenOf(page)).toContainText('Shows inner-1-today.png')
+})
+
+test('a foldable with captures of its inner screen alone comes open, and there is nothing to reset', async ({
+  page,
+}) => {
+  await create(
+    page,
+    'Comes open',
+    'Android app',
+    folder('loam').filter((f) => f.includes('/inner')),
+  )
+  await toDevice(page, 'Mockups', 'Samsung Fold Style', 'Night fold')
+  await selectDevice(page, 'Phone')
+  await expect(screenOf(page)).toContainText('Shows inner-1-today.png')
+  await expect(page.getByRole('button', { name: 'Reset this device' })).toBeDisabled()
+})
+
+test('a foldable that is reset is shut, stands and shows as it came, and one undo takes that back', async ({
+  page,
+}) => {
+  await create(page, 'Back shut', 'Android app', folder('loam'))
+  await toDevice(page, 'Mockups', 'Samsung Fold Style', 'Night fold')
+  await selectDevice(page, 'Phone')
+  const opened = page.getByRole('slider', { name: 'Opened' })
+  const turn = number(page, 'Turn')
+  const use = (name: string) => page.getByRole('button', { name: `Use ${name}` })
+  const reset = page.getByRole('button', { name: 'Reset this device' })
+  const turnTo = async (n: number) => {
+    await turn.fill(String(n))
+    await turn.press('Enter')
+    await expect(turn).toHaveValue(String(n))
+  }
+  await expect(turn).toBeVisible({ timeout: 60_000 })
+  await expect(reset).toBeDisabled()
+  const came = await turn.inputValue()
+  // Each of its two layouts is changed.
+  await turnTo(33)
+  await use('cover-2-plants.png').click()
+  await opened.fill('140')
+  await expect(screenOf(page)).toContainText('Shows inner-1-today.png')
+  const cameOpen = await turn.inputValue()
+  await turnTo(-22)
+  await use('inner-2-plants.png').click()
+  await expect(screenOf(page)).toContainText('Shows inner-2-plants.png')
+
+  await reset.click()
+  await expect(opened).toHaveValue('0')
+  await expect(turn).toHaveValue(came)
+  await expect(screenOf(page)).toContainText('Shows cover-1-today.png')
+  await expect(reset).toBeDisabled()
+  await expect(path(page)).not.toContainText('changed')
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(opened).toHaveValue('140')
+  await expect(turn).toHaveValue('-22')
+  await expect(screenOf(page)).toContainText('Shows inner-2-plants.png')
+  await page.getByRole('button', { name: 'Redo' }).click()
+  // Opened again, it is as it came there too.
+  await opened.fill('140')
+  await expect(turn).toHaveValue(cameOpen)
+  await expect(screenOf(page)).toContainText('Shows inner-1-today.png')
 })

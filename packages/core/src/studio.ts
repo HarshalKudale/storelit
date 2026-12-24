@@ -3,7 +3,18 @@
  * beside the changes to films, by the scene's id. Only which one is chosen, and which sizes are off, stands with the
  * kits. For people and agents they are mockups like the simple ones, on one list.
  */
-import { type Film, type FormatId, isMoved, PICTURES, STUDIO, scenes } from '@storelit/films'
+import {
+  bothMoved,
+  canLean,
+  type Film,
+  type FormatId,
+  isMoved,
+  type Moved,
+  NOT_MOVED,
+  PICTURES,
+  STUDIO,
+  scenes,
+} from '@storelit/films'
 import { MOCKUPS } from '@storelit/kits'
 import { type KitDocument, LayerEdit, type Product } from '@storelit/schema'
 import { type FilmChanges, inFilm, type PlannedFilm, planFilm } from './film'
@@ -71,11 +82,15 @@ export function toldToAgent(f: Fault): string {
   return `${who} hangs ${f.gap.toFixed(2)} above what is under it. Lower its "y".`
 }
 /** What a person is told, who sees the picture and has the controls: every fault once, with the sizes it is in. */
-export function toldToPeople(found: readonly Fault[], sizes: readonly FormatId[]): string[] {
+export function toldToPeople(
+  found: readonly Fault[],
+  sizes: readonly FormatId[],
+  called = (id: string) => id.replace(/-/g, ' '),
+): string[] {
   const said = new Map<string, FormatId[]>()
   for (const f of found) {
     if (f.is === 'held') continue
-    const name = 'device' in f ? f.device.replace(/-/g, ' ') : ''
+    const name = 'device' in f ? called(f.device) : ''
     const who = `${name.charAt(0).toUpperCase()}${name.slice(1)}`
     const words = {
       small: () => 'The screens are very small.',
@@ -84,7 +99,7 @@ export function toldToPeople(found: readonly Fault[], sizes: readonly FormatId[]
       hidden: () => `${who}: something is in front of its screen.`,
       turned: () => `${who}: turned so far that its screen is hard to read.`,
       cut: () => `${who}: a part of its screen is outside the picture.`,
-      stuck: () => `${who}: stands partly inside “${'other' in f ? f.other.replace(/-/g, ' ') : ''}”.`,
+      stuck: () => `${who}: stands partly inside “${'other' in f ? called(f.other) : ''}”.`,
       floats: () => `${who}: hangs above what is under it.`,
     }[f.is]()
     said.set(words, [...(said.get(words) ?? []), ...(f.format ? [f.format] : [])])
@@ -94,6 +109,68 @@ export function toldToPeople(found: readonly Fault[], sizes: readonly FormatId[]
       ? `${words} (${where.map((id) => PICTURES[id].name).join(', ')})`
       : words,
   )
+}
+
+/** How far a device of a realistic mockup can be turned about, so that some of its screen is still seen. */
+export const turnsOf = (scene: Film, { place }: Pick<Film['devices'][number], 'place'>): readonly [number, number] => {
+  const from = scene.shots[0]!.from.yaw
+  return place.pitch < 45 ? [from - 80, from + 80] : [-180, 180]
+}
+export const LEANS = [0, 60] as const
+
+/** Numbers as they are kept, without the noise that sums of tenths have. */
+const tidy = (n: number) => Math.round(n * 1e4) / 1e4 || 0
+const within = (n: number, [from, to]: readonly [number, number]) => Math.min(to, Math.max(from, n))
+/** How a device of a scene stands as people read it. Angles are its own and the scene's together. */
+export interface Stand {
+  turn: number
+  /** From the one end to the other, wide enough for where it is now. */
+  turns: readonly [number, number]
+  /** Missing where it stands flat or lies. */
+  lean?: number
+  leans: readonly [number, number]
+  /** In units of ten centimetres from where the scene has it. */
+  right: number
+  near: number
+}
+const wide = (now: number, [from, to]: readonly [number, number]) => [Math.min(from, now), Math.max(to, now)] as const
+/** `spot` is where it really stands, where that is known: what it stands on may have stopped it. */
+export function standOf(
+  scene: Film,
+  own: Film['devices'][number],
+  asked: Moved,
+  spot?: Pick<Moved, 'right' | 'near'>,
+): Stand {
+  const [yaw, pitch] = [tidy(own.place.yaw + asked.turn), tidy(own.place.pitch + asked.lean)]
+  return {
+    turn: yaw,
+    turns: wide(yaw, turnsOf(scene, own)),
+    ...(canLean(own) ? { lean: pitch } : {}),
+    leans: wide(pitch, LEANS),
+    right: tidy((spot ?? asked).right),
+    near: tidy((spot ?? asked).near),
+  }
+}
+/** What of a device's place someone changes: one of its angles, as people read it, or where it is on the floor. */
+export type Standing = { turn: number } | { lean: number } | Pick<Moved, 'right' | 'near'>
+/**
+ * How far a device is moved in all once a part of that is changed, within its limits. A turn may push it back onto what
+ * it stands on: turning back brings it to where it was, as that is not forgotten until it is moved itself.
+ */
+export function movedOn(scene: Film, own: Film['devices'][number], asked: Moved, to: Standing): Moved {
+  const { turns, leans } = standOf(scene, own, asked)
+  return {
+    ...asked,
+    ...('turn' in to ? { turn: tidy(within(to.turn, turns) - own.place.yaw) } : {}),
+    ...('lean' in to ? { lean: canLean(own) ? tidy(within(to.lean, leans) - own.place.pitch) : 0 } : {}),
+    ...('right' in to ? to : {}),
+  }
+}
+/** The changes with a device moved that far in all. Kept is only what is further than the scene itself has it. */
+export function withMoved(doc: FilmChanges, scene: Film, own: Film['devices'][number], all: Moved): FilmChanges {
+  const base = own.moved ?? NOT_MOVED
+  const further = bothMoved(all, { right: -base.right, near: -base.near, turn: -base.turn, lean: -base.lean })
+  return { ...doc, moved: { ...doc.moved, [inFilm(scene, own.id)]: further } }
 }
 
 /**
@@ -118,6 +195,37 @@ export const studioDocument = (product: Product): FilmChanges => ({
   fps: 30,
   export: qualityOf(product, 'mockup'),
 })
+/**
+ * Whether anything was changed about a device, apart from its hinge: where it stands, what it shows and where that
+ * starts. `layouts` are the scene and, on a foldable, the one for its other screen, as each keeps its own.
+ */
+export const isOwn = (doc: FilmChanges, layouts: readonly Film[], id: string) =>
+  keysOf(layouts, id).some(
+    ({ device, slot }) => isMoved(doc.moved?.[device]) || slot in doc.slots || !!doc.starts[slot]?.at,
+  )
+/** The document without any of that, and with the hinge at the angle of the scene. */
+export function asItCame(doc: FilmChanges, layouts: readonly Film[], id: string): FilmChanges {
+  const next = {
+    ...doc,
+    devices: { ...doc.devices },
+    moved: { ...doc.moved },
+    slots: { ...doc.slots },
+    starts: { ...doc.starts },
+  }
+  for (const { device, slot } of keysOf(layouts, id)) {
+    const { fold: _, ...rest } = next.devices[device] ?? {}
+    if (Object.keys(rest).length) next.devices[device] = rest
+    else delete next.devices[device]
+    delete next.moved[device]
+    delete next.slots[slot]
+    delete next.starts[slot]
+  }
+  return next
+}
+const keysOf = (layouts: readonly Film[], id: string) =>
+  layouts.flatMap((film) =>
+    film.devices.filter((d) => d.id === id).map((d) => ({ device: inFilm(film, id), slot: inFilm(film, d.slot) })),
+  )
 /** The product with such a document kept, and its scene as the mockup on show. Films stay as they are. */
 export function withStudioDocument(before: Product, doc: FilmChanges): Product {
   const product = doc.export ? withQuality(before, 'mockup', doc.export) : before

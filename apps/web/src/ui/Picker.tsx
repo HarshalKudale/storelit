@@ -17,6 +17,7 @@ export function Picker({
   used,
   device,
   disabled = false,
+  automatic,
   onPick,
 }: {
   assets: Asset[]
@@ -26,6 +27,8 @@ export function Picker({
   /** What is shown on. New files are for it, unless their size is that of another. */
   device: DeviceId
   disabled?: boolean
+  /** Where a screen can fill itself: whether it does, and what lets it. */
+  automatic?: { on: boolean; pick(): void }
   onPick(id: string): void
 }) {
   const { busy, add } = useImport()
@@ -53,6 +56,19 @@ export function Picker({
         aria-label={`Captures for ${name}`}
         className="flex max-h-60 min-w-0 flex-wrap gap-1.5 overflow-auto p-0.5"
       >
+        {automatic && (
+          <button
+            type="button"
+            aria-label="Automatic"
+            aria-pressed={automatic.on}
+            title="Automatic: takes the first capture that no other screen has"
+            disabled={disabled}
+            onClick={automatic.pick}
+            className="h-17 cursor-pointer self-center rounded-lg border-2 border-transparent bg-sunk px-1.5 text-[11px] text-dim hover:text-text aria-pressed:border-pick aria-pressed:text-text"
+          >
+            Auto
+          </button>
+        )}
         {assets.map((a) => (
           <button
             key={a.id}
@@ -64,7 +80,7 @@ export function Picker({
             draggable={!disabled}
             onDragStart={(e) => dragAsset(e, a.id)}
             onClick={() => onPick(a.id)}
-            className="cursor-pointer rounded-lg border-2 border-transparent p-0.5 aria-pressed:border-pick"
+            className={`cursor-pointer rounded-lg border-2 border-transparent p-0.5 ${automatic?.on ? 'aria-pressed:border-line' : 'aria-pressed:border-pick'}`}
           >
             <Thumb asset={a} className="h-16 max-w-22 min-w-7 rounded-[5px]" />
           </button>

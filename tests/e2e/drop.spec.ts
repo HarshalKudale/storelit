@@ -1,6 +1,6 @@
 import { resolve } from 'node:path'
 import { expect, type Locator, type Page, test } from '@playwright/test'
-import { toArea, toDevice, uses } from './pages'
+import { screenOf, selectDevice, toArea, toDevice, uses } from './pages'
 
 /** Files dragged in from outside, as the browser tells of them when a file manager does it. */
 async function fromOutside(page: Page) {
@@ -51,6 +51,8 @@ const tray = (page: Page) => page.getByRole('region', { name: 'Assets' })
 const use = (page: Page, name: string) => page.getByRole('button', { name: `Use ${name}`, exact: true })
 const slide = (page: Page, n: number) => page.getByRole('button', { name: `Phone screenshots ${n}`, exact: true })
 const note = (page: Page) => page.getByRole('status', { name: 'Drop' })
+/** Whether the selected device fills its screen by itself. */
+const automatic = (page: Page) => screenOf(page).getByRole('button', { name: 'Automatic' })
 const layerOptions = (page: Page) => page.getByRole('toolbar', { name: 'Layer options' })
 /** How many pixels of a picture have the colour of the sign and words on a blank screen. */
 const signs = (canvas: Locator) =>
@@ -164,36 +166,46 @@ test('a file goes on the device of a realistic mockup that it is dropped on', as
   await expect(popup.getByRole('button', { name: 'Export', exact: true })).toBeDisabled()
   await popup.getByRole('button', { name: 'Close' }).click()
 
-  const screens = page.getByRole('region', { name: 'Screens' })
-  const row = (n: number) => screens.locator(`[data-slot="phone.${n}"]`)
+  const devices = page.getByRole('region', { name: 'Devices' })
+  const row = (name: string) => devices.getByRole('button', { name })
   const right = await point(scene, 0.67, 0.45)
   await files.over(['phone-1.png'], right, () =>
-    expect(note(page)).toHaveText('Drop to show it on Phone 3', { timeout: 1 }),
+    expect(note(page)).toHaveText('Drop to show it on the right phone', { timeout: 1 }),
   )
   await expect(page.getByTestId('aim').locator('polygon')).toHaveCount(1)
   await files.drop(['phone-1.png'], right)
-  await expect(page.getByRole('button', { name: 'Change Phone 3' })).toHaveAttribute('aria-pressed', 'true')
+  // What it was dropped on is selected.
+  await expect(page.getByRole('heading', { name: 'Right phone' })).toBeVisible()
+  await expect(screenOf(page)).toContainText('Shows phone-1.png')
+  await expect(automatic(page)).toHaveAttribute('aria-pressed', 'false')
   // Every other device fills itself with what there is.
-  for (const n of [1, 2, 3]) await expect(row(n)).toContainText('phone-1.png')
-  await expect(row(3)).toContainText('Automatic')
-  await expect(row(1)).not.toContainText('Automatic')
+  await page.getByRole('button', { name: 'Back to the scene' }).click()
+  for (const name of ['Left phone', 'Middle phone', 'Right phone']) await expect(row(name)).toContainText('phone-1.png')
+  await selectDevice(page, 'Left phone')
+  await expect(automatic(page)).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: 'Back to the scene' }).click()
   // Drawn by the processor beside other tests, this takes two to six seconds.
   await expect.poll(() => signs(scene), { timeout: 60_000 }).toBeLessThan(50)
 
   // On its row in the settings it goes on that screen.
-  const second = await point(row(2))
+  const second = await point(row('Left phone'))
   await files.over(['phone-6.png'], second, () =>
-    expect(note(page)).toHaveText('Drop to show it on Phone 2', { timeout: 1 }),
+    expect(note(page)).toHaveText('Drop to show it on the left phone', { timeout: 1 }),
   )
   await files.drop(['phone-6.png'], second)
-  await expect(row(2)).toContainText('phone-6.png')
-  await expect(row(3)).toContainText('phone-1.png')
-
-  // One of those on offer can be dragged as well.
-  await use(page, 'phone-6.png').dragTo(row(1))
-  await expect(row(1)).toContainText('phone-6.png')
-  await expect(row(1)).toContainText('Automatic')
+  await expect(page.getByRole('heading', { name: 'Left phone' })).toBeVisible()
+  await expect(screenOf(page)).toContainText('Shows phone-6.png')
   await expect(uses(page)).toHaveCount(2)
+
+  // One of those on offer can be dragged as well, on what is in the picture.
+  const { width, height } = (await scene.boundingBox())!
+  const middle = { x: width * 0.505, y: height * 0.65 }
+  await use(page, 'phone-6.png').dragTo(scene, { targetPosition: middle, force: true })
+  await expect(page.getByRole('heading', { name: 'Middle phone' })).toBeVisible()
+  await expect(screenOf(page)).toContainText('Shows phone-6.png')
+  await expect(automatic(page)).toHaveAttribute('aria-pressed', 'false')
+  await selectDevice(page, 'Right phone')
+  await expect(screenOf(page)).toContainText('Shows phone-1.png')
 })
 
 test('a file that is let go at once still goes on the device under it', async ({ page }) => {
@@ -202,23 +214,36 @@ test('a file that is let go at once still goes on the device under it', async ({
   await toDevice(page, 'Mockups', 'Google Pixel Style', 'Clay trio')
   const scene = page.locator('[data-testid=scene][data-light]')
   await expect(scene).toBeVisible({ timeout: 60_000 })
-  const row = (n: number) => page.getByRole('region', { name: 'Screens' }).locator(`[data-slot="phone.${n}"]`)
+  const heading = (name: string) => page.getByRole('heading', { name })
+  const shows = async (all: Record<string, [file: string | RegExp, automatic: boolean]>) => {
+    for (const [name, [file, filled]] of Object.entries(all)) {
+      await selectDevice(page, name)
+      await expect(screenOf(page).getByText('Shows ')).toHaveText(file)
+      await expect(automatic(page)).toHaveAttribute('aria-pressed', String(filled))
+    }
+  }
   const [left, right] = [await point(scene, 0.33, 0.45), await point(scene, 0.67, 0.45)]
   await files.throwAt(['phone-1.png'], right)
   await files.throwAt(['phone-2.png'], left)
-  // Only what was put on a screen can be made automatic again.
-  await expect(row(3)).toContainText('Automatic', { timeout: 30_000 })
-  await expect(row(2)).toContainText('Automatic', { timeout: 30_000 })
-  await expect(row(3)).toContainText('phone-1.png')
-  await expect(row(2)).toContainText('phone-2.png')
-  await expect(row(1)).not.toContainText('Automatic')
+  await expect(uses(page)).toHaveCount(2, { timeout: 30_000 })
+  await expect(heading('Left phone')).toBeVisible()
+  await shows({
+    'Right phone': ['Shows phone-1.png', false],
+    'Left phone': ['Shows phone-2.png', false],
+    // The one that was read first.
+    'Middle phone': [/phone-[12]\.png/, true],
+  })
 
   // The picture is a new one now, and is being drawn again.
+  await selectDevice(page, 'Left phone')
   await files.throwAt(['phone-3.png'], await point(scene, 0.505, 0.65))
-  await expect(row(1)).toContainText('phone-3.png', { timeout: 30_000 })
-  await expect(row(1)).toContainText('Automatic')
-  await expect(row(3)).toContainText('phone-1.png')
-  await expect(row(2)).toContainText('phone-2.png')
+  await expect(heading('Middle phone')).toBeVisible({ timeout: 30_000 })
+  await expect(uses(page)).toHaveCount(3)
+  await shows({
+    'Middle phone': ['Shows phone-3.png', false],
+    'Right phone': ['Shows phone-1.png', false],
+    'Left phone': ['Shows phone-2.png', false],
+  })
 
   // Each drop is a step of its own.
   for (const left of [2, 1, 0]) {

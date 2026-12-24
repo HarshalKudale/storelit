@@ -2,7 +2,7 @@ import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, type Locator, type Page, test } from '@playwright/test'
 import { BufferSource, Input, MP4 } from 'mediabunny'
-import { captures, path, pick, remove, saveAs, sections, toArea, toDevice, uses } from './pages'
+import { captures, path, pick, remove, saveAs, screenOf, sections, selectDevice, toArea, toDevice, uses } from './pages'
 
 const phones = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `fixtures/phone-${n}.png`)
 const desktops = [1, 2, 3, 4, 5].map((n) => `fixtures/desktop-${n}.png`)
@@ -498,9 +498,11 @@ test('the captures are in sight in every place, beside what is made from them', 
   await toDevice(page, 'Mockups', 'Google Pixel Style', 'Edge of night')
   await expect(page.getByTestId('scene')).toBeVisible()
   await expect(tray).toHaveCount(0)
+  await expect(uses(page)).toHaveCount(0)
+  await selectDevice(page, 'Phone')
   await expect(uses(page)).toHaveCount(8)
   await use('phone-3.png').click()
-  await expect(page.getByRole('region', { name: 'Screens' })).toContainText('phone-3.png')
+  await expect(screenOf(page)).toContainText('Shows phone-3.png')
 
   await toDevice(page, 'Cinematics', 'Google Pixel Style', 'Story')
   await expect(uses(page)).toHaveCount(8)

@@ -1,10 +1,10 @@
 /** A mockup in real light: a scene that is seen, changed and exported whole. */
 import {
+  addressOf,
   type FilmChanges,
   type Looked,
   type PlannedFilm,
   planFilm,
-  slotsOf,
   studioDocument,
   withoutTracing,
   withStudioDocument,
@@ -16,12 +16,14 @@ import { canStage, canTrace, filmWorker, supplyFilm } from '../worker/film'
 import { useDrops } from './Drop'
 import { ExportDialog } from './ExportDialog'
 import type { Exported } from './exportKit'
+import { Handles } from './Handles'
 import { useHere, useOwn } from './here'
 import { KeepFilm } from './Keep'
-import { Position } from './Position'
 import { Editing, Missing, type Open, useKeeping } from './Preset'
 import { ExportResult } from './parts'
-import { Aimed, Settings, useScreens, useStageAim } from './Staged'
+import { ScenePanel } from './ScenePanel'
+import { Aimed, useStageAim } from './Staged'
+import { type Seen, useStanding } from './standing'
 
 /** What is being drawn: the picture in quick light, or its real light, which can wait for more. */
 export type Drawing = 'quick' | 'traced' | undefined
@@ -34,17 +36,23 @@ function Sight({
   planned,
   format,
   held,
+  moving,
   traced,
   onLook,
+  onSeen,
   mark,
   onBusy,
 }: {
   planned: PlannedFilm
   format: FormatId
   held: boolean
+  /** A hand moves something in it. Then only the picture itself counts, as often as it can be drawn. */
+  moving: boolean
   traced: boolean
   /** Hears what is wrong with it, once it is on show. */
   onLook(looked: Looked, job: PlannedFilm['job']): void
+  /** Hears where its devices are, with every picture that is drawn. */
+  onSeen(seen: Seen): void
   /** Lies over the picture. */
   mark: ReactNode
   /** Hears what it draws, so that lesser work can wait. */
@@ -53,8 +61,8 @@ function Sight({
   const canvas = useRef<HTMLCanvasElement>(null)
   const [doing, setDoing] = useState('')
   const key = JSON.stringify([planned.job, format])
-  const wish = useRef({ planned, format, held, traced, key })
-  wish.current = { planned, format, held, traced, key }
+  const wish = useRef({ planned, format, held, moving, traced, key })
+  wish.current = { planned, format, held, moving, traced, key }
   const running = useRef(false)
   const gone = useRef(false)
   /** What is on screen, and in which light. Outlives a run, or a resting picture would be drawn again and again. */
@@ -92,9 +100,10 @@ function Sight({
         const { job, files } = now.planned
         const keys = { quick: now.key, look: JSON.stringify([job, files]), traced: now.key }
         const [width, height] = [PICTURES[now.format].width * SHOWN, PICTURES[now.format].height * SHOWN]
-        const next = (['quick', 'look', ...(now.traced ? (['traced'] as const) : [])] as const).find(
-          (step) => shown.current[step] !== keys[step],
-        )
+        const steps = ['quick', 'look', 'traced'] as const
+        const next = steps
+          .slice(0, now.moving ? 1 : now.traced ? 3 : 2)
+          .find((step) => shown.current[step] !== keys[step])
         if (!next) break
         if (next === 'look') {
           // Once nothing newer waits to be drawn, and before the light, which takes longer.
@@ -116,12 +125,17 @@ function Sight({
         const light = next
         onBusy(light)
         // Said only when there is something to wait for.
-        const late = setTimeout(() => setDoing(light === 'quick' ? 'Loading…' : 'Adding light…'), 200)
+        const late = setTimeout(
+          () => wish.current.moving || setDoing(light === 'quick' ? 'Loading…' : 'Adding light…'),
+          200,
+        )
         let ended = false
         try {
           if (light === 'quick') {
             await supplyFilm(useStore.getState().product!, now.planned)
-            show(await filmWorker().frame(job, 0, width, height), light)
+            const { bitmap, marks } = await filmWorker().staged(job, width, height)
+            show(bitmap, light)
+            if (marks && !gone.current) onSeen({ job, format: now.format, marks })
           } else {
             tracing.current = now.key
             const bitmap = await filmWorker().traced(job, 0, width, height)
@@ -192,14 +206,37 @@ export function Realistic({ scene, ...open }: Open & { scene: Film }) {
   const [drawing, setDrawing] = useState<Drawing>()
   const change = (patch: (d: FilmChanges) => FilmChanges, merge?: string, saved?: Film) =>
     update((p) => withStudioDocument(p, patch({ ...studioDocument(p), filmId: scene.id })), merge, saved)
-  const slots = slotsOf(scene)
-  const { slot, setPicked, assign } = useScreens(scene, slots, change)
+  const [seen, setSeen] = useState<Seen>()
+  /** A hand is on a device. */
+  const [moving, setMoving] = useState(false)
+  const standing = useStanding(scene, planned, seen, change)
+  // Of this preset only: others have devices that are called the same. Its two layouts have the same devices.
+  const address = addressOf(at)
+  const [chosen, select] = useState({ address, id: undefined as string | undefined })
+  const selected = chosen.address === address ? scene.devices.find((d) => d.id === chosen.id)?.id : undefined
+  const setSelected = (id: string | undefined) => select({ address, id })
+  useEffect(() => {
+    if (!selected) return
+    const onKey = (e: KeyboardEvent) => {
+      // First it closes what lies over the page.
+      if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector(':popover-open, dialog[open]')) return
+      select({ address, id: undefined })
+    }
+    addEventListener('keydown', onKey)
+    return () => removeEventListener('keydown', onKey)
+  }, [address, selected])
+  const { slot } = scene.devices.find((d) => d.id === selected) ?? scene.devices[0]!
   const { aim, shapesOf } = useStageAim(scene, planned, slot, doc)
-  const drops = useDrops({ aim, held: exporting, onDrop: (on) => setPicked(on.slot) })
+  const drops = useDrops({
+    aim,
+    held: exporting,
+    onDrop: (on) => setSelected(scene.devices.find((d) => d.slot === on.slot)?.id),
+  })
   // The list also waits for a drag, or the device under the pointer would be found seconds later.
   const busy = drops.over ? 'quick' : drawing
   useEffect(() => onBusy({ drawing: busy, exporting }), [onBusy, busy, exporting])
 
+  const ratio = PICTURES[format].width / PICTURES[format].height
   return (
     <Editing
       open={open}
@@ -239,27 +276,17 @@ export function Realistic({ scene, ...open }: Open & { scene: Film }) {
       }
       panel={
         <fieldset disabled={exporting} className="min-w-0">
-          <Settings
+          <ScenePanel
             at={at}
-            film={scene}
+            scene={scene}
             planned={planned}
             doc={doc}
-            slots={slots}
-            slot={slot}
+            selected={selected}
+            standing={canStage() ? standing : undefined}
+            looked={JSON.stringify(looked?.job) === JSON.stringify(planned.job) ? looked?.found : undefined}
             change={change}
-            pick={setPicked}
-            assign={assign}
+            onSelect={setSelected}
           />
-          {canStage() && (
-            <Position
-              scene={scene}
-              planned={planned}
-              doc={doc}
-              looked={looked?.job.film.id === scene.id ? looked.found : undefined}
-              current={JSON.stringify(looked?.job) === JSON.stringify(planned.job)}
-              change={change}
-            />
-          )}
         </fieldset>
       }
       over={
@@ -290,12 +317,28 @@ export function Realistic({ scene, ...open }: Open & { scene: Film }) {
           planned={planned}
           format={format}
           held={exporting}
+          moving={moving}
           traced={!!able && listDrawn}
           onLook={(found, job) => setLooked({ job, found })}
+          onSeen={setSeen}
           mark={
-            drops.over &&
-            !exporting && (
-              <Aimed shapes={shapesOf(drops.over.slot)} ratio={PICTURES[format].width / PICTURES[format].height} />
+            exporting ? null : (
+              <>
+                {seen?.job.film.id === scene.id && seen.format === format && (
+                  <Handles
+                    key={address}
+                    scene={scene}
+                    marks={seen.marks}
+                    ratio={ratio}
+                    selected={selected}
+                    onSelect={setSelected}
+                    standing={standing}
+                    onHold={setMoving}
+                    unseen={!!drops.over}
+                  />
+                )}
+                {drops.over && <Aimed shapes={shapesOf(drops.over.slot)} ratio={ratio} />}
+              </>
             )
           }
           onBusy={setDrawing}

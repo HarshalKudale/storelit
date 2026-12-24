@@ -2,7 +2,7 @@
 import { type Film, FORMATS, type FormatId, secondsOf, wordsFor } from '@storelit/films'
 import * as THREE from 'three'
 import { around, type Point } from './geometry'
-import { type Aspects, createSets } from './sets'
+import { type Aspects, createSets, type Standing } from './sets'
 import { wordsAt } from './words'
 
 export interface Clash {
@@ -53,12 +53,25 @@ function edges(hull: readonly THREE.Vector3[]) {
   return [...kept]
 }
 
-/** The outline of every device that is shown at a moment, from the upper left corner, both ways as a part of the picture's width. */
+const outer = new WeakMap<object, THREE.Vector3[]>()
+/** The outline of a device in a picture, from the upper left corner, both ways as a part of the picture's width. */
+export function outlineOf({ group, hull }: Pick<Standing, 'group' | 'hull'>, camera: THREE.Camera, ratio: number) {
+  group.updateMatrixWorld()
+  const corners = outer.get(hull) ?? edges(hull)
+  outer.set(hull, corners)
+  const p = new THREE.Vector3()
+  const seen = corners.flatMap((corner): Point[] => {
+    p.copy(corner).applyMatrix4(group.matrixWorld).project(camera)
+    // What is behind the eye would be thrown to the other side.
+    return p.z > 1 ? [] : [[(p.x + 1) / 2, (1 - p.y) / 2 / ratio]]
+  })
+  return seen.length > 2 ? around(seen) : []
+}
+
+/** The outline of every device that is shown at a moment. */
 export function outliner(film: Film, aspects: Aspects) {
   const nothing = new THREE.Texture()
   const sets = createSets(() => nothing, 1)
-  const outer = new WeakMap<object, THREE.Vector3[]>()
-  const p = new THREE.Vector3()
   return {
     clear: () => sets.clear(),
     /** `on` is a film's format or a picture's width / height, `far` how far away the device is. */
@@ -72,21 +85,11 @@ export function outliner(film: Film, aspects: Aspects) {
       camera.updateMatrixWorld(true)
       return set.devices
         .filter(({ spec }) => !hide.includes(spec.id))
-        .map(({ spec, group, hull }) => {
-          group.updateMatrixWorld()
-          const corners = outer.get(hull) ?? edges(hull)
-          outer.set(hull, corners)
-          const seen = corners.flatMap((corner): Point[] => {
-            p.copy(corner).applyMatrix4(group.matrixWorld).project(camera)
-            // What is behind the eye would be thrown to the other side.
-            return p.z > 1 ? [] : [[(p.x + 1) / 2, (1 - p.y) / 2 / ratio]]
-          })
-          return {
-            device: spec.id,
-            outline: seen.length > 2 ? around(seen) : [],
-            far: group.position.distanceTo(camera.position),
-          }
-        })
+        .map((standing) => ({
+          device: standing.spec.id,
+          outline: outlineOf(standing, camera, ratio),
+          far: standing.group.position.distanceTo(camera.position),
+        }))
     },
   }
 }

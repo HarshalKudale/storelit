@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
 import { DEVICES } from '../../packages/schema/src/devices'
-import { path, pick, picks, sections, toArea, toDevice, uses } from './pages'
+import { number, onPicture, path, pick, picks, sections, toArea, toDevice, uses } from './pages'
 
 /** A device is chosen once, on the way to a preset. */
 const SAMPLES = 'fixtures/samples/loam'
@@ -174,7 +174,21 @@ test('it all works with the keyboard alone', async ({ page }) => {
   await page.keyboard.press('Enter')
   await expect(path(page)).toContainText('On marble')
   await expect(picks(page).getByRole('link', { name: 'On marble' })).toBeFocused()
-  await tabTo(/^Change Phone 1$/)
+  // What stands in the picture is reached too, and with it what turns it.
+  await expect(onPicture(page)).toBeVisible({ timeout: 60_000 })
+  await tabTo(/^Phone$/)
+  await page.keyboard.press('Enter')
+  await expect(onPicture(page).getByRole('button', { name: 'Phone' })).toBeFocused()
+  await tabTo(/^Turn phone$/)
+  await expect(seen()).toHaveCount(1)
+  // Away from it, the keyboard is where its row is, and in it on the way out.
+  await tabTo(/^Back to the scene$/)
+  await page.keyboard.press('Enter')
+  const row = page.getByRole('region', { name: 'Devices' }).getByRole('button', { name: 'Phone' })
+  await expect(row).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('button', { name: 'Back to the scene' })).toBeFocused()
+  await tabTo(/^Use phone-1-today.png$/)
   await page.keyboard.press('Enter')
   await expect(page.getByRole('button', { name: 'Use phone-1-today.png' })).toBeFocused()
   // Its menu opens, takes the keyboard and gives it back.
@@ -228,7 +242,8 @@ test.describe('at the width of a phone', () => {
     await expect(page.getByTestId('scene')).toHaveAttribute('aria-label', 'Leaf shade, Tall')
     // The picture keeps enough room, and every setting can be scrolled to.
     expect((await page.getByTestId('scene').boundingBox())!.height).toBeGreaterThan(150)
-    const near = page.getByRole('slider', { name: /^Back, front/ })
+    await page.getByRole('region', { name: 'Devices' }).getByRole('button', { name: 'Phone' }).tap()
+    const near = number(page, 'Forward')
     await near.scrollIntoViewIfNeeded()
     await expect(near).toBeInViewport()
     await pick(page, 'Solo')

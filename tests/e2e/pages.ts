@@ -48,3 +48,18 @@ export async function remove(page: Page) {
 /** The captures on offer for the screen that is chosen. */
 export const captures = (page: Page) => page.getByRole('group', { name: /^Captures for / })
 export const uses = (page: Page) => captures(page).getByRole('button', { name: /^Use / })
+
+/** The devices of a realistic mockup as they can be taken hold of. There once the picture is drawn. */
+export const onPicture = (page: Page) => page.getByRole('group', { name: 'On the picture' })
+/** Selects a device in the settings of a realistic mockup, whether or not another one is. */
+export async function selectDevice(page: Page, name: string) {
+  const back = page.getByRole('button', { name: 'Back to the scene' })
+  if (await back.isVisible()) await back.click()
+  await page.getByRole('region', { name: 'Devices' }).getByRole('button', { name }).click()
+  await expect(page.getByRole('heading', { name })).toBeVisible()
+}
+/** What the selected device shows, and the captures that it could. */
+export const screenOf = (page: Page) => page.getByRole('region', { name: 'Screen', exact: true })
+/** One of the numbers of where the selected device stands. */
+export const number = (page: Page, name: 'Turn' | 'Lean back' | 'Sideways' | 'Forward') =>
+  page.getByRole('spinbutton', { name, exact: true })

@@ -1,0 +1,109 @@
+/**
+ * Where the devices of a studio picture are in it, and where a hand can take hold of them. Measured on the very set that
+ * was drawn, so that it always fits the picture.
+ */
+import { type Film, floorAxes, movedTo } from '@storelit/films'
+import * as THREE from 'three'
+import { outlineOf } from './clash'
+import { areaFor } from './footing'
+import type { Point } from './geometry'
+import type { createSets, Posed } from './sets'
+
+/** Points are parts of the picture's width, both ways, from its upper left corner. */
+export interface Mark {
+  device: string
+  slot: string
+  outline: Point[]
+  /** How far it was moved, as far as what it stands on let it. */
+  right: number
+  near: number
+  /** Its angles as they are now, in degrees. */
+  yaw: number
+  pitch: number
+  /** The point below its middle, where it turns. */
+  foot: Point
+  /** Round that, on what it stands on: 72 points, the first towards the camera, going on to the right. */
+  ring: Point[]
+  /** The highest point of it. */
+  top: Point
+  /** How far one unit to the right and one towards the camera go in the picture, there. */
+  across: Point
+  along: Point
+  /** What its foot can be moved about in, as long as nothing is in the way. */
+  area: Point[]
+}
+export interface Marks {
+  /** The camera's, in degrees. */
+  yaw: number
+  pitch: number
+  /** The nearest first. */
+  devices: Mark[]
+}
+
+/** Points of the ring. */
+const ROUND = 72
+/** How much wider the ring is than the device, and how wide it is at least. */
+const [WIDER, WIDTH] = [1.12, 0.55]
+
+export function marksOf(film: Film, { set, camera }: Posed, ratio: number, sets: ReturnType<typeof createSets>): Marks {
+  const { yaw, pitch } = film.shots[0]!.from
+  const { right, near } = floorAxes(film)
+  camera.updateMatrixWorld(true)
+  const p = new THREE.Vector3()
+  const devices = set.devices.map((standing, nth) => {
+    const { spec, group, hull } = standing
+    const own = film.devices[nth]!
+    group.updateMatrixWorld()
+    const { x, z } = group.position
+    const body = hull.map((h) => h.clone().applyMatrix4(group.matrixWorld))
+    const box = new THREE.Box3().setFromPoints(body)
+    const low = box.min.y
+    const wide = Math.max(...body.map((h) => Math.hypot(h.x - x, h.z - z)))
+    // The middle of its upper edge, not the corner that is a hair higher.
+    const top = box.setFromPoints(body.filter((h) => h.y > box.max.y - 0.03)).getCenter(new THREE.Vector3())
+    const seen = (at: THREE.Vector3): Point | undefined => {
+      p.copy(at).project(camera)
+      return p.z > 1 ? undefined : [(p.x + 1) / 2, (1 - p.y) / 2 / ratio]
+    }
+    /** What stands on the same height, `r` to the right and `n` towards the camera from some place. */
+    const beside = (r: number, n: number) =>
+      seen(new THREE.Vector3(x + r * right[0] + n * near[0], low, z + r * right[1] + n * near[1]))
+    const foot = beside(0, 0) ?? [0.5, 0.5 / ratio]
+    const step = (r: number, n: number): Point => {
+      const at = beside(r * 0.01, n * 0.01) ?? foot
+      return [(at[0] - foot[0]) * 100, (at[1] - foot[1]) * 100]
+    }
+    const place = movedTo(film, own)
+    const [dx, dz] = [x - own.place.x, z - own.place.z]
+    const out = Math.max(WIDTH, wide * WIDER)
+    return {
+      device: spec.id,
+      slot: own.slot,
+      outline: outlineOf(standing, camera, ratio),
+      right: dx * right[0] + dz * right[1],
+      near: dx * near[0] + dz * near[1],
+      yaw: place.yaw,
+      pitch: place.pitch,
+      foot,
+      ring: Array.from({ length: ROUND }, (_, i) => {
+        const a = (i / ROUND) * Math.PI * 2
+        return beside(Math.sin(a) * out, Math.cos(a) * out) ?? foot
+      }),
+      top: seen(top) ?? foot,
+      across: step(1, 0),
+      along: step(0, 1),
+      area: areaFor(film, sets.footing(film, set, nth), spec.place, sets.footAt(standing, place)).corners.flatMap(
+        ([cx, cz]) => {
+          const at = seen(new THREE.Vector3(cx, low, cz))
+          return at ? [at] : []
+        },
+      ),
+      far: group.position.distanceTo(camera.position),
+    }
+  })
+  return {
+    yaw,
+    pitch,
+    devices: devices.sort((a, b) => a.far - b.far).map(({ far: _, ...mark }) => mark),
+  }
+}

@@ -19,6 +19,7 @@ import {
   addressOf,
   applyChange,
   applyChangeAt,
+  comesAs,
   describeAt,
   devicesOf,
   emptyDocument,
@@ -258,6 +259,8 @@ describe('a preset at an address', () => {
     devices['phone@fold-leaves'] = { ...devices['phone@fold-leaves'], fold: 130 }
     const next = outside(full, a, { ...opened, cinematics: { ...opened.cinematics, devices } })
     expect(laidOut(next, a).made.id).toBe('fold-leaves-open')
+    // How it came is still known.
+    expect(comesAs(next, a).made.id).toBe('fold-leaves')
     expect(laidOut(next, at('mockups/apple-duo/under-leaves')).made.id).toBe('fold-leaves')
   })
   it('without an address has the changes of the device that is in it', () => {
