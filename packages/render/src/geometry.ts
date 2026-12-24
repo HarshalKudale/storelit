@@ -20,3 +20,22 @@ export function contain(sw: number, sh: number, box: Rect, align: Align, valign:
   const h = sh * s
   return { x: box.x + place(box.w - w, align), y: box.y + place(box.h - h, valign), w, h }
 }
+
+export type Point = readonly [number, number]
+/** The corners round a cloud of points, in order. */
+export function around(points: readonly Point[]): Point[] {
+  const all = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1])
+  const half = (list: Point[]) => {
+    const out: Point[] = []
+    for (const p of list) {
+      while (out.length > 1) {
+        const [a, b] = [out.at(-2)!, out.at(-1)!]
+        if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) > 0) break
+        out.pop()
+      }
+      out.push(p)
+    }
+    return out.slice(0, -1)
+  }
+  return [...half(all), ...half(all.reverse())]
+}

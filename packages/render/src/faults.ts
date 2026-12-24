@@ -2,11 +2,12 @@
  * What is wrong with a studio picture, measured on the set itself: a screen that is hidden or cut off, devices that
  * stand inside something, and things that float. A person sees these at a glance; an agent that wrote the scene may not.
  */
-import type { Faults, Seen } from '@storelit/core'
-import type { Film, FormatId } from '@storelit/films'
+import { type Fault, type Faults, type Room, type Seen, toldToAgent } from '@storelit/core'
+import { type Film, type FormatId, floorAxes, isMoved, viewFor } from '@storelit/films'
 import * as THREE from 'three'
 import { acceleratedRaycast, MeshBVH } from 'three-mesh-bvh'
-import { type Aspects, createSets } from './sets'
+import { areaFor, footOf, span } from './footing'
+import { type Aspects, type Built, createSets } from './sets'
 
 /** Points along a side of a screen or a body. */
 const N = 14
@@ -14,26 +15,20 @@ const N = 14
 const TOUCH = 0.04
 /** What hangs higher than this over what is under it floats. */
 const FLOAT = 0.06
-const percent = (n: number) => `${Math.round(n * 100)}%`
+/** Steps in which a way is tried for what stands in it. Less than any device is thick. */
+const STEP = 0.04
 
-export function faultsOf(film: Film, aspects: Aspects, sizes: { format: FormatId; ratio: number }[]): Faults {
+/** Looks at one scene after another. It keeps the last one, so that moving a device in it is looked at quickly. */
+export function createExaminer() {
   const nothing = new THREE.Texture()
   const sets = createSets(() => nothing, 1)
-  const seen: Seen[] = []
-  const problems: string[] = []
-  const trees: THREE.BufferGeometry[] = []
-  try {
-    const { set } = sets.pose(film, aspects, 0, sizes[0]!.ratio, {})
-    set.scene.updateMatrixWorld(true)
-    const quick = (mesh: THREE.Mesh) => {
-      if (!mesh.geometry.boundsTree) {
-        mesh.geometry.boundsTree = new MeshBVH(mesh.geometry)
-        trees.push(mesh.geometry)
-      }
-      mesh.raycast = acceleratedRaycast
-      return mesh
-    }
-    const bodies = set.devices.map(({ spec, group, screen }) => {
+  const quick = (mesh: THREE.Mesh) => {
+    if (!mesh.geometry.boundsTree) mesh.geometry.boundsTree = new MeshBVH(mesh.geometry)
+    mesh.raycast = acceleratedRaycast
+    return mesh
+  }
+  const partsOf = (film: Film, set: Built) => ({
+    bodies: set.devices.map(({ spec, group, screen }) => {
       const solids: THREE.Mesh[] = []
       let glass: THREE.Mesh | undefined
       group.traverse((o) => {
@@ -42,12 +37,16 @@ export function faultsOf(film: Film, aspects: Aspects, sizes: { format: FormatId
         if (o.userData.solid) solids.push(quick(o))
       })
       return { id: spec.id, solids, screen: glass! }
-    })
-    const props = set.props.map((mesh, i) => ({
-      id: film.props[i]!.id,
-      shape: film.props[i]!.shape,
-      mesh: quick(mesh),
-    }))
+    }),
+    props: set.props.map((mesh, i) => ({ id: film.props[i]!.id, shape: film.props[i]!.shape, mesh: quick(mesh) })),
+  })
+
+  function look(film: Film, aspects: Aspects, sizes: { format: FormatId; ratio: number }[]) {
+    const seen: Seen[] = []
+    const found: Fault[] = []
+    const { set } = sets.pose(film, aspects, 0, sizes[0]!.ratio, {})
+    set.scene.updateMatrixWorld(true)
+    const { bodies, props } = partsOf(film, set)
     const ray = new THREE.Raycaster()
     ray.firstHitOnly = true
 
@@ -103,22 +102,20 @@ export function faultsOf(film: Film, aspects: Aspects, sizes: { format: FormatId
       }
     }
 
-    // In words. A close-up is meant to cut off its screen, so that alone is no fault.
-    for (const { format } of sizes) {
+    // A close-up is meant to cut off its screen, so that alone is no fault.
+    for (const { format, ratio } of sizes) {
       const here = seen.filter((s) => s.format === format)
       const largest = Math.max(...here.map((s) => s.size))
       const all = here.reduce((n, s) => n + (s.turned < 80 ? s.size : 0), 0)
-      if (all < 0.07) problems.push(`${format}: the screens take up only ${percent(all)} of the picture. Raise "fill".`)
-      for (const s of here) {
-        if (s.turned >= 80)
-          problems.push(`${format}: "${s.device}" shows its back or its edge. Its screen is turned away.`)
-        else if (s.inside < 0.05) problems.push(`${format}: "${s.device}" is outside the picture.`)
-        else if (s.hidden > 0.2)
-          problems.push(`${format}: something hides ${percent(s.hidden)} of the screen of "${s.device}".`)
-        else if (s.turned > 62)
-          problems.push(`${format}: "${s.device}" is turned ${s.turned}° away, so its screen is hard to read.`)
-        else if (s.inside < 0.9 && here.length > 1 && s.size < largest)
-          problems.push(`${format}: ${percent(1 - s.inside)} of the screen of "${s.device}" is outside the picture.`)
+      const whole = viewFor(film.shots[0]!.from, ratio).fill <= 1
+      if (all < 0.07) found.push({ is: 'small', format, part: all })
+      for (const { device, turned, inside, hidden, size } of here) {
+        if (turned >= 80) found.push({ is: 'away', format, device })
+        else if (inside < 0.05) found.push({ is: 'outside', format, device })
+        else if (hidden > 0.2) found.push({ is: 'hidden', format, device, part: hidden })
+        else if (turned > 62) found.push({ is: 'turned', format, device, degrees: turned })
+        else if (inside < 0.9 && (whole || (here.length > 1 && size < largest)))
+          found.push({ is: 'cut', format, device, part: 1 - inside })
       }
     }
 
@@ -131,7 +128,7 @@ export function faultsOf(film: Film, aspects: Aspects, sizes: { format: FormatId
         const both = [body.id, what].sort().join()
         if (names.has(both)) return
         names.add(both)
-        problems.push(`"${body.id}" stands partly inside "${what}". Move one of them.`)
+        found.push({ is: 'stuck', device: body.id, other: what })
       }
       for (const other of bodies) if (other !== body && other.solids.some((s) => close.some(within(s)))) stuck(other.id)
       for (const { id, mesh, shape } of props)
@@ -147,13 +144,88 @@ export function faultsOf(film: Film, aspects: Aspects, sizes: { format: FormatId
         const hit = ray.intersectObjects(under, false)[0]
         if (hit) gap = Math.min(gap, Math.max(0, hit.distance - TOUCH * 1.5))
       }
-      if (gap > FLOAT && Number.isFinite(gap))
-        problems.push(`"${body.id}" hangs ${gap.toFixed(2)} above what is under it. Lower its "y".`)
+      if (gap > FLOAT && Number.isFinite(gap)) found.push({ is: 'floats', device: body.id, gap })
     }
-    return { seen, problems }
+    for (const d of film.devices) {
+      if (!isMoved(d.moved)) continue
+      const { on, right, near } = whereIs(film, set, d.id)
+      const least = Math.hypot(right - d.moved.right, near - d.moved.near)
+      if (least > 0.02)
+        found.push({ is: 'held', device: d.id, ...(on ? { on } : {}), right: round(right), near: round(near) })
+    }
+    return { seen, found }
+  }
+
+  /** Where a device stands, as far as it was moved. */
+  function whereIs(film: Film, set: Built, id: string) {
+    const nth = film.devices.findIndex((d) => d.id === id)
+    const { place } = film.devices[nth]!
+    const { x, z } = set.devices[nth]!.group.position
+    const { right, near } = floorAxes(film)
+    const [dx, dz] = [x - place.x, z - place.z]
+    return {
+      nth,
+      on: sets.footing(film, set, nth).on,
+      right: dx * right[0] + dz * right[1],
+      near: dx * near[0] + dz * near[1],
+    }
+  }
+
+  /** How far every device can go. */
+  function room(film: Film, aspects: Aspects): Record<string, Room> {
+    const { set } = sets.pose(film, aspects, 0, 1, {})
+    set.scene.updateMatrixWorld(true)
+    const { bodies, props } = partsOf(film, set)
+    const axes = floorAxes(film)
+    return Object.fromEntries(
+      bodies.map((body) => {
+        const { nth, right, near } = whereIs(film, set, body.id)
+        const { group, hull, spec } = set.devices[nth]!
+        const { moved } = film.devices[nth]!
+        const angles = {
+          ...spec.place,
+          yaw: spec.place.yaw + (moved?.turn ?? 0),
+          pitch: spec.place.pitch + (moved?.lean ?? 0),
+        }
+        const area = areaFor(film, sets.footing(film, set, nth), spec.place, footOf(hull, angles))
+        const others = bodies.filter((b) => b !== body).flatMap((b) => b.solids)
+        const points = body.solids.flatMap((s) => pointsOf(s))
+        const theirs = others.flatMap((s) => pointsOf(s))
+        const [mine, taken] = [
+          body.solids.map(within),
+          [...others.map(within), ...props.map((p) => (p.shape === 'box' ? within(p.mesh) : enclosed(p.mesh)))],
+        ]
+        const at = new THREE.Vector3()
+        const meets = (dx: number, dz: number) =>
+          points.some((p) => taken.some((is) => is(at.set(p.x + dx, p.y, p.z + dz)))) ||
+          theirs.some((p) => mine.some((is) => is(at.set(p.x - dx, p.y, p.z - dz))))
+        // What stands in something already may leave it any way.
+        const free = !taken.length || meets(0, 0)
+        const ways = (way: readonly [number, number], now: number) => {
+          const ends = span(area, [group.position.x, group.position.z], way)
+          const until = (end: number) => {
+            const side = Math.sign(end)
+            for (let far = STEP; !free && far < Math.abs(end); far += STEP)
+              if (meets(way[0] * far * side, way[1] * far * side)) return (far - STEP) * side
+            return end
+          }
+          return [now + until(ends[0]), now + until(ends[1])] as const
+        }
+        return [body.id, { right, near, across: ways(axes.right, right), along: ways(axes.near, near) }]
+      }),
+    )
+  }
+  return { look, room, clear: () => sets.clear() }
+}
+export type Examiner = ReturnType<typeof createExaminer>
+
+export function faultsOf(film: Film, aspects: Aspects, sizes: { format: FormatId; ratio: number }[]): Faults {
+  const examiner = createExaminer()
+  try {
+    const { seen, found } = examiner.look(film, aspects, sizes)
+    return { seen, problems: found.map(toldToAgent) }
   } finally {
-    for (const g of trees) g.boundsTree = undefined
-    sets.clear()
+    examiner.clear()
   }
 }
 

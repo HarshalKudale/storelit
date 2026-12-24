@@ -1,5 +1,5 @@
 /** A mockup in real light: a scene that is seen, changed and exported whole. */
-import { type PlannedFilm, planScene, slotsOf, studioDocument, withStudioDocument } from '@storelit/core'
+import { type Looked, type PlannedFilm, planScene, slotsOf, studioDocument, withStudioDocument } from '@storelit/core'
 import { type Film, FORMAT_IDS, type FormatId, PICTURES } from '@storelit/films'
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from '../store'
@@ -8,6 +8,7 @@ import { ErrorBar } from './App'
 import { exportScene } from './exportFilm'
 import type { Exported } from './exportKit'
 import { KeepFilm } from './Keep'
+import { Position } from './Position'
 import { ExportResult, type Place, Rail, Section, type Tab, TopBar } from './parts'
 import { Captures, type Change, Settings, useScreens } from './Staged'
 
@@ -23,12 +24,15 @@ function Sight({
   format,
   held,
   traced,
+  onLook,
   onBusy,
 }: {
   planned: PlannedFilm
   format: FormatId
   held: boolean
   traced: boolean
+  /** Hears what is wrong with it, once it is on show. */
+  onLook(looked: Looked, job: PlannedFilm['job']): void
   /** Hears what it draws, so that lesser work can wait. */
   onBusy(drawing: Drawing): void
 }) {
@@ -40,7 +44,7 @@ function Sight({
   const running = useRef(false)
   const gone = useRef(false)
   /** What is on screen, and in which light. Outlives a run, or a resting picture would be drawn again and again. */
-  const shown = useRef({ quick: '', traced: '' })
+  const shown = useRef({ quick: '', traced: '', look: '' })
   /** The picture whose light is being traced. */
   const tracing = useRef('')
   useEffect(() => {
@@ -71,10 +75,31 @@ function Sight({
     void (async () => {
       while (!gone.current && !wish.current.held) {
         const now = wish.current
-        const { job } = now.planned
+        const { job, files } = now.planned
+        const keys = { quick: now.key, look: JSON.stringify([job, files]), traced: now.key }
         const [width, height] = [PICTURES[now.format].width * SHOWN, PICTURES[now.format].height * SHOWN]
-        const light = shown.current.quick !== now.key ? 'quick' : now.traced ? 'traced' : undefined
-        if (!light || shown.current[light] === now.key) break
+        const next = (['quick', 'look', ...(now.traced ? (['traced'] as const) : [])] as const).find(
+          (step) => shown.current[step] !== keys[step],
+        )
+        if (!next) break
+        if (next === 'look') {
+          // Once nothing newer waits to be drawn, and before the light, which takes longer.
+          onBusy('quick')
+          try {
+            onLook(
+              await filmWorker().look(
+                job,
+                files.map((f) => f.format),
+              ),
+              job,
+            )
+          } catch (e) {
+            if (!gone.current) useStore.getState().fail(e)
+          }
+          shown.current.look = keys.look
+          continue
+        }
+        const light = next
         onBusy(light)
         // Said only when there is something to wait for.
         const late = setTimeout(() => setDoing(light === 'quick' ? 'Loading…' : 'Adding light…'), 200)
@@ -151,6 +176,7 @@ export function Realistic({
   const doc = useMemo(() => studioDocument(product), [product])
   const planned = planScene(product, scene)
   const [format, setFormat] = useState<FormatId>('wide')
+  const [looked, setLooked] = useState<{ job: PlannedFilm['job']; found: Looked }>()
   const [progress, setProgress] = useState<number | null>(null)
   const [result, setResult] = useState<Exported | null>(null)
   const exporting = progress !== null
@@ -263,6 +289,7 @@ export function Realistic({
               format={format}
               held={exporting}
               traced={!!able && listDrawn}
+              onLook={(found, job) => setLooked({ job, found })}
               onBusy={setDrawing}
             />
           ) : (
@@ -286,6 +313,16 @@ export function Realistic({
                 go('mockups', 'assets')
               }}
             />
+            {canStage() && (
+              <Position
+                scene={scene}
+                planned={planned}
+                doc={doc}
+                looked={looked?.job.film.id === scene.id ? looked.found : undefined}
+                current={JSON.stringify(looked?.job) === JSON.stringify(planned.job)}
+                change={change}
+              />
+            )}
             <Section title="Export">
               {FORMAT_IDS.map((f) => (
                 <label key={f} className="flex items-center gap-2 text-xs">

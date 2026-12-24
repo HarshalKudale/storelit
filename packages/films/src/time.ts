@@ -1,5 +1,5 @@
 /** What a film looks like at one moment. Only arithmetic: the same time always gives the same answer. */
-import type { Ease, Film, Offset, Place, Shot, View, Words } from './schema'
+import type { Ease, Film, FilmDevice, Moved, Offset, Place, Shot, View, Words } from './schema'
 
 export const FPS = 30
 export const secondsOf = (film: Film) => film.shots.reduce((n, s) => n + s.seconds, 0)
@@ -56,6 +56,30 @@ export const plus = (a: Place, b: Offset): Place => ({
   pitch: a.pitch + b.pitch,
   spin: a.spin + b.spin,
 })
+
+/** Along the floor, as x and z: to the right in the picture of a scene, and towards its camera. */
+export function floorAxes(film: Pick<Film, 'shots'>) {
+  const { right, back } = axes(film.shots[0]!.from.yaw, 0)
+  return { right: [right[0], right[2]], near: [back[0], back[2]] } as const
+}
+/** Where a device was moved to, before what it stands on has a say. */
+export function movedTo(film: Pick<Film, 'shots'>, { place, moved }: Pick<FilmDevice, 'place' | 'moved'>): Place {
+  if (!moved) return place
+  const { right, near } = floorAxes(film)
+  return {
+    ...place,
+    x: place.x + moved.right * right[0] + moved.near * near[0],
+    z: place.z + moved.right * right[1] + moved.near * near[1],
+    yaw: place.yaw + moved.turn,
+    pitch: place.pitch + moved.lean,
+  }
+}
+export const isMoved = (moved: Moved | undefined): moved is Moved => !!moved && Object.values(moved).some(Boolean)
+/** One after the other, without the noise that sums of tenths have. */
+export function bothMoved(a: Moved, b: Moved): Moved {
+  const add = (key: keyof Moved) => Math.round((a[key] + b[key]) * 1e4) / 1e4
+  return { right: add('right'), near: add('near'), turn: add('turn'), lean: add('lean') }
+}
 
 export type Vec = readonly [number, number, number]
 export interface Camera {

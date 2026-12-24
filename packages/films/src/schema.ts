@@ -2,7 +2,7 @@
  * A film as data: devices standing in one 3D scene, and shots that look at them. One unit is ten centimetres; the floor
  * is at height 0, x runs to the right and z towards the viewer.
  */
-import { DEVICE_IDS, shapeOf } from '@storelit/schema'
+import { DEVICE_IDS, shapeOf, stands } from '@storelit/schema'
 import { FONT_IDS } from '@storelit/templates/fonts'
 import { z } from 'zod'
 
@@ -85,6 +85,25 @@ const Offset = z.strictObject({
   spin: z.number().default(0),
 })
 export type Offset = z.infer<typeof Offset>
+
+/**
+ * How far someone moved a device of a studio scene. Camera, lamps and backdrop stay with its `place`, and so does what it
+ * stands on: a device never leaves that, so it may end up less far away than asked for.
+ */
+export const Moved = z.strictObject({
+  /** To the right in the picture, wherever the camera stands. */
+  right: z.number().default(0),
+  /** Towards the camera, along the floor. */
+  near: z.number().default(0),
+  /** Degrees, added to the `yaw` of its place. */
+  turn: z.number().default(0),
+  /** Degrees, added to the `pitch` of its place. */
+  lean: z.number().default(0),
+})
+export type Moved = z.infer<typeof Moved>
+export const NOT_MOVED: Moved = Moved.parse({})
+/** What stands on a base would tip up on its edge, and so would what lies on its back. */
+export const canLean = ({ device, place }: Pick<FilmDevice, 'device' | 'place'>) => !stands(device) && place.pitch < 45
 
 /** What a view does otherwise in one picture format. */
 const Instead = z
@@ -291,6 +310,8 @@ const Plain = z.strictObject({
         /** Named after the kind of screen, as in mockups: `phone.1`, `desktop.2`. */
         slot: Slot,
         place: Place,
+        /** Only in a studio scene. */
+        moved: Moved.optional(),
         body: Color.optional(),
         /** Size next to a real one. */
         scale: z.number().positive().default(1),
@@ -324,7 +345,13 @@ export const FilmSchema = Plain.superRefine((film, ctx) => {
     if (own && slot.split('.')[0] !== shapeOf(own.device))
       say(path, `"${id}" has a ${shapeOf(own.device)} screen, so it cannot show "${slot}".`)
   }
-  for (const [i, d] of film.devices.entries()) suits(d.id, d.slot, ['devices', i, 'slot'])
+  for (const [i, d] of film.devices.entries()) {
+    suits(d.id, d.slot, ['devices', i, 'slot'])
+    if (d.moved && !film.kit)
+      say(['devices', i, 'moved'], 'Only a studio scene has this. In a film, use "moves" of a shot.')
+    if (d.moved?.lean && !canLean(d))
+      say(['devices', i, 'moved', 'lean'], `"${d.id}" stands flat, so it cannot lean. Use "turn".`)
+  }
   if (film.kit === 'studio') {
     if (film.shots.length > 1) say(['shots', 1], 'A studio scene is one picture, so it has one shot.')
     const [shot] = film.shots

@@ -1,11 +1,11 @@
 /** Draws and writes films. The interface, scripts and later the command line all come through here. */
 
-import type { Faults, Said } from '@storelit/core'
+import type { Faults, Looked, Said } from '@storelit/core'
 import { encodePng } from '@storelit/export'
 import { openRecording, type Recording, writeFilm } from '@storelit/export/video'
 import { eased, type Film, FORMATS, type FormatId, FPS, framesOf, PICTURES, shotAt, startsOf } from '@storelit/films'
 import { clashesOf } from './clash'
-import { faultsOf } from './faults'
+import { createExaminer, type Examiner, faultsOf } from './faults'
 import type { ScreenPicture } from './sets'
 import { createStage } from './stage'
 import type { Tracer, TracerOptions } from './trace'
@@ -78,6 +78,7 @@ export { Stopped } from './stopped'
 export function filmDrawer(media: (key: string) => Media | undefined, tracing?: () => Promise<TracerOptions>) {
   let stage: ReturnType<typeof createStage> | undefined
   let tracer: Tracer | undefined
+  let examiner: Examiner | undefined
   let sheet: OffscreenCanvas | undefined
   /** The picture with everything that lies over it, and the one below where that rests. */
   let over: OffscreenCanvas | undefined
@@ -203,15 +204,20 @@ export function filmDrawer(media: (key: string) => Media | undefined, tracing?: 
       for (const c of close) c()
     }
   }
-  return {
-    /** What is wrong with a studio picture in these shapes, or where words of a film meet a device. */
-    faults({ film, slots }: FilmJob, formats: readonly FormatId[]): Faults {
-      const aspects: Record<string, number> = {}
-      for (const { id, slot } of film.devices) {
+  const ratioOf = (format: FormatId) => PICTURES[format].width / PICTURES[format].height
+  const aspectsOf = ({ film, slots }: FilmJob) =>
+    Object.fromEntries(
+      film.devices.map(({ id, slot }) => {
         const found = slots[slot] === undefined ? undefined : media(slots[slot])
         const size = found && sizeOf(found)
-        aspects[id] = size ? size.width / size.height : EMPTY[slot.split('.')[0] as keyof typeof EMPTY]
-      }
+        return [id, size ? size.width / size.height : EMPTY[slot.split('.')[0] as keyof typeof EMPTY]]
+      }),
+    )
+  return {
+    /** What is wrong with a studio picture in these shapes, or where words of a film meet a device. */
+    faults(job: FilmJob, formats: readonly FormatId[]): Faults {
+      const { film } = job
+      const aspects = aspectsOf(job)
       if (!film.kit)
         return {
           seen: [],
@@ -223,8 +229,18 @@ export function filmDrawer(media: (key: string) => Media | undefined, tracing?: 
       return faultsOf(
         film,
         aspects,
-        formats.map((format) => ({ format, ratio: PICTURES[format].width / PICTURES[format].height })),
+        formats.map((format) => ({ format, ratio: ratioOf(format) })),
       )
+    },
+    /** The same of a studio scene for the editor, which asks after every change. */
+    look(job: FilmJob, formats: readonly FormatId[]): Looked {
+      examiner ??= createExaminer()
+      const aspects = aspectsOf(job)
+      const sizes = formats.map((format) => ({ format, ratio: ratioOf(format) }))
+      return {
+        room: examiner.room(job.film, aspects),
+        found: sizes.length ? examiner.look(job.film, aspects, sizes).found : [],
+      }
     },
     /** The canvas is reused by the next call. */
     async draw(job: FilmJob, time: number, size: FrameSize): Promise<OffscreenCanvas> {
@@ -262,6 +278,8 @@ export function filmDrawer(media: (key: string) => Media | undefined, tracing?: 
       stage = undefined
       tracer?.dispose()
       tracer = undefined
+      examiner?.clear()
+      examiner = undefined
     },
   }
 }
