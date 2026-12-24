@@ -61,8 +61,13 @@ export function outliner(film: Film, aspects: Aspects) {
   const p = new THREE.Vector3()
   return {
     clear: () => sets.clear(),
-    at(format: FormatId, time: number, hide: readonly string[]): { device: string; outline: Point[] }[] {
-      const ratio = FORMATS[format].width / FORMATS[format].height
+    /** `on` is a film's format or a picture's width / height, `far` how far away the device is. */
+    at(
+      on: FormatId | number,
+      time: number,
+      hide: readonly string[],
+    ): { device: string; outline: Point[]; far: number }[] {
+      const ratio = typeof on === 'number' ? on : FORMATS[on].width / FORMATS[on].height
       const { set, camera } = sets.pose(film, aspects, time, ratio, {})
       camera.updateMatrixWorld(true)
       return set.devices
@@ -76,7 +81,11 @@ export function outliner(film: Film, aspects: Aspects) {
             // What is behind the eye would be thrown to the other side.
             return p.z > 1 ? [] : [[(p.x + 1) / 2, (1 - p.y) / 2 / ratio]]
           })
-          return { device: spec.id, outline: seen.length > 2 ? around(seen) : [] }
+          return {
+            device: spec.id,
+            outline: seen.length > 2 ? around(seen) : [],
+            far: group.position.distanceTo(camera.position),
+          }
         })
     },
   }

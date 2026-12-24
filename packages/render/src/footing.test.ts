@@ -3,6 +3,7 @@ import { shapeOf } from '@storelit/schema'
 import * as THREE from 'three'
 import { acceleratedRaycast, MeshBVH } from 'three-mesh-bvh'
 import { describe, expect, it, vi } from 'vitest'
+import { outliner } from './clash'
 import { createExaminer } from './faults'
 import { around } from './geometry'
 import { createSets, type Posed } from './sets'
@@ -182,6 +183,16 @@ describe('a moved device', () => {
     expect(Math.abs(right.z - home.z)).toBeLessThan(1e-6)
     expect(right.x - home.x).toBeGreaterThan(0.99)
     expect(near.z - home.z).toBeGreaterThan(0.9)
+  })
+  it('is found under the pointer where it stands now, for a file that is dropped on it', () => {
+    const middleOf = (film: Film) => {
+      const devices = outliner(film, aspectsOf(film))
+      const { outline } = devices.at(16 / 9, 0, [])[0]!
+      devices.clear()
+      return outline.reduce((n, p) => n + p[0], 0) / outline.length
+    }
+    const scene = byId('leaf-shade')
+    expect(middleOf(withMove(scene, 'phone', { right: 1 })) - middleOf(scene)).toBeGreaterThan(0.15)
   })
   it('is held back by its block, and an agent hears of it', () => {
     const examiner = createExaminer()

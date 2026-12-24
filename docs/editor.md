@@ -26,6 +26,15 @@ and recordings are in **Assets** along the bottom, in all three. Select a pictur
 one to show there; the one in use has a blue frame. "Add assets…" takes more files without leaving the editor. To put
 them in order, write their headlines or replace a file, go back to **← Kits** and open **Assets** at the top.
 
+You can also **drag files from your computer onto the editor**, anywhere and at any time. They join the assets of the
+project, and the first one is shown where you drop it: on the device under the pointer, which is marked, or else on the
+picture or screen that is selected. A line at the bottom says which one that is. The captures in **Assets** can be dragged
+the same way. One undo takes back both the file and its place. What a picture cannot show, such as a recording in a store
+kit, is only added, and a note says why. A logo becomes the product's logo if there is none yet, or if you drop it on one.
+
+A screen without a screenshot says "Drop a screenshot here". That is only in the editor and in previews, never in an
+exported file.
+
 ## Edit on the canvas
 
 | To                      | Do                                                                         |

@@ -5,12 +5,13 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { canStage, canTrace, filmWorker, supplyFilm } from '../worker/film'
 import { ErrorBar } from './App'
+import { useDrops } from './Drop'
 import { exportScene } from './exportFilm'
 import type { Exported } from './exportKit'
 import { KeepFilm } from './Keep'
 import { Position } from './Position'
 import { ExportResult, type Place, Rail, Section, TopBar } from './parts'
-import { Captures, type Change, Settings, useScreens } from './Staged'
+import { Aimed, Captures, type Change, Settings, useScreens, useStageAim } from './Staged'
 import { toAssets } from './Tray'
 
 /** What is being drawn: the picture in quick light, or its real light, which can wait for more. */
@@ -26,6 +27,7 @@ function Sight({
   held,
   traced,
   onLook,
+  mark,
   onBusy,
 }: {
   planned: PlannedFilm
@@ -34,6 +36,8 @@ function Sight({
   traced: boolean
   /** Hears what is wrong with it, once it is on show. */
   onLook(looked: Looked, job: PlannedFilm['job']): void
+  /** Lies over the picture. */
+  mark: ReactNode
   /** Hears what it draws, so that lesser work can wait. */
   onBusy(drawing: Drawing): void
 }) {
@@ -137,9 +141,11 @@ function Sight({
         width={width * SHOWN}
         height={height * SHOWN}
         data-testid="scene"
+        data-stage
         aria-label={`${planned.job.film.name}, ${name}`}
         className={`h-full w-full object-contain transition-opacity ${doing === 'Loading…' ? 'opacity-40' : ''}`}
       />
+      {mark}
       <p
         role="status"
         aria-label="Preview"
@@ -192,12 +198,15 @@ export function Realistic({
     void canTrace().then(setAble, () => setAble(false))
   }, [])
   const [drawing, setDrawing] = useState<Drawing>()
-  useEffect(() => onBusy({ drawing, exporting }), [onBusy, drawing, exporting])
-
   const change: Change = (patch, merge) =>
     update((p) => withStudioDocument(p, patch({ ...studioDocument(p), filmId: scene.id })), merge)
   const slots = slotsOf(scene)
   const { slot, setPicked, assign } = useScreens(scene, slots, change)
+  const { aim, shapesOf } = useStageAim(scene, planned, slot)
+  const drops = useDrops({ aim, held: exporting, onDrop: (on) => setPicked(on.slot) })
+  // The list also waits for a drag, or the device under the pointer would be found seconds later.
+  const busy = drops.over ? 'quick' : drawing
+  useEffect(() => onBusy({ drawing: busy, exporting }), [onBusy, busy, exporting])
 
   async function runExport() {
     stopped.current = false
@@ -226,7 +235,8 @@ export function Realistic({
   const doneOf = Math.min(planned.files.length, Math.round((progress ?? 0) * planned.files.length) + 1)
 
   return (
-    <div className="flex h-screen flex-col bg-back">
+    <div className="flex h-screen flex-col bg-back" {...drops.spread}>
+      {drops.note}
       <TopBar title="Mockups">
         {exporting && (
           <button
@@ -283,6 +293,12 @@ export function Realistic({
               held={exporting}
               traced={!!able && listDrawn}
               onLook={(found, job) => setLooked({ job, found })}
+              mark={
+                drops.over &&
+                !exporting && (
+                  <Aimed shapes={shapesOf(drops.over.slot)} ratio={PICTURES[format].width / PICTURES[format].height} />
+                )
+              }
               onBusy={setDrawing}
             />
           ) : (
