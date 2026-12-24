@@ -174,6 +174,8 @@ export async function openHidden(store: Store): Promise<Hidden> {
     }),
   )
   let child: ChildProcess | undefined
+  /** The browser until nothing of it is left, so also while it is being ended. */
+  let alive: ChildProcess | undefined
   const stop = async () => {
     const old = child
     child = undefined
@@ -189,9 +191,11 @@ export async function openHidden(store: Store): Promise<Hidden> {
       })
     // Its helpers live a moment longer, and one of them would write its cache into the profile that is taken away.
     for (let n = 0; n < 100 && endGroup(old); n++) await new Promise((done) => setTimeout(done, 10))
+    alive = undefined
   }
   const clean = () => {
-    if (child) endGroup(child)
+    // The app may end while the browser is still being ended. It would then go on, and write its profile again.
+    if (alive) endGroup(alive)
     rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
   }
   // Also when the command is cut short.
@@ -223,7 +227,7 @@ export async function openHidden(store: Store): Promise<Hidden> {
         detached: GROUPS,
       },
     )
-    child = own
+    child = alive = own
     own.stderr.on('data', (d) => {
       said = (said + d).slice(-2000)
     })
