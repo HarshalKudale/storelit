@@ -135,3 +135,13 @@ export const shownOn = (layers: readonly Layer[], hidden: readonly string[] = []
         l.type === 'screen' && l.frame !== 'plain' && !hidden.includes(l.id) ? [l.pose ? deviceIn(l) : l.frame] : [],
       )
 export const mayShowDevice = (artifact: Pick<Artifact, 'forbid'>) => !artifact.forbid.includes('device')
+/** How much larger another device must be drawn in the same box to look as big as the one it replaces. */
+export function swapScale(box: { w: number; h?: number }, from: DeviceId, to: DeviceId) {
+  const size = (id: DeviceId) => {
+    const aspect = screenOf(id)
+    if (box.h === undefined) return Math.sqrt(aspect)
+    const ratio = aspect / (box.w / box.h)
+    return Math.sqrt(Math.max(ratio, 1 / ratio))
+  }
+  return size(to) / size(from)
+}

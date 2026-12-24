@@ -1,5 +1,5 @@
 // Draws the films that tell about a product, with the sample products, into out/stories/, to judge by eye.
-// Run: node scripts/stories.ts [film ...] [--format=wide,tall] [--every=0.5] [--width=380] [--across=5] [--sample=loam] [--product=change.json] [--make] [--traced [--samples=32]] [--name=x] [--port=4196]
+// Run: node scripts/stories.ts [film ...] [--format=wide,tall] [--every=0.5] [--width=380] [--across=5] [--sample=loam [--folding]] [--product=change.json] [--make] [--traced [--samples=32]] [--name=x] [--port=4196]
 // --product changes the sample first, with what `storelit set` takes. --make also writes MP4 files. STORELIT_BROWSER=/usr/bin/brave draws with the graphics card.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { chromium } from '@playwright/test'
@@ -67,7 +67,7 @@ await Promise.all(
   pages.map(async (page) => {
     for (let next = queue.shift(); next; next = queue.shift()) {
       const { id, sample, format } = next
-      const { product, files } = readSample(sample)
+      const { product, files } = readSample(sample, { folding: has('folding') })
       const { texts } = JSON.parse(readFileSync(`fixtures/samples/${sample}/sample.json`, 'utf8')) as {
         texts: { headline: string; subline: string }[]
       }

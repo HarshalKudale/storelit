@@ -92,7 +92,8 @@ or two things are enough, and one material that is not plain.
 
 **Devices.** `yaw` turns the face to the right, `pitch` leans it back: a laptop sits flat at `20`, `90` lies on its back. A device stands with its lowest
 point at `y`, so on a block that is 1.5 high, `y` is 1.5. A laptop's keyboard reaches 2.2 forward from its `place`, so the
-block under it lies about 0.9 further forward. `"body": "ink"` gives a device that colour. Leave `moved` out of a scene you
+block under it lies about 0.9 further forward. `"body": "ink"` gives a device that colour. A folding phone
+(`changes.md`) takes `fold`, how far it is open. Leave `moved` out of a scene you
 write, and set the `place` itself: the camera goes by that.
 
 **Camera** (`shots[0].from`)

@@ -1,5 +1,5 @@
 /** Folding phones: two screens on one device, each with a capture of its own, in pictures, mockups and films. */
-import { films, scenes } from '@storelit/films'
+import { films, scenes, stories } from '@storelit/films'
 import { type Kit, kitById, MOCKUPS } from '@storelit/kits'
 import {
   type Asset,
@@ -9,6 +9,7 @@ import {
   type Product,
   parseProduct,
   SCHEMA_VERSION,
+  screenOf,
 } from '@storelit/schema'
 import { type Template, templatesFor } from '@storelit/templates'
 import { describe, expect, it } from 'vitest'
@@ -290,6 +291,78 @@ describe('a folding phone in a film', () => {
     const mine = savedFilm(film, p.cinematics, { id: 'my-open', name: 'Open' })
     expect(mine.devices[0]).toMatchObject({ device: 'iphone-duo-open', fold: 100 })
     expect(isFilmChanged(film, p.cinematics)).toBe(true)
+  })
+  it('stands where the phone of a mockup stood, and lies where that lay', () => {
+    const foot = (t: Template, device?: DeviceId) => {
+      const kit = MOCKUPS
+      const base = emptyDocument(t.id)
+      const doc = device ? withDevices(duo, kit, t, base, 'phone', { device }) : base
+      const { artifact, scenes } = plan(duo, kit, t, doc).artifacts[0]!
+      const { width, height } = artifact.size
+      return scenes[0]!.job.scene.layers.flatMap((l) => {
+        if (l.type !== 'screen' || !l.h || !l.id.includes('phone')) return []
+        const tall = Math.min(l.h, (l.w * width) / screenOf(l.device!) / height)
+        return [{ middle: l.y + l.h / 2, foot: l.y + l.h / 2 + tall / 2 }]
+      })
+    }
+    for (const id of ['tablet-phone', 'solo']) {
+      const t = template(MOCKUPS, id)
+      const [phoneFoot] = foot(t)
+      for (const device of ['iphone-duo', 'iphone-duo-open'] as const) {
+        const [now] = foot(t, device)
+        expect(now!.foot, `${id} ${device}`).toBeCloseTo(phoneFoot!.foot, 2)
+        expect(now!.middle).toBeGreaterThan(phoneFoot!.middle)
+      }
+    }
+    // Phones that lie or float at an angle keep their middle.
+    const lying = template(MOCKUPS, 'flat-lay')
+    const middles = (doc: KitDocument) =>
+      placedIn(plan(duo, MOCKUPS, lying, doc)).map(({ layer: l }) => Math.round((l.y + l.h! / 2) * 1e6))
+    const base = emptyDocument(lying.id)
+    expect(middles(withDevices(duo, MOCKUPS, lying, base, 'phone', { device: 'iphone-duo-open' }))).toEqual(
+      middles(base),
+    )
+  })
+  it('gets room beside the words of a film, and no other device changes the camera', () => {
+    const story = stories.find((s) => s.id === 'story')!
+    const id = story.devices[0]!.id
+    // As many captures from each screen, since a film has a scene for each.
+    const said = { headline: 'Said' }
+    const told = product(
+      ['ios'],
+      [1, 2, 3].flatMap((n) => [
+        { ...phone(n), ...said },
+        file(n + 10, `outer-${n}.png`, 1398, 2034, said),
+        file(n + 20, `inner-${n}.png`, 2853, 2007, said),
+      ]),
+    )
+    const shots = (device: DeviceId, fold?: number) =>
+      planFilm(told, story, { ...duo.cinematics, devices: { [inFilm(story, id)]: { device, fold } } }).job.film.shots
+    const fill = (all: ReturnType<typeof shots>) => all.map((s) => s.from.fill)
+    const [plain, shut, open] = [shots('iphone'), shots('iphone-duo'), shots('iphone-duo-open')]
+    for (const [i, s] of plain.entries()) {
+      expect(fill(shut)[i]!).toBeLessThan(s.from.fill)
+      expect(fill(open)[i]!).toBeLessThan(fill(shut)[i]!)
+    }
+    // A scene still goes on where the one before it ended.
+    for (const all of [plain, shut, open])
+      for (const [i, s] of all.entries())
+        if (s.id === 'two' || s.id === 'three' || s.id === 'four') expect(s.from).toEqual(all[i - 1]!.to)
+    // Kept as a film of one's own, it is the same film, and does not step back twice.
+    const doc = { ...duo.cinematics, devices: { [inFilm(story, id)]: { device: 'iphone-duo-open' as const } } }
+    const mine = savedFilm(story, doc, { id: 'my-wide', name: 'Wide' })
+    expect(planFilm(told, mine, duo.cinematics).job.film.shots.map((s) => [s.from, s.to])).toEqual(
+      open.map((s) => [s.from, s.to]),
+    )
+    // Films without words are framed by the device as it is.
+    const turntable = films.find((f) => f.id === 'turntable')!
+    expect(
+      savedFilm(
+        turntable,
+        { ...duo.cinematics, devices: { [inFilm(turntable, 'phone')]: { device: 'iphone-duo-open' } } },
+        turntable,
+      ).shots,
+    ).toEqual(turntable.shots)
   })
   it('stands in every film and scene that has a phone', () => {
     for (const f of [...films, ...scenes]) {

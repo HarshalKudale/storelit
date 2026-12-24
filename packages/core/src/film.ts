@@ -33,7 +33,7 @@ import {
 import { fontId } from '@storelit/templates/fonts'
 import { appleNote, asItComes, misfits, neededFor } from './devices'
 import { capturesFor, emptyDocument, keyOn, shapeOfAsset } from './index'
-import { brandColours, type Said, toldFor } from './story'
+import { brandColours, type Said, toldFor, withRoom } from './story'
 
 /**
  * The user's changes to films. The last ones are kept with the kits' documents rather than in the cinematics: they came
@@ -202,6 +202,18 @@ export function savedFilm(
   const look = LookId.safeParse(doc.looks[film.id])
   const font = doc.fonts?.[film.id]
   const painted = Object.keys(doc.theme[film.id] ?? {}).length > 0
+  const devices = film.devices.map((d) => {
+    const device = chosenDevice(film, doc, d)
+    const { body, fold } = doc.devices[inFilm(film, d.id)] ?? {}
+    const further = doc.moved?.[inFilm(film, d.id)]
+    return {
+      ...d,
+      ...(device ? { device } : {}),
+      ...(body ? { body } : {}),
+      ...(fold === undefined ? {} : { fold }),
+      ...(isMoved(further) ? { moved: bothMoved(d.moved ?? NOT_MOVED, further) } : {}),
+    }
+  })
   return {
     ...film,
     ...(film.story && painted ? { story: {} } : {}),
@@ -213,18 +225,8 @@ export function savedFilm(
       brand && painted
         ? themeOf({ brand }, film, doc)
         : { ...film.theme, ...(doc.theme[film.id] as Partial<FilmTheme>) },
-    devices: film.devices.map((d) => {
-      const device = chosenDevice(film, doc, d)
-      const { body, fold } = doc.devices[inFilm(film, d.id)] ?? {}
-      const further = doc.moved?.[inFilm(film, d.id)]
-      return {
-        ...d,
-        ...(device ? { device } : {}),
-        ...(body ? { body } : {}),
-        ...(fold === undefined ? {} : { fold }),
-        ...(isMoved(further) ? { moved: bothMoved(d.moved ?? NOT_MOVED, further) } : {}),
-      }
-    }),
+    devices,
+    shots: withRoom(film, devices),
   }
 }
 /** The preset with the user's changes, on the devices of the platform that each capture came from. */

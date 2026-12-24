@@ -105,8 +105,9 @@ xcrun simctl io booted recordVideo --codec=h264 use.mp4      # stop it with Ctrl
 or UI tests it already has. Otherwise ask the user to open each screen while you capture.
 
 **iPhone Duo.** Its simulator comes with Xcode 27.1. The buttons below it in Device Hub open and close it: ask the user to do that
-for you. Take the same screens shut and open, and look at the size of each file: 1398×2034 is the outer screen, 1878×2670 (either
-way up) the inner one. Any other size came from the wrong screen, or is scaled.
+for you. Take the same screens shut and open, and look at the size of each file: 1398×2034 is the outer screen, 2007×2853 or
+1878×2670 the inner one, either way up. If a file has another size, `storelit show` says which screen it was taken for, and
+`changes.md` how to put that right.
 
 ## Websites and web apps
 

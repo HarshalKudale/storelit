@@ -1,8 +1,8 @@
 /** The user's changes to a template's layout, turned back into layout. Preview, export and saved templates share it. */
 import type { Artifact, Kit } from '@storelit/kits'
-import { isFolding, type KitDocument, type LayerEdit, screenOf, shapeOf } from '@storelit/schema'
+import { type DeviceId, isFolding, type KitDocument, type LayerEdit, screenOf, shapeOf } from '@storelit/schema'
 import type { Layer, Scene, Template, Theme } from '@storelit/templates'
-import { deviceIn, type ScreenLayer } from './devices'
+import { deviceIn, type ScreenLayer, swapScale } from './devices'
 
 /** One layer with a change applied. Offsets are fractions of the whole frame, also where an icon has a margin. */
 export function editedLayer(layer: Layer, edit: LayerEdit | undefined, artifact: Artifact): Layer {
@@ -21,13 +21,26 @@ export function editedLayer(layer: Layer, edit: LayerEdit | undefined, artifact:
   return edit.pose ? { ...flat, pose: edit.pose } : flat
 }
 /**
+ * A folding phone in place of a mockup's own device. It is not as tall, so round the same middle it would hang above its
+ * shadow. One that stands upright keeps its foot where the old one had it.
+ */
+function standing(layer: Layer, { device, pose, rotation }: LayerEdit, artifact: Artifact): Layer {
+  if (layer.type !== 'screen' || !layer.h || !device || !isFolding(shapeOf(device))) return layer
+  const [was, { pitch, spin }] = [deviceIn(layer), pose ?? layer.pose ?? { pitch: 90, spin: 0 }]
+  if (Math.abs(pitch) > 20 || Math.abs(spin + layer.rotation + rotation) > 6) return layer
+  const box = { w: layer.w * artifact.size.width, h: layer.h * artifact.size.height }
+  const tall = (id: DeviceId) => Math.min(box.h, box.w / screenOf(id)) / artifact.size.height
+  return { ...layer, y: layer.y + (tall(was) - tall(device) * swapScale(box, was, device)) / 2 }
+}
+/**
  * A device of quite another shape in place of a store picture's own: it goes into the room that one had, as far as it
  * was seen, and may be wider. Nothing of this is kept, so the old device comes back as it was.
  */
 function reshaped(layer: Layer, edit: LayerEdit, artifact: Artifact): Layer {
+  if (artifact.role === 'mockup') return standing(layer, edit, artifact)
   if (layer.type !== 'screen' || layer.h !== undefined || !edit.device || layer.frame === 'plain') return layer
   const [was, now] = [shapeOf(deviceIn(layer)), shapeOf(edit.device)]
-  if (was === now || artifact.role === 'mockup' || !(artifact.screen || isFolding(now))) return layer
+  if (was === now || !(artifact.screen || isFolding(now))) return layer
   const { width, height } = artifact.size
   const tall = (layer.w * width) / screenOf(deviceIn(layer)) / height
   const top = (layer as ScreenLayer).anchor === 'bottom' ? layer.y - tall : layer.y

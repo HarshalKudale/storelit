@@ -65,8 +65,16 @@ describe('the skill', () => {
     ])
     const [, square] = text.match(/wm size (\d+)x\1 +# square/) ?? []
     expect(foldingCapture(Number(square), Number(square))).toBe('inner')
-    expect([foldingCapture(1398, 2034), foldingCapture(1878, 2670)]).toEqual(['cover', 'inner'])
-    for (const size of ['1398×2034', '1878×2670']) expect(text).toContain(size)
+    // The iPhone Duo's inner display has two: its own pixels, and what App Store Connect takes.
+    const duo = [...text.matchAll(/(\d{4})×(\d{4})(?= is the outer| or\n| the inner)/g)].map(([, w, h]) =>
+      [w, h].map(Number),
+    )
+    expect(duo).toEqual([
+      [1398, 2034],
+      [2007, 2853],
+      [1878, 2670],
+    ])
+    expect(duo.map(([w, h]) => foldingCapture(w!, h!))).toEqual(['cover', 'inner', 'inner'])
   })
   it('names every folding phone, with the angles it can have', () => {
     const text = read('changes.md')

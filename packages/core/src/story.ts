@@ -1,15 +1,27 @@
 /** Films told in scenes: what of one there is something to show for, what it says, and in which colours. */
-import { type Film, type FilmTheme, groundOf, type Shot, type View, type WordsFrom } from '@storelit/films'
+import {
+  type Film,
+  type FilmDevice,
+  type FilmTheme,
+  FORMATS,
+  groundOf,
+  type Shot,
+  type View,
+  type WordsFrom,
+} from '@storelit/films'
 import type { Issue } from '@storelit/kits'
 import {
   type Asset,
   clearest,
   contrast,
+  foldOf,
   hexToRgb,
+  isFolding,
   mix,
   type Product,
   type Rgb,
   rgbToHex,
+  screenOf,
   shapeOf,
   withLightness,
 } from '@storelit/schema'
@@ -65,6 +77,57 @@ export function brandColours(brand: Product['brand'], how: 'deep' | 'pale' | 'bo
   }
 }
 
+type Standing = Pick<FilmDevice, 'device' | 'fold'>
+/** How much of a picture's width a device takes up when it is as large as it can be in there, at the angle it is open. */
+function widthIn(ratio: number, { device, fold }: Standing): number {
+  const [aspect, shape] = [screenOf(device), shapeOf(device)]
+  const within = (width: number) => Math.min(1, width / ratio)
+  if (!isFolding(shape)) return within(aspect)
+  const open = (foldOf(device, fold)! * Math.PI) / 180
+  // From half open on, the other half comes out from behind the one with the outer screen.
+  if (shape === 'cover') return within(aspect * (1 + Math.max(0, -Math.cos(open))))
+  // The inner screen gets narrower as it closes, but its halves reach towards the eye, where they look larger.
+  const [across, near] = [Math.sin(open / 2), Math.cos(open / 2)]
+  return within(aspect * Math.max(0.6, across)) * (1 + 0.8 * Math.max(0, near - 0.6))
+}
+/** So much wider than the device a scene was made for may another one be, before it comes near the words. */
+const SPARE = { wide: 1.25, square: 1.05, tall: 1.2 }
+/**
+ * The scenes of a film with words, with room for a folding phone in place of the device they were made for. Open, it is
+ * up to three times as wide, and would stand in the words. So the camera steps back, by the same in every scene, as one
+ * goes on where the other ends, and looks further away from the words. A close look shows the half of the screen beside them.
+ */
+export function withRoom(film: Pick<Film, 'shots' | 'devices'>, devices: readonly FilmDevice[]): Shot[] {
+  if (!film.shots.some((s) => s.words)) return film.shots
+  const wider = new Map<string, (format: keyof typeof SPARE) => number>()
+  for (const now of devices) {
+    const was = film.devices.find((d) => d.id === now.id)
+    if (!was || !isFolding(shapeOf(now.device)) || (was.device === now.device && was.fold === now.fold)) continue
+    wider.set(now.id, (format) => {
+      const ratio = FORMATS[format].width / FORMATS[format].height
+      return widthIn(ratio, now) / widthIn(ratio, was)
+    })
+  }
+  if (!wider.size) return film.shots
+  const round = (n: number) => Math.round(n * 1e4) / 1e4
+  const at = (v: View): View => {
+    const own = (format: keyof typeof SPARE, { on, fill, shift: [x, y] }: Pick<View, 'on' | 'fill' | 'shift'>) => {
+      const [id = '', part] = on.split('/')
+      const by = wider.get(id)?.(format) ?? 1
+      const aside = Math.max(0, 1 - 1 / by)
+      const away = x ? x + Math.sign(x) * aside * (part ? 0.22 : 0.06) : 0
+      return {
+        fill: round(fill * Math.min(1, SPARE[format] / by)),
+        // Where the words are above it, it goes down.
+        shift: [round(away), round(x ? y : y - aside * 0.04)] as [number, number],
+      }
+    }
+    const other = (format: 'square' | 'tall') => ({ ...v[format], ...own(format, { ...v, ...v[format] }) })
+    return { ...v, ...own('wide', v), square: other('square'), tall: other('tall') }
+  }
+  return film.shots.map((s) => ({ ...s, from: at(s.from), ...(s.to ? { to: at(s.to) } : {}) }))
+}
+
 const count = (words = '') => words.split(/\s+/).filter(Boolean).length
 /** Seconds after which nobody still reads. */
 const LONGEST = 7
@@ -81,13 +144,13 @@ function timed(shot: Shot, said: Said): Shot {
   return { ...shot, seconds, words: { ...shot.words, after: (after * seconds) / shot.seconds } }
 }
 /** The shot with what it shows in the middle, for one that has nothing to say beside it. */
-function centred(shot: Shot, wide: boolean): Shot {
+function centred(shot: Shot, wide: boolean, least = 0): Shot {
   const middle = (v: Pick<View, 'fill' | 'focus'>, close: boolean) => {
     // A close look stays one, and so does a wide screen that a narrow picture passes along.
     const large = v.fill > 1.1 && (close || wide)
     return {
       // Anything else is seen whole. A larger one stays larger, so that a slow zoom is still one.
-      fill: large ? v.fill : Math.min(v.fill, 0.85 + (v.fill - 0.85) * 0.2),
+      fill: large ? v.fill : Math.max(least, Math.min(v.fill, 0.85 + (v.fill - 0.85) * 0.2)),
       focus: [large ? v.focus[0] : 0, large && !wide ? v.focus[1] : 0] as [number, number],
       shift: [0, 0] as [number, number],
     }
@@ -138,6 +201,8 @@ export function slotIn(film: Film, shot: Shot): string | undefined {
   return device && (shot.slots[device.id] ?? device.slot)
 }
 const isWide = (film: Film, shot: Shot) => shownIn(film, shot).some((d) => shapeOf(d.device) === 'desktop')
+/** The camera stood back from a folding phone to leave room for words. Without words it need not. */
+const folds = (film: Film, shot: Shot) => shownIn(film, shot).some((d) => isFolding(shapeOf(d.device)))
 /** Whether a scene ends close to a screen, where only a part of it is seen. */
 export const isClose = (shot: Shot) => (shot.to ?? shot.from).on.endsWith('/screen')
 
@@ -221,7 +286,7 @@ export function toldFor(
     film: {
       ...film,
       // Beside words that nobody wrote, a device would stand next to nothing.
-      shots: shots.map((s) => (silent || alone.has(s.id) ? centred(s, isWide(film, s)) : s)),
+      shots: shots.map((s) => (silent || alone.has(s.id) ? centred(s, isWide(film, s), folds(film, s) ? 0.78 : 0) : s)),
       // A device has the shape of its own capture, so that is the first one it shows.
       devices: film.devices.map((d) => ({ ...d, slot: first(d.id) ?? d.slot })),
     },

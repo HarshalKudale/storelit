@@ -12,12 +12,11 @@ import {
   NO_EDIT,
   type Product,
   type Shape,
-  screenOf,
   shapeOf,
   stands,
 } from '@storelit/schema'
 import type { Template } from '@storelit/templates'
-import { deviceIn, type ScreenLayer } from './devices'
+import { deviceIn, type ScreenLayer, swapScale } from './devices'
 import { type Plan, plan } from './index'
 
 /** A folding phone stands here once, shut. Its screen is a choice of its own. */
@@ -69,17 +68,6 @@ export const placedIn = (planned: Plan): Placed[] =>
           }),
         ),
   )
-
-/** How much larger another device must be drawn in the same box to look as big as the one it replaces. */
-export function swapScale(box: { w: number; h?: number }, from: DeviceId, to: DeviceId) {
-  const size = (id: DeviceId) => {
-    const aspect = screenOf(id)
-    if (box.h === undefined) return Math.sqrt(aspect)
-    const ratio = aspect / (box.w / box.h)
-    return Math.sqrt(Math.max(ratio, 1 / ratio))
-  }
-  return size(to) / size(from)
-}
 
 /** The angle to see another device from. Lying down suits only what does not stand on a desk. */
 export function poseFor(layer: ScreenLayer, device: DeviceId): NonNullable<LayerEdit['pose']> {

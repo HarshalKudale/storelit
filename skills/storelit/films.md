@@ -79,6 +79,8 @@ change it, `storelit template save film.json`, and choose it with `--film` or in
 - `shots`, one after another, each with `seconds` and a view `from` and `to`. A view says what it looks at (`on`: a
   device's id, or `all`), from where (`yaw` from the right, `pitch` from above) and how much of the picture that fills
   (`fill`: 1 touches the edges). The distance follows. `square` and `tall` hold other values for those formats.
+- A folding phone takes `fold` as well, how far it is open (`changes.md` has its devices and degrees). In `moves`, `fold` opens it
+  further or closes it: `"phone": { "from": { "fold": -90 }, "end": 0.6 }` unfolds it to where it stands.
 - In a shot, `moves` moves devices, `slots` changes what one shows and `hide` leaves some out.
 - A shot can have `words`: what its `title` and `line` say (`tagline`, `name`, or `headline` and `subline` of the capture it shows), their
   place in the picture (`x`, `y` and `w` as parts of its width and height), and when they come. `sky` gives it a colour of its own, `enter` how its
