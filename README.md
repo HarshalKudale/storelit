@@ -118,6 +118,9 @@ pnpm exec playwright install chromium   # once, for the browser tests
 node scripts/make-fixtures.ts    # redraw the sample files in fixtures/
 ```
 
+GitHub checks only lint, types, unit tests and the build. The browser tests draw 3D and films, which is slow without a
+graphics card, so run `pnpm check` on your own computer before a merge.
+
 | Folder               | Holds                                                |
 | -------------------- | ---------------------------------------------------- |
 | `packages/schema`    | Product records, validation, migration               |
@@ -144,8 +147,7 @@ them realistic, four promo films, eleven films without words, and a command line
 - Not built: stills from recordings, sound in films, WebM where a browser cannot write MP4.
 - The Apple and Firefox rules were confirmed through summaries of the official pages, not their exact text.
   What Google Play and Apple say about device frames was read on their pages on 2026-12-23.
-- Not tested: Safari, Windows, macOS, and installing as an app. The check on GitHub passes since
-  2026-12-23 and takes about 15 minutes, since 3D is slow there without a graphics card.
+- Not tested: Safari, Windows, macOS, and installing as an app.
 
 ## Licence
 
