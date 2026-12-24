@@ -55,7 +55,8 @@ test('mockups and films need no kit, and each device shows only captures of its 
   await dialog.getByRole('button', { name: 'Close' }).click()
   const at = 'test-results-app/home/Own/exports'
   expect(readdirSync(at)).toEqual(['mockups'])
-  expect(readdirSync(join(at, 'mockups')).filter((f) => f.endsWith('.png'))).toHaveLength(3)
+  expect(readdirSync(join(at, 'mockups'))).toEqual(['iphone'])
+  expect(readdirSync(join(at, 'mockups/iphone')).sort()).toEqual(['solo-square.png', 'solo-tall.png', 'solo-wide.png'])
 
   // The device stays chosen among the films, which tablets have too.
   const rail = page.getByRole('navigation', { name: 'Sections' })

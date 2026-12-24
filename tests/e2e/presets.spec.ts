@@ -151,7 +151,7 @@ test('both kinds of mockup are on one list, and each keeps what was changed in i
   })
 
   const popup = page.getByRole('dialog', { name: 'Export mockup' })
-  const exported = async (count: string, realistic = false) => {
+  const exported = async (count: string, device: string, realistic = false) => {
     await page.getByRole('button', { name: 'Export mockup' }).click()
     if (realistic) {
       for (const size of ['Wide', 'Tall']) await popup.getByRole('checkbox', { name: size }).uncheck()
@@ -160,11 +160,11 @@ test('both kinds of mockup are on one list, and each keeps what was changed in i
     const dialog = page.getByRole('dialog', { name: 'Export result' })
     await expect(dialog).toContainText(count, { timeout: 120_000 })
     await dialog.getByRole('button', { name: 'Close' }).click()
-    return readdirSync('test-results-app/home/Studied/exports/mockups').sort()
+    return readdirSync(`test-results-app/home/Studied/exports/mockups/${device}`).sort()
   }
   const neon = file!.replace('.json', '-square.png')
-  expect(await exported('1 file written', true)).toEqual([neon])
-  // A simple one is kept like that too, under the same heading, and joins the files.
+  expect(await exported('1 file written', 'samsung-ultra', true)).toEqual([neon])
+  // A simple one is kept like that too, under the same heading. Its files go to the folder of its own device.
   await card(/^Solo/).click()
   await page.getByRole('button', { name: 'Save as new mockup…' }).click()
   await page.getByRole('textbox', { name: 'Mockup name' }).fill('Navy')
@@ -175,8 +175,8 @@ test('both kinds of mockup are on one list, and each keeps what was changed in i
   const both = mine.getByRole('button', { name: /^(Neon|Navy)/ })
   await expect(both).toHaveCount(2)
   const navy = named('mockups', 'Navy')[0]!.replace('.json', '')
-  expect(await exported('3 files written')).toEqual(
-    [neon, ...['square', 'tall', 'wide'].map((size) => `${navy}-${size}.png`)].sort(),
+  expect(await exported('3 files written', 'google-pixel')).toEqual(
+    ['square', 'tall', 'wide'].map((size) => `${navy}-${size}.png`),
   )
 
   // The choice is kept, and the films know nothing of it.

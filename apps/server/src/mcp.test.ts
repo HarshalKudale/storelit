@@ -191,6 +191,39 @@ describe('the tools', () => {
     }
     await end()
   })
+  it('changes a mockup or film on one device, and leaves it alone on every other', async () => {
+    const { call, end } = await connect()
+    await call('create', { name: 'Two', type: ['android'] })
+    const samples = resolve('fixtures/samples/loam')
+    const files = ['phone-1-today.png', 'phone-2-plants.png'].map((f) => join(samples, f))
+    await call('add', { project: 'Two', files: files.slice(0, 1), device: 'samsung-ultra' })
+    await call('add', { project: 'Two', files: files.slice(1), device: 'google-pixel' })
+    const on = (device: string) => `mockups/${device}/leaf-shade`
+    const set = (address: string, change: object) => call('set', { project: 'Two', address, change })
+    const { data: before } = await call('show', { project: 'Two' })
+    expect((await set(on('samsung-ultra'), { look: 'dark', phone: { turn: -12 } })).wrong).toBeFalsy()
+    expect((await set(on('google-pixel'), { theme: { ground: '#123456' } })).wrong).toBeFalsy()
+    // Without a change it only says what is there. "show" would open a browser to measure how much room there is.
+    const at = async (address: string) => (await set(address, {})).data.now
+    const [ultra, pixel] = [await at(on('samsung-ultra')), await at(on('google-pixel'))]
+    expect([ultra.look.now, pixel.look.now]).toEqual(['dark', 'sun'])
+    expect([ultra.devices.phone.turn.now, pixel.devices.phone.turn.now]).toEqual([-12, expect.any(Number)])
+    expect(pixel.devices.phone.turn.now).not.toBe(-12)
+    expect(pixel.theme.ground).toBe('#123456')
+    expect(ultra.theme.ground).not.toBe('#123456')
+    expect([ultra.screens['phone.1'], pixel.screens['phone.1']]).toEqual(['phone-1-today.png', 'phone-2-plants.png'])
+    // Both would be written, each into the folder of its device.
+    expect([ultra.folder, pixel.folder]).toEqual(['exports/mockups/samsung-ultra', 'exports/mockups/google-pixel'])
+    expect(ultra.files).toEqual(pixel.files)
+    // The older way chooses for the whole project, which an address never does.
+    expect((await call('show', { project: 'Two' })).data.kits).toEqual(before.kits)
+    // Names that lead nowhere are answered with the right ones.
+    expect((await set('mockups/samsung-ultra/leaf-shadow', {})).text).toContain('leaf-shade')
+    expect((await set('mockups/nokia/leaf-shade', {})).text).toContain('samsung-ultra')
+    const wrong = await set(on('samsung-ultra'), { phone: { turn: 400 } })
+    expect(wrong.text).toContain('phone.turn goes from')
+    await end()
+  })
   it('keeps every one of many changes made at once', async () => {
     const { call, end } = await connect()
     await call('create', { name: 'Busy', type: ['android'] })

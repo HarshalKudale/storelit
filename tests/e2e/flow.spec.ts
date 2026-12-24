@@ -342,9 +342,9 @@ test('devices are drawn in 3D and can be swapped, turned, kept and exported', as
   await expect(page.getByRole('toolbar', { name: 'Layer options' })).toContainText('Change…')
   await expect(device).toHaveValue('iphone-pro')
   expect(await device.locator('option:not([value="flat"])').allTextContents()).toEqual([
-    'iPhone Pro style',
-    'iPhone style',
-    'iPhone style, notch',
+    'iPhone Pro Model',
+    'iPhone Base Model',
+    'iPhone Notch Style',
   ])
   await expect(page.getByText('Its marketing guidelines do not permit drawn or 3D Apple devices')).toBeVisible()
 })
@@ -617,7 +617,7 @@ async function exportPopup(page: Page) {
 }
 /** It can be pressed once the browser has said what light it can draw, which takes long without a graphics card. */
 const start = (popup: Locator) => popup.getByRole('button', { name: 'Export', exact: true }).click({ timeout: 120_000 })
-const exportsOf = (project: string) => join('test-results-app/home', project, 'exports/cinematics')
+const exportsOf = (project: string) => join('test-results-app/home', project, 'exports/cinematics/google-pixel')
 
 test('a moment of a film is saved as a large picture', async ({ page }) => {
   const cinematics = await dummyFilm(page, 'Still')
@@ -627,7 +627,7 @@ test('a moment of a film is saved as a large picture', async ({ page }) => {
   })
   const [still, ...others] = await readdir(exportsOf('Still'))
   expect(others).toEqual([])
-  expect(still).toMatch(/^zz-dummy-wide-\d+\.png$/)
+  expect(still).toMatch(/^dummy-film-wide-\d+\.png$/)
   const png = await readFile(join(exportsOf('Still'), still!))
   expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([3840, 2160])
 
@@ -649,14 +649,14 @@ test('an export of a film can be stopped', async ({ page }) => {
 test('a film is exported as video, beside what is there', async ({ page }) => {
   await dummyFilm(page, 'Filmed')
   await mkdir(exportsOf('Filmed'), { recursive: true })
-  await writeFile(join(exportsOf('Filmed'), 'zz-dummy-wide-010.png'), 'an earlier moment')
+  await writeFile(join(exportsOf('Filmed'), 'dummy-film-wide-010.png'), 'an earlier moment')
   await start(await exportPopup(page))
   const dialog = page.getByRole('dialog', { name: 'Export result' })
   await expect(dialog).toBeVisible({ timeout: 240_000 })
   const folder = (await dialog.locator('p').first().innerText()).trim()
-  expect((await readdir(folder)).sort()).toEqual(['zz-dummy-square-60fps.mp4', 'zz-dummy-wide-010.png'])
+  expect((await readdir(folder)).sort()).toEqual(['dummy-film-square-60fps.mp4', 'dummy-film-wide-010.png'])
   const input = new Input({
-    source: new BufferSource(await readFile(join(folder, 'zz-dummy-square-60fps.mp4'))),
+    source: new BufferSource(await readFile(join(folder, 'dummy-film-square-60fps.mp4'))),
     formats: [MP4],
   })
   const track = (await input.getPrimaryVideoTrack())!
@@ -697,7 +697,7 @@ test('one frame shows what an export will be, and its settings are kept', async 
   await expect(result).toContainText('1 file written', { timeout: 240_000 })
   await result.getByRole('button', { name: 'Close' }).click()
   const [file, ...others] = await readdir(exportsOf('Tried'))
-  expect([file, others]).toEqual(['zz-dummy-square-720p-24fps.mp4', []])
+  expect([file, others]).toEqual(['dummy-film-square-720p-24fps.mp4', []])
   const input = new Input({ source: new BufferSource(await readFile(join(exportsOf('Tried'), file!))), formats: [MP4] })
   const track = (await input.getPrimaryVideoTrack())!
   expect([await track.getDisplayWidth(), await track.getDisplayHeight()]).toEqual([720, 720])

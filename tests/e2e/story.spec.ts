@@ -65,7 +65,7 @@ for (const [type, film, capture, colours] of [
     await run('add', `Film ${film}`, captures(capture))
     const [made] = (await run('export', `Film ${film}`, 'cinematics', '--film', film, '--quality', 'quick')).exports
     expect(made.files.map((f: string) => basename(f)).sort()).toEqual(
-      ['square', 'tall', 'wide'].map((f) => `${film}-${f}.mp4`),
+      ['square', 'tall', 'wide'].map((f) => `${film.replace('-window', '')}-${f}.mp4`),
     )
     const [checked] = await run('check', `Film ${film}`, 'cinematics', '--film', film)
     for (const file of made.files) {

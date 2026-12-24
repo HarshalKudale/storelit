@@ -678,7 +678,12 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
       const out: Awaited<ReturnType<typeof look>>[] = []
       for (const run of single(runs)) out.push(await look(run))
       give(
-        out.map((k, i) => ({ ...k, ...(runs[i]!.at?.made ? { address: addressOf(runs[i]!.at as At) } : {}) })),
+        out.map((k, i) => {
+          const at = runs[i]!.at
+          return at?.made
+            ? { ...k, address: addressOf(at as At), folder: `exports/${at.kit}/${deviceAt(at.device)}` }
+            : k
+        }),
         out
           .map((k) => {
             if (!('pictures' in k) || !k.pictures)

@@ -763,6 +763,11 @@ const NOT_AT: Record<string, string> = {
   keys: 'Keyframes cannot be set yet. A film moves as its preset does.',
 }
 const MOVES = ['turn', 'lean', 'right', 'near'] as const
+/** Further than this a device shows nothing of its screen, or falls over. */
+const within = (at: string, asked: number | undefined, [least, most]: readonly [number, number]) => {
+  if (asked !== undefined && (asked < least || asked > most))
+    stop(`${at} goes from ${Math.round(least)} to ${Math.round(most)} degrees here, not ${asked}.`)
+}
 const cm = (units: number) => Math.round(units * 1e3) / 100
 
 /** The devices of a preset by the names that a change gives them. */
@@ -870,6 +875,8 @@ function stagedAt(
       stop(
         `${id}.${asks[0] ?? 'moved'}: A device cannot be moved in a film yet, as it moves along the scenes. It can in realistic mockups.`,
       )
+    within(`${id}.turn`, move.turn, turnsOf(film, d))
+    if (canLean(d)) within(`${id}.lean`, move.lean, LEANS)
     const own = d.moved ?? NOT_MOVED
     const was = doc.moved?.[inFilm(film, id)] ?? NOT_MOVED
     const to = {
@@ -907,6 +914,8 @@ function simpleAt(
       stop(
         `${id}.${wrong}: In a simple mockup a device has screen, fold, turn and lean. "layers" moves it, by "dx" and "dy".`,
       )
+    within(`${id}.turn`, turn, FACING)
+    within(`${id}.lean`, lean, TIPPED)
     for (const { key, layer } of devicesIn(template)) {
       if (layer.id !== id) continue
       if (screen !== undefined) screens[key] = screen
@@ -942,6 +951,9 @@ export const turnsOf = (scene: Film, { place }: Pick<Film['devices'][number], 'p
   return place.pitch < 45 ? [from - 80, from + 80] : [-180, 180]
 }
 export const LEANS = [0, 60] as const
+/** The same for a device of a simple one. */
+const FACING = [-80, 80] as const
+const TIPPED = [-90, 90] as const
 /**
  * A preset on the device of its address, for an agent: what can be changed there, each value as `applyChangeAt` takes
  * it, with its limits. `room` is how far devices can go, measured by the page that draws them.
@@ -985,8 +997,8 @@ export function describeAt(product: Product, asked: At, room?: Looked['room']) {
             is: publicId(deviceIn(layer)),
             screen: there.assets.find((a) => a.hash === hash)?.name ?? null,
             fits: fits(placeOfLayer(layer, doc.layers[made.id]?.[key])),
-            turn: range(layer.pose?.yaw ?? 0, [-80, 80]),
-            lean: range(layer.pose?.pitch ?? 0, [-90, 90]),
+            turn: range(layer.pose?.yaw ?? 0, FACING),
+            lean: range(layer.pose?.pitch ?? 0, TIPPED),
             ...folds(deviceIn(layer), layer.fold),
           },
         ]),
@@ -1009,8 +1021,10 @@ export function describeAt(product: Product, asked: At, room?: Looked['room']) {
     fold: __,
     id: ___,
     look,
+    // Told for each device, in the units that a change at an address takes.
+    moved: ____,
     ...said
-  } = made.kit ? { ...describeScene(planned) } : describeFilm(planned)
+  } = made.kit ? describeScene(planned) : { ...describeFilm(planned), moved: {} }
   const inFilms = Object.fromEntries(slotsOf(made).map((slot) => [slot, fits(placeOfSlot(made, doc, slot))]))
   return {
     ...head,
