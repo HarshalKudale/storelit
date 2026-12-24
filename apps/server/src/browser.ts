@@ -3,6 +3,7 @@ import { type ChildProcess, spawn } from 'node:child_process'
 import { accessSync, constants, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { delimiter, isAbsolute, join } from 'node:path'
+import type { Progress } from '@storelit/core'
 import type { Agent } from './api'
 import { serve } from './server'
 import type { Store } from './store'
@@ -104,7 +105,7 @@ export interface Hidden {
   browser: string
   /** What it can do. `software` means that the processor draws. */
   able: Able & { software: boolean }
-  ask<T>(task: object, step?: (part: number) => void): Promise<T>
+  ask<T>(task: object, step?: (progress: Progress) => void): Promise<T>
   /** Keeps a file for the page and gives the name to ask for it by. */
   lend(data: Uint8Array): string
   /** Whether it ended by itself, so that a new one is needed. */
@@ -135,7 +136,7 @@ export async function openHidden(store: Store): Promise<Hidden> {
   const files = new Map<string, Uint8Array>()
   let waiting: ((task: unknown) => void) | undefined
   let queued: object | undefined
-  let current: { resolve(v: unknown): void; reject(e: Error): void; step?: (part: number) => void } | undefined
+  let current: { resolve(v: unknown): void; reject(e: Error): void; step?: (progress: Progress) => void } | undefined
   const agent: Agent = {
     next: () =>
       new Promise((resolve) => {
@@ -145,7 +146,7 @@ export async function openHidden(store: Store): Promise<Hidden> {
         waiting = queued = undefined
       }),
     file: (id) => files.get(id),
-    step: (part) => current?.step?.(part),
+    step: (progress) => current?.step?.(progress as Progress),
     done({ result, error }) {
       const task = current
       current = undefined
@@ -154,7 +155,7 @@ export async function openHidden(store: Store): Promise<Hidden> {
     },
   }
   let ended = false
-  const ask = <T>(task: object, step?: (part: number) => void) =>
+  const ask = <T>(task: object, step?: (progress: Progress) => void) =>
     new Promise<T>((resolve, reject) => {
       if (ended) return reject(new Error('The hidden browser stopped.'))
       current = { resolve: resolve as (v: unknown) => void, reject, step }

@@ -92,7 +92,7 @@ export function Player({
   useEffect(() => {
     if (drawing.current) {
       // Nobody waits for the light on a picture that is no longer wanted.
-      if (refining.current && (wish.current.moving || refining.current !== still())) void filmWorker().stop()
+      if (refining.current && (held || wish.current.moving || refining.current !== still())) void filmWorker().stop()
       return
     }
     if (held) return

@@ -1,6 +1,6 @@
 /** The commands of the command line as tools: what each takes, and the command it stands for. Same names, same words. */
 import { isAbsolute } from 'node:path'
-import { Change, only } from '@storelit/core'
+import { Change, only, PRESET_IDS, RESOLUTION_IDS, SAMPLES, SPEEDS } from '@storelit/core'
 import { CINEMATICS as FILMS, FORMAT_IDS } from '@storelit/films'
 import { kits, MOCKUPS, productTypes } from '@storelit/kits'
 import { AssetPlatform } from '@storelit/schema'
@@ -48,6 +48,27 @@ const forRun = {
   template: z.string().optional().describe('Another template or mockup for this run only, with a single kit'),
   film: z.string().optional().describe('Another film for this run only'),
   format: z.array(z.enum(FORMAT_IDS)).min(1).optional().describe('Shapes of a mockup or film'),
+}
+/** How a film or realistic mockup is exported, for one run only. */
+const quality = {
+  quality: z
+    .enum([...PRESET_IDS, 'custom', 'traced'])
+    .optional()
+    .describe(
+      'For films and realistic mockups. "quick" takes seconds. "standard", "high" and "best" follow real light, each longer than the one before; a film takes minutes to hours. Without it, the project\'s own. The values below change parts of it',
+    ),
+  samples: z
+    .number()
+    .int()
+    .min(SAMPLES.least)
+    .max(SAMPLES.most)
+    .optional()
+    .describe('Paths of light for each pixel. More are smoother and take longer in proportion'),
+  resolution: z
+    .enum(RESOLUTION_IDS)
+    .optional()
+    .describe('4k has four times the pixels of 1080p, and takes as much longer'),
+  fps: z.literal(SPEEDS).optional().describe('Frames a second of a film'),
 }
 
 /** Options as the command line takes them. Written with "=", so that a value may begin with a dash. */
@@ -169,7 +190,15 @@ export const tools = (): Tool[] => [
       kits: Kits,
       all: z.boolean().optional().describe('Every template, mockup or film, to choose from'),
       picture: z.string().optional().describe('Id of one kind of picture, drawn larger. The ids are in "check"'),
+      still: z
+        .number()
+        .nonnegative()
+        .optional()
+        .describe(
+          'A second of a film: draws that one frame exactly as the export will, in the quality given beside it, and says how long the whole export takes',
+        ),
       ...forRun,
+      ...quality,
     },
     {
       name: 'preview',
@@ -178,7 +207,7 @@ export const tools = (): Tool[] => [
         'Draws what an export would write and gives it back as pictures. Look at them before exporting, and after every change. One kit at a time is seen best: the more there is in one answer, the smaller it gets.',
       command: (g) => [
         'preview',
-        ...options(g, 'all', 'picture', 'template', 'film', 'format'),
+        ...options(g, 'all', 'picture', 'template', 'film', 'format', 'still', ...Object.keys(quality)),
         '--',
         g.project,
         ...g.kits,
@@ -190,12 +219,7 @@ export const tools = (): Tool[] => [
       project: Project,
       kits: Kits,
       ...forRun,
-      quality: z
-        .enum(['traced', 'quick'])
-        .optional()
-        .describe('Light of a realistic mockup or film. Traced looks real; a film takes minutes with it'),
-      resolution: z.enum(['1080p', '4k']).optional(),
-      fps: z.union([z.literal(30), z.literal(60)]).optional(),
+      ...quality,
       still: z.number().nonnegative().optional().describe('A second of the film, to get one picture of it and no film'),
     },
     {
@@ -206,7 +230,7 @@ export const tools = (): Tool[] => [
       replaces: true,
       command: (g) => [
         'export',
-        ...options(g, 'template', 'film', 'format', 'quality', 'resolution', 'fps', 'still'),
+        ...options(g, 'template', 'film', 'format', ...Object.keys(quality), 'still'),
         '--',
         g.project,
         ...g.kits,

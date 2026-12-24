@@ -22,7 +22,8 @@ export interface Tracer {
     film: Film,
     aspects: Aspects,
     time: number,
-    size: { width: number; height: number; stop?: () => boolean; samples?: number },
+    /** `stop` is asked again and again, with the part of the light that was followed, 0 to 1. True ends it. */
+    size: { width: number; height: number; stop?: (part: number) => boolean; samples?: number },
     screens: Record<string, ScreenPicture>,
   ): Promise<ImageData>
   lost(): boolean
@@ -355,13 +356,14 @@ export async function createTracer({ weights, samples = SAMPLES }: TracerOptions
         tracer.updateCamera()
       }
       tap.color = undefined
+      let part = 0
       for (let n = 1; !tap.color; n++) {
         if (gone) throw new Error('The graphics card stopped drawing.')
-        if (stop?.()) throw new Stopped()
+        if (stop?.(part)) throw new Stopped()
         tracer.renderSample()
         if (tracer.compiling) await new Promise((r) => setTimeout(r, 2))
         // Asking also waits for the card, so that work does not pile up.
-        else if (n % ask === 0) await tracer.getSampleCountsAsync()
+        else if (n % ask === 0) part = Math.min(1, (await tracer.getSampleCountsAsync()).avg / asked)
       }
       const { color, aux } = tap
       for (const t of [albedo, normal]) {

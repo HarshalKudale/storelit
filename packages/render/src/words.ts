@@ -315,9 +315,6 @@ export function inksOn(film: Film, shot: Shot) {
   return { ground, title, line: rgbToHex(mix(hexToRgb(title), hexToRgb(ground), 0.16)) }
 }
 
-/** Whether anything lies over a film's pictures. A film without words is left exactly as it is drawn. */
-export const isWorded = (film: Film) => film.shots.some((s) => s.words || s.enter)
-
 /** The shot at a moment, and its words: seconds since they began to come, and how far they have gone, 0 to 1. */
 export function wordsAt(film: Film, time: number) {
   const starts = startsOf(film)
