@@ -1,0 +1,53 @@
+{
+  "id": "fold-night-open",
+  "name": "Night fold",
+  "about": "A black folding phone in the dark, opened like a book and drawn by its edges.",
+  "kit": "studio",
+  "order": 30,
+  "otherScreen": "fold-night",
+  "theme": {
+    "ground": "#000000",
+    "ink": "#141517",
+    "accent": "#8b8d92",
+    "alt": "#040405"
+  },
+  "stage": {
+    "look": "black",
+    "sky": "ground",
+    "floor": "alt"
+  },
+  "props": [],
+  "devices": [
+    {
+      "id": "phone",
+      "place": {
+        "yaw": -16
+      },
+      "body": "ink",
+      "fold": 140,
+      "device": "android-fold-open",
+      "slot": "inner.1"
+    }
+  ],
+  "shots": [
+    {
+      "id": "still",
+      "seconds": 1,
+      "from": {
+        "on": "phone",
+        "yaw": 2,
+        "pitch": 3,
+        "fill": 0.7,
+        "lens": 18,
+        "shift": [0, 0.05],
+        "blur": 0.12,
+        "square": {
+          "fill": 0.8
+        },
+        "tall": {
+          "fill": 0.84
+        }
+      }
+    }
+  ]
+}

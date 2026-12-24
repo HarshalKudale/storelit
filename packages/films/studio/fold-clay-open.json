@@ -1,0 +1,99 @@
+{
+  "id": "fold-clay-open",
+  "name": "Clay steps",
+  "about": "Three open folding phones among round and square blocks, all in one colour.",
+  "kit": "studio",
+  "order": 33,
+  "otherScreen": "fold-clay",
+  "theme": {
+    "ground": "#8fa3a0",
+    "ink": "#1e2827",
+    "accent": "#d5dedb",
+    "alt": "#8fa3a0"
+  },
+  "stage": {
+    "look": "clean",
+    "sky": "ground",
+    "floor": "ground",
+    "light": [-4, 6, 4]
+  },
+  "props": [
+    {
+      "id": "disc",
+      "shape": "cylinder",
+      "size": [3, 0.6, 3],
+      "at": [-1.75, 0, -0.7],
+      "color": "ground",
+      "surface": "matte"
+    },
+    {
+      "id": "cube",
+      "shape": "box",
+      "size": [2.3, 1.15, 2.3],
+      "at": [1.75, 0, -1],
+      "yaw": 20,
+      "color": "ground",
+      "surface": "matte"
+    }
+  ],
+  "devices": [
+    {
+      "id": "middle",
+      "place": {
+        "x": 0,
+        "z": 1.5,
+        "yaw": -4
+      },
+      "body": "ink",
+      "fold": 160,
+      "device": "android-fold-open",
+      "slot": "inner.1"
+    },
+    {
+      "id": "left",
+      "place": {
+        "x": -1.75,
+        "y": 0.6,
+        "z": -0.6,
+        "yaw": 14
+      },
+      "body": "ink",
+      "fold": 160,
+      "device": "android-fold-open",
+      "slot": "inner.2"
+    },
+    {
+      "id": "right",
+      "place": {
+        "x": 1.75,
+        "y": 1.15,
+        "z": -0.9,
+        "yaw": -18
+      },
+      "body": "ink",
+      "fold": 160,
+      "device": "android-fold-open",
+      "slot": "inner.3"
+    }
+  ],
+  "shots": [
+    {
+      "id": "still",
+      "seconds": 1,
+      "from": {
+        "yaw": 0,
+        "pitch": 10,
+        "fill": 0.76,
+        "lens": 20,
+        "shift": [0, 0.03],
+        "blur": 0.2,
+        "square": {
+          "fill": 0.9
+        },
+        "tall": {
+          "fill": 0.94
+        }
+      }
+    }
+  ]
+}

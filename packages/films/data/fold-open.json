@@ -1,0 +1,185 @@
+{
+ "id": "fold-open",
+ "name": "Unfold",
+ "order": 29,
+ "theme": {
+  "ground": "#2f4f4f",
+  "ink": "#1c2526",
+  "accent": "#f4a259",
+  "alt": "#263f40"
+ },
+ "stage": {
+  "look": "dark",
+  "sky": "ground",
+  "floor": "alt",
+  "light": [
+   -3,
+   6,
+   4
+  ]
+ },
+ "props": [
+  {
+   "id": "disc",
+   "shape": "cylinder",
+   "size": [
+    2.4,
+    0.12,
+    2.4
+   ],
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "color": "ground"
+  },
+  {
+   "id": "moon",
+   "shape": "sphere",
+   "size": [
+    4,
+    4,
+    4
+   ],
+   "at": [
+    0,
+    0.1,
+    -4
+   ],
+   "color": "accent"
+  }
+ ],
+ "devices": [
+  {
+   "id": "phone",
+   "device": "android-fold-open",
+   "slot": "inner.1",
+   "place": {
+    "y": 0.12
+   },
+   "body": "ink"
+  }
+ ],
+ "shots": [
+  {
+   "id": "unfold",
+   "seconds": 3.6,
+   "ease": "linear",
+   "from": {
+    "on": "phone",
+    "yaw": -26,
+    "pitch": 8,
+    "fill": 0.92,
+    "lens": 24,
+    "tall": {
+     "fill": 0.84
+    }
+   },
+   "to": {
+    "on": "phone",
+    "yaw": -6,
+    "pitch": 4,
+    "fill": 0.78,
+    "lens": 24,
+    "tall": {
+     "fill": 0.86
+    }
+   },
+   "moves": {
+    "phone": {
+     "from": {
+      "fold": -135,
+      "yaw": -30
+     },
+     "ease": "inOut",
+     "start": 0.08,
+     "end": 0.88
+    }
+   }
+  },
+  {
+   "id": "near",
+   "seconds": 2.2,
+   "ease": "linear",
+   "from": {
+    "on": "phone",
+    "yaw": -22,
+    "pitch": 6,
+    "fill": 1.55,
+    "focus": [
+     -0.35,
+     0.3
+    ],
+    "lens": 24,
+    "tall": {
+     "fill": 1.3,
+     "focus": [
+      -0.2,
+      0.1
+     ]
+    }
+   },
+   "to": {
+    "on": "phone",
+    "yaw": 20,
+    "pitch": 5,
+    "fill": 1.4,
+    "focus": [
+     0.35,
+     0.1
+    ],
+    "lens": 24,
+    "tall": {
+     "fill": 1.2,
+     "focus": [
+      0.2,
+      0
+     ]
+    }
+   }
+  },
+  {
+   "id": "rest",
+   "seconds": 3,
+   "ease": "out",
+   "from": {
+    "on": "phone",
+    "yaw": 30,
+    "pitch": 9,
+    "fill": 0.9,
+    "lens": 24,
+    "tall": {
+     "fill": 0.9
+    }
+   },
+   "to": {
+    "on": "phone",
+    "yaw": 0,
+    "pitch": 4,
+    "fill": 0.74,
+    "shift": [
+     0,
+     0.02
+    ],
+    "lens": 24,
+    "tall": {
+     "fill": 0.84
+    }
+   },
+   "moves": {
+    "phone": {
+     "from": {
+      "fold": -70,
+      "yaw": 34
+     },
+     "ease": "out",
+     "end": 0.8
+    }
+   },
+   "slots": {
+    "phone": "inner.2"
+   }
+  }
+ ]
+}

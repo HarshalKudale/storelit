@@ -1,0 +1,249 @@
+{
+ "id": "fold-terraces",
+ "name": "Terraces",
+ "order": 34,
+ "otherScreen": "fold-terraces-open",
+ "theme": {
+  "ground": "#e4572e",
+  "ink": "#3a140a",
+  "accent": "#ffd23f",
+  "alt": "#f3a712"
+ },
+ "stage": {
+  "look": "soft",
+  "sky": "ground",
+  "light": [
+   -4,
+   6,
+   4
+  ]
+ },
+ "props": [
+  {
+   "id": "drum",
+   "shape": "cylinder",
+   "size": [
+    1.5,
+    0.42,
+    1.5
+   ],
+   "at": [
+    -0.92,
+    0,
+    0.35
+   ],
+   "color": "alt"
+  },
+  {
+   "id": "sun",
+   "shape": "sphere",
+   "size": [
+    3,
+    3,
+    3
+   ],
+   "at": [
+    -0.3,
+    0,
+    -3.3
+   ],
+   "color": "accent"
+  },
+  {
+   "id": "block",
+   "shape": "box",
+   "size": [
+    1.45,
+    0.95,
+    1.1
+   ],
+   "at": [
+    0.92,
+    0,
+    -0.45
+   ],
+   "yaw": -10,
+   "color": "alt"
+  },
+  {
+   "id": "ball",
+   "shape": "sphere",
+   "size": [
+    0.42,
+    0.42,
+    0.42
+   ],
+   "at": [
+    1.02,
+    0,
+    0.75
+   ],
+   "color": "accent"
+  },
+  {
+   "id": "slab",
+   "shape": "box",
+   "size": [
+    0.8,
+    0.22,
+    0.8
+   ],
+   "at": [
+    -2.42,
+    0,
+    -0.7
+   ],
+   "yaw": 18,
+   "color": "alt"
+  },
+  {
+   "id": "pillar",
+   "shape": "cylinder",
+   "size": [
+    0.55,
+    0.6,
+    0.55
+   ],
+   "at": [
+    2.295,
+    0,
+    -0.4
+   ],
+   "color": "accent"
+  }
+ ],
+ "devices": [
+  {
+   "id": "low",
+   "place": {
+    "x": -0.92,
+    "y": 0.42,
+    "z": 0.35,
+    "yaw": 10
+   },
+   "body": "ink",
+   "device": "android-fold",
+   "slot": "cover.1"
+  },
+  {
+   "id": "high",
+   "place": {
+    "x": 0.92,
+    "y": 0.95,
+    "z": -0.45,
+    "yaw": -10
+   },
+   "body": "ink",
+   "device": "android-fold",
+   "slot": "cover.2"
+  }
+ ],
+ "shots": [
+  {
+   "id": "low",
+   "seconds": 2.2,
+   "ease": "linear",
+   "from": {
+    "on": "low",
+    "yaw": -26,
+    "pitch": 10,
+    "fill": 1.3,
+    "focus": [
+     0,
+     0.35
+    ]
+   },
+   "to": {
+    "on": "low",
+    "yaw": -10,
+    "pitch": 6,
+    "fill": 1.1500000000000001,
+    "focus": [
+     0,
+     0.1
+    ]
+   }
+  },
+  {
+   "id": "high",
+   "seconds": 1.8,
+   "ease": "linear",
+   "from": {
+    "on": "high",
+    "yaw": 12,
+    "pitch": 4,
+    "fill": 1.45,
+    "focus": [
+     0,
+     -0.45
+    ]
+   },
+   "to": {
+    "on": "high",
+    "yaw": 26,
+    "pitch": 6,
+    "fill": 1.5699999999999998,
+    "focus": [
+     0,
+     0.3
+    ]
+   }
+  },
+  {
+   "id": "wide",
+   "seconds": 3,
+   "ease": "out",
+   "from": {
+    "on": "all",
+    "yaw": -32,
+    "pitch": 20,
+    "fill": 0.86,
+    "shift": [
+     0,
+     0.06
+    ],
+    "tall": {
+     "fill": 0.91
+    }
+   },
+   "to": {
+    "on": "all",
+    "yaw": 0,
+    "pitch": 9,
+    "fill": 0.72,
+    "shift": [
+     0,
+     0.09
+    ],
+    "tall": {
+     "yaw": -5,
+     "pitch": 12,
+     "fill": 0.86,
+     "shift": [
+      0,
+      0.06
+     ]
+    }
+   },
+   "moves": {
+    "low": {
+     "from": {
+      "yaw": -26
+     },
+     "ease": "out",
+     "end": 0.8
+    },
+    "high": {
+     "from": {
+      "yaw": -205
+     },
+     "ease": "out",
+     "end": 0.85
+    }
+   },
+   "slots": {
+    "high": "cover.3"
+   }
+  }
+ ]
+}

@@ -1,0 +1,52 @@
+{
+  "id": "fold-stone-open",
+  "name": "On dark stone",
+  "about": "An open folding phone lying flat on dark stone, seen from above.",
+  "kit": "studio",
+  "order": 32,
+  "otherScreen": "fold-stone",
+  "theme": {
+    "ground": "#55585c",
+    "ink": "#1b1c1e",
+    "accent": "#a7a39b",
+    "alt": "#55585c"
+  },
+  "stage": {
+    "look": "clean",
+    "sky": "ground",
+    "floor": "alt",
+    "surface": "stone",
+    "light": [-5, 5, 2]
+  },
+  "props": [],
+  "devices": [
+    {
+      "id": "phone",
+      "place": {
+        "yaw": -12,
+        "pitch": 90
+      },
+      "device": "android-fold-open",
+      "slot": "inner.1"
+    }
+  ],
+  "shots": [
+    {
+      "id": "still",
+      "seconds": 1,
+      "from": {
+        "yaw": 0,
+        "pitch": 64,
+        "fill": 0.78,
+        "lens": 20,
+        "blur": 0.12,
+        "square": {
+          "fill": 0.82
+        },
+        "tall": {
+          "fill": 0.86
+        }
+      }
+    }
+  ]
+}
