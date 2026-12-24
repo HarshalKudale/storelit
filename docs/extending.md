@@ -73,18 +73,22 @@ The contact sheets also list text that is hard to read, text that does not fit, 
 
 ## Device models
 
-The devices in `packages/render/models/` are made from downloaded files by `scripts/models/prepare.py`, which needs
-[Blender](https://www.blender.org/) and runs only when a device is added or changed:
+The devices in `packages/render/models/` are drawn by `scripts/models/draw.py`, which needs [Blender](https://www.blender.org/) and runs
+only when a device is added or changed. All of them take two seconds:
 
-    blender -b --factory-startup --disable-autoexec --python scripts/models/prepare.py -- <folder> [device ...]
+    blender -b --factory-startup --python scripts/models/draw.py                          # every device
+    blender -b --factory-startup --python scripts/models/draw.py -- iphone-pro measures   # one, and the list of measures
 
-The folder holds one `<uid>/model.glb` for each entry of `scripts/models/recipes.py`, which says what every part becomes. The script
-leaves out logos, pictures and screen art, gives the device its real size, and writes the model, its measures
-(`packages/render/src/shapes.ts`) and `CREDITS.md`. Then give the device its screen in `packages/schema/src/devices.ts` and its colours in
-`packages/render/src/devices.ts`. The downloaded files stay out of the repository.
+What a device looks like is in `phones.py`, `laptops.py` and `screens.py`, in millimetres; what they are made from (outlines, edges,
+lenses, keys, letters) is in `shapes.py`. The script writes the model and its measures (`packages/render/src/shapes.ts`). Then give the
+device its screen in `packages/schema/src/devices.ts` and its colours in `packages/render/src/devices.ts`. To look at one from every side:
 
-Take only files under CC BY 4.0 or CC0 that their uploader made. An upload of a maker's own file is not theirs to license, whatever
-its page says: scrambled part names and words like "converted from usdz" give it away.
+    STORELIT_BROWSER=/usr/bin/brave node scripts/models/look.ts macbook-pro --sides=front,left,back,behind,top
+    STORELIT_BROWSER=/usr/bin/brave node scripts/models/look.ts iphone-pro --pose=156,8,0 --size=3600 --crop=0,0,1,0.34
+
+Take sizes, resolution and pixel density from the maker's public specifications: the edge round the screen follows from them. Judge by
+eye where cameras, buttons, keys and stands sit. Use no file and no technical drawing that a maker publishes, since those come with terms
+of their own, and nobody else's model. No logos and no maker's names, also not on keys.
 
 ## Fonts
 

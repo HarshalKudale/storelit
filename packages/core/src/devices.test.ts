@@ -153,7 +153,7 @@ describe('a capture that no such device could have made', () => {
     const p = product(['ios'], square)
     const [said] = planFilm(p, film, chosen(p)).issues.filter((i) => i.rule === 'screen-shape')
     expect(said!.message).toContain('1000 × 1000')
-    expect(said!.message).toContain('1290 × 2796')
+    expect(said!.message).toContain('1320 × 2868')
   })
   it('is told about once for each picture of a kit, and not on a laptop, which shows windows of any shape', () => {
     // Too short for a phone, a square capture from iOS lands on iPads.

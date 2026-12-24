@@ -1,6 +1,7 @@
 // Draws the studio scenes with the sample products into out/studio/, to judge by eye.
-// Run: STORELIT_BROWSER=/usr/bin/brave node scripts/studio.ts [scene ...] [--file=my.json,other.json] [--format=wide,square,tall] [--width=1920] [--samples=64] [--captures=dark|bright|ios] [--quick] [--port=4198]
-// Traced light needs the graphics card; --quick draws the way the editor does while something moves.
+// Run: STORELIT_BROWSER=/usr/bin/brave node scripts/studio.ts [scene ...] [--file=my.json,other.json] [--format=wide,square,tall] [--width=1920] [--samples=64] [--captures=dark|bright|ios] [--quick] [--software] [--port=4198]
+// Traced light needs the graphics card; --quick draws the way the editor does while something moves. --software follows
+// light with the processor, for when the browser offers no WebGPU: minutes for a scene, so take few samples and pixels.
 import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -76,8 +77,9 @@ const own = spawn(
     '--force-color-profile=srgb',
     '--ignore-gpu-blocklist',
     '--enable-unsafe-webgpu',
-    '--enable-features=Vulkan,WebGPU',
-    '--use-angle=vulkan',
+    ...(args.includes('--software')
+      ? ['--use-webgpu-adapter=swiftshader', '--enable-unsafe-swiftshader', '--use-angle=swiftshader']
+      : ['--enable-features=Vulkan,WebGPU', '--use-angle=vulkan']),
     '--remote-debugging-port=0',
     `--user-data-dir=${profile}`,
     'about:blank',

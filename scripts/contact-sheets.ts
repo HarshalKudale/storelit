@@ -35,7 +35,15 @@ const vite = await createServer({
   optimizeDeps: { entries: ['scripts/sheets/index.html'] },
 })
 await vite.listen()
-const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
+// STORELIT_BROWSER=/usr/bin/brave draws with the graphics card, which is much faster. Not through OpenGL: on
+// NVIDIA's driver parts of pictures go missing when many are drawn at once.
+const own = process.env.STORELIT_BROWSER
+const browser = await chromium.launch({
+  executablePath: own,
+  args: own
+    ? ['--use-angle=vulkan', '--ignore-gpu-blocklist', '--enable-features=Vulkan']
+    : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+})
 /** Drawing is mostly waiting on one thread per page, so a few pages share the work. */
 const PAGES = 4
 async function openPage() {
@@ -151,7 +159,8 @@ async function sheet(page: Page, { kit, id }: { kit: string; id: string }) {
     for (const m of moved) {
       far = Math.max(far, m.mean)
       // Round corners, where the device had a bar with corners of its own, take well under a thousandth.
-      if (m.points && m.mean < 0.5 && m.lost < 0.001) continue
+      // On a Mac the ruler is rounded to whole pixels beside the camera, which this measures and a real capture hardly has.
+      if (m.points && m.mean < (kit === 'mac-app-store' ? 2 : 0.5) && m.lost < 0.001) continue
       process.exitCode = 1
       console.log(
         `${kit}/${id} ${m.key}: ${m.points} points, mean ${m.mean.toFixed(2)} px, lost ${(m.lost * 100).toFixed(3)}%`,

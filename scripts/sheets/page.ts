@@ -137,8 +137,8 @@ function ruler(width: number, height: number, blue: number) {
 }
 const rulers = new Map<string, ImageBitmap>()
 const rulerFor = (w: number, h: number, blue: number) => {
-  // Small, but in the capture's own shape.
-  const by = 512 / Math.max(w, h)
+  // Smaller, but in the capture's own shape.
+  const by = Math.min(1, 1280 / Math.max(w, h))
   const [width, height] = [Math.round(w * by), Math.round(h * by)]
   const key = `${width}/${height}/${blue}`
   const found = rulers.get(key) ?? ruler(width, height, blue)
@@ -188,6 +188,8 @@ async function still(input: SheetInput) {
       const seen = (i: number) => i >= 0 && i < on.data.length && ours(on.data, onBlue.data, i)
       for (let i = 0; i < on.data.length; i += 4) {
         if (!ours(on.data, onBlue.data, i)) continue
+        // Beside a capture of another shape, and beside a Mac's camera, its outermost line goes on, a little blurred. That is no part of it.
+        if ([on.data[i]!, on.data[i + 1]!].some((v) => v < 4 || v > 251)) continue
         points++
         const dx = off.data[i]! - on.data[i]!
         const dy = off.data[i + 1]! - on.data[i + 1]!

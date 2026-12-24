@@ -1,4 +1,4 @@
-import { DEVICE_IDS, DEVICES, screenOf, shapeOf } from '@storelit/schema'
+import { DEVICE_IDS, DEVICES, screenOf, shapeOf, stripOf } from '@storelit/schema'
 import { describe, expect, it } from 'vitest'
 import { faceOf, frontOf } from './devices'
 import { MODEL_IDS } from './models'
@@ -42,7 +42,14 @@ describe('a device keeps its shape', () => {
       const ratio = (size[0] - edge[0] * 2) / (size[1] - edge[1] - edge[2])
       expect(ratio / screenOf(id), id).toBeCloseTo(1, 2)
     }
-    expect(real.filter((id) => !(id in SHAPES))).toEqual(['android-tablet'])
+    expect(real.filter((id) => !(id in SHAPES))).toEqual([])
+  })
+  it('and phones and tablets have the same edge all round, as the makers’ sizes give it', () => {
+    for (const id of real.filter((id) => shapeOf(id) !== 'desktop')) {
+      const [side, above, below] = SHAPES[id as keyof typeof SHAPES].edge
+      expect(above, id).toBe(below)
+      expect(Math.abs(side - above), id).toBeLessThan(0.3)
+    }
   })
   it('only a wide capture lays a phone or tablet on its side, and never a laptop', () => {
     for (const id of real) {
@@ -85,5 +92,23 @@ describe('a capture on a screen of another shape', () => {
   })
   it('fills the screen where only rounding differs', () => {
     expect(wholeOn(1206, 2622, { ...on, w: 1179, h: 2556 })).toEqual({ ...on, w: 1179, h: 2556 })
+  })
+  it('begins below the camera of a Mac, pixel for pixel, and only a capture of the whole screen lies beside it', () => {
+    for (const id of ['macbook-pro', 'macbook-air'] as const) {
+      const [width, height] = DEVICES[id].screen
+      const all = { x: 0, y: 0, w: width, h: height }
+      const { strip } = DEVICES[id]
+      // What the Mac App Store asks for.
+      const at = wholeOn(2880, 1800, all, stripOf(id))
+      expect(at.w).toBeCloseTo(width)
+      expect(at.y).toBeCloseTo(strip, 0)
+      expect(at.y + at.h).toBeCloseTo(height)
+      expect(wholeOn(width, height, all, stripOf(id))).toBe(all)
+      // Anything else stands whole in the middle of what is below the strip.
+      const wide = wholeOn(1920, 1080, all, stripOf(id))
+      expect(wide.y - strip).toBeCloseTo(height - wide.y - wide.h)
+      expect(wide.w / wide.h).toBeCloseTo(16 / 9)
+    }
+    expect(DEVICE_IDS.filter((id) => stripOf(id))).toEqual(['macbook-pro', 'macbook-air'])
   })
 })

@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs'
-import { Box3 } from 'three'
+import { readdirSync, readFileSync } from 'node:fs'
+import { Box3, type BufferAttribute, Vector3 } from 'three'
 import { describe, expect, it } from 'vitest'
 import { modelsFromDisk } from '../../../scripts/models/read'
 import { MODEL_IDS, modelOf } from './models'
@@ -7,7 +7,10 @@ import { SHAPES } from './shapes'
 
 await modelsFromDisk()
 const folder = new URL('../models/', import.meta.url)
-const credits = readFileSync(new URL('CREDITS.md', folder), 'utf8')
+
+it('every file in the folder is a device of ours', () => {
+  expect(readdirSync(folder).sort()).toEqual(MODEL_IDS.map((id) => `${id}.glb`).sort())
+})
 
 describe.each(MODEL_IDS)('the model of %s', (id) => {
   const file = readFileSync(new URL(`${id}.glb`, folder))
@@ -16,10 +19,42 @@ describe.each(MODEL_IDS)('the model of %s', (id) => {
     expect(head.images ?? head.textures).toBeUndefined()
     expect(JSON.stringify([head.nodes, head.meshes, head.materials])).not.toMatch(/logo|wallpaper|apple|samsung|dell/i)
   })
-  it('names whose work it is, in the file and in the list', () => {
-    const [, link] = /(https:\/\/sketchfab\.com\/3d-models\/\w{32}), CC BY 4\.0/.exec(head.asset.copyright)!
-    expect(credits).toContain(`\`${id}.glb\``)
-    expect(credits).toContain(link)
+  it('is our own drawing, so that no picture needs a credit', () => {
+    expect(head.asset).toMatchObject({
+      generator: 'Storelit scripts/models/draw.py',
+      copyright: 'Drawn for Storelit, MIT licence',
+    })
+  })
+  it('has normals of length one that face the way its corners turn, or light would run unevenly', () => {
+    const [a, b, c, n, one] = Array.from({ length: 5 }, () => new Vector3()) as [
+      Vector3,
+      Vector3,
+      Vector3,
+      Vector3,
+      Vector3,
+    ]
+    let wrong = 0
+    let all = 0
+    for (const { geometry } of modelOf(id).parts) {
+      const { position, normal } = geometry.attributes as Record<string, BufferAttribute>
+      const index = geometry.index!
+      for (let i = 0; i < index.count; i += 3) {
+        const at = [index.getX(i), index.getX(i + 1), index.getX(i + 2)] as const
+        a.fromBufferAttribute(position!, at[0])
+        b.fromBufferAttribute(position!, at[1]).sub(a)
+        c.fromBufferAttribute(position!, at[2]).sub(a)
+        n.set(0, 0, 0)
+        for (const k of at) {
+          one.fromBufferAttribute(normal!, k)
+          if (Math.abs(one.length() - 1) > 0.001) wrong++
+          n.add(one)
+        }
+        all++
+        if (b.cross(c).dot(n) < 0) wrong++
+      }
+    }
+    // Slivers thinner than the file's own steps may turn over.
+    expect(wrong / all).toBeLessThan(0.002)
   })
   it('is as large as it says, in few enough triangles to draw quickly', () => {
     const { parts, hulls } = modelOf(id)

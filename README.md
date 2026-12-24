@@ -62,8 +62,8 @@ Files land in `~/Storelit/<your app>/exports/`.
 
 ![Four realistic mockups: a laptop on a concrete block, a phone in the shade of leaves, a laptop close up in the dark, and three phones among terracotta blocks](docs/images/studio.webp)
 
-The devices are 3D models by artists on Sketchfab, without logos; only the Android tablet and the browser window are drawn by us.
-A device keeps its real shape whatever is on its screen. Apple's marketing guidelines ask for Apple's own device pictures and
+The devices are our own drawings of phones, tablets and computers that were on sale in December 2026, without logos, so no picture
+or film needs a credit. A device keeps its real shape whatever is on its screen. Apple's marketing guidelines ask for Apple's own device pictures and
 object to 3D models, so the app says so wherever one is used. Store and launch kits can also be made without devices.
 
 ## Change things yourself
@@ -149,9 +149,9 @@ them realistic, eleven films, and a command line with a skill and an MCP server 
 
 ## Licence
 
-MIT, see `LICENSE`. The bundled fonts, libraries, 3D models and the weights of the noise remover keep their own licences, which
-come with the build in `licences.txt` and stand in `packages/render/weights/LICENSE`.
+MIT, see `LICENSE`. That includes the 3D models of the devices, which we drew ourselves. The bundled fonts, libraries and the weights
+of the noise remover keep their own licences, which come with the build in `licences.txt` and stand in
+`packages/render/weights/LICENSE`.
 
-The device models are under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Their authors and originals are named in
-[CREDITS.md](packages/render/models/CREDITS.md). The licence asks for that credit wherever a model is shared, which may include
-pictures and films that show one. If you publish some, name the authors where you can, for example in the description.
+The devices show products of their makers, who have nothing to do with Storelit. Apple, iPhone, iPad, MacBook and iMac are trademarks
+of Apple Inc., Pixel of Google LLC, and Galaxy of Samsung Electronics.

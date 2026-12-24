@@ -37,7 +37,7 @@
       "id": "book",
       "shape": "box",
       "size": [1.7, 0.2, 1.2],
-      "at": [-1.85, 0, 1.2],
+      "at": [-2.05, 0, 1.35],
       "yaw": 14,
       "color": "accent",
       "surface": "matte"
