@@ -12,6 +12,7 @@ import {
   describeScene,
   emptyDocument,
   type Faults,
+  filmDocument,
   filmOf,
   isScene,
   known,
@@ -30,16 +31,17 @@ import {
   shapeOfAsset,
   templateOf,
   templatesOf,
+  textsOf,
   withAsset,
 } from '@storelit/core'
 import {
+  allFilms,
   FILM_LOOKS,
   CINEMATICS as FILMS,
   FORMAT_IDS,
   FORMATS,
   type FormatId,
   FPS,
-  films,
   framesOf,
   LOOK_NAMES,
   LookId,
@@ -280,14 +282,14 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
     return { kit, template, doc, planned: plan(product, kit, template, doc) }
   }
   const filmRun = (product: Product, own: Own): PlannedFilm =>
-    planFilm(product, filmOf(product, own.films), product.cinematics)
+    planFilm(product, filmOf(product, own.films), filmDocument(product))
   /** The mockup for this run, where it is one in real light. */
   const sceneRun = (product: Product, id: string, own: Own): PlannedFilm | undefined => {
     if (id !== MOCKUPS.id) return undefined
     const mockup = o.template ? mockupNamed(product, o.template, own) : sceneOf(product, own.scenes)
     return mockup && isScene(mockup) ? planScene(product, mockup) : undefined
   }
-  /** What is wrong with a scene, seen by the page that draws it. */
+  /** What is wrong with a scene, or with a film that has words, seen by the page that draws it. */
   const faultsIn = async (product: Product, planned: PlannedFilm) =>
     (await browser()).ask<Faults>({ do: 'faults', product, planned, formats: planned.files.map((f) => f.format) })
   const asked = (list: string[]) => {
@@ -446,9 +448,11 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
           return { kit: id, ...scene, seen, faults: problems }
         }
         if (id === FILMS) {
-          const film = describeFilm(filmRun(product, own))
+          const run = filmRun(product, own)
+          const film = describeFilm(run)
           bad ||= !!film.problem
-          return { kit: id, ...film }
+          const faults = run.job.say && !film.problem ? (await faultsIn(product, run)).problems : []
+          return { kit: id, ...film, faults }
         }
         const { kit, template, doc, planned: kitPlan } = kitRun(product, id, own)
         bad ||= kitPlan.issues.some((i) => i.level === 'error')
@@ -474,6 +478,13 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
                 ...(k.problem ? [`  PROBLEM: ${k.problem}`] : []),
                 ...('faults' in k ? k.faults.map((f) => `  LOOK: ${f}`) : []),
                 ...Object.entries(k.screens).map(([s, n]) => `  ${s}: ${n ?? 'empty'}`),
+                ...('shots' in k && k.words
+                  ? [
+                      ...k.shots.map((s) => `  shot ${s}`),
+                      ...Object.entries(k.words).map(([key, words]) => `  ${key}: ${JSON.stringify(words)}`),
+                      ...(k.notes ?? []).map((n) => `  Note: ${n}`),
+                    ]
+                  : []),
                 ...k.files.map((f) => `  ${f}`),
               ].join('\n')
             const lines = k.pictures.flatMap((a) => [
@@ -505,6 +516,7 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
       const list = asked(rest.slice(1))
       const files: string[] = []
       const faults: string[] = []
+      let looked = false
       let room = way.room ?? 0
       for (const [i, id] of list.entries()) {
         const scene = sceneRun(product, id, own)
@@ -525,12 +537,14 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
         for (const v of views) room -= v.length
         way.show?.(views)
         files.push(join(folder, 'exports', 'previews', name))
-        if (scene && !o.all) faults.push(...(await faultsIn(product, scene)).problems)
+        const film = id === FILMS && !o.all ? filmRun(product, own) : undefined
+        const seen = scene ?? (film?.job.say && !film.missing ? film : undefined)
+        if (seen && !o.all) {
+          looked = true
+          faults.push(...(await faultsIn(product, seen)).problems)
+        }
       }
-      give(
-        { files, ...(!o.all && list.some((id) => sceneRun(product, id, own)) ? { faults } : {}) },
-        [...files, ...faults.map((f) => `LOOK: ${f}`)].join('\n'),
-      )
+      give({ files, ...(looked ? { faults } : {}) }, [...files, ...faults.map((f) => `LOOK: ${f}`)].join('\n'))
       return 0
     }
     case 'export': {
@@ -663,9 +677,11 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
           return isMockups ? [...realistic, ...others] : others
         },
         films: async () =>
-          [...films, ...(await mine()).films].map((f) => ({
+          [...allFilms, ...(await mine()).films].map((f) => ({
             id: f.id,
             name: f.name,
+            kind: textsOf(f).length ? 'promo film: tells about the product, with words and logo' : 'film without words',
+            ...(f.about ? { about: f.about } : {}),
             seconds: Number(secondsOf(f).toFixed(1)),
             look: f.stage.look,
             devices: f.devices.map((d) => `${d.id}: ${d.device} shows ${d.slot}`),
@@ -700,7 +716,7 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
         const own = await mine()
         const name = rest[2] ?? ''
         const found = !kit
-          ? known('film', name, [...films, ...own.films], (f) => f.id)
+          ? known('film', name, [...allFilms, ...own.films], (f) => f.id)
           : kit.id === MOCKUPS.id
             ? mockupNamed(blank, name, own)
             : known(`${kit.id} template`, name, templatesOf(blank, kit, own.templates), (t) => t.id)
@@ -844,9 +860,11 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
         film: { planned, format, times: some },
       }))
     }
-    if (!o.all) return rows(filmRun(product, own), [0.1, 0.5, 0.9], 360)
+    const one = filmRun(product, own)
+    // Words need a moment to come, and every scene of a story has some.
+    if (!o.all) return rows(one, one.job.say ? [0.25, 0.8] : [0.1, 0.5, 0.9], 360)
     return listFilms(product, own.films).flatMap(({ film }) =>
-      rows(planFilm(product, film, product.cinematics), [0.5], 200),
+      rows(planFilm(product, film, filmDocument(product)), [0.5], 200),
     )
   }
 }

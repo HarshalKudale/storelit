@@ -1,6 +1,6 @@
 import type { PlannedFilm } from '@storelit/core'
 import { FORMATS, type FormatId, FPS, framesOf } from '@storelit/films'
-import { type RefObject, useEffect, useRef, useState } from 'react'
+import { type ReactNode, type RefObject, useEffect, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { filmWorker, supplyFilm } from '../worker/film'
 
@@ -22,7 +22,9 @@ export function Player({
   run,
   onBusy,
   at,
+  jump,
   traced,
+  mark,
 }: {
   planned: PlannedFilm
   /** Follows light once it stands still, as the export will. */
@@ -34,6 +36,10 @@ export function Player({
   onBusy(busy: boolean): void
   /** The picture on show. */
   at: RefObject<number>
+  /** Filled with what shows another moment. */
+  jump: RefObject<(second: number) => void>
+  /** Lies over the picture. */
+  mark: ReactNode
 }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const { film } = planned.job
@@ -46,6 +52,11 @@ export function Player({
   const move = (to: number) => {
     at.current = to
     setFrame(to)
+  }
+
+  jump.current = (second) => {
+    setPlaying(false)
+    move(Math.min(frames - 1, Math.round(second * FPS)))
   }
 
   // Choosing a film plays it from the start.
@@ -181,9 +192,11 @@ export function Player({
           width={width}
           height={height}
           data-testid="film"
+          data-stage
           aria-label={`${film.name}, ${FORMATS[format].name}`}
           className={`h-full w-full object-contain transition-opacity ${doing === 'Loading…' ? 'opacity-40' : ''}`}
         />
+        {mark}
         <p
           role="status"
           aria-label="Preview"

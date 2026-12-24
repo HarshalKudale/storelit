@@ -84,7 +84,7 @@ export function paintPicture(ctx: Ctx, picture: Picture, on: Rect, steady = fals
   ctx.restore()
   picture.paint(ctx, at.x, at.y, at.w, at.h)
 }
-export const paintWhole = (ctx: Ctx, image: ImageBitmap, on: Rect, strip = 0) =>
+export const paintWhole = (ctx: Ctx, image: ImageBitmap | OffscreenCanvas, on: Rect, strip = 0) =>
   paintPicture(
     ctx,
     { width: image.width, height: image.height, paint: (c, x, y, w, h) => c.drawImage(image, x, y, w, h) },

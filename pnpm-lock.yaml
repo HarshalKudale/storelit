@@ -345,6 +345,9 @@ importers:
       '@storelit/schema':
         specifier: workspace:*
         version: link:../schema
+      '@storelit/templates':
+        specifier: workspace:*
+        version: link:../templates
       zod:
         specifier: ~4.6.7
         version: 4.6.7

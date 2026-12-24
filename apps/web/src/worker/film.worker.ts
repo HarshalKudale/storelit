@@ -12,7 +12,9 @@ import {
   Stopped,
 } from '@storelit/render/film'
 import weights from '@storelit/render/weights/rt_hdr_alb_nrm.tza?url'
+import { fontId } from '@storelit/templates/fonts'
 import { expose, transfer } from 'comlink'
+import { fontReady } from './fonts'
 import { modelsReady } from './models'
 
 const media = new Map<string, Media>()
@@ -45,11 +47,17 @@ function inTurn<T>(work: () => Promise<T>, later = false): Promise<T> {
     })()
   })
 }
+/** A film with words needs its letters first, or they would be drawn in others without a word. */
+const lettersOf = async ({ film, say, slots }: FilmJob) => {
+  // So does a screen that asks for a capture in words.
+  if (say || film.devices.some((d) => !slots[d.slot])) await fontReady(fontId(film.type?.font ?? 'inter'))
+}
 /** Goes up when a traced preview is no longer wanted. */
 let wishes = 0
 async function preview(from: typeof drawer, job: FilmJob, time: number, size: FrameSize) {
   const { width, height } = size
-  const drawn = await from.draw(job, time, { fine: 1, ...size })
+  await lettersOf(job)
+  const drawn = await from.draw(job, time, { fine: 1, placeholders: true, ...size })
   const bitmap = await createImageBitmap(drawn, { resizeWidth: width, resizeHeight: height, resizeQuality: 'high' })
   return transfer(bitmap, [bitmap])
 }
@@ -85,6 +93,8 @@ const api = {
   /** A realistic mockup for a sheet, in the light it is exported with. */
   picture: (job: FilmJob, width: number, height: number, light: Light, samples: number) =>
     inTurn(() => preview(drawer, job, 0, { width, height, light, samples })),
+  /** Not in turn: it draws nothing, and whoever drags a file over the picture does not wait for its light. */
+  outlines: async (job: FilmJob, time: number, ratio: number) => drawer.outlines(job, time, ratio),
   faults: (job: FilmJob, formats: FormatId[]) => inTurn(async () => drawer.faults(job, formats)),
   /** With traced light, or null when `stop` came first. */
   traced: (job: FilmJob, time: number, width: number, height: number) => {
@@ -102,6 +112,7 @@ const api = {
   },
   still: (job: FilmJob, format: FormatId, time: number, light: Light) =>
     inTurn(async () => {
+      await lettersOf(job)
       const bytes = await makeStill(drawer, job, format, time, light)
       return transfer(bytes, [bytes.buffer])
     }),
@@ -119,6 +130,7 @@ const api = {
     step: (part: number) => Promise<boolean>,
   ) =>
     inTurn(async () => {
+      await lettersOf(job)
       const bytes = await makeFilm(
         drawer,
         job,

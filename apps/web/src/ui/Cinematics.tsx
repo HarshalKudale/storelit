@@ -1,16 +1,19 @@
-import { filmOf, listFilms, planFilm, slotsOf } from '@storelit/core'
-import { type Film, FORMAT_IDS, FORMATS, type FormatId, FPS, framesOf } from '@storelit/films'
+import { type FilmChanges, filmDocument, filmOf, listFilms, planFilm, slotsOf, withFilmDocument } from '@storelit/core'
+import { FORMAT_IDS, FORMATS, type FormatId, framesOf } from '@storelit/films'
 import type { FilmDocument } from '@storelit/schema'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { canTrace } from '../worker/film'
 import { ErrorBar } from './App'
+import { useDrops } from './Drop'
 import { exportFilm, exportStill } from './exportFilm'
 import type { Exported } from './exportKit'
+import { FilmWords } from './FilmWords'
 import { KeepFilm } from './Keep'
 import { Player } from './Player'
-import { ExportResult, type Place, Rail, Section, type Tab, TopBar } from './parts'
-import { Captures, FilmCard, Settings, useCards, useScreens } from './Staged'
+import { ExportResult, type Place, Rail, Section, TopBar } from './parts'
+import { Aimed, Captures, FilmCard, Settings, useCards, useScreens, useStageAim } from './Staged'
+import { toAssets } from './Tray'
 
 /** Time to go, once enough is done to tell. */
 function left(part: number, began: number) {
@@ -20,10 +23,10 @@ function left(part: number, began: number) {
   return seconds < 90 ? `, ${Math.ceil(seconds / 10) * 10} s left` : `, ${Math.round(seconds / 60)} min left`
 }
 
-export function Cinematics({ tab, go }: { tab: Tab; go(place: Place, tab: Tab): void }) {
+export function Cinematics({ go }: { go(place: Place): void }) {
   const product = useStore((s) => s.product)!
   const { update, fail } = useStore.getState()
-  const doc = product.cinematics
+  const doc = useMemo(() => filmDocument(product), [product])
   const all = useStore((s) => s.myFilms)
   const mine = useMemo(() => all.filter((f) => !f.kit), [all])
   const listed = useMemo(() => listFilms(product, mine), [product, mine])
@@ -51,19 +54,23 @@ export function Cinematics({ tab, go }: { tab: Tab; go(place: Place, tab: Tab): 
   }, [])
   const [drawing, setDrawing] = useState(false)
   const at = useRef(0)
+  const jump = useRef<(second: number) => void>(() => {})
   const [saving, setSaving] = useState(false)
   const shown = useMemo(
     () => [...listed.filter(({ film: f }) => mine.includes(f)), ...listed.filter(({ film: f }) => !mine.includes(f))],
     [listed, mine],
   )
   const list = useMemo(() => shown.map(({ film: f }) => f), [shown])
-  const cards = useCards(list, doc, exporting || tab !== 'templates', drawing)
-  // The best light on one picture takes longer than the whole list.
-  const listDrawn = tab !== 'templates' || list.every((f) => cards.has(f.id))
 
-  const change = (patch: (d: FilmDocument) => FilmDocument, merge?: string) =>
-    update((p) => ({ ...p, cinematics: patch({ ...p.cinematics, filmId: film.id }) }), merge)
+  const change = (patch: (d: FilmChanges) => FilmChanges, merge?: string) =>
+    update((p) => withFilmDocument(p, patch({ ...filmDocument(p), filmId: film.id })), merge)
   const { slot, setPicked, assign } = useScreens(film, slots, change)
+  const { aim, shapesOf } = useStageAim(film, planned, slot)
+  const drops = useDrops({ aim, held: exporting, onDrop: (on) => setPicked(on.slot) })
+  // The list also waits for a drag, or the device under the pointer would be found seconds later.
+  const cards = useCards(list, doc, exporting || !!drops.over, drawing)
+  // The best light on one picture takes longer than the whole list.
+  const listDrawn = list.every((f) => cards.has(f.id))
 
   async function runExport() {
     stopped.current = false
@@ -88,12 +95,12 @@ export function Cinematics({ tab, go }: { tab: Tab; go(place: Place, tab: Tab): 
     setProgress(null)
   }
 
-  const card = ({ film: f, missing }: { film: Film; missing?: string | undefined }) => (
+  const card = ({ film: f, missing, seconds }: (typeof listed)[number]) => (
     <FilmCard
       key={f.id}
       film={f}
       card={cards.get(f.id)}
-      note={`${(framesOf(f) / FPS).toFixed(1)} s`}
+      note={`${seconds.toFixed(1)} s`}
       missing={missing}
       chosen={f.id === film.id}
       disabled={exporting}
@@ -105,7 +112,8 @@ export function Cinematics({ tab, go }: { tab: Tab; go(place: Place, tab: Tab): 
   )
 
   return (
-    <div className="flex h-screen flex-col bg-back">
+    <div className="flex h-screen flex-col bg-back" {...drops.spread}>
+      {drops.note}
       <TopBar title="Cinematics">
         {exporting && (
           <button
@@ -129,21 +137,16 @@ export function Cinematics({ tab, go }: { tab: Tab; go(place: Place, tab: Tab): 
       </TopBar>
       <ErrorBar />
       <div className="flex min-h-0 grow">
-        <Rail place="cinematics" tab={tab} busy={exporting} go={go} />
+        <Rail place="cinematics" busy={exporting} go={go} />
         <aside className="w-60 shrink-0 overflow-auto border-r border-edge bg-panel">
-          {tab === 'templates' ? (
-            <>
-              <fieldset disabled={exporting} className="min-w-0">
-                <KeepFilm film={film} doc={doc} own={mine.includes(film)} change={change} />
-              </fieldset>
-              {mine.length > 0 && (
-                <Section title="My films">{shown.filter(({ film: f }) => mine.includes(f)).map(card)}</Section>
-              )}
-              <Section title="Cinematics">{shown.filter(({ film: f }) => !mine.includes(f)).map(card)}</Section>
-            </>
-          ) : (
-            <Captures planned={planned} slot={slot} disabled={exporting} assign={assign} />
+          <fieldset disabled={exporting} className="min-w-0">
+            <KeepFilm film={film} doc={doc} own={mine.includes(film)} change={change} />
+          </fieldset>
+          {mine.length > 0 && (
+            <Section title="My films">{shown.filter(({ film: f }) => mine.includes(f)).map(card)}</Section>
           )}
+          <Section title="Promo films">{shown.filter(({ film: f }) => f.story && !mine.includes(f)).map(card)}</Section>
+          <Section title="Cinematics">{shown.filter(({ film: f }) => !f.story && !mine.includes(f)).map(card)}</Section>
         </aside>
         <div className="flex min-w-0 grow flex-col">
           <div className="flex h-9 shrink-0 items-center gap-1.5 border-b border-edge bg-panel px-3 text-xs">
@@ -167,15 +170,32 @@ export function Cinematics({ tab, go }: { tab: Tab; go(place: Place, tab: Tab): 
           <Player
             planned={planned}
             format={format}
-            held={exporting}
+            // A film that ran on would carry the device away from under the file.
+            held={exporting || !!drops.over}
+            mark={
+              drops.over &&
+              !exporting && (
+                <Aimed shapes={shapesOf(drops.over.slot)} ratio={FORMATS[format].width / FORMATS[format].height} />
+              )
+            }
             run={run}
             onBusy={setDrawing}
             at={at}
+            jump={jump}
             traced={!!able && listDrawn && doc.quality === 'traced' && planned.job.film.stage.look !== 'flat'}
           />
         </div>
         <aside className="w-68 shrink-0 overflow-auto border-l border-edge bg-panel">
           <fieldset disabled={exporting} className="min-w-0">
+            {planned.job.say && (
+              <FilmWords
+                film={film}
+                planned={planned}
+                doc={doc}
+                change={change}
+                show={(second) => jump.current(second)}
+              />
+            )}
             <Settings
               film={film}
               planned={planned}
@@ -185,7 +205,7 @@ export function Cinematics({ tab, go }: { tab: Tab; go(place: Place, tab: Tab): 
               change={change}
               choose={(s) => {
                 setPicked(s)
-                go('cinematics', 'assets')
+                toAssets()
               }}
             />
             <Section title="Export">
@@ -272,7 +292,7 @@ export function Cinematics({ tab, go }: { tab: Tab; go(place: Place, tab: Tab): 
                         product,
                         planned,
                         format,
-                        Math.min(at.current, framesOf(film) - 1),
+                        Math.min(at.current, framesOf(planned.job.film) - 1),
                         useStore.getState().folder,
                       ),
                     )
@@ -292,6 +312,7 @@ export function Cinematics({ tab, go }: { tab: Tab; go(place: Place, tab: Tab): 
           </fieldset>
         </aside>
       </div>
+      <Captures planned={planned} slot={slot} disabled={exporting} assign={assign} />
       {result && <ExportResult result={result} onClose={() => setResult(null)} />}
     </div>
   )

@@ -1,4 +1,4 @@
-import { films, scenes } from '@storelit/films'
+import { allFilms, scenes } from '@storelit/films'
 import { MOCKUPS } from '@storelit/kits'
 import { type Asset, type Product, parseProduct, SCHEMA_VERSION } from '@storelit/schema'
 import { templatesFor } from '@storelit/templates'
@@ -148,7 +148,7 @@ describe('a scene of one’s own', () => {
       listFilms(phones)
         .map((f) => f.film.id)
         .sort(),
-    ).toEqual(films.map((f) => f.id).sort())
+    ).toEqual(allFilms.map((f) => f.id).sort())
   })
   it('keeps what was changed, and the first one goes back to how it came', () => {
     const scene = byId('night-edge')

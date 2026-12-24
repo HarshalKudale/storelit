@@ -8,6 +8,7 @@
   },
   "dependencies": {
     "@storelit/schema": "workspace:*",
+    "@storelit/templates": "workspace:*",
     "zod": "~4.6.7"
   }
 }

@@ -5,11 +5,13 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { canStage, canTrace, filmWorker, supplyFilm } from '../worker/film'
 import { ErrorBar } from './App'
+import { useDrops } from './Drop'
 import { exportScene } from './exportFilm'
 import type { Exported } from './exportKit'
 import { KeepFilm } from './Keep'
-import { ExportResult, type Place, Rail, Section, type Tab, TopBar } from './parts'
-import { Captures, type Change, Settings, useScreens } from './Staged'
+import { ExportResult, type Place, Rail, Section, TopBar } from './parts'
+import { Aimed, Captures, type Change, Settings, useScreens, useStageAim } from './Staged'
+import { toAssets } from './Tray'
 
 /** What is being drawn: the picture in quick light, or its real light, which can wait for more. */
 export type Drawing = 'quick' | 'traced' | undefined
@@ -23,12 +25,15 @@ function Sight({
   format,
   held,
   traced,
+  mark,
   onBusy,
 }: {
   planned: PlannedFilm
   format: FormatId
   held: boolean
   traced: boolean
+  /** Lies over the picture. */
+  mark: ReactNode
   /** Hears what it draws, so that lesser work can wait. */
   onBusy(drawing: Drawing): void
 }) {
@@ -111,9 +116,11 @@ function Sight({
         width={width * SHOWN}
         height={height * SHOWN}
         data-testid="scene"
+        data-stage
         aria-label={`${planned.job.film.name}, ${name}`}
         className={`h-full w-full object-contain transition-opacity ${doing === 'Loading…' ? 'opacity-40' : ''}`}
       />
+      {mark}
       <p
         role="status"
         aria-label="Preview"
@@ -131,7 +138,6 @@ export function Realistic({
   own,
   list,
   listDrawn,
-  tab,
   go,
   onBusy,
 }: {
@@ -142,8 +148,7 @@ export function Realistic({
   list: ReactNode
   /** The light on one picture takes longer than the whole list, so it comes after. */
   listDrawn: boolean
-  tab: Tab
-  go(place: Place, tab: Tab): void
+  go(place: Place): void
   onBusy(busy: { drawing: Drawing; exporting: boolean }): void
 }) {
   const product = useStore((s) => s.product)!
@@ -167,12 +172,15 @@ export function Realistic({
     void canTrace().then(setAble, () => setAble(false))
   }, [])
   const [drawing, setDrawing] = useState<Drawing>()
-  useEffect(() => onBusy({ drawing, exporting }), [onBusy, drawing, exporting])
-
   const change: Change = (patch, merge) =>
     update((p) => withStudioDocument(p, patch({ ...studioDocument(p), filmId: scene.id })), merge)
   const slots = slotsOf(scene)
   const { slot, setPicked, assign } = useScreens(scene, slots, change)
+  const { aim, shapesOf } = useStageAim(scene, planned, slot)
+  const drops = useDrops({ aim, held: exporting, onDrop: (on) => setPicked(on.slot) })
+  // The list also waits for a drag, or the device under the pointer would be found seconds later.
+  const busy = drops.over ? 'quick' : drawing
+  useEffect(() => onBusy({ drawing: busy, exporting }), [onBusy, busy, exporting])
 
   async function runExport() {
     stopped.current = false
@@ -201,7 +209,8 @@ export function Realistic({
   const doneOf = Math.min(planned.files.length, Math.round((progress ?? 0) * planned.files.length) + 1)
 
   return (
-    <div className="flex h-screen flex-col bg-back">
+    <div className="flex h-screen flex-col bg-back" {...drops.spread}>
+      {drops.note}
       <TopBar title="Mockups">
         {exporting && (
           <button
@@ -225,18 +234,12 @@ export function Realistic({
       </TopBar>
       <ErrorBar />
       <div className="flex min-h-0 grow">
-        <Rail place="mockups" tab={tab} busy={exporting} go={go} />
+        <Rail place="mockups" busy={exporting} go={go} />
         <aside className="w-60 shrink-0 overflow-auto border-r border-edge bg-panel">
-          {tab === 'templates' ? (
-            <>
-              <fieldset disabled={exporting} className="min-w-0">
-                <KeepFilm film={scene} doc={doc} own={own} change={change} />
-              </fieldset>
-              {list}
-            </>
-          ) : (
-            <Captures planned={planned} slot={slot} disabled={exporting} assign={assign} />
-          )}
+          <fieldset disabled={exporting} className="min-w-0">
+            <KeepFilm film={scene} doc={doc} own={own} change={change} />
+          </fieldset>
+          {list}
         </aside>
         <div className="flex min-w-0 grow flex-col">
           <div className="flex h-9 shrink-0 items-center gap-1.5 border-b border-edge bg-panel px-3 text-xs">
@@ -263,6 +266,12 @@ export function Realistic({
               format={format}
               held={exporting}
               traced={!!able && listDrawn}
+              mark={
+                drops.over &&
+                !exporting && (
+                  <Aimed shapes={shapesOf(drops.over.slot)} ratio={PICTURES[format].width / PICTURES[format].height} />
+                )
+              }
               onBusy={setDrawing}
             />
           ) : (
@@ -283,7 +292,7 @@ export function Realistic({
               change={change}
               choose={(s) => {
                 setPicked(s)
-                go('mockups', 'assets')
+                toAssets()
               }}
             />
             <Section title="Export">
@@ -314,6 +323,7 @@ export function Realistic({
           </fieldset>
         </aside>
       </div>
+      <Captures planned={planned} slot={slot} disabled={exporting} assign={assign} />
       {result && <ExportResult result={result} onClose={() => setResult(null)} />}
     </div>
   )

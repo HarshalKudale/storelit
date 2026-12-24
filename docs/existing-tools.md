@@ -41,7 +41,7 @@ signed in to, so this is what they say about themselves. The lists of templates 
 | MCP server                                                        | AppShots  | J1                                                            |
 | Every language from one design                                    | AppShots  | "Next" 3. The agent or the user translates, no online service |
 | Films without a background, WebM, PNG sequences                   | Previewed | "Next" 9                                                      |
-| Animated words, taps and clicks in films                          | Previewed | "Next" 7                                                      |
+| Animated words, taps and clicks in films                          | Previewed | Words and taps are in promo films (L1), zooms are "Next" 7    |
 | Listing texts checked for length and repeated words, side by side | AppShots  | "Next" 6                                                      |
 | Parts of a headline in another colour or weight                   | AppShots  | "Next" 2                                                      |
 | App pictures on their side                                        | AppShots  | "Next" 10. Only for tablets so far                            |
@@ -90,8 +90,7 @@ themselves. MockRocket and craft could not be read.
 **What they have and Storelit does not**
 
 1. _A whole promo film, not one shot of a device._ Control has over 80 templates; StoreCut, AppLaunchFlow and ShipTeaser make nothing else. All build the
-   same row: an opening line, a few screens with a short line each, and an end card with icon and name. This is the largest gap: our films show a
-   device from all sides, and say nothing.
+   same row: an opening line, a few screens with a short line each, and an end card with icon and name. Built since, as L1: four promo films.
 2. _Words that move_ (Control, StoreCut, Shots, FlexClip, HyperFrames), and changes from one scene to the next.
 3. _Zooms into a part of the screen, and marks where someone taps_ (Screen Studio, Recordly, Cursorful, Screenhance). They find the place from the clicks.
    Our agent makes the recording itself with a script, so it knows every click already.
@@ -113,7 +112,7 @@ Every export here is free, clean, full size and checked. Features, in rough orde
 4. Films in 4K and at 60 frames a second (done)
 5. PNG sequences, WebM, transparent backgrounds
 6. App Store preview videos (app footage only, no devices)
-7. Titles and sound in films (sound needs a package that must be asked for)
+7. Titles in films (done: promo films). Sound needs a package that must be asked for
 8. Zooms and tap highlights on recordings
 9. A brand kit with own font files, shared by projects
 10. Folders laid out for upload tools (uploading itself would break the local-only rule)

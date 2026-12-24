@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { DEVICE_IDS } from './devices'
 
+export * from './color'
 export * from './devices'
 
 export const APP_NAME = 'Storelit'

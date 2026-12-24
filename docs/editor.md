@@ -21,6 +21,20 @@ top; "Find" tells it where a moved folder is now, "Open a folder…" takes one f
 second product to try something on. Name, description and kind are under **Project**. **Kits** shows how far each kit is
 and when it was exported, and **Export all kits** writes every one that has its screenshots.
 
+The buttons on the left are what can be made: **Templates** for the kit, **Mockups** and **Cinematics**. Your screenshots
+and recordings are in **Assets** along the bottom, in all three. Select a picture, a device or a screen, then click the
+one to show there; the one in use has a blue frame. "Add assets…" takes more files without leaving the editor. To put
+them in order, write their headlines or replace a file, go back to **← Kits** and open **Assets** at the top.
+
+You can also **drag files from your computer onto the editor**, anywhere and at any time. They join the assets of the
+project, and the first one is shown where you drop it: on the device under the pointer, which is marked, or else on the
+picture or screen that is selected. A line at the bottom says which one that is. The captures in **Assets** can be dragged
+the same way. One undo takes back both the file and its place. What a picture cannot show, such as a recording in a store
+kit, is only added, and a note says why. A logo becomes the product's logo if there is none yet, or if you drop it on one.
+
+A screen without a screenshot says "Drop a screenshot here". That is only in the editor and in previews, never in an
+exported file.
+
 ## Edit on the canvas
 
 | To                      | Do                                                                         |
@@ -67,7 +81,7 @@ product. Your own templates can be updated, renamed and deleted beside their nam
 
 ## Mockups
 
-**Mockups**, the third button on the left in any kit, puts your screenshots on devices for a website, a post or a press
+**Mockups**, the second button on the left in any kit, puts your screenshots on devices for a website, a post or a press
 kit. Pick one from the list and press **Export mockup**: it is written in three sizes to `exports/mockups/`, beside the
 mockups you exported before. Phones, tablets and desktop screens are filled with screenshots of that kind; mockups you
 have no screenshots for come last. What you change in one is kept when you pick another.
@@ -89,8 +103,14 @@ These pictures are not checked against any store's rules, and no store kit uses 
 
 ## Cinematics
 
-**Cinematics**, the fourth button, plays your screen recordings and screenshots on 3D devices with a moving camera. Pick
-a film and it plays; recordings go on the screens first, then screenshots. You can change the light, the colours, the
+**Cinematics**, the third button, plays your screen recordings and screenshots on 3D devices with a moving camera.
+
+The first films on the list are **promo films**. They tell about your product: your tagline, your screens one after another with
+their headlines, and your logo and name at the end. They are ready as soon as there are captures. **Words** on the right
+changes a line in this film alone, and "Automatic" goes back to the project's own. "Leave out" takes a capture and its scene
+away. The colours follow your brand until you choose others. The films below them have no words.
+
+Pick a film and it plays; recordings go on the screens first, then screenshots. You can change the light, the colours, the
 devices, what is on each screen and where a recording starts. The preview shows every picture and waits for each, so on a slower
 computer it plays slower than the film, never with gaps. It is small while it moves and full size once it rests; the
 exported film always runs at full speed. **Save this moment as PNG** keeps the picture on show as a
