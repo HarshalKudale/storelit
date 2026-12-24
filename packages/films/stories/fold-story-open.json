@@ -210,7 +210,7 @@
         "yaw": 14,
         "pitch": 2,
         "lens": 24,
-        "fill": 0.6,
+        "fill": 0.56,
         "shift": [0.295, 0],
         "square": {
           "fill": 0.88,
@@ -273,7 +273,7 @@
         "yaw": 14,
         "pitch": 2,
         "lens": 24,
-        "fill": 0.6,
+        "fill": 0.56,
         "shift": [0.295, 0],
         "square": {
           "fill": 0.88,
@@ -451,7 +451,7 @@
         "yaw": -16,
         "pitch": 2,
         "lens": 24,
-        "fill": 0.6,
+        "fill": 0.56,
         "shift": [-0.295, 0],
         "square": {
           "fill": 0.88,
