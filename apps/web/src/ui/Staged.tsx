@@ -3,14 +3,12 @@ import { type FilmChanges, inFilm, isVideo, type PlannedFilm, planFilm, WORD_RUL
 import { coverOf, type Film, FORMATS, FPS, LOOK_NAMES, looksOf } from '@storelit/films'
 import { DEVICES, type DeviceId, type FilmDocument, familyOf } from '@storelit/schema'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
-import { ACCEPT } from '../files'
 import { useStore } from '../store'
 import { filmWorker, supplyFilm } from '../worker/film'
-import { label } from './Assets'
 import { Picture, Spinner } from './Frame'
 import { Section } from './parts'
 import { Thumb } from './Thumb'
-import { useImport } from './useImport'
+import { Tray } from './Tray'
 
 const CARD = 204
 const slotName = (slot: string) => {
@@ -154,43 +152,15 @@ export function Captures({
   assign(id: string): void
 }) {
   const product = useStore((s) => s.product)!
-  const { busy, add } = useImport()
+  const assets = product.assets.filter((a) => a.kind !== 'logo')
   return (
-    <Section title="Assets">
-      <p className="text-[11px] text-dim">Click a recording or screenshot to show it on {slotName(slot)}.</p>
-      <div className="grid grid-cols-3 gap-1.5">
-        {product.assets
-          .filter((a) => a.kind !== 'logo')
-          .map((a) => (
-            <button
-              key={a.id}
-              type="button"
-              title={`${a.name} · ${label(a)}`}
-              aria-label={`Use ${a.name}`}
-              aria-pressed={planned.media[slot]?.id === a.id}
-              disabled={disabled}
-              onClick={() => assign(a.id)}
-              className="cursor-pointer rounded bg-edge p-1 aria-pressed:outline-2 aria-pressed:outline-pick"
-            >
-              <Thumb asset={a} className="h-20 w-full" />
-              <span className="block truncate text-[10px]">{a.name}</span>
-            </button>
-          ))}
-      </div>
-      <label className="btn">
-        {busy ? 'Adding…' : 'Add assets…'}
-        <input
-          type="file"
-          multiple
-          accept={ACCEPT}
-          className="sr-only"
-          onChange={(e) => {
-            void add([...(e.target.files ?? [])])
-            e.target.value = ''
-          }}
-        />
-      </label>
-    </Section>
+    <Tray
+      assets={assets}
+      used={planned.media[slot]?.id}
+      note={assets.length === 0 ? 'No recordings or screenshots yet.' : `Click one to show it on ${slotName(slot)}.`}
+      disabled={disabled}
+      onPick={assign}
+    />
   )
 }
 

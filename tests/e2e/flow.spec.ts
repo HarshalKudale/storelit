@@ -76,7 +76,6 @@ test('assets, undo and template changes keep the user’s choices', async ({ pag
   await openKit(page, 'Play Store')
   await expect(page.getByText(/needs a screenshot/)).toHaveCount(5)
 
-  await page.getByRole('button', { name: 'assets', exact: true }).click()
   await page.getByRole('button', { name: 'Phone screenshots 4' }).click()
   await page.getByRole('button', { name: 'Use phone-1.png' }).click()
   await expect(page.getByText(/needs a screenshot/)).toHaveCount(4)
@@ -103,7 +102,6 @@ test('a product in several stores keeps each kit to its own screenshots', async 
   await page.getByLabel('Drop other files here').setInputFiles([desktops[0]!])
   await expect(page.getByTestId('asset')).toHaveCount(4)
   await openKit(page, 'Chrome Web Store')
-  await page.getByRole('button', { name: 'assets', exact: true }).click()
   await expect(page.getByRole('button', { name: /^Use .*\.png$/ })).toHaveCount(1)
   await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled()
   await expect(page.getByRole('region', { name: 'Screenshots' }).getByText('1 to export')).toBeVisible()
@@ -365,7 +363,6 @@ test('changing the screenshot of one device leaves the same screenshot on other 
   await slide(4).click()
   const second = page.getByRole('button', { name: 'Screenshot screen2' })
   await second.click()
-  await page.getByRole('button', { name: 'assets', exact: true }).click()
   await expect(use(1)).toHaveAttribute('aria-pressed', 'true')
   await use(7).click()
   await expect(use(7)).toHaveAttribute('aria-pressed', 'true')
@@ -415,9 +412,9 @@ test('mockups fill themselves, take another device and are exported beside each 
   await device.selectOption('android-square')
   await expect(lacking).toHaveCount(0)
 
-  // Choosing a screenshot stays with the mockup.
+  // Choosing a screenshot stays with the mockup. The button leads to the one that is there now.
   await page.getByRole('button', { name: 'Change…' }).click()
-  await expect(section('assets')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('region', { name: 'Assets' }).locator('[aria-pressed=true]')).toBeFocused()
   await page.getByRole('button', { name: 'Use phone-5.png' }).click()
   await expect(page.getByRole('button', { name: 'Use phone-5.png' })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByRole('button', { name: 'Wide 1' })).toBeVisible()
@@ -463,6 +460,67 @@ test('mockups fill themselves, take another device and are exported beside each 
   await page.reload()
   await section('mockups').click()
   await expect(page.getByRole('region', { name: 'Current mockup' })).toContainText('Duo')
+})
+
+test('the assets are in sight in every place, beside what is made from them', async ({ page }) => {
+  await create(page, 'In sight', ['Android app'])
+  await page
+    .getByLabel('Drop everything here')
+    .setInputFiles(['fixtures/logo.png', 'fixtures/recordings/phone.mp4', ...phones])
+  await expect(page.getByTestId('asset')).toHaveCount(10)
+  await openKit(page, 'Play Store')
+  const rail = page.getByRole('navigation', { name: 'Sections' })
+  await expect(rail.getByRole('button')).toHaveText(['templates', 'mockups', 'cinematics'])
+  const tray = page.getByRole('region', { name: 'Assets' })
+  const use = (name: string) => tray.getByRole('button', { name: `Use ${name}`, exact: true })
+  const uses = tray.getByRole('button', { name: /^Use / })
+  const list = page.locator('aside').first()
+
+  // A kit takes no recordings. A picture without a place for a capture says so.
+  await expect(uses).toHaveCount(8)
+  await expect(list.getByRole('button', { name: /^Night Run/ })).toBeVisible()
+  await expect(use('phone-1.png')).toBeInViewport({ ratio: 1 })
+  await page.getByRole('button', { name: 'Phone screenshots 2', exact: true }).click()
+  await expect(tray).toContainText('put it in Phone screenshots 2.')
+  await expect(use('phone-2.png')).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: 'Fit all' }).click()
+  await page.getByRole('button', { name: /^App icon/ }).click()
+  await expect(tray).toContainText('has no place for a screenshot')
+  await expect(use('phone-1.png')).toBeDisabled()
+
+  await rail.getByRole('button', { name: 'mockups', exact: true }).click()
+  await expect(list.getByRole('button', { name: /^Solo/ })).toBeVisible()
+  await expect(use('phone-1.png')).toBeInViewport({ ratio: 1 })
+  await list.getByRole('button', { name: /^Edge of night/ }).click()
+  await expect(page.getByTestId('scene')).toBeVisible()
+  await expect(uses).toHaveCount(9)
+  await expect(tray).toContainText('show it on Phone 1.')
+  await use('phone-3.png').click()
+  await expect(page.getByRole('region', { name: 'Screens' })).toContainText('phone-3.png')
+
+  await rail.getByRole('button', { name: 'cinematics', exact: true }).click()
+  await expect(list.getByRole('button', { name: /^Story, phone/ })).toBeVisible()
+  await expect(use('phone-1.png')).toBeInViewport({ ratio: 1 })
+  // More can be added without leaving.
+  await tray.getByLabel('Add assets…').setInputFiles(['fixtures/desktop-1.png'])
+  await expect(use('desktop-1.png')).toBeAttached()
+})
+
+test('without any assets the tray says so, and is where they are added', async ({ page }) => {
+  await create(page, 'Bare', ['Android app'])
+  await openKit(page, 'Play Store')
+  const tray = page.getByRole('region', { name: 'Assets' })
+  await expect(tray).toContainText('No screenshots for this kit yet.')
+  await page
+    .getByRole('button', { name: /^Screenshot/ })
+    .first()
+    .click()
+  await page.getByRole('button', { name: 'Change…' }).click()
+  const adding = tray.getByLabel('Add assets…')
+  await expect(adding).toBeFocused()
+  await adding.setInputFiles(phones.slice(0, 2))
+  await expect(tray.getByRole('button', { name: /^Use / })).toHaveCount(2)
+  await expect(tray.locator('[aria-pressed=true]')).toHaveAccessibleName('Use phone-1.png')
 })
 
 test('cinematics play a recording, and changes to a film are kept', async ({ page }) => {
