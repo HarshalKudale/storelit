@@ -1,7 +1,9 @@
 /** The one list of mockups: those in real light and the simple ones. */
 import {
+  categoryFor,
   emptyDocument,
   listScenes,
+  onePerPair,
   type PlannedScene,
   plan,
   studioDocument,
@@ -16,7 +18,7 @@ import { editDocument, useStore } from '../store'
 import { canStage } from '../worker/film'
 import type { Drawn } from '../worker/render.worker'
 import { Picture, Spinner } from './Frame'
-import { Section } from './parts'
+import { ByCategory, Section } from './parts'
 import type { Drawing } from './Realistic'
 import { FilmCard, useCards } from './Staged'
 import { usePreviews } from './usePreviews'
@@ -100,11 +102,16 @@ export function useMockupList({
   const chosen = scene ? undefined : (templates.find((t) => t.id === stored?.templateId) ?? templates[0])
   const simple = useMemo(
     () =>
-      templates.map((t) => ({
-        t,
-        scenes: plan(product, MOCKUPS, t, stored ?? emptyDocument(t.id)).artifacts[0]!.scenes,
-      })),
-    [product, templates, stored],
+      onePerPair(
+        templates.map((t) => ({
+          t,
+          scenes: plan(product, MOCKUPS, t, stored ?? emptyDocument(t.id)).artifacts[0]!.scenes,
+        })),
+        ({ t }) => t,
+        chosen?.id,
+        ({ scenes }) => scenes.some((s) => s.frames.some((f) => f.missing)),
+      ),
+    [product, templates, stored, chosen?.id],
   )
   const keyOf = (t: Template, s: PlannedScene) => `thumb/${t.id}/${s.job.key}`
   const width = Math.round(CARD * Math.min(2, devicePixelRatio))
@@ -112,7 +119,16 @@ export function useMockupList({
     simple.flatMap(({ t, scenes }) => scenes.map((s) => ({ key: keyOf(t, s), job: s.job, width }))),
   )
 
-  const listed = useMemo(() => listScenes(product, mine), [product, mine])
+  const listed = useMemo(
+    () =>
+      onePerPair(
+        listScenes(product, mine),
+        ({ film }) => film,
+        scene?.id,
+        ({ missing }) => !!missing,
+      ),
+    [product, mine, scene?.id],
+  )
   const list = useMemo(() => listed.map(({ film }) => film), [listed])
   const document = useMemo(() => studioDocument(product), [product])
   // What is on show comes first. Its real light can take turns with the cards.
@@ -172,14 +188,20 @@ export function useMockupList({
         )}
         <Section title="Realistic">
           {canStage() ? (
-            listed.filter(({ film }) => !mine.includes(film)).map(real)
+            <ByCategory list={listed.filter(({ film }) => !mine.includes(film))} of={({ film }) => categoryFor(film)}>
+              {real}
+            </ByCategory>
           ) : (
             <p className="text-[11px] text-dim">
               These need WebGL, which this browser does not offer on this computer.
             </p>
           )}
         </Section>
-        <Section title="Simple">{simpleOnes.map(plain)}</Section>
+        <Section title="Simple">
+          <ByCategory list={simpleOnes} of={({ t }) => categoryFor(t)}>
+            {plain}
+          </ByCategory>
+        </Section>
       </div>
     ),
   }

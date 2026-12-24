@@ -32,7 +32,7 @@ export function LayerOptions({
   edited: boolean
   /** Whether the store lets this picture show it as a solid thing. */
   canPose: boolean
-  /** Devices that belong in this picture. */
+  /** Devices that can stand here: those of the same category. */
   devices: readonly DeviceId[]
   /** Device frames are switched off, so there is only an angle to choose. */
   bare: boolean
@@ -132,7 +132,6 @@ export function LayerOptions({
           of="this phone"
           device={device}
           fold={layer.type === 'screen' ? layer.fold : undefined}
-          onDevice={choose}
           onFold={onFold}
         />
       )}

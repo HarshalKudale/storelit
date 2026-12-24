@@ -1,4 +1,14 @@
-import { type FilmChanges, filmDocument, filmOf, listFilms, planFilm, slotsOf, withFilmDocument } from '@storelit/core'
+import {
+  categoryFor,
+  type FilmChanges,
+  filmDocument,
+  filmOf,
+  listFilms,
+  onePerPair,
+  planFilm,
+  slotsOf,
+  withFilmDocument,
+} from '@storelit/core'
 import { FORMAT_IDS, FORMATS, type FormatId, framesOf } from '@storelit/films'
 import type { FilmDocument } from '@storelit/schema'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -11,7 +21,7 @@ import type { Exported } from './exportKit'
 import { FilmWords } from './FilmWords'
 import { KeepFilm } from './Keep'
 import { Player } from './Player'
-import { ExportResult, type Place, Rail, Section, TopBar } from './parts'
+import { ByCategory, ExportResult, type Place, Rail, Section, TopBar } from './parts'
 import { Aimed, Captures, FilmCard, Settings, useCards, useScreens, useStageAim } from './Staged'
 import { toAssets } from './Tray'
 
@@ -56,10 +66,19 @@ export function Cinematics({ go }: { go(place: Place): void }) {
   const at = useRef(0)
   const jump = useRef<(second: number) => void>(() => {})
   const [saving, setSaving] = useState(false)
-  const shown = useMemo(
-    () => [...listed.filter(({ film: f }) => mine.includes(f)), ...listed.filter(({ film: f }) => !mine.includes(f))],
-    [listed, mine],
-  )
+  const shown = useMemo(() => {
+    const own = listed.filter(({ film: f }) => mine.includes(f))
+    const ours = listed.filter(({ film: f }) => !mine.includes(f))
+    return [
+      ...own,
+      ...onePerPair(
+        ours,
+        ({ film: f }) => f,
+        film.id,
+        ({ missing }) => !!missing,
+      ),
+    ]
+  }, [listed, mine, film.id])
   const list = useMemo(() => shown.map(({ film: f }) => f), [shown])
 
   const change = (patch: (d: FilmChanges) => FilmChanges, merge?: string) =>
@@ -145,8 +164,22 @@ export function Cinematics({ go }: { go(place: Place): void }) {
           {mine.length > 0 && (
             <Section title="My films">{shown.filter(({ film: f }) => mine.includes(f)).map(card)}</Section>
           )}
-          <Section title="Promo films">{shown.filter(({ film: f }) => f.story && !mine.includes(f)).map(card)}</Section>
-          <Section title="Cinematics">{shown.filter(({ film: f }) => !f.story && !mine.includes(f)).map(card)}</Section>
+          <Section title="Promo films">
+            <ByCategory
+              list={shown.filter(({ film: f }) => f.story && !mine.includes(f))}
+              of={({ film: f }) => categoryFor(f)}
+            >
+              {card}
+            </ByCategory>
+          </Section>
+          <Section title="Cinematics">
+            <ByCategory
+              list={shown.filter(({ film: f }) => !f.story && !mine.includes(f))}
+              of={({ film: f }) => categoryFor(f)}
+            >
+              {card}
+            </ByCategory>
+          </Section>
         </aside>
         <div className="flex min-w-0 grow flex-col">
           <div className="flex h-9 shrink-0 items-center gap-1.5 border-b border-edge bg-panel px-3 text-xs">

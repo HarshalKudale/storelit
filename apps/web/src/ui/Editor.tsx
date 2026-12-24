@@ -6,7 +6,8 @@ import {
   emptyDocument,
   type Plan,
   type PlannedScene,
-  placeOf,
+  placedIn,
+  placeKey,
   plan,
   sceneOf,
   swapScale,
@@ -177,7 +178,7 @@ function Workspace({
               templateId: template.id,
               artifact,
               slot: layer.slot,
-              key: placeOf(template, artifact, job.scene.id, layer),
+              key: placeKey(template, artifact, job.scene.id, layer.slot),
             }
           : layer && { on: 'logo' },
     }
@@ -243,8 +244,15 @@ function Workspace({
     )
 
   const screen = layer?.type === 'screen' ? layer : layers.find((l) => l.type === 'screen')
+  /** What the selected device was made for, which says what else can be there. */
+  const spotFor =
+    current && layer?.type === 'screen'
+      ? placedIn(product, kit, template, doc, planned).find((p) => p.key === `${current.job.key}/${layer.id}`)
+      : undefined
   const place =
-    current && screen?.type === 'screen' ? placeOf(template, current.artifact, current.job.scene.id, screen) : undefined
+    current && screen?.type === 'screen'
+      ? placeKey(template, current.artifact, current.job.scene.id, screen.slot)
+      : undefined
   const inSlot =
     current && screen?.type === 'screen' && place
       ? assetForLayer(kit, product, current.artifact, doc, screen, place)
@@ -370,7 +378,7 @@ function Workspace({
                     ? current.artifact.role !== 'icon'
                     : layer.type === 'screen' && layer.frame !== 'plain' && !current.artifact.forbid.includes('device')
                 }
-                devices={devicesFor(kit)}
+                devices={spotFor ? devicesFor(kit, spotFor.kind) : []}
                 bare={!!current.job.bare}
                 words={
                   layer.type === 'text' && doc.texts[layer.text] !== undefined

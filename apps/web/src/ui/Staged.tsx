@@ -1,20 +1,21 @@
 /** What the places for films and for realistic mockups share. */
 import {
+  alikeIn3d,
   type FilmChanges,
+  filmOnOther,
   inFilm,
   isVideo,
+  onOther,
   type PlannedFilm,
-  placeInFilm,
   planFilm,
-  screenOn,
   WORD_RULES,
 } from '@storelit/core'
-import { coverOf, type Film, FORMATS, FPS, LOOK_NAMES, looksOf } from '@storelit/films'
-import { DEVICE_IDS, type DeviceId, type FilmDocument, familyOf } from '@storelit/schema'
+import { coverOf, type Film, FORMATS, FPS, films, LOOK_NAMES, looksOf, scenes, stories } from '@storelit/films'
+import type { DeviceId, FilmDocument } from '@storelit/schema'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { filmWorker, supplyFilm } from '../worker/film'
-import { DeviceSelect, Folding } from './Devices'
+import { DeviceSelect, Folding, ScreenChoice } from './Devices'
 import type { Aim, Pointed } from './Drop'
 import { Picture, Spinner } from './Frame'
 import { Section } from './parts'
@@ -24,6 +25,7 @@ import { Tray } from './Tray'
 const CARD = 204
 const slotName = (slot: string) => {
   const [kind, n] = slot.split('.')
+  if (kind === 'cover' || kind === 'inner') return `${kind === 'cover' ? 'Outer' : 'Inner'} screen ${n}`
   return `${kind![0]!.toUpperCase()}${kind!.slice(1)} ${n}`
 }
 
@@ -143,7 +145,7 @@ export function useScreens(film: Film, slots: string[], change: Change) {
   /** null leaves the screen empty, undefined fills it automatically. */
   const assign = (id: string | null | undefined) =>
     change((d) => {
-      const key = placeInFilm(film, d, slot)
+      const key = inFilm(film, slot)
       const { [key]: _, ...rest } = d.slots
       return { ...d, slots: id === undefined ? rest : { ...rest, [key]: id } }
     })
@@ -280,6 +282,7 @@ export function Settings({
   const setColours = (colours: Record<string, string>, merge?: string) =>
     change((d) => ({ ...d, theme: { ...d.theme, [film.id]: colours } }), merge)
   const looks = looksOf(film)
+  const other = onOther(film, [...films, ...stories, ...scenes])
   return (
     <>
       {looks.length > 1 && (
@@ -333,8 +336,6 @@ export function Settings({
         {slots.map((s) => {
           const asset = planned.media[s]
           const key = inFilm(film, s)
-          const place = placeInFilm(film, doc, s)
-          const screen = screenOn(film, doc, s)
           return (
             <div
               key={s}
@@ -353,10 +354,7 @@ export function Settings({
                 {asset ? <Thumb asset={asset} className="h-14 w-14" /> : <span className="block h-14 w-14" />}
               </button>
               <div className="min-w-0 grow space-y-1">
-                <b className="block">
-                  {slotName(s)}
-                  {screen === 'cover' ? ', outer screen' : screen === 'inner' ? ', inner screen' : ''}
-                </b>
+                <b className="block">{slotName(s)}</b>
                 <span className="block truncate text-dim">{asset?.name ?? (film.story ? 'Left out' : 'Empty')}</span>
                 {asset && isVideo(asset) && (
                   <label className="flex items-center gap-1 text-dim">
@@ -375,13 +373,13 @@ export function Settings({
                     s
                   </label>
                 )}
-                {place in doc.slots && (
+                {key in doc.slots && (
                   <button
                     type="button"
                     className="cursor-pointer underline"
                     onClick={() =>
                       change((d) => {
-                        const { [place]: _, ...rest } = d.slots
+                        const { [key]: _, ...rest } = d.slots
                         return { ...d, slots: rest }
                       })
                     }
@@ -393,7 +391,7 @@ export function Settings({
                   <button
                     type="button"
                     className="ml-2 cursor-pointer underline first-of-type:ml-0"
-                    onClick={() => change((d) => ({ ...d, slots: { ...d.slots, [place]: null } }))}
+                    onClick={() => change((d) => ({ ...d, slots: { ...d.slots, [key]: null } }))}
                   >
                     Leave out
                   </button>
@@ -404,6 +402,9 @@ export function Settings({
         })}
       </Section>
       <Section title="Devices">
+        {other && (
+          <ScreenChoice device={film.devices[0]!.device} onOther={() => change((d) => filmOnOther(d, film, other))} />
+        )}
         {film.devices.map((d) => {
           const now = planned.job.film.devices.find((x) => x.id === d.id)!
           const key = inFilm(film, d.id)
@@ -420,18 +421,11 @@ export function Settings({
               <span className="block capitalize">{name}</span>
               <DeviceSelect
                 label={`Device ${d.id}`}
-                ids={DEVICE_IDS.filter((id) => familyOf(id) === familyOf(d.device))}
+                ids={alikeIn3d(d.device)}
                 value={now.device}
-                wide
                 onChange={(id) => set({ device: id as DeviceId })}
               />
-              <Folding
-                of={name}
-                device={now.device}
-                fold={now.fold}
-                onDevice={(device) => set({ device })}
-                onFold={(fold) => set({ fold }, `fold-${key}`)}
-              />
+              <Folding of={name} device={now.device} fold={now.fold} onFold={(fold) => set({ fold }, `fold-${key}`)} />
             </div>
           )
         })}

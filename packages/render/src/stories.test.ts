@@ -7,7 +7,7 @@ import {
   type DeviceId,
   isFolding,
   parseProduct,
-  type ScreenShape,
+  type Shape,
   shapeOf,
 } from '@storelit/schema'
 import { describe, expect, it, vi } from 'vitest'
@@ -34,7 +34,7 @@ vi.stubGlobal(
 await modelsFromDisk()
 
 const screenAs = (id: DeviceId) => (DEVICES[id] as unknown as { screen: [number, number] }).screen
-const SIZE: Record<ScreenShape, [number, number]> = {
+const SIZE: Record<Shape, [number, number]> = {
   phone: [1080, 2400],
   tablet: [1600, 2400],
   desktop: [2560, 1600],
@@ -128,7 +128,7 @@ const cases: [string, Given][] = [
   ['headlines for some', { headline: (n) => (n % 2 ? 'Routes worth running' : undefined), line: () => undefined }],
   ['no tagline and no logo', { tagline: '', logo: false }],
 ]
-const shapes: Record<ScreenShape, [string, [number, number]][]> = {
+const shapes: Record<Shape, [string, [number, number]][]> = {
   phone: [
     ['a short phone', [1080, 1920]],
     ['a long phone', [1080, 2520]],

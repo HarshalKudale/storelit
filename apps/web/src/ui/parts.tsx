@@ -1,5 +1,6 @@
 /** Parts that the kit editor and the cinematics share. */
-import { type ReactNode, useEffect } from 'react'
+import { CATEGORIES, CATEGORY_IDS, type Category } from '@storelit/schema'
+import { Fragment, type ReactNode, useEffect } from 'react'
 import { useStore } from '../store'
 import type { Exported } from './exportKit'
 
@@ -13,6 +14,28 @@ export const Section = ({ title, children }: { title: string; children: ReactNod
     <div className="space-y-2 p-2.5">{children}</div>
   </section>
 )
+
+/** Cards under the category of the devices they were made for. A list with a single category needs no heading. */
+export function ByCategory<T>({
+  list,
+  of,
+  children,
+}: {
+  list: readonly T[]
+  of(item: T): Category | 'several'
+  children(item: T): ReactNode
+}) {
+  const groups = [...CATEGORY_IDS, 'several' as const].flatMap((id) => {
+    const own = list.filter((item) => of(item) === id)
+    return own.length ? [{ name: id === 'several' ? 'Several devices' : CATEGORIES[id], own }] : []
+  })
+  return groups.map(({ name, own }) => (
+    <Fragment key={name}>
+      {groups.length > 1 && <h3 className="pt-1 text-[11px] text-dim">{name}</h3>}
+      {own.map(children)}
+    </Fragment>
+  ))
+}
 
 export function Slider({
   name,
