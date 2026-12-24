@@ -3,10 +3,13 @@ import { shapeOf } from '@storelit/schema'
 import * as THREE from 'three'
 import { acceleratedRaycast, MeshBVH } from 'three-mesh-bvh'
 import { describe, expect, it, vi } from 'vitest'
+import { modelsFromDisk } from '../../../scripts/models/read'
 import { outliner } from './clash'
 import { createExaminer } from './faults'
 import { around, centreOf } from './geometry'
 import { createSets, type Posed } from './sets'
+
+await modelsFromDisk()
 
 // Painting real ones takes seconds, and what a thing is made of changes nothing here.
 vi.mock('./surfaces', async (original) => {
