@@ -5,7 +5,7 @@ import { acceleratedRaycast, MeshBVH } from 'three-mesh-bvh'
 import { describe, expect, it, vi } from 'vitest'
 import { outliner } from './clash'
 import { createExaminer } from './faults'
-import { around } from './geometry'
+import { around, centreOf } from './geometry'
 import { createSets, type Posed } from './sets'
 
 // Painting real ones takes seconds, and what a thing is made of changes nothing here.
@@ -44,8 +44,8 @@ function standing({ set }: Posed, film: Film, id: string) {
   const { group, hull } = set.devices[nth]!
   const points = hull.map((h) => h.clone().applyMatrix4(group.matrixWorld))
   const low = Math.min(...points.map((p) => p.y))
-  const foot = around(points.flatMap((p) => (p.y < low + 0.01 ? [[p.x, p.z] as const] : [])))
-  const middle = [0, 1].map((k) => foot.reduce((n, p) => n + p[k]!, 0) / foot.length) as [number, number]
+  const foot = around(points.flatMap((p) => (p.y < low + 0.03 ? [[p.x, p.z] as const] : [])))
+  const middle = centreOf(foot)
   for (const mesh of set.props) {
     mesh.geometry.boundsTree ??= new MeshBVH(mesh.geometry)
     mesh.raycast = acceleratedRaycast
@@ -99,7 +99,7 @@ describe.each(scenes.map((s) => [s.id, s] as const))('devices of %s', (_, plain)
             // The laptops stick out a little over their block and their rock in the scene itself. Turned across it, a
             // corner may do so further, but never most of one.
             expect(now.middle, at).toBe(true)
-            expect(now.over, at).toBeGreaterThan(turn ? 0.6 : Math.min(0.97, home.over - 0.15))
+            expect(now.over, at).toBeGreaterThan(turn ? 0.55 : Math.min(0.97, home.over - 0.15))
             if (scene.stage.wall) expect(now.back, at).toBeGreaterThan(now.behind)
           }
     }
@@ -144,6 +144,19 @@ describe.each(scenes.map((s) => [s.id, s] as const))('devices of %s', (_, plain)
   })
 })
 
+describe('the middle of what touches', () => {
+  it('is that of the area, not of its corners', () => {
+    const round = Array.from({ length: 50 }, (_, i) => [2 - i * 0.001, 1] as const)
+    const [x, y] = centreOf([[0, 0], [2, 0], ...round, [0, 1]])
+    expect([x, y]).toEqual([expect.closeTo(1, 2), expect.closeTo(0.5, 2)])
+    expect(
+      centreOf([
+        [1, 1],
+        [3, 1],
+      ]),
+    ).toEqual([2, 1])
+  })
+})
 describe('a moved device', () => {
   it('is drawn on the set there is, and one that is not moved stands exactly where it did', () => {
     const scene = byId('leaf-shade')

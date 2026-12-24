@@ -4,7 +4,7 @@
  */
 import { type Film, floorAxes, movedTo, type Place } from '@storelit/films'
 import * as THREE from 'three'
-import { around, type Point } from './geometry'
+import { around, centreOf, type Point } from './geometry'
 
 /** How far a device can be moved each way at most: 30 cm. */
 const FAR = 3
@@ -42,7 +42,7 @@ function cut(corners: Point[], { way, most }: Limit): Point[] {
 }
 /** The sides of a shape whose corners are given in order. */
 function sidesOf(corners: readonly Point[]): Limit[] {
-  const middle = middleOf(corners)
+  const middle = centreOf(corners)
   return corners.flatMap((a, i) => {
     const b = corners[(i + 1) % corners.length]!
     const long = Math.hypot(b[0] - a[0], b[1] - a[1])
@@ -52,10 +52,11 @@ function sidesOf(corners: readonly Point[]): Limit[] {
     return [{ way, most: dot(way, a) }]
   })
 }
-const middleOf = (points: readonly Point[]): Point => [
-  points.reduce((n, p) => n + p[0], 0) / points.length,
-  points.reduce((n, p) => n + p[1], 0) / points.length,
-]
+/** From where to where something reaches along a way. */
+const along = (way: Point, points: readonly Point[]) => {
+  const all = points.map((p) => dot(way, p))
+  return [Math.min(...all), Math.max(...all)] as const
+}
 const isWithin = (limits: readonly Limit[], p: Point) => limits.every(({ way, most }) => dot(way, p) <= most + 1e-6)
 
 /** The point of an area that is nearest to one. */
@@ -120,6 +121,8 @@ export interface Footing {
   body: Limit[]
   /** How far its foot sticks out over that in the scene already. It may do so on every side, and no further. */
   over: number
+  /** The same as a part of its length that way, so that its short side does not stick out as far as its long one. */
+  share: number
 }
 interface Set {
   props: readonly THREE.Mesh[]
@@ -128,7 +131,7 @@ interface Set {
 export function footingOf(film: Film, set: Set, place: Place, hull: readonly THREE.Vector3[]): Footing {
   const { floor, wall } = film.stage
   const own = footOf(hull, place)
-  const middle = middleOf(own.corners)
+  const middle = centreOf(own.corners)
   const at: Point = [place.x + middle[0], place.z + middle[1]]
   const found = set.props
     .map((mesh, i) => ({ id: film.props[i]!.id, ...topOf(mesh) }))
@@ -146,16 +149,22 @@ export function footingOf(film: Film, set: Set, place: Place, hull: readonly THR
         : [],
     body: wall ? [back(set.behind)] : [],
     over: 0,
+    share: 0,
   }
-  const reaches = footing.foot.map(
-    ({ way, most }) => Math.max(...own.corners.map((c) => dot(way, c))) + dot(way, [place.x, place.z]) - most,
-  )
-  footing.over = Math.max(0, ...reaches)
+  for (const { way, most } of footing.foot) {
+    const [least, far] = along(way, own.corners)
+    const out = far + dot(way, [place.x, place.z]) - most
+    footing.over = Math.max(footing.over, out)
+    footing.share = Math.max(footing.share, out / (far - least || 1))
+  }
   return footing
 }
-/** The same limits for the middle of a device that has this foot. */
-const limitsFor = ({ foot, body, over }: Footing, { corners, back }: Foot): Limit[] => [
-  ...foot.map(({ way, most }) => ({ way, most: most + over - Math.max(...corners.map((c) => dot(way, c))) })),
+/** The same limits for the middle of a device that has this foot, which may stick out by `more` than usual. */
+const limitsFor = ({ foot, body, over, share }: Footing, { corners, back }: Foot, more: number): Limit[] => [
+  ...foot.map(({ way, most }) => {
+    const [least, far] = along(way, corners)
+    return { way, most: most + Math.min(over, share * (far - least)) + more - far }
+  }),
   ...body.map(({ way, most }) => ({ way, most: most + back })),
 ]
 /** Where a device can be, by its middle. It is never empty: a foot that is too large at this angle sticks out as little as it can. */
@@ -169,13 +178,13 @@ export function areaFor(film: Film, footing: Footing, home: Place, foot: Foot): 
       [-1, 1],
     ] as const
   ).map(([a, b]): Point => [home.x + FAR * (a * right[0] + b * near[0]), home.z + FAR * (a * right[1] + b * near[1])])
-  for (let over = footing.over; ; over += 0.02) {
-    const own = limitsFor({ ...footing, over }, foot)
+  for (let more = 0; ; more += 0.02) {
+    const own = limitsFor(footing, foot, more)
     let corners = square
     for (const limit of own) corners = cut(corners, limit)
     if (corners.length) return { corners, limits: [...sidesOf(square), ...own] }
     // Not for want of a surface, so only a wall can be the reason.
-    if (over > FAR) return { corners: [[home.x, home.z]], limits: [] }
+    if (more > FAR) return { corners: [[home.x, home.z]], limits: [] }
   }
 }
 /** Where a device stands that someone moved. */

@@ -22,6 +22,22 @@ export function contain(sw: number, sh: number, box: Rect, align: Align, valign:
 }
 
 export type Point = readonly [number, number]
+/** The middle of the area within corners given in order. Their average would lean to where there are most of them. */
+export function centreOf(corners: readonly Point[]): Point {
+  const [x0, y0] = corners[0]!
+  let [area, x, y] = [0, 0, 0]
+  for (const [i, [ax, ay]] of corners.entries()) {
+    const [bx, by] = corners[(i + 1) % corners.length]!
+    const part = (ax - x0) * (by - y0) - (bx - x0) * (ay - y0)
+    area += part
+    x += part * (ax + bx - 2 * x0)
+    y += part * (ay + by - 2 * y0)
+  }
+  // Something as thin as a line has no area to speak of.
+  if (Math.abs(area) < 1e-9)
+    return [0, 1].map((k) => corners.reduce((n, c) => n + c[k]!, 0) / corners.length) as unknown as Point
+  return [x0 + x / area / 3, y0 + y / area / 3]
+}
 /** The corners round a cloud of points, in order. */
 export function around(points: readonly Point[]): Point[] {
   const all = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1])
