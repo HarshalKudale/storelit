@@ -21,6 +21,11 @@ top; "Find" tells it where a moved folder is now, "Open a folder…" takes one f
 second product to try something on. Name, description and kind are under **Project**. **Kits** shows how far each kit is
 and when it was exported, and **Export all kits** writes every one that has its screenshots.
 
+The buttons on the left are what can be made: **Templates** for the kit, **Mockups** and **Cinematics**. Your screenshots
+and recordings are in **Assets** along the bottom, in all three. Select a picture, a device or a screen, then click the
+one to show there; the one in use has a blue frame. "Add assets…" takes more files without leaving the editor. To put
+them in order, write their headlines or replace a file, go back to **← Kits** and open **Assets** at the top.
+
 ## Edit on the canvas
 
 | To                      | Do                                                                         |
@@ -64,7 +69,7 @@ product. Your own templates can be updated, renamed and deleted beside their nam
 
 ## Mockups
 
-**Mockups**, the third button on the left in any kit, puts your screenshots on devices for a website, a post or a press
+**Mockups**, the second button on the left in any kit, puts your screenshots on devices for a website, a post or a press
 kit. Pick one from the list and press **Export mockup**: it is written in three sizes to `exports/mockups/`, beside the
 mockups you exported before. Phones, tablets and desktop screens are filled with screenshots of that kind; mockups you
 have no screenshots for come last. What you change in one is kept when you pick another.
@@ -86,7 +91,7 @@ These pictures are not checked against any store's rules, and no store kit uses 
 
 ## Cinematics
 
-**Cinematics**, the fourth button, plays your screen recordings and screenshots on 3D devices with a moving camera.
+**Cinematics**, the third button, plays your screen recordings and screenshots on 3D devices with a moving camera.
 
 The first films on the list are **promo films**. They tell about your product: your tagline, your screens one after another with
 their headlines, and your logo and name at the end. They are ready as soon as there are captures. **Words** on the right

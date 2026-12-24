@@ -16,7 +16,7 @@ import { editDocument, useStore } from '../store'
 import { canStage } from '../worker/film'
 import type { Drawn } from '../worker/render.worker'
 import { Picture, Spinner } from './Frame'
-import { Section, type Tab } from './parts'
+import { Section } from './parts'
 import type { Drawing } from './Realistic'
 import { FilmCard, useCards } from './Staged'
 import { usePreviews } from './usePreviews'
@@ -79,13 +79,11 @@ export function TemplateCard({
  * was. `drawn` says whether every card in real light has its picture.
  */
 export function useMockupList({
-  tab,
   scene,
   mine,
   drawing,
   exporting,
 }: {
-  tab: Tab
   /** The one on show, where that is in real light. */
   scene: Film | undefined
   /** The user's own scenes. */
@@ -95,7 +93,6 @@ export function useMockupList({
 }): { list: ReactNode; drawn: boolean } {
   const product = useStore((s) => s.product)!
   const { update } = useStore.getState()
-  const open = tab === 'templates'
 
   const own = useStore((s) => s.mine) ?? NONE
   const templates = useMemo(() => templatesOf(product, MOCKUPS, own), [product, own])
@@ -103,13 +100,11 @@ export function useMockupList({
   const chosen = scene ? undefined : (templates.find((t) => t.id === stored?.templateId) ?? templates[0])
   const simple = useMemo(
     () =>
-      open
-        ? templates.map((t) => ({
-            t,
-            scenes: plan(product, MOCKUPS, t, stored ?? emptyDocument(t.id)).artifacts[0]!.scenes,
-          }))
-        : [],
-    [open, product, templates, stored],
+      templates.map((t) => ({
+        t,
+        scenes: plan(product, MOCKUPS, t, stored ?? emptyDocument(t.id)).artifacts[0]!.scenes,
+      })),
+    [product, templates, stored],
   )
   const keyOf = (t: Template, s: PlannedScene) => `thumb/${t.id}/${s.job.key}`
   const width = Math.round(CARD * Math.min(2, devicePixelRatio))
@@ -121,7 +116,7 @@ export function useMockupList({
   const list = useMemo(() => listed.map(({ film }) => film), [listed])
   const document = useMemo(() => studioDocument(product), [product])
   // What is on show comes first. Its real light can take turns with the cards.
-  const held = exporting || !open || !canStage() || drawing === 'quick'
+  const held = exporting || !canStage() || drawing === 'quick'
   const cards = useCards(list, document, held, !!drawing)
 
   const at = useRef(0)
@@ -166,7 +161,7 @@ export function useMockupList({
   )
   const [mySimple, simpleOnes] = [simple.filter(({ t }) => own.includes(t)), simple.filter(({ t }) => !own.includes(t))]
   return {
-    drawn: !open || !canStage() || list.every((f) => cards.has(f.id)),
+    drawn: !canStage() || list.every((f) => cards.has(f.id)),
     list: (
       <div ref={keepPlace}>
         {(canStage() ? mine.length : 0) + mySimple.length > 0 && (

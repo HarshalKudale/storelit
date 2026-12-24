@@ -10,8 +10,9 @@ import type { Exported } from './exportKit'
 import { FilmWords } from './FilmWords'
 import { KeepFilm } from './Keep'
 import { Player } from './Player'
-import { ExportResult, type Place, Rail, Section, type Tab, TopBar } from './parts'
+import { ExportResult, type Place, Rail, Section, TopBar } from './parts'
 import { Captures, FilmCard, Settings, useCards, useScreens } from './Staged'
+import { toAssets } from './Tray'
 
 /** Time to go, once enough is done to tell. */
 function left(part: number, began: number) {
@@ -21,7 +22,7 @@ function left(part: number, began: number) {
   return seconds < 90 ? `, ${Math.ceil(seconds / 10) * 10} s left` : `, ${Math.round(seconds / 60)} min left`
 }
 
-export function Cinematics({ tab, go }: { tab: Tab; go(place: Place, tab: Tab): void }) {
+export function Cinematics({ go }: { go(place: Place): void }) {
   const product = useStore((s) => s.product)!
   const { update, fail } = useStore.getState()
   const doc = useMemo(() => filmDocument(product), [product])
@@ -59,9 +60,9 @@ export function Cinematics({ tab, go }: { tab: Tab; go(place: Place, tab: Tab): 
     [listed, mine],
   )
   const list = useMemo(() => shown.map(({ film: f }) => f), [shown])
-  const cards = useCards(list, doc, exporting || tab !== 'templates', drawing)
+  const cards = useCards(list, doc, exporting, drawing)
   // The best light on one picture takes longer than the whole list.
-  const listDrawn = tab !== 'templates' || list.every((f) => cards.has(f.id))
+  const listDrawn = list.every((f) => cards.has(f.id))
 
   const change = (patch: (d: FilmChanges) => FilmChanges, merge?: string) =>
     update((p) => withFilmDocument(p, patch({ ...filmDocument(p), filmId: film.id })), merge)
@@ -131,26 +132,16 @@ export function Cinematics({ tab, go }: { tab: Tab; go(place: Place, tab: Tab): 
       </TopBar>
       <ErrorBar />
       <div className="flex min-h-0 grow">
-        <Rail place="cinematics" tab={tab} busy={exporting} go={go} />
+        <Rail place="cinematics" busy={exporting} go={go} />
         <aside className="w-60 shrink-0 overflow-auto border-r border-edge bg-panel">
-          {tab === 'templates' ? (
-            <>
-              <fieldset disabled={exporting} className="min-w-0">
-                <KeepFilm film={film} doc={doc} own={mine.includes(film)} change={change} />
-              </fieldset>
-              {mine.length > 0 && (
-                <Section title="My films">{shown.filter(({ film: f }) => mine.includes(f)).map(card)}</Section>
-              )}
-              <Section title="Promo films">
-                {shown.filter(({ film: f }) => f.story && !mine.includes(f)).map(card)}
-              </Section>
-              <Section title="Cinematics">
-                {shown.filter(({ film: f }) => !f.story && !mine.includes(f)).map(card)}
-              </Section>
-            </>
-          ) : (
-            <Captures planned={planned} slot={slot} disabled={exporting} assign={assign} />
+          <fieldset disabled={exporting} className="min-w-0">
+            <KeepFilm film={film} doc={doc} own={mine.includes(film)} change={change} />
+          </fieldset>
+          {mine.length > 0 && (
+            <Section title="My films">{shown.filter(({ film: f }) => mine.includes(f)).map(card)}</Section>
           )}
+          <Section title="Promo films">{shown.filter(({ film: f }) => f.story && !mine.includes(f)).map(card)}</Section>
+          <Section title="Cinematics">{shown.filter(({ film: f }) => !f.story && !mine.includes(f)).map(card)}</Section>
         </aside>
         <div className="flex min-w-0 grow flex-col">
           <div className="flex h-9 shrink-0 items-center gap-1.5 border-b border-edge bg-panel px-3 text-xs">
@@ -202,7 +193,7 @@ export function Cinematics({ tab, go }: { tab: Tab; go(place: Place, tab: Tab): 
               change={change}
               choose={(s) => {
                 setPicked(s)
-                go('cinematics', 'assets')
+                toAssets()
               }}
             />
             <Section title="Export">
@@ -309,6 +300,7 @@ export function Cinematics({ tab, go }: { tab: Tab; go(place: Place, tab: Tab): 
           </fieldset>
         </aside>
       </div>
+      <Captures planned={planned} slot={slot} disabled={exporting} assign={assign} />
       {result && <ExportResult result={result} onClose={() => setResult(null)} />}
     </div>
   )
