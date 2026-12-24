@@ -74,6 +74,8 @@ export function toldToPeople(found: readonly Fault[], sizes: readonly FormatId[]
   const said = new Map<string, FormatId[]>()
   for (const f of found) {
     if (f.is === 'held') continue
+    // What is cut off or turned away takes up little of the picture, but that is not what is wrong with it.
+    if (f.is === 'small' && found.some((o) => o.is !== 'small' && o.format === f.format)) continue
     const name = 'device' in f ? f.device.replace(/-/g, ' ') : ''
     const who = `${name.charAt(0).toUpperCase()}${name.slice(1)}`
     const words = {

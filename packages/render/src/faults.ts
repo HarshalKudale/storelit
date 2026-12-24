@@ -3,10 +3,10 @@
  * stand inside something, and things that float. A person sees these at a glance; an agent that wrote the scene may not.
  */
 import { type Fault, type Faults, type Room, type Seen, toldToAgent } from '@storelit/core'
-import { type Film, type FormatId, floorAxes, isMoved, viewFor } from '@storelit/films'
+import { type Film, type FormatId, floorAxes, isMoved, movedTo, viewFor } from '@storelit/films'
 import * as THREE from 'three'
 import { acceleratedRaycast, MeshBVH } from 'three-mesh-bvh'
-import { areaFor, footOf, span } from './footing'
+import { areaFor, span } from './footing'
 import { type Aspects, type Built, createSets } from './sets'
 
 /** Points along a side of a screen or a body. */
@@ -177,30 +177,44 @@ export function createExaminer() {
     set.scene.updateMatrixWorld(true)
     const { bodies, props } = partsOf(film, set)
     const axes = floorAxes(film)
+    const known = new Map<THREE.Mesh, THREE.Vector3[]>()
+    const solid = (meshes: THREE.Mesh[]) =>
+      meshes.flatMap((m) => {
+        const points = known.get(m) ?? pointsOf(m, TOUCH * 0.8)
+        known.set(m, points)
+        return points
+      })
+    const worldOf = (m: THREE.Mesh) => boxOf(m).applyMatrix4(m.matrixWorld)
     return Object.fromEntries(
       bodies.map((body) => {
         const { nth, right, near } = whereIs(film, set, body.id)
-        const { group, hull, spec } = set.devices[nth]!
-        const { moved } = film.devices[nth]!
-        const angles = {
-          ...spec.place,
-          yaw: spec.place.yaw + (moved?.turn ?? 0),
-          pitch: spec.place.pitch + (moved?.lean ?? 0),
-        }
-        const area = areaFor(film, sets.footing(film, set, nth), spec.place, footOf(hull, angles))
+        const { group, spec } = set.devices[nth]!
+        const foot = sets.footAt(set.devices[nth]!, movedTo(film, film.devices[nth]!))
+        const area = areaFor(film, sets.footing(film, set, nth), spec.place, foot)
+        // The same points and the same rule as for the fault, or a device could stop where it is already in something.
         const others = bodies.filter((b) => b !== body).flatMap((b) => b.solids)
-        const points = body.solids.flatMap((s) => pointsOf(s))
-        const theirs = others.flatMap((s) => pointsOf(s))
-        const [mine, taken] = [
-          body.solids.map(within),
-          [...others.map(within), ...props.map((p) => (p.shape === 'box' ? within(p.mesh) : enclosed(p.mesh)))],
+        const tests = [
+          ...others.flatMap((o) => [
+            { points: solid(body.solids), box: worldOf(o), is: within(o), side: 1 },
+            ...body.solids.map((s) => ({ points: solid([o]), box: worldOf(s), is: within(s), side: -1 })),
+          ]),
+          ...props.map(({ mesh, shape }) => ({
+            points: solid(body.solids),
+            box: worldOf(mesh),
+            is: shape === 'box' ? within(mesh) : enclosed(mesh),
+            side: 1,
+          })),
         ]
         const at = new THREE.Vector3()
         const meets = (dx: number, dz: number) =>
-          points.some((p) => taken.some((is) => is(at.set(p.x + dx, p.y, p.z + dz)))) ||
-          theirs.some((p) => mine.some((is) => is(at.set(p.x - dx, p.y, p.z - dz))))
+          tests.some(({ points, box, is, side }) =>
+            points.some((p) => {
+              at.set(p.x + dx * side, p.y, p.z + dz * side)
+              return box.containsPoint(at) && is(at)
+            }),
+          )
         // What stands in something already may leave it any way.
-        const free = !taken.length || meets(0, 0)
+        const free = !tests.length || meets(0, 0)
         const ways = (way: readonly [number, number], now: number) => {
           const ends = span(area, [group.position.x, group.position.z], way)
           const until = (end: number) => {

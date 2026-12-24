@@ -103,11 +103,12 @@ export function footOf(hull: readonly THREE.Vector3[], { yaw, pitch, spin }: Pla
 export function topOf(mesh: THREE.Mesh): { height: number; corners: Point[] } {
   const at = mesh.geometry.getAttribute('position')
   const p = new THREE.Vector3()
-  const world = Array.from({ length: at.count }, (_, i) =>
-    p.fromBufferAttribute(at, i).applyMatrix4(mesh.matrixWorld).toArray(),
-  )
-  const height = world.reduce((n, v) => Math.max(n, v[1]), Number.NEGATIVE_INFINITY)
-  return { height, corners: around(world.flatMap((v) => (v[1] > height - LEVEL ? [[v[0], v[2]] as const] : []))) }
+  const point = (i: number) => p.fromBufferAttribute(at, i).applyMatrix4(mesh.matrixWorld)
+  let height = Number.NEGATIVE_INFINITY
+  for (let i = 0; i < at.count; i++) height = Math.max(height, point(i).y)
+  const level: Point[] = []
+  for (let i = 0; i < at.count; i++) if (point(i).y > height - LEVEL) level.push([p.x, p.z])
+  return { height, corners: around(level) }
 }
 
 /** What a device stands on in its scene. */
@@ -117,8 +118,8 @@ export interface Footing {
   /** What its foot has to stay within, and what all of it has to. */
   foot: Limit[]
   body: Limit[]
-  /** How much of its foot stands on that already in the scene: a part of it may stick out there. */
-  part: number
+  /** How far its foot sticks out over that in the scene already. It may do so on every side, and no further. */
+  over: number
 }
 interface Set {
   props: readonly THREE.Mesh[]
@@ -144,23 +145,20 @@ export function footingOf(film: Film, set: Set, place: Place, hull: readonly THR
         ? [back(set.behind + bendOf(film.stage, set.behind))]
         : [],
     body: wall ? [back(set.behind)] : [],
-    part: 1,
+    over: 0,
   }
-  while (footing.part > 0 && !isWithin(limitsFor(footing, own), [place.x, place.z]))
-    footing.part = Math.max(0, footing.part - 0.05)
+  const reaches = footing.foot.map(
+    ({ way, most }) => Math.max(...own.corners.map((c) => dot(way, c))) + dot(way, [place.x, place.z]) - most,
+  )
+  footing.over = Math.max(0, ...reaches)
   return footing
 }
 /** The same limits for the middle of a device that has this foot. */
-function limitsFor({ foot, body, part }: Footing, { corners, back }: Foot): Limit[] {
-  const middle = middleOf(corners)
-  const reach = (way: Point) =>
-    Math.max(...corners.map((c) => dot(way, middle) + part * (dot(way, c) - dot(way, middle))))
-  return [
-    ...foot.map(({ way, most }) => ({ way, most: most - reach(way) })),
-    ...body.map(({ way, most }) => ({ way, most: most + back })),
-  ]
-}
-/** Where a device can be, by its middle. It is never empty: a foot that is too large sticks out evenly. */
+const limitsFor = ({ foot, body, over }: Footing, { corners, back }: Foot): Limit[] => [
+  ...foot.map(({ way, most }) => ({ way, most: most + over - Math.max(...corners.map((c) => dot(way, c))) })),
+  ...body.map(({ way, most }) => ({ way, most: most + back })),
+]
+/** Where a device can be, by its middle. It is never empty: a foot that is too large at this angle sticks out as little as it can. */
 export function areaFor(film: Film, footing: Footing, home: Place, foot: Foot): Area {
   const { right, near } = floorAxes(film)
   const square = (
@@ -171,13 +169,13 @@ export function areaFor(film: Film, footing: Footing, home: Place, foot: Foot): 
       [-1, 1],
     ] as const
   ).map(([a, b]): Point => [home.x + FAR * (a * right[0] + b * near[0]), home.z + FAR * (a * right[1] + b * near[1])])
-  for (let part = footing.part; ; part = Math.max(0, part - 0.05)) {
-    const own = limitsFor({ ...footing, part }, foot)
+  for (let over = footing.over; ; over += 0.02) {
+    const own = limitsFor({ ...footing, over }, foot)
     let corners = square
     for (const limit of own) corners = cut(corners, limit)
     if (corners.length) return { corners, limits: [...sidesOf(square), ...own] }
-    // Not even its middle fits, which only a wall can be the reason for.
-    if (!part) return { corners: [[home.x, home.z]], limits: [] }
+    // Not for want of a surface, so only a wall can be the reason.
+    if (over > FAR) return { corners: [[home.x, home.z]], limits: [] }
   }
 }
 /** Where a device stands that someone moved. */
@@ -185,10 +183,9 @@ export function settled(
   film: Film,
   device: Film['devices'][number],
   footing: Footing,
-  hull: readonly THREE.Vector3[],
+  footAt: (place: Place) => Foot,
 ): Place {
   const wish = movedTo(film, device)
-  const area = areaFor(film, footing, device.place, footOf(hull, wish))
-  const [x, z] = nearest(area, [wish.x, wish.z])
+  const [x, z] = nearest(areaFor(film, footing, device.place, footAt(wish)), [wish.x, wish.z])
   return { ...wish, x, z }
 }

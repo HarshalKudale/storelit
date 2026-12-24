@@ -6,13 +6,16 @@ import type { Change } from './Staged'
 
 /** Steps of 2 mm. One unit is ten centimetres. */
 const STEP = 0.02
-/** Until it is known how much room there is: what the measuring allows at most. */
+/** Until it is known how much room there is, and nothing can be moved yet. */
 const ANY = [-3, 3] as const
 const within = (value: number, [least, most]: readonly [number, number]) => Math.min(most, Math.max(least, value))
-/** The ends as whole steps, so that the middle and both ends can be reached. */
-const inSteps = ([least, most]: readonly [number, number]) =>
-  [Math.ceil(least / STEP - 1e-6) * STEP, Math.floor(most / STEP + 1e-6) * STEP] as const
-const cm = (value: number) => `${(Math.round(value * 100) / 10).toFixed(1).replace(/^-0\.0$/, '0.0')} cm`
+const tidy = (n: number) => Math.round(n * 1e4) / 1e4 || 0
+/** Both ends as whole steps, so that the place it has in the scene can be reached. Where there is no room, it stays put. */
+function ends([least, most]: readonly [number, number], now: number) {
+  const [min, max] = [tidy(Math.ceil(least / STEP - 1e-6) * STEP), tidy(Math.floor(most / STEP + 1e-6) * STEP)]
+  return min < max ? { min, max } : { min: now, max: now }
+}
+const cm = (value: number) => `${(value * 10).toFixed(1)} cm`
 
 export function Position({
   scene,
@@ -49,8 +52,8 @@ export function Position({
         // Where it really stands. What it stands on may have stopped it.
         const now: Moved = {
           ...asked,
-          right: room && current ? room.right : within(asked.right, across),
-          near: room && current ? room.near : within(asked.near, along),
+          right: tidy(room && current ? room.right : within(asked.right, across)),
+          near: tidy(room && current ? room.near : within(asked.near, along)),
         }
         const key = inFilm(scene, d.id)
         const set = (part: Partial<Moved>) => {
@@ -101,16 +104,18 @@ export function Position({
             )}
             <Slider
               name="Left, right"
-              {...ends(across)}
+              {...ends(across, now.right)}
               step={STEP}
+              disabled={!room}
               value={now.right}
               shown={cm(now.right)}
               onChange={(right) => set({ right })}
             />
             <Slider
               name="Back, front"
-              {...ends(along)}
+              {...ends(along, now.near)}
               step={STEP}
+              disabled={!room}
               value={now.near}
               shown={cm(now.near)}
               onChange={(near) => set({ near })}
@@ -127,8 +132,4 @@ export function Position({
       </div>
     </Section>
   )
-}
-const ends = (range: readonly [number, number]) => {
-  const [min, max] = inSteps(range)
-  return { min, max }
 }

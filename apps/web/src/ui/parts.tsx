@@ -21,7 +21,8 @@ export function Slider({
   min,
   max,
   step = 1,
-  shown = String(Math.round(value * 100) / 100),
+  shown,
+  disabled,
   onChange,
 }: {
   name: string
@@ -31,6 +32,7 @@ export function Slider({
   step?: number
   /** The value in words, where the number alone says too little. */
   shown?: string
+  disabled?: boolean
   onChange(v: number): void
 }) {
   return (
@@ -44,9 +46,12 @@ export function Slider({
         step={step}
         value={value}
         aria-valuetext={shown}
+        disabled={disabled}
         onChange={(e) => onChange(Number(e.target.value))}
       />
-      <span className="min-w-10 rounded bg-edge px-1 py-0.5 text-right tabular-nums">{shown}</span>
+      <span className={`rounded bg-edge px-1 py-0.5 text-right tabular-nums ${shown === undefined ? 'w-10' : 'w-14'}`}>
+        {shown ?? Math.round(value * 100) / 100}
+      </span>
     </label>
   )
 }

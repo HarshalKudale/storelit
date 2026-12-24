@@ -355,7 +355,7 @@ function noise3(x: number, y: number, z: number, seed: number) {
  * A boulder: a ball cut by planes, then worn. Flat on top, so that something can stand on it, and flat below.
  * As wide, high and deep as told, standing with its middle at the origin.
  */
-export function rock(w: number, h: number, d: number, seed: number): THREE.BufferGeometry {
+function carved(w: number, h: number, d: number, seed: number): THREE.BufferGeometry {
   const s = Math.floor(seed * 1e6)
   const cuts = Array.from({ length: 16 }, (_, n) => {
     const turn = (n + dice(n, 1, s) * 0.9) * 2.3999632
@@ -401,6 +401,16 @@ export function rock(w: number, h: number, d: number, seed: number): THREE.Buffe
   ball.dispose()
   whole.computeVertexNormals()
   return whole
+}
+/** The last ones carved. It takes a third of a second, and each way of drawing or measuring a set asks for its own. */
+const rocks = new Map<string, THREE.BufferGeometry>()
+export function rock(...as: Parameters<typeof carved>): THREE.BufferGeometry {
+  const key = as.join()
+  const known = rocks.get(key) ?? carved(...as)
+  rocks.delete(key)
+  rocks.set(key, known)
+  if (rocks.size > 3) rocks.delete(rocks.keys().next().value!)
+  return known.clone()
 }
 
 /**

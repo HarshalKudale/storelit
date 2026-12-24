@@ -20,7 +20,7 @@ import {
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { frontOf } from './devices'
-import { bendOf, type Footing, footingOf, settled } from './footing'
+import { bendOf, type Foot, type Footing, footingOf, footOf, settled } from './footing'
 import { LOOKS, type Look, mirrorFloor, spot } from './looks'
 import { buildSolid } from './solid'
 import { rock, shade as shadeOf, surfaceOf, turnOf, wrapped } from './surfaces'
@@ -142,6 +142,7 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
   dot.imageSmoothingQuality = 'high'
   const rests = new WeakMap<Standing, Map<string, number>>()
   const footings = new WeakMap<Standing, Footing>()
+  const feet = new WeakMap<Standing, Map<string, Foot>>()
 
   function build(film: Film, aspects: Aspects): Built {
     const look = film.stage.look === 'flat' ? undefined : LOOKS[film.stage.look]
@@ -515,6 +516,16 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
     return known
   }
 
+  /** What of a device touches at some angle. */
+  function footAt(d: Standing, place: Place) {
+    const known = feet.get(d) ?? new Map<string, Foot>()
+    feet.set(d, known)
+    const key = `${place.yaw}/${place.pitch}/${place.spin}`
+    const foot = known.get(key) ?? footOf(d.hull, place)
+    known.set(key, foot)
+    return foot
+  }
+
   /** Puts a picture on a screen, whole. Where the shapes differ, dark bars fill the rest. */
   function show(d: Standing, picture: ScreenPicture | undefined) {
     const stamp = picture ? picture.stamp : ''
@@ -630,7 +641,7 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
       const was = distance
       for (const { d, on } of moved) {
         const own = sharp && inside(on.group, hit!.object) ? on.group.worldToLocal(sharp.clone()) : undefined
-        const place = settled(film, d, footing(film, built.set, devices.indexOf(on)), on.hull)
+        const place = settled(film, d, footing(film, built.set, devices.indexOf(on)), (at) => footAt(on, at))
         put(on.group, place, restOf(on, place))
         if (own) distance = deep(on.group.localToWorld(own))
       }
@@ -638,6 +649,7 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
       return { set: built.set, camera, distance, blur: c.blur }
     },
     footing,
+    footAt,
     clear,
   }
 }
