@@ -104,7 +104,7 @@ product. Your own templates can be updated, renamed and deleted beside their nam
 
 **Mockups** puts your screenshots on devices for a website, a post or a press kit. It is a page of the project, beside its
 kits, and needs none of them. Pick one from the list and press **Export mockup**: it is written in three sizes to
-`exports/mockups/`, beside the mockups you exported before. All of them are always on the list; those you
+the folder of its device in `exports/mockups/`, beside the mockups you exported before. All of them are always on the list; those you
 have no screenshots for come last and say what they need. **Made for**, above the list, keeps only those for one device and shows them with
 it. What you change in one is kept when you pick another.
 
@@ -144,8 +144,8 @@ Pick a film and it plays; recordings go on the screens first, then screenshots. 
 devices, what is on each screen and where a recording starts. The preview shows every picture and waits for each, so on a slower
 computer it plays slower than the film, never with gaps. It is small while it moves and full size once it rests; the
 exported film always runs at full speed. **Save this moment as PNG** keeps the picture on show as a
-still, twice the size. **Export film** writes MP4 files (H.264, no sound), wide, square and tall, to `exports/cinematics/`,
-beside the films you exported before.
+still, twice the size. **Export film** writes MP4 files (H.264, no sound), wide, square and tall, to the folder of the device in
+`exports/cinematics/`, beside the films you exported before.
 
 "Save as new film" keeps a film with your light, colours and devices for every product, in
 `~/Storelit/_templates/cinematics/`. The file also holds the camera moves, so you or an agent can write new ones: see

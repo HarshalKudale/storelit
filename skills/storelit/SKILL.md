@@ -95,12 +95,17 @@ storelit add Loam <folder with the captures and the logo>
 
 It reads what each file is. If it is wrong, add that file again with `--as logo`, `--as screenshot` or `--as recording`. A product with
 both an Android and an iOS app needs `--platform android` or `--platform ios` for its captures, in separate folders. `--device <id>` says which
-device they are for, when their size does not: in mockups and films each device shows only its own.
+device they are for, such as `samsung-fold`, when their size does not: in mockups and films each device shows only its own.
 
 ## 6. The look
 
 `storelit preview Loam play-store --all` draws every template with the real captures into one picture and prints its path. Open
 it and choose the one that suits the product. Do the same for `mockups` and `cinematics`.
+
+**Mockups and films are made for one device at a time**, and each has an address: `mockups` or `cinematics`, the device, the preset.
+`storelit show Loam mockups` lists the devices, `storelit show Loam mockups/samsung-ultra` the presets for one,
+`storelit preview Loam mockups/samsung-ultra` draws them all, and `storelit show Loam mockups/samsung-ultra/leaf-shade` says what can be
+changed there. `set`, `check`, `preview` and `export` take the same address. What is changed on one device never changes another.
 
 Then give it the product's own colours. They are never taken over by themselves:
 
@@ -140,9 +145,9 @@ storelit set Loam '{ "captures": { "1-scan.png": { "headline": "Know your soil",
    without a capture is left out: `check` says which, and more captures fill them.
 2. `storelit check Loam play-store`. Lines that start with `PROBLEM` must be fixed. `Note` is worth a look. `Store rule` is not a
    fault that was found, but a rule for you to check.
-3. `storelit export Loam play-store`. Several at once: `storelit export Loam play-store mockups`. For films, read `films.md` first: they take minutes. For mockups, read `mockups.md`.
+3. `storelit export Loam play-store`. Several at once: `storelit export Loam play-store mockups/iphone-pro/leaf-shade`. For films, read `films.md` first: they take minutes. For mockups, read `mockups.md`.
 
-The files are in `<project folder>/exports/<kit>/`.
+The files are in `<project folder>/exports/<kit>/`, those of mockups and films in the folder of their device: `exports/mockups/iphone-pro/`.
 
 ## 9. Tell the user
 
@@ -160,8 +165,7 @@ Do not upload or publish anything anywhere, and do not copy the files into their
 App Store pictures start with iPhone and iPad styles, Mac App Store pictures with Macs, and iOS captures get them in
 launch kits, mockups and films too. They are 3D models by artists, without logos. Apple's marketing guidelines ask for
 Apple's own device pictures and object to drawn or 3D ones, so `check` prints a note: pass it on to the user. If they would
-rather not use one, set
-`"devices": false` for the kit, or `"use": { "phone": "phone" }` (no maker) in launch kits, mockups and films.
+rather not use one, set `"devices": false` for the kit, and leave out mockups and films on those devices.
 
 ## When something is wrong
 

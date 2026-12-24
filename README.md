@@ -87,8 +87,8 @@ storelit add Loam ./captures                         # reads what each file is
 storelit preview Loam product-hunt --all             # one picture with every template
 storelit set Loam '{"kits":{"product-hunt":{"template":"orbit","words":{"head.1":"Know your soil"}}}}'
 storelit export Loam product-hunt mockups
-storelit export Loam mockups --template leaf-shade    # a mockup in real light, in three sizes
-storelit export Loam cinematics --film turntable --format wide
+storelit export Loam mockups/iphone-pro/leaf-shade    # a mockup in real light, in three sizes
+storelit export Loam cinematics/samsung-fold/unfold --format wide
 ```
 
 `storelit help` lists everything. `--json` gives results for programs, and the exit code is 1 when something asked for
@@ -157,4 +157,4 @@ of the noise remover keep their own licences, which come with the build in `lice
 `packages/render/weights/LICENSE`.
 
 The devices show products of their makers, who have nothing to do with Storelit. Apple, iPhone, iPad, MacBook and iMac are trademarks
-of Apple Inc., Pixel of Google LLC, and Galaxy of Samsung Electronics.
+of Apple Inc., Pixel of Google LLC, Samsung and Galaxy of Samsung Electronics, Dell and XPS of Dell Inc., and Razer and Blade of Razer Inc.

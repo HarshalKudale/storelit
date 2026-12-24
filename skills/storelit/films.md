@@ -2,15 +2,19 @@
 
 There are two kinds. A **promo film** tells about the product: an opening line, its screens one after another with a line
 each, and an end with logo and name. The others show a device from all sides **without words**. `storelit list films` says
-which is which, with devices and seconds. `storelit preview Loam cinematics --all` shows a moment of each,
-`storelit preview Loam cinematics --film story` one film from start to end.
+which is which, with devices and seconds. Choose the device first, one that the product has captures for: `storelit show Loam cinematics` lists
+them, and `storelit preview Loam cinematics/iphone-pro` shows a moment of every film on one. A film is then named by its address, as in
+`cinematics/iphone-pro/story`.
 
 ```
-storelit export Loam cinematics --film turntable --format wide --quality quick     # a draft, in seconds
-storelit preview Loam cinematics --film turntable --format wide --still 2.5 --quality high   # one frame of the final film, and how long all of it takes
-storelit export Loam cinematics --film turntable --format wide --quality high      # final
-storelit export Loam cinematics --film turntable --still 2.5                       # one moment as a large PNG
+storelit preview Loam cinematics/iphone-pro/turntable                              # one film from start to end
+storelit export Loam cinematics/iphone-pro/turntable --format wide --quality quick     # a draft, in seconds
+storelit preview Loam cinematics/iphone-pro/turntable --format wide --still 2.5 --quality high   # one frame of the final film, and how long all of it takes
+storelit export Loam cinematics/iphone-pro/turntable --format wide --quality high      # final
+storelit export Loam cinematics/iphone-pro/turntable --still 2.5                       # one moment as a large PNG
 ```
+
+Files go to `exports/cinematics/<device>/`. Without a device, `cinematics --film turntable` takes the one that has captures.
 
 ## Quality
 
@@ -38,7 +42,7 @@ storelit export Loam cinematics --film turntable --still 2.5                    
 - Films have no sound. They suit websites, posts and YouTube. They cannot be App Store previews: Apple
   wants plain footage of the app there.
 - A device in a film shows only captures that are for it: see `changes.md`. `list films` says `for` which devices a film is.
-- You can change a film's colours, look, devices and screens in the project. For camera moves of your own, write a film (below).
+- You can change a film's colours, look, words and screens for each device: `storelit set Loam cinematics/iphone-pro/hero '{ "look": "dark" }'`. For camera moves of your own, write a film (below).
 
 ## A promo film
 
@@ -58,20 +62,19 @@ For a "promo", "launch video", "trailer", "ad" or "explainer". Everything in it 
 5. `storelit export Loam cinematics --film story --quality quick` makes all three sizes, in about twenty seconds each with a graphics card.
    A film begins on an empty ground: for a cover picture add `--still` with a second at which its words stand. `poster` is always quick. Real light makes `story` a little softer and takes many minutes: only if the user asks for the best quality.
 
-What can be changed for one film alone, in `cinematics` of `storelit set`, for the `film` named beside it:
+What can be changed for one film alone, with `storelit set Loam cinematics/iphone-pro/story`:
 
 ```json
 {
-  "cinematics": {
-    "film": "story",
-    "words": { "title.open": "Know your soil", "line.two": "", "title.one": null },
-    "font": "nunito",
-    "screens": { "phone.2": null },
-    "taps": { "one": [0.5, 0.22] },
-    "theme": { "ground": "#17332a" }
-  }
+  "words": { "title.open": "Know your soil", "line.two": "", "title.one": null },
+  "font": "nunito",
+  "screens": { "phone.2": null },
+  "taps": { "one": [0.5, 0.22] },
+  "theme": { "ground": "#17332a" }
 }
 ```
+
+Without an address the same stands in `"cinematics": { "film": "story", … }`.
 
 - `words`: `title.<scene>` and `line.<scene>`. `""` leaves one out, `null` goes back to the project's own.
 - `screens`: another capture for a scene, or `null` to leave its scene out. The film gets shorter by it.

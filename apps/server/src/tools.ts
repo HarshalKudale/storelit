@@ -230,7 +230,7 @@ export const tools = (): Tool[] => [
       name: 'preview',
       title: 'Look at the pictures',
       description:
-        'Draws what an export would write and gives it back as pictures. Look at them before exporting, and after every change. One kit at a time is seen best: the more there is in one answer, the smaller it gets.',
+        'Draws what an export would write and gives it back as pictures. Look before exporting, and after every change. One kit at a time is seen best: the more there is in one answer, the smaller it gets.',
       command: (g) => [
         'preview',
         ...options(g, 'all', 'picture', 'template', 'film', 'format', 'still', ...Object.keys(quality)),
