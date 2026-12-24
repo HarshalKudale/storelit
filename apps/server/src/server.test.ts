@@ -194,6 +194,21 @@ describe('projects on disk', () => {
     expect(Math.abs(Date.now() - Date.parse(data['play-store'].at))).toBeLessThan(60_000)
     expect((await call('GET', `projects/${(await create('Fresh')).product.id}/exports`)).data).toEqual({})
   })
+  it('keeps nothing of an exported file that came only in part', async () => {
+    const { product, folder } = await create('Broken off')
+    const at = join(folder, 'exports', 'cinematics')
+    const film = `projects/${product.id}/exports/cinematics/film.mp4`
+    await call('PUT', film, Buffer.from('the last one'))
+    const headers = { 'x-storelit-token': 'secret', 'content-length': '1000000' }
+    const req = request({ host: '127.0.0.1', port, method: 'PUT', path: `/api/${film}`, headers })
+    req.on('error', () => {})
+    req.write(Buffer.alloc(200_000))
+    // It is written as it comes in, beside the one that is there.
+    await expect.poll(async () => (await readdir(at)).length).toBe(2)
+    req.destroy()
+    await expect.poll(() => readdir(at)).toEqual(['film.mp4'])
+    expect(await readFile(join(at, 'film.mp4'), 'utf8')).toBe('the last one')
+  })
   it('stores an asset by its hash and reads it back', async () => {
     const { product } = await create('Four')
     const { data } = await call('POST', `projects/${product.id}/assets?ext=png`, Buffer.from('abc'))

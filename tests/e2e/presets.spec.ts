@@ -144,16 +144,20 @@ test('both kinds of mockup are on one list, and each keeps what was changed in i
     devices: [{ device: 'android-square' }],
   })
 
-  const exported = async (count: string) => {
+  const popup = page.getByRole('dialog', { name: 'Export mockup' })
+  const exported = async (count: string, realistic = false) => {
     await page.getByRole('button', { name: 'Export mockup' }).click()
+    if (realistic) {
+      for (const size of ['Wide', 'Tall']) await popup.getByRole('checkbox', { name: size }).uncheck()
+      await popup.getByRole('button', { name: 'Export', exact: true }).click({ timeout: 120_000 })
+    }
     const dialog = page.getByRole('dialog', { name: 'Export result' })
     await expect(dialog).toContainText(count, { timeout: 120_000 })
     await dialog.getByRole('button', { name: 'Close' }).click()
     return readdirSync('test-results-app/home/Studied/exports/mockups').sort()
   }
-  for (const size of ['Wide', 'Tall']) await page.getByRole('checkbox', { name: size }).uncheck()
   const neon = file!.replace('.json', '-square.png')
-  expect(await exported('1 file written')).toEqual([neon])
+  expect(await exported('1 file written', true)).toEqual([neon])
   // A simple one is kept like that too, under the same heading, and joins the files.
   await card(/^Solo/).click()
   await page.getByRole('button', { name: 'Save as new mockup…' }).click()

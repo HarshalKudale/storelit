@@ -159,10 +159,11 @@ test('a file goes on the device of a realistic mockup that it is dropped on', as
 
   // What it asks for is only on the screen: no file is made of it.
   await page.getByRole('button', { name: 'Export mockup' }).click()
-  const result = page.getByRole('dialog', { name: 'Export result' })
+  const popup = page.getByRole('dialog', { name: 'Export mockup' })
   // It asks first what light there can be, which takes long without a graphics card.
-  await expect(result).toContainText('Not exported: needs a phone screenshot.', { timeout: 120_000 })
-  await result.getByRole('button', { name: 'Close' }).click()
+  await expect(popup).toContainText('This mockup needs a phone screenshot.', { timeout: 120_000 })
+  await expect(popup.getByRole('button', { name: 'Export', exact: true })).toBeDisabled()
+  await popup.getByRole('button', { name: 'Close' }).click()
 
   const screens = page.getByRole('region', { name: 'Screens' })
   const row = (n: number) => screens.locator(`[data-slot="phone.${n}"]`)

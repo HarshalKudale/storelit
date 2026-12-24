@@ -144,8 +144,9 @@ describe('an export', () => {
 })
 
 it('says times as people do', () => {
-  expect([3, 12, 89, 100, 600, 3600, 5000, 7300].map(lasting)).toEqual([
-    'a few seconds',
+  expect([0, 3, 12, 89, 100, 600, 3600, 5000, 7300].map(lasting)).toEqual([
+    '5 s',
+    '5 s',
     '15 s',
     '90 s',
     '2 min',

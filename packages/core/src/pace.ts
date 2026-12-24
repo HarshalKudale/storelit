@@ -137,8 +137,7 @@ export function wholeTime(planned: PlannedFilm, { size, samples, seconds }: Tria
 
 /** Seconds as people say them. */
 export function lasting(seconds: number): string {
-  if (seconds < 10) return 'a few seconds'
-  if (seconds < 90) return `${Math.ceil(seconds / 5) * 5} s`
+  if (seconds < 90) return `${Math.max(1, Math.ceil(seconds / 5)) * 5} s`
   const minutes = Math.round(seconds / 60)
   if (minutes < 60) return `${minutes} min`
   return `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60} min` : ''}`

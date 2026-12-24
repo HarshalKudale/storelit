@@ -1,6 +1,6 @@
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Locator, type Page, test } from '@playwright/test'
 import { BufferSource, Input, MP4 } from 'mediabunny'
 
 const phones = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `fixtures/phone-${n}.png`)
@@ -589,10 +589,20 @@ async function dummyFilm(page: Page, name: string) {
     .getByRole('button', { name: 'cinematics', exact: true })
   await cinematics.click()
   await page.getByRole('button', { name: /^Dummy film/ }).click()
-  for (const format of ['Wide', 'Tall']) await page.getByRole('checkbox', { name: format }).uncheck()
-  await page.getByRole('combobox', { name: 'Speed' }).selectOption('60')
+  const popup = await exportPopup(page)
+  for (const format of ['Wide', 'Tall']) await popup.getByRole('checkbox', { name: format }).uncheck()
+  await popup.getByRole('radio', { name: /^Custom/ }).check()
+  await popup.getByRole('combobox', { name: 'Speed' }).selectOption('60')
+  await popup.getByRole('button', { name: 'Close' }).click()
+  await expect(popup).toHaveCount(0)
   return cinematics
 }
+async function exportPopup(page: Page) {
+  await page.getByRole('button', { name: 'Export film' }).click()
+  return page.getByRole('dialog', { name: 'Export film' })
+}
+/** It can be pressed once the browser has said what light it can draw, which takes long without a graphics card. */
+const start = (popup: Locator) => popup.getByRole('button', { name: 'Export', exact: true }).click({ timeout: 120_000 })
 const exportsOf = (project: string) => join('test-results-app/home', project, 'exports/cinematics')
 
 test('a moment of a film is saved as a large picture', async ({ page }) => {
@@ -615,8 +625,9 @@ test('a moment of a film is saved as a large picture', async ({ page }) => {
 
 test('an export of a film can be stopped', async ({ page }) => {
   await dummyFilm(page, 'Stopped')
-  await page.getByRole('button', { name: 'Export film' }).click()
-  await page.getByRole('button', { name: 'Cancel' }).click()
+  const popup = await exportPopup(page)
+  await start(popup)
+  await popup.getByRole('button', { name: 'Cancel' }).click()
   await expect(page.getByRole('button', { name: 'Export film' })).toBeEnabled({ timeout: 120_000 })
   await expect(page.getByRole('dialog')).toHaveCount(0)
 })
@@ -625,7 +636,7 @@ test('a film is exported as video, beside what is there', async ({ page }) => {
   await dummyFilm(page, 'Filmed')
   await mkdir(exportsOf('Filmed'), { recursive: true })
   await writeFile(join(exportsOf('Filmed'), 'zz-dummy-wide-010.png'), 'an earlier moment')
-  await page.getByRole('button', { name: 'Export film' }).click()
+  await start(await exportPopup(page))
   const dialog = page.getByRole('dialog', { name: 'Export result' })
   await expect(dialog).toBeVisible({ timeout: 240_000 })
   const folder = (await dialog.locator('p').first().innerText()).trim()
@@ -638,4 +649,53 @@ test('a film is exported as video, beside what is there', async ({ page }) => {
   expect(await track.getCodec()).toBe('avc')
   expect([await track.getDisplayWidth(), await track.getDisplayHeight()]).toEqual([1080, 1080])
   expect((await track.computePacketStats()).packetCount).toBe(18)
+})
+
+test('one frame shows what an export will be, and its settings are kept', async ({ page }) => {
+  const cinematics = await dummyFilm(page, 'Tried')
+  const popup = await exportPopup(page)
+  const said = popup.getByRole('status', { name: 'Export time' })
+  await expect(popup.getByRole('radio', { name: /^Custom/ })).toBeChecked()
+  await expect(said).toContainText('1 film, 18 frames.', { timeout: 120_000 })
+  await popup.getByRole('combobox', { name: 'Speed' }).selectOption('24')
+  await popup.getByRole('combobox', { name: 'Size' }).selectOption('720p')
+  await expect(said).toContainText('1 film, 7 frames.')
+  // A film in plain colours has no light to follow, and the popup says so.
+  await expect(popup.getByRole('spinbutton', { name: 'Samples' })).toBeDisabled()
+  await expect(popup).toContainText('This film stands in plain colours.')
+
+  await popup.getByRole('slider', { name: 'Moment' }).fill('5')
+  await popup.getByRole('button', { name: 'Preview this frame' }).click()
+  const picture = popup.getByRole('img')
+  await expect(picture).toHaveAttribute('alt', /^Custom, 720 × 720, drawn in/, { timeout: 60_000 })
+  expect(await picture.evaluate((i: HTMLImageElement) => [i.naturalWidth, i.naturalHeight])).toEqual([720, 720])
+  // It stays in sight while something else is chosen, and is there again at once when that is taken back.
+  const about = popup.getByRole('status', { name: 'Preview' })
+  await popup.getByRole('combobox', { name: 'Size' }).selectOption('1080p')
+  await expect(about).toContainText('Still the one before')
+  await popup.getByRole('combobox', { name: 'Size' }).selectOption('720p')
+  await expect(about).toContainText('Click it to see every pixel')
+  await popup.getByRole('button', { name: 'Show it pixel for pixel' }).click()
+  await expect(about).toContainText('Shown pixel for pixel')
+
+  await start(popup)
+  const result = page.getByRole('dialog', { name: 'Export result' })
+  await expect(result).toContainText('1 file written', { timeout: 240_000 })
+  await result.getByRole('button', { name: 'Close' }).click()
+  const [file, ...others] = await readdir(exportsOf('Tried'))
+  expect([file, others]).toEqual(['zz-dummy-square-720p-24fps.mp4', []])
+  const input = new Input({ source: new BufferSource(await readFile(join(exportsOf('Tried'), file!))), formats: [MP4] })
+  const track = (await input.getPrimaryVideoTrack())!
+  expect([await track.getDisplayWidth(), await track.getDisplayHeight()]).toEqual([720, 720])
+  expect((await track.computePacketStats()).packetCount).toBe(7)
+
+  await expect(page.getByRole('status').filter({ hasText: /^Saved$/ })).toBeVisible()
+  await page.reload()
+  await cinematics.click()
+  const again = await exportPopup(page)
+  await expect(again.getByRole('combobox', { name: 'Size' })).toHaveValue('720p')
+  await again.getByRole('radio', { name: /^Quick/ }).check()
+  await expect(again.getByRole('combobox', { name: 'Size' })).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(again).toHaveCount(0)
 })

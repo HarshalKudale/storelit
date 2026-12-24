@@ -92,6 +92,14 @@ export function ExportDialog({
       for (const url of urls.current) URL.revokeObjectURL(url)
     }
   }, [])
+  const busy = !!progress
+  useEffect(() => {
+    if (!busy) return
+    // The browser asks before it closes or reloads the page, which would end the export.
+    const ask = (e: BeforeUnloadEvent) => e.preventDefault()
+    addEventListener('beforeunload', ask)
+    return () => removeEventListener('beforeunload', ask)
+  }, [busy])
   // Whoever waits is often in another tab.
   useEffect(() => {
     if (!progress) return
@@ -185,7 +193,7 @@ export function ExportDialog({
         <div className="grid min-h-0 grow grid-cols-[1fr_19rem]">
           <div className="flex min-w-0 flex-col bg-back">
             <div
-              className={`relative flex h-[27rem] ${whole && shown && !progress ? 'overflow-auto' : 'items-center justify-center overflow-hidden p-3'}`}
+              className={`relative flex h-[27rem] shrink grow ${whole && shown && !progress ? 'overflow-auto' : 'items-center justify-center overflow-hidden p-3'}`}
             >
               {progress ? (
                 isFilm ? (
@@ -260,7 +268,7 @@ export function ExportDialog({
             )}
           </div>
           {progress ? (
-            <Going progress={progress} isFilm={isFilm} />
+            <Going progress={progress} isFilm={isFilm} guess={lit && trial ? wholeTime(planned, trial) : undefined} />
           ) : (
             <div className="space-y-4 overflow-auto border-l border-edge p-4">
               <fieldset className="space-y-1.5" disabled={trying}>
@@ -280,7 +288,7 @@ export function ExportDialog({
                         disabled={off}
                         onChange={() => pick(id)}
                       />
-                      <b className="w-16">{QUALITY_NAMES[id]}</b>
+                      <b className="w-16 shrink-0">{QUALITY_NAMES[id]}</b>
                       <span className="text-dim">{aboutOf(kind, id, flat)}</span>
                     </label>
                   )
@@ -368,11 +376,13 @@ export function ExportDialog({
           <p className="grow text-dim" role="status" aria-label="Export time">
             {progress
               ? 'Keep this page open until it is done.'
-              : !files.length
-                ? 'Choose a shape.'
-                : planned.missing
-                  ? `This ${what} ${planned.missing}.`
-                  : `${isFilm ? `${files.length} ${files.length === 1 ? 'film' : 'films'}, ${count} frames` : `${count} ${count === 1 ? 'picture' : 'pictures'}`}. ${time}`}
+              : able === undefined
+                ? 'Seeing what light this computer can draw…'
+                : !files.length
+                  ? 'Choose a shape.'
+                  : planned.missing
+                    ? `This ${what} ${planned.missing}.`
+                    : `${isFilm ? `${files.length} ${files.length === 1 ? 'film' : 'films'}, ${count} frames` : `${count} ${count === 1 ? 'picture' : 'pictures'}`}. ${time}`}
           </p>
           {progress ? (
             <button type="button" className="btn" onClick={() => ending.current.abort()}>
@@ -400,16 +410,26 @@ export function ExportDialog({
 }
 
 function aboutOf(kind: PlannedFilm['kind'], id: QualityId, flat: boolean) {
-  if (id === 'custom') return kind === 'film' ? 'Your own size, samples and speed' : 'Your own size and samples'
+  if (id === 'custom') return kind === 'film' ? 'Size, samples and speed' : 'Size and samples'
   const { light, samples, resolution } = PRESETS[kind][id]
   const size = SIZES[kind][resolution]
   if (flat) return size
-  return light === 'quick' ? `${size}, simpler light, in seconds` : `${size}, ${samples} samples`
+  return light === 'quick' ? `${size}, simple light` : `${size}, ${samples} samples`
 }
 
 /** How far it is. */
-function Going({ progress: p, isFilm }: { progress: Progress; isFilm: boolean }) {
+function Going({
+  progress: p,
+  isFilm,
+  guess,
+}: {
+  progress: Progress
+  isFilm: boolean
+  /** Seconds that all of it takes, going by a picture that was tried. Said until this export says better. */
+  guess?: number
+}) {
   const percent = Math.floor(p.part * 100)
+  const left = p.left ?? (guess && Math.max(0, guess - p.gone))
   return (
     <div className="space-y-3 border-l border-edge p-4 text-xs" data-testid="progress">
       <p className="text-3xl font-semibold tabular-nums">{percent}%</p>
@@ -421,9 +441,7 @@ function Going({ progress: p, isFilm }: { progress: Progress; isFilm: boolean })
       >
         <div className="h-full rounded-full bg-go transition-[width]" style={{ width: `${p.part * 100}%` }} />
       </div>
-      <p className="text-sm">
-        {p.left === undefined ? 'Working out how long it takes…' : `About ${lasting(p.left)} left`}
-      </p>
+      <p className="text-sm">{left === undefined ? 'Working out how long it takes…' : `About ${lasting(left)} left`}</p>
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-dim tabular-nums">
         {isFilm && (
           <>

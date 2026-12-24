@@ -13,7 +13,11 @@ storelit list templates mockups                           # all of them, their k
 storelit preview Loam mockups --all                       # all of them with the real captures
 storelit preview Loam mockups --template leaf-shade       # one, in every size
 storelit export Loam mockups --template leaf-shade        # the files; a realistic one takes 10 to 25 seconds each
+storelit export Loam mockups --template leaf-shade --quality best      # four times as long, for the calmest blur and shadows
 ```
+
+`--quality` is for realistic ones: `quick` (simple light), `standard` (128 samples), `high` (256) or `best` (512). `--samples 8` to `1024` and
+`--resolution 720p|1080p|1440p|4k` change a part of it; `4k` is the full size. `standard` is right for nearly all.
 
 A project starts with a simple one, so name the one you want with `--template`, or choose it with `set`.
 

@@ -26,18 +26,18 @@ terminal cannot take screenshots of your app, so tell it where they are.
 
 ## The tools
 
-| Tool                             | Does                                                                          |
-| -------------------------------- | ----------------------------------------------------------------------------- |
-| `guide`                          | The guide for agents, the same as the skill's                                 |
-| `list`                           | Projects, kits, templates, mockups, films, devices, fonts                     |
-| `create`, `add`, `show`          | A project, its captures and logo, what is in it                               |
-| `set`                            | Changes words, colours, templates, devices, layers, scenes, films             |
-| `check`                          | What an export would write, and what is missing                               |
-| `preview`                        | Draws the pictures and hands them to the agent                                |
-| `export`                         | Writes the files to `~/Storelit/<project>/exports/`                           |
-| `template_show`, `template_save` | Templates, mockups and films of your own                                      |
-| `job`                            | Waits for work that takes long, such as a film with traced light, or stops it |
-| `doctor`                         | Which browser draws, and what it can do                                       |
+| Tool                             | Does                                                                      |
+| -------------------------------- | ------------------------------------------------------------------------- |
+| `guide`                          | The guide for agents, the same as the skill's                             |
+| `list`                           | Projects, kits, templates, mockups, films, devices, fonts                 |
+| `create`, `add`, `show`          | A project, its captures and logo, what is in it                           |
+| `set`                            | Changes words, colours, templates, devices, layers, scenes, films         |
+| `check`                          | What an export would write, and what is missing                           |
+| `preview`                        | Draws the pictures and hands them to the agent                            |
+| `export`                         | Writes the files to `~/Storelit/<project>/exports/`                       |
+| `template_show`, `template_save` | Templates, mockups and films of your own                                  |
+| `job`                            | Waits for work that takes long, such as a film in real light, or stops it |
+| `doctor`                         | Which browser draws, and what it can do                                   |
 
 They are the commands of `storelit help` and take the same options. You can have the project open in the editor at the same time: it shows
 what the agent changes, and keeps what you change.
@@ -47,6 +47,8 @@ what the agent changes, and keeps what you change.
 - It talks to the program that started it over standard input and output. Only its own hidden browser reaches it on this
   computer, at 127.0.0.1 and with a key made for that run. It sends
   nothing anywhere. What your agent's program sends to its own model, previews included, is up to that program.
+- `preview` with `still` draws one frame of a film exactly as `export` will, in the quality asked for, and says how long the
+  whole film takes. So an agent can tell you before it starts.
 - It ends with that program. A film that is not finished by then is not written.
 - Many programs give up on a tool after a minute. So after 45 seconds the answer is a job, and the work goes on.
   `STORELIT_WAIT` sets other seconds.

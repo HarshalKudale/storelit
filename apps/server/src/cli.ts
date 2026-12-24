@@ -262,14 +262,14 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
     const number = (given: string | undefined) => (given === undefined ? undefined : Number(given))
     const quality = { quality: o.quality, resolution: o.resolution, samples: number(o.samples) }
     const asks = Object.values(quality).some((v) => v !== undefined)
-    const films = rest.includes(FILMS)
+    const [films, mockups] = [FILMS, MOCKUPS.id].map((id) => rest.slice(1).includes(id))
     if (o.film || o.format || (films && (asks || o.fps)))
       product = applyChange(
         product,
         { cinematics: { film: o.film, formats: o.format, ...(films ? { ...quality, fps: number(o.fps) } : {}) } },
         own,
       )
-    const scene = rest.includes(MOCKUPS.id) ? sceneRun(product, MOCKUPS.id, own)?.job.film.id : undefined
+    const scene = mockups ? sceneRun(product, MOCKUPS.id, own)?.job.film.id : undefined
     if (scene && asks) product = applyChange(product, { kits: { mockups: { template: scene, ...quality } } }, own)
     if (o.samples !== undefined && !films && !scene) stop('--samples goes with cinematics and realistic mockups only.')
     // The sizes of a realistic mockup are kept apart from those of films.
@@ -343,7 +343,7 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
     const { light } = ready(planned, page)
     const { job, kind, quality, files } = planned
     const frame = frameAt(planned)
-    const { format, width, height } = files[0]!
+    const { format, width, height } = files[0] ?? stop('No shape of it is switched on. Name one with --format.')
     const name = `${job.film.id}-${format}-${String(frame).padStart(3, '0')}-${quality.id}.png`
     step(`Drawing one frame of ${width}×${height}: ${qualityInWords(kind, quality)}…`)
     const most = way.show ? (way.room ?? 1) : 0
