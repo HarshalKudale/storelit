@@ -5,10 +5,9 @@ import {
   type Asset,
   DEVICES,
   type DeviceId,
-  foldingOf,
   isFolding,
-  kindOf,
   parseProduct,
+  type ScreenShape,
   shapeOf,
 } from '@storelit/schema'
 import { describe, expect, it, vi } from 'vitest'
@@ -34,8 +33,14 @@ vi.stubGlobal(
 
 await modelsFromDisk()
 
-type Kind = ReturnType<typeof kindOf>
-const SIZE: Record<Kind, [number, number]> = { phone: [1080, 2400], tablet: [1600, 2400], desktop: [2560, 1600] }
+const screenAs = (id: DeviceId) => (DEVICES[id] as unknown as { screen: [number, number] }).screen
+const SIZE: Record<ScreenShape, [number, number]> = {
+  phone: [1080, 2400],
+  tablet: [1600, 2400],
+  desktop: [2560, 1600],
+  cover: screenAs('android-fold'),
+  inner: screenAs('android-fold-open'),
+}
 const LONG = 'Plan every single training run of the coming nine weeks without ever thinking about it'
 const LONGER = `${LONG}, whatever the weather is like and however little time there is left in a busy week`
 interface Given {
@@ -52,7 +57,7 @@ interface Given {
   fold?: number
 }
 function planned(film: Film, given: Given = {}) {
-  const shape = kindOf(film.devices[0]!.device)
+  const shape = shapeOf(film.devices[0]!.device)
   const [width, height] = given.size ?? SIZE[shape]
   const {
     captures = 5,
@@ -123,33 +128,39 @@ const cases: [string, Given][] = [
   ['headlines for some', { headline: (n) => (n % 2 ? 'Routes worth running' : undefined), line: () => undefined }],
   ['no tagline and no logo', { tagline: '', logo: false }],
 ]
-const shapes: Record<Kind, [string, [number, number]][]> = {
+const shapes: Record<ScreenShape, [string, [number, number]][]> = {
   phone: [
     ['a short phone', [1080, 1920]],
     ['a long phone', [1080, 2520]],
   ],
   tablet: [],
+  cover: [],
+  inner: [],
   desktop: [
     ['a wide window', [2560, 1200]],
     ['a square window', [1400, 1200]],
   ],
 }
 
-/** Folding phones in place of the phone, on their own captures: one of them is twice as wide. */
-const foldables = (Object.keys(DEVICES) as DeviceId[]).filter((id) => foldingOf(id))
-const folded = foldables.flatMap((device): [string, Given][] => {
-  const size = (DEVICES[device] as unknown as { screen: [number, number] }).screen
-  return (isFolding(shapeOf(device)) && foldingOf(device)!.isOpen ? [180, 120, 40] : [0, 90, 150]).map((fold) => [
-    `${device} at ${fold}°`,
-    { device, fold, size },
-  ])
-})
+/** Each foldable that can be in it, from one end of what its hinge does to the other, with captures either way up. */
+const folded = (film: Film) => {
+  const own = shapeOf(film.devices[0]!.device)
+  if (!isFolding(own)) return []
+  const fits = (Object.keys(DEVICES) as DeviceId[]).filter((id) => shapeOf(id) === own)
+  return fits.flatMap((device) => {
+    const [width, height] = screenAs(device)
+    return (own === 'inner' ? [180, 120, 40] : [0, 50, 90, 150]).flatMap((fold): [string, Given][] => [
+      [`${device} at ${fold}°`, { device, fold, size: [width, height] }],
+      [`${device} at ${fold}°, turned`, { device, fold, size: [height, width] }],
+    ])
+  })
+}
 
 describe.each(stories.map((s) => [s.id, s] as const))('film %s', (_, film) => {
   const all = [
     ...cases,
-    ...shapes[kindOf(film.devices[0]!.device)].map(([name, size]): [string, Given] => [name, { size }]),
-    ...(kindOf(film.devices[0]!.device) === 'phone' ? folded : []),
+    ...shapes[shapeOf(film.devices[0]!.device)].map(([name, size]): [string, Given] => [name, { size }]),
+    ...folded(film),
   ]
   it.each(all)('keeps its words clear of every device: %s', (_, given) => {
     const { film: made, aspects } = planned(film, given)

@@ -1,5 +1,5 @@
 import { type Film, FORMAT_IDS, films, PICTURES, parseFilm, scenes } from '@storelit/films'
-import { kindOf } from '@storelit/schema'
+import { shapeOf } from '@storelit/schema'
 import { Texture } from 'three'
 import { describe, expect, it, vi } from 'vitest'
 import { modelsFromDisk } from '../../../scripts/models/read'
@@ -26,15 +26,21 @@ vi.stubGlobal(
 await modelsFromDisk()
 
 const sizes = FORMAT_IDS.map((format) => ({ format, ratio: PICTURES[format].width / PICTURES[format].height }))
-const ASPECT = { phone: 0.46, tablet: 0.75, desktop: 1.6 }
+const ASPECT = { phone: 0.46, tablet: 0.75, desktop: 1.6, cover: 0.67, inner: 1.31 }
 const faults = (film: Film) =>
-  faultsOf(film, Object.fromEntries(film.devices.map((d) => [d.id, ASPECT[kindOf(d.device)]])), sizes)
+  faultsOf(film, Object.fromEntries(film.devices.map((d) => [d.id, ASPECT[shapeOf(d.device)]])), sizes)
 
-const apple = { phone: 'iphone-pro', tablet: 'ipad', desktop: 'macbook-pro' } as const
+const apple = {
+  phone: 'iphone-pro',
+  tablet: 'ipad',
+  desktop: 'macbook-pro',
+  cover: 'iphone-duo',
+  inner: 'iphone-duo-open',
+} as const
 describe.each(scenes.map((s) => [s.id, s] as const))('scene %s', (_, scene) => {
   it('has nothing wrong in any size, with either platform’s devices', () => {
     expect(faults(scene).problems).toEqual([])
-    const devices = scene.devices.map((d) => (d.device === 'monitor' ? d : { ...d, device: apple[kindOf(d.device)] }))
+    const devices = scene.devices.map((d) => (d.device === 'monitor' ? d : { ...d, device: apple[shapeOf(d.device)] }))
     expect(faults({ ...scene, devices }).problems).toEqual([])
   })
 })

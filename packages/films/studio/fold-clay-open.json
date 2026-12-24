@@ -22,7 +22,7 @@
       "id": "disc",
       "shape": "cylinder",
       "size": [3, 0.6, 3],
-      "at": [-1.75, 0, -0.7],
+      "at": [-1.95, 0, -0.7],
       "color": "ground",
       "surface": "matte"
     },
@@ -30,7 +30,7 @@
       "id": "cube",
       "shape": "box",
       "size": [2.3, 1.15, 2.3],
-      "at": [1.75, 0, -1],
+      "at": [1.95, 0, -1],
       "yaw": 20,
       "color": "ground",
       "surface": "matte"
@@ -52,7 +52,7 @@
     {
       "id": "left",
       "place": {
-        "x": -1.75,
+        "x": -1.95,
         "y": 0.6,
         "z": -0.6,
         "yaw": 14
@@ -65,7 +65,7 @@
     {
       "id": "right",
       "place": {
-        "x": 1.75,
+        "x": 1.95,
         "y": 1.15,
         "z": -0.9,
         "yaw": -18
