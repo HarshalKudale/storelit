@@ -56,7 +56,7 @@ made solid the same way. A logo can become a tile too.
 1320×2868 is the iPhone Pro style, 2064×2752 the iPad style. A file of another size goes to the usual device of its kind, or
 to the one that is on show when you add it. **Device of …** below each file in **Assets** changes it, and lists the
 size of every screen. A device without screenshots says which size to bring. Two devices share screenshots only where
-their screens have exactly the same proportions, such as the two plain laptops, or the iMac style and the monitor. A browser window takes any computer's.
+their screens have exactly the same proportions, such as the two plain laptops, or the iMac style and the monitor. A browser window takes any computer's. A device that has some of its own shows those.
 
 Mockups and films are shared by devices of about the same size: the six ordinary phones, the two tablets, the four laptops, the monitor and
 the iMac. Spacing, props and camera were measured with each of them, so no other device can be chosen there. Some films and mockups

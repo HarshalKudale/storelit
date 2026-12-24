@@ -125,10 +125,9 @@ export function capturesOn(product: Product, all: readonly Asset[], place: Stand
   const first = chosen ? undefined : all.find((a) => (a.device ? mayBeOn(product, a, place) : suits(product, a, own)))
   if (!chosen && !first) return []
   const device = chosen ?? (first!.device ? asItComes(product, first, own, choices) : own)
-  return ofPlatform(
-    all.filter((a) => suits(product, a, device)),
-    device,
-  )
+  // Those of another device with the same proportions only help out where it has none.
+  const its = all.filter((a) => a.device === device)
+  return ofPlatform(its.length ? its : all.filter((a) => suits(product, a, device)), device)
 }
 /** The captures of one device, for a page about it. */
 export const capturesOf = (product: Product, device: DeviceId) =>

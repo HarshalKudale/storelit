@@ -54,7 +54,7 @@ or from standard input with `-`. Wrong names are refused, with the right ones li
   follow the platform a capture came from, and mockups and films the device it is for.
 - **In mockups and films a device shows only captures that are for it.** `captures.<file>.device` says which that is. It is read from the
   size of the file, or is the usual device of its kind; `null` goes by the size again. `storelit list devices` has the size
-  of every screen (`captures`) and which devices go in the same places (`shares`). A capture for another device is refused, and
+  of every screen (`captures`) and which devices go in the same places (`shares`). Devices with exactly the same proportions, and a browser window, take each other's only while they have none. A capture for another device is refused, and
   `check` says what a device needs. Take captures in the right size (`capture.md`) rather than calling one something it is not.
 - **Mockups and films are shared by devices of about the same size**: ordinary phones, tablets, laptops, monitor and iMac, the two
   screens of a foldable. `storelit list templates mockups` and `storelit list films` say `for` which devices each one is. Spacing, props

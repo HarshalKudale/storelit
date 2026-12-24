@@ -227,6 +227,24 @@ describe('a device in a film or mockup', () => {
     // The one it was made with stays, as nothing is wrong with it.
     expect(shows(desk, 'desk').on).toEqual(['laptop'])
   })
+  it('shows its own before those that it could share', () => {
+    const desk = bring(
+      empty('web'),
+      file('silver.png', size('laptop')),
+      file('mac.png', size('imac')),
+      file('black.png', size('laptop-dark')),
+      file('big.png', size('monitor')),
+      file('page.png', [1600, 1200]),
+    )
+    const names = (id: DeviceId) => capturesOf(desk, id).map((a) => a.name)
+    expect(['laptop', 'laptop-dark', 'imac', 'monitor', 'window'].map((id) => names(id as DeviceId))).toEqual([
+      ['silver.png'],
+      ['black.png'],
+      ['mac.png'],
+      ['big.png'],
+      ['page.png'],
+    ])
+  })
   it('refuses a capture for another one, and says what to do', () => {
     const set = (cinematics: object) => () => applyChange(p, { cinematics })
     expect(set({ film: 'hero', use: { phone: 'iphone' }, screens: { 'phone.1': 'pro-1.png' } })).toThrow(
