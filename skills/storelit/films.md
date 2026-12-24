@@ -18,6 +18,7 @@ storelit export Loam cinematics --film turntable --still 2.5                    
 - A still is named after its picture number, 30 for each second.
 - Films have no sound. They suit websites, posts and YouTube. They cannot be App Store previews: Apple
   wants plain footage of the app there.
+- A device in a film shows only captures that are for it: see `changes.md`. `list films` says `for` which devices a film is.
 - You can change a film's colours, look, devices and screens in the project. For camera moves of your own, write a film (below).
 
 ## A promo film
@@ -78,7 +79,7 @@ What can be changed for one film alone, in `cinematics` of `storelit set`, for t
 change it, `storelit template save film.json`, and choose it with `--film` or in `set`. To write a promo film, start from `story` or
 `poster`. A film has:
 
-- `devices`: each with an `id`, a `device`, the `slot` it shows (`phone.1`, `desktop.2`) and its `place`. One unit is ten
+- `devices`: each with an `id`, a `device`, `also` (devices of another size that you tried there, left out by most), the `slot` it shows (`phone.1`, `desktop.2`) and its `place`. One unit is ten
   centimetres, the floor is at height 0, and `yaw` turns its face to the right.
 - `shots`, one after another, each with `seconds` and a view `from` and `to`. A view says what it looks at (`on`: a
   device's id, or `all`), from where (`yaw` from the right, `pitch` from above) and how much of the picture that fills

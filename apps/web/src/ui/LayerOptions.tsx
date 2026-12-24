@@ -32,7 +32,7 @@ export function LayerOptions({
   edited: boolean
   /** Whether the store lets this picture show it as a solid thing. */
   canPose: boolean
-  /** Devices that can stand here: those of the same category. */
+  /** Devices that can stand here: those of about the same size in a mockup, all that belong in a store's pictures. */
   devices: readonly DeviceId[]
   /** Device frames are switched off, so there is only an angle to choose. */
   bare: boolean

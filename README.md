@@ -136,8 +136,8 @@ graphics card, so run `pnpm check` on your own computer before a merge.
 
 ## Status
 
-`PLAN.md` section 0 has every milestone. There are eleven kits with 8 to 18 templates each, 22 mockups, ten of
-them realistic, four promo films, eleven films without words, and a command line with a skill and an MCP server for agents.
+`PLAN.md` section 0 has every milestone. There are eleven kits with 8 to 18 templates each, 30 mockups, 14 of
+them realistic, six promo films, 17 films without words, and a command line with a skill and an MCP server for agents.
 
 - Approved by eye: the mockups, traced light, and the styles Press, Cutout, Ledger, Signal, Toybox, Horizon, Arcade and
   Close Up.

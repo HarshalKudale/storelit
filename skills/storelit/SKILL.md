@@ -94,7 +94,8 @@ storelit add Loam <folder with the captures and the logo>
 ```
 
 It reads what each file is. If it is wrong, add that file again with `--as logo`, `--as screenshot` or `--as recording`. A product with
-both an Android and an iOS app needs `--platform android` or `--platform ios` for its captures, in separate folders.
+both an Android and an iOS app needs `--platform android` or `--platform ios` for its captures, in separate folders. `--device <id>` says which
+device they are for, when their size does not: in mockups and films each device shows only its own.
 
 ## 6. The look
 

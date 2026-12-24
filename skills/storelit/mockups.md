@@ -33,8 +33,9 @@ is wrong with a realistic one: a screen that is hidden, too small or cut off, a 
 | A folding phone, flat and graphic       | `fold-one`, `fold-two`, `fold-row`, `fold-top`, and `fold-one-open`, `fold-two-open`, `fold-row-open`, `fold-top-open` |
 | Flat, graphic, in the brand's colours   | A simple one: `solo`, `duo`, `lineup`, `flat-lay` (phones), `laptop`, `monitor`, `window`, `two-windows`, `tablet`, `tablet-phone`, `laptop-phone`, `every-screen` |
 
-Each one is made for its kind of device, so a phone in it can only become another phone, a tablet another tablet. Folding
-phones have their own, which need captures of their screens (`capture.md`).
+Mockups need no kit, and any product can have all of them. Each one is `for` the devices that `list templates mockups` names, and
+shows only captures that are for the device in it (`changes.md`, `captures.<file>.device`). `leaf-shade`, `marble` and `night-edge` take a tablet too,
+`white-desk` and `night-screen` a monitor. Folding phones have their own, which need captures of their screens (`capture.md`).
 
 If they do not say which: show one bright and one dark one in the preview, then export the one that suits the product.
 

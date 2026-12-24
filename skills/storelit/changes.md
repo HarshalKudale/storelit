@@ -11,7 +11,7 @@ or from standard input with `-`. Wrong names are refused, with the right ones li
   "logo": "logo.png",
   "remove": ["old.png"],
   "order": ["scan.png", "plants.png"],
-  "captures": { "scan.png": { "headline": "Know your soil", "subline": "One photo a week is enough" } },
+  "captures": { "scan.png": { "headline": "Know your soil", "subline": "One photo a week is enough", "device": "android-square" } },
   "kits": {
     "product-hunt": {
       "template": "orbit",
@@ -50,11 +50,15 @@ or from standard input with `-`. Wrong names are refused, with the right ones li
   their place when the template changes. A template without subheadings has no `sub` words.
 - `use` puts one device on every screen of its kind (`phone`, `tablet`, `desktop`, `cover`, `inner`) in that kit or film. `layers` and
   `devices` do it one by one. A layer with `"pose": null` is drawn flat, without a device; `check` then says `flat`. `storelit list devices` shows them.
-  Usually leave devices alone: each store kit starts with the ones that belong in it and refuses others, and launch kits,
-  mockups and films follow the platform a capture came from.
-- **A device gives way only to one of its own category**: phones, foldables, tablets or computers. Spacing, props and camera were
-  made for that one. In films and realistic mockups a laptop also stays a laptop and a monitor a monitor. Anything else is refused,
-  with the devices that fit. To show another kind of device, choose a template, mockup or film made for it.
+  Usually leave devices alone: each store kit starts with the ones that belong in it and refuses others, launch kits
+  follow the platform a capture came from, and mockups and films the device it is for.
+- **In mockups and films a device shows only captures that are for it.** `captures.<file>.device` says which that is. It is read from the
+  size of the file, or is the usual device of its kind; `null` goes by the size again. `storelit list devices` has the size
+  of every screen (`captures`) and which devices go in the same places (`shares`). A capture for another device is refused, and
+  `check` says what a device needs. Take captures in the right size (`capture.md`) rather than calling one something it is not.
+- **Mockups and films are shared by devices of about the same size**: ordinary phones, tablets, laptops, monitor and iMac, the two
+  screens of a foldable. `storelit list templates mockups` and `storelit list films` say `for` which devices each one is. Spacing, props
+  and camera were made for those, so others are refused. To show another one, choose a mockup or film made for it.
 - A **folding phone** is two devices, one for each screen: `iphone-duo` and `android-fold` with the outer screen on,
   `iphone-duo-open` and `android-fold-open` with the inner one. Each shows captures of its own size only. `"fold"` beside
   `use` opens all of a kit's or film's as far as you say, in degrees: the outer screen is on from 0 (shut) to 150, the inner one from 40 to
@@ -63,8 +67,8 @@ or from standard input with `-`. Wrong names are refused, with the right ones li
 - Foldables have mockups and films of their own, whose names start with `fold-`. Each comes twice: `fold-podium` shows the outer
   screen (`cover` captures), `fold-podium-open` the inner one (`inner`). To change the screen, choose the other name: the
   device in it cannot be swapped for that. Store kits have pictures for both screens by themselves.
-- `"captures": { "home.png": { "screen": "inner" } }` says which screen a capture came from, if its size was not recognised:
-  `phone`, `tablet`, `desktop`, `cover` or `inner`. `null` goes by its size again.
+- `"captures": { "home.png": { "device": "android-fold-open" } }` says so for a foldable whose size was not recognised. `screen`
+  (`phone`, `tablet`, `desktop`, `cover` or `inner`) names only the kind of screen, for files that have no device.
 - `"devices": false` in a store or launch kit shows only the screenshots, each exactly where it was on its device. The
   template stays the same, so one template makes a pack with devices and one without. Google Play recommends going
   without. Mockups and films have no such switch.
