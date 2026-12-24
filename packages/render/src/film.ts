@@ -4,6 +4,7 @@ import type { Faults, Said } from '@storelit/core'
 import { encodePng } from '@storelit/export'
 import { openRecording, type Recording, writeFilm } from '@storelit/export/video'
 import { eased, type Film, FORMATS, type FormatId, FPS, framesOf, PICTURES, shotAt, startsOf } from '@storelit/films'
+import { blankPicture, DROP } from './blank'
 import { clashesOf, outliner, type Point } from './clash'
 import { faultsOf } from './faults'
 import type { ScreenPicture } from './sets'
@@ -69,6 +70,8 @@ export interface FrameSize {
   light?: Light
   /** Paths of light followed for each pixel, where not the usual number. */
   samples?: number
+  /** For the editor: a screen without a capture asks for one. Files never do. */
+  placeholders?: boolean
   /** Asked while light is traced. True ends the drawing with `Stopped`. */
   stop?: () => boolean
 }
@@ -161,7 +164,19 @@ export function filmDrawer(media: (key: string) => Media | undefined, tracing?: 
           : { width: EMPTY[slot.split('.')[0] as keyof typeof EMPTY], height: 1 }
         aspects[id] = width / height
         const on = find(shot.slots[id] ?? slot) ?? own
-        if (!on || shot.hide.includes(id)) continue
+        if (shot.hide.includes(id)) continue
+        if (!on) {
+          if (!size.placeholders) continue
+          const words = film.kit ? DROP.screenshot : DROP.capture
+          const blank = blankPicture(aspects[id], words)
+          screens[id] = {
+            paint: (ctx, x, y, w, h) => ctx.drawImage(blank, x, y, w, h),
+            width: blank.width,
+            height: blank.height,
+            stamp: words,
+          }
+          continue
+        }
         const now = await shownBy(on)
         const past = shot.enter?.by === 'push' ? film.shots[index - 1] : undefined
         const before = past && !past.hide.includes(id) ? find(past.slots[id] ?? slot) : undefined
@@ -254,13 +269,13 @@ export function filmDrawer(media: (key: string) => Media | undefined, tracing?: 
       if (!isWorded(film)) return picture(job, time, size)
       const { shot } = shotAt(film, time)
       // Letters have smooth edges by themselves, so they are drawn in the size asked for, on the finer picture made smaller.
-      const { width: w, height: h, light, samples } = size
+      const { width: w, height: h, light, samples, placeholders } = size
       const set = shot.sky ? { ...film, stage: { ...film.stage, sky: shot.sky } } : film
       const empty = film.devices.every((d) => shot.hide.includes(d.id))
       let below: OffscreenCanvas
       if (empty && !shot.to) {
         // Only the words move, so what is behind them is drawn once.
-        const key = JSON.stringify([set.theme, set.stage, set.props, shot.from, w, h, light, samples])
+        const key = JSON.stringify([set.theme, set.stage, set.props, shot.from, w, h, light, samples, placeholders])
         if (resting?.key !== key) {
           const drawn = await picture({ ...job, film: set }, time, size)
           const canvas = new OffscreenCanvas(w, h)

@@ -1,7 +1,7 @@
 /** Files from outside, and captures from the tray, dropped anywhere in the editor. */
 import { type Target, withAssetOn } from '@storelit/core'
 import type { AssetPlatform } from '@storelit/schema'
-import { type DragEvent, useState } from 'react'
+import { type DragEvent, useEffect, useState } from 'react'
 import { useStore } from '../store'
 import { useImport } from './useImport'
 
@@ -45,6 +45,14 @@ export function useDrops<T extends Aim>({
 }) {
   const { busy, add } = useImport()
   const [over, setOver] = useState<{ on: T; own: boolean; many: boolean } | null>(null)
+  const dragging = !!over
+  // The browser tells of no pointer while something is dragged. One that moves means that the drag ended out of sight.
+  useEffect(() => {
+    if (!dragging) return
+    const end = () => setOver(null)
+    addEventListener('pointermove', end)
+    return () => removeEventListener('pointermove', end)
+  }, [dragging])
   const kindOf = ({ dataTransfer: { types } }: DragEvent) =>
     types.includes(OWN) ? 'own' : types.includes('Files') ? 'files' : undefined
 

@@ -500,6 +500,8 @@ export function Canvas(props: Props) {
                             ? 'off'
                             : (frame.missing ?? (frame.file ? '' : 'over the store limit'))
                           const note = status || frame.unfinished
+                          // What only lacks a screenshot says so itself, and stays as it will look.
+                          const faded = status && !(frame.enabled && frame.missing)
                           const bitmap = d?.frames[frame.index]
                           return (
                             <figure
@@ -520,7 +522,7 @@ export function Canvas(props: Props) {
                                   const screen = i.scene.job.scene.layers.find((l) => l.type === 'screen')
                                   if (!e.detail) onSelect({ key: i.key, layer: screen?.id ?? '', index: frame.index })
                                 }}
-                                className={`relative block overflow-hidden bg-[repeating-conic-gradient(#555_0_25%,#444_0_50%)] bg-size-[12px_12px] ${status ? 'opacity-60' : ''}`}
+                                className={`relative block overflow-hidden bg-[repeating-conic-gradient(#555_0_25%,#444_0_50%)] bg-size-[12px_12px] ${faded ? 'opacity-60' : ''}`}
                                 style={{ width: i.frame, height: i.h }}
                               >
                                 {bitmap && <Picture bitmap={bitmap} width={i.frame} />}

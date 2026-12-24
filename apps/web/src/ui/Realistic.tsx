@@ -172,14 +172,15 @@ export function Realistic({
     void canTrace().then(setAble, () => setAble(false))
   }, [])
   const [drawing, setDrawing] = useState<Drawing>()
-  useEffect(() => onBusy({ drawing, exporting }), [onBusy, drawing, exporting])
-
   const change: Change = (patch, merge) =>
     update((p) => withStudioDocument(p, patch({ ...studioDocument(p), filmId: scene.id })), merge)
   const slots = slotsOf(scene)
   const { slot, setPicked, assign } = useScreens(scene, slots, change)
   const { aim, shapesOf } = useStageAim(scene, planned, slot)
   const drops = useDrops({ aim, held: exporting, onDrop: (on) => setPicked(on.slot) })
+  // The list also waits for a drag, or the device under the pointer would be found seconds later.
+  const busy = drops.over ? 'quick' : drawing
+  useEffect(() => onBusy({ drawing: busy, exporting }), [onBusy, busy, exporting])
 
   async function runExport() {
     stopped.current = false

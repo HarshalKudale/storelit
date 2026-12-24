@@ -61,15 +61,16 @@ export function Cinematics({ go }: { go(place: Place): void }) {
     [listed, mine],
   )
   const list = useMemo(() => shown.map(({ film: f }) => f), [shown])
-  const cards = useCards(list, doc, exporting, drawing)
-  // The best light on one picture takes longer than the whole list.
-  const listDrawn = list.every((f) => cards.has(f.id))
 
   const change = (patch: (d: FilmChanges) => FilmChanges, merge?: string) =>
     update((p) => withFilmDocument(p, patch({ ...filmDocument(p), filmId: film.id })), merge)
   const { slot, setPicked, assign } = useScreens(film, slots, change)
   const { aim, shapesOf } = useStageAim(film, planned, slot)
   const drops = useDrops({ aim, held: exporting, onDrop: (on) => setPicked(on.slot) })
+  // The list also waits for a drag, or the device under the pointer would be found seconds later.
+  const cards = useCards(list, doc, exporting || !!drops.over, drawing)
+  // The best light on one picture takes longer than the whole list.
+  const listDrawn = list.every((f) => cards.has(f.id))
 
   async function runExport() {
     stopped.current = false

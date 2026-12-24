@@ -2,6 +2,7 @@ import type { SceneJob } from '@storelit/core'
 import { contrast, type DeviceId, hexToRgb, luminance, type Rgb, shapeOf, USUAL } from '@storelit/schema'
 import type { Layer, Theme } from '@storelit/templates'
 import { FONTS, type FontId, fontId } from '@storelit/templates/fonts'
+import { DROP, paintBlank } from './blank'
 import { SPECS, WIDE } from './devices'
 import { contain, type Rect } from './geometry'
 import type { DrawSolid, Solid } from './solid'
@@ -397,14 +398,9 @@ export function renderScene(
           local,
           (ctx) => {
             if (image) return ctx.drawImage(image, body.x, body.y, body.w, body.h)
+            if (options.placeholders) return paintBlank(ctx, body, DROP.screenshot)
             ctx.fillStyle = '#c9cad0'
             ctx.fillRect(body.x, body.y, body.w, body.h)
-            if (!options.placeholders) return
-            ctx.fillStyle = '#4a4c55'
-            // About 11 letters' worth of its size wide, so it always fits the box it is in.
-            ctx.font = `600 ${Math.min(W * 0.055, body.w * 0.078)}px ${BODY}`
-            ctx.textAlign = 'center'
-            ctx.fillText('Empty screenshot slot', 0, Math.min(0, body.y + body.h * 0.3))
           },
           (c) => {
             // Under a bar the screen's upper corners are square, as the bar has the round ones.
@@ -498,9 +494,9 @@ export function renderScene(
           rounded(ctx, local, radius)
           ctx.fill()
         }
-        ctx.fillStyle = '#c9cad0'
         rounded(ctx, room, plate ? radius / 2 : radius)
-        ctx.fill()
+        ctx.clip()
+        paintBlank(ctx, room, DROP.logo)
       }
     } else {
       text = drawText(ctx, job, layer, local, { W, H, box, report, placeholder: options.placeholders })
