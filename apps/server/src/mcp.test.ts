@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { PassThrough } from 'node:stream'
@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { version } from '../../../package.json'
 import { SKILL } from './cli'
 import { serveMcp } from './mcp'
+import { createStore } from './store'
 import { tools } from './tools'
 
 let home: string
@@ -193,11 +194,29 @@ describe('the tools', () => {
   })
   it('changes a mockup or film on one device, and leaves it alone on every other', async () => {
     const { call, end } = await connect()
-    await call('create', { name: 'Two', type: ['android'] })
-    const samples = resolve('fixtures/samples/loam')
-    const files = ['phone-1-today.png', 'phone-2-plants.png'].map((f) => join(samples, f))
-    await call('add', { project: 'Two', files: files.slice(0, 1), device: 'samsung-ultra' })
-    await call('add', { project: 'Two', files: files.slice(1), device: 'google-pixel' })
+    const { data: made } = await call('create', { name: 'Two', type: ['android'] })
+    // Put in by hand, as "add" would open a browser to read them.
+    const store = createStore(home)
+    const { product } = await store.open(made.id)
+    const assets = await Promise.all(
+      (
+        [
+          ['phone-1-today.png', 'android-square'],
+          ['phone-2-plants.png', 'android-round'],
+        ] as const
+      ).map(async ([name, device]) => {
+        const kept = await store.addAsset(made.id, 'png', await readFile(join('fixtures/samples/loam', name)))
+        const shot = {
+          kind: 'screenshot',
+          orientation: 'portrait',
+          mime: 'image/png',
+          width: 1080,
+          height: 2400,
+        } as const
+        return { ...shot, ...kept, id: name, name, device }
+      }),
+    )
+    await store.save(made.id, { ...product, assets })
     const on = (device: string) => `mockups/${device}/leaf-shade`
     const set = (address: string, change: object) => call('set', { project: 'Two', address, change })
     const { data: before } = await call('show', { project: 'Two' })

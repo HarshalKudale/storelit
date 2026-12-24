@@ -65,10 +65,12 @@ const isOpenOne = (made: Made) => !!made.otherScreen && hasScreen(made, 'inner')
 export const stemOf = (made: Made) => `${slugOf(made)}${isOpenOne(made) ? '-open' : ''}`
 
 /** The devices that can be everywhere in a preset. None where it shows several kinds of them. */
-export const devicesOf = (made: Made): DeviceId[] =>
-  DEVICE_IDS.filter(
-    (id) => shutOf(id) === id && placesOf(made).every((ids) => ids.includes(id) || ids.includes(otherOf(id))),
+export function devicesOf(made: Made): DeviceId[] {
+  const places = placesOf(made)
+  return DEVICE_IDS.filter(
+    (id) => shutOf(id) === id && places.every((ids) => ids.includes(id) || ids.includes(otherOf(id))),
   )
+}
 /** Every preset of one kind, ours first. A pair for both screens of a foldable is there once, as the shut one. */
 export const presetsOf = (kit: StageId, mine: Partial<Own> = {}): Made[] =>
   (kit === CINEMATICS
