@@ -8,12 +8,11 @@ import type { Change } from './Staged'
 const STEP = 0.02
 /** Until it is known how much room there is, and nothing can be moved yet. */
 const ANY = [-3, 3] as const
-const within = (value: number, [least, most]: readonly [number, number]) => Math.min(most, Math.max(least, value))
 const tidy = (n: number) => Math.round(n * 1e4) / 1e4 || 0
 /** Both ends as whole steps, so that the place it has in the scene can be reached. Where there is no room, it stays put. */
 function ends([least, most]: readonly [number, number], now: number) {
   const [min, max] = [tidy(Math.ceil(least / STEP - 1e-6) * STEP), tidy(Math.floor(most / STEP + 1e-6) * STEP)]
-  return min < max ? { min, max } : { min: now, max: now }
+  return { min: Math.min(min, now), max: Math.max(max < min ? now : max, now) }
 }
 const cm = (value: number) => `${(value * 10).toFixed(1)} cm`
 
@@ -49,11 +48,12 @@ export function Position({
         const asked = planned.job.film.devices.find((x) => x.id === d.id)!.moved ?? NOT_MOVED
         const room = looked?.room[d.id]
         const [across, along] = [room?.across ?? ANY, room?.along ?? ANY]
-        // Where it really stands. What it stands on may have stopped it.
+        // Where it really stands: what it stands on may have stopped it. What was measured before the last change says
+        // nothing about that, so until then it is where it was asked to be.
         const now: Moved = {
           ...asked,
-          right: tidy(room && current ? room.right : within(asked.right, across)),
-          near: tidy(room && current ? room.near : within(asked.near, along)),
+          right: tidy(room && current ? room.right : asked.right),
+          near: tidy(room && current ? room.near : asked.near),
         }
         const key = inFilm(scene, d.id)
         const set = (part: Partial<Moved>) => {

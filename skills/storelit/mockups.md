@@ -40,6 +40,12 @@ If they do not say which: show one bright and one dark one in the preview, then 
 - In a project: `storelit set Loam '{ "kits": { "mockups": { "template": "clay-trio", "theme": { "ground": "#2f6b4a" }, "screens": { "phone.1": "scan.png" } } } }'`.
   A realistic one takes `look`, `theme`, `formats`, `use`, `screens` and `devices` as `cinematics` does; a simple one takes
   what every kit does, `layers` included (`changes.md`).
+- To turn or move a device of a realistic one, no scene of your own is needed:
+  `"devices": { "phone": { "moved": { "right": 0.4, "near": -0.2, "turn": -10, "lean": 8 } } }`. `right` is to the right in the
+  picture and `near` towards the camera, in units of ten centimetres; `turn` and `lean` are degrees on top of the scene's.
+  Camera, light and focus take care of themselves. A device never leaves what it stands on: `check` and `preview` say when it
+  could not go that far. What stands on a base or lies on its back does not lean. Each `moved` replaces the one before,
+  and `null` puts the device back. `storelit template show mockups <id>` names the devices.
 
 ## A realistic one of your own
 
@@ -86,7 +92,8 @@ or two things are enough, and one material that is not plain.
 
 **Devices.** `yaw` turns the face to the right, `pitch` leans it back: a laptop sits flat at `20`, `90` lies on its back. A device stands with its lowest
 point at `y`, so on a block that is 1.5 high, `y` is 1.5. A laptop's keyboard reaches 2.2 forward from its `place`, so the
-block under it lies about 0.9 further forward. `"body": "ink"` gives a device that colour.
+block under it lies about 0.9 further forward. `"body": "ink"` gives a device that colour. Leave `moved` out of a scene you
+write, and set the `place` itself: the camera goes by that.
 
 **Camera** (`shots[0].from`)
 
