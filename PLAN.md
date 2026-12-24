@@ -166,7 +166,7 @@ This section replaces anything below that disagrees with it (sections 2, 5, 6 an
   - A screen without a capture shows a dashed frame with "Drop a screenshot here" in place of plain grey, flat, posed and in 3D, in quick and in traced light (`packages/render/src/blank.ts`). Only previews have it: files are drawn without the option, and a picture or film that needs a capture is refused. A story only leaves out what it has nothing for, as before.
   - _Seen while building:_ places that nobody chose something for still fill themselves in the order of the assets. So the first file of an empty kit, dropped on slide 3, is on slide 1 too, until there are more.
   - **Done when** each point has a test and all checks pass. **Stop and show Harshal.**
-  - _Built 2026-12-24, on the branch `drop-anywhere`, waiting for Harshal's eye._
+  - _Built 2026-12-24 and merged at Harshal's word. Tried with drags made by a test, not yet by hand from a file manager._
 - **Next (proposed 2026-12-23; Harshal picks, each is a milestone of its own):**
   1. _SVG logos._ Now G1.
   2. _Labels on pictures:_ "Before" and "After" on two windows, and a short line above the headline. The extension's present pictures have both, templates have no place for them. With it, a part of a headline in another colour or weight (AppShots).
