@@ -1032,7 +1032,7 @@ export function describeAt(product: Product, asked: At, room?: Looked['room']) {
     address: addressOf(asked),
     name: titleOf(made),
     device: device === SETS ? SETS : DEVICES[device].name,
-    ...(twinOf(made) ? { layout: `for the ${hasScreen(made, 'inner') ? 'inner' : 'outer'} screen` } : {}),
+    ...(twinOf(made) ? { layout: `for ${hasScreen(made, 'inner') ? 'open' : 'shut'} phones` } : {}),
     changed: isChangedAt(product, at),
   }
   const folds = (hinge: Hinge | undefined, on: Asset | undefined, off: Asset | undefined) => {

@@ -326,33 +326,33 @@ describe('a change at an address', () => {
   it('picks the screen of a foldable by its angle, and takes colours and words along', () => {
     const a = 'cinematics/samsung-fold/story'
     const said = set(full, a, { theme: { accent: '#ff0000' }, words: { 'title.one': 'Hello' }, phone: { fold: 40 } })
-    expect(shown(said, a)).toMatchObject({ layout: 'for the outer screen', devices: { phone: { fold: { now: 40 } } } })
+    expect(shown(said, a)).toMatchObject({ layout: 'for shut phones', devices: { phone: { fold: { now: 40 } } } })
     const open = set(said, a, { phone: { fold: 130 } })
     expect(shown(open, a)).toMatchObject({
-      layout: 'for the inner screen',
+      layout: 'for open phones',
       devices: {
         phone: { fold: { now: 130, least: 0, most: 180 }, screen: expect.stringMatching(/^android-fold-open/) },
       },
       theme: { accent: '#ff0000' },
       words: { 'title.one': 'Hello' },
     })
-    expect(shown(set(open, a, { fold: 20 }), a)).toMatchObject({ layout: 'for the outer screen' })
+    expect(shown(set(open, a, { fold: 20 }), a)).toMatchObject({ layout: 'for shut phones' })
     expect(shown(open, 'cinematics/apple-duo/story')).toEqual(shown(full, 'cinematics/apple-duo/story'))
     // Three of them, of which one is named.
     const steps = 'mockups/apple-duo/clay-steps'
     const [first, second] = Object.keys(shown(full, steps).devices) as [string, string]
     const flat = set(full, steps, { fold: 180 })
-    expect(shown(flat, steps).layout).toBe('for the inner screen')
+    expect(shown(flat, steps).layout).toBe('for open phones')
     // The one that is shut has its outer screen on, beside the others with their inner ones.
     const mixed = set(flat, steps, { [second]: { fold: 10 } })
     expect(shown(mixed, steps)).toMatchObject({
-      layout: 'for the inner screen',
+      layout: 'for open phones',
       devices: {
         [first]: { is: 'apple-duo', fold: { now: 180 }, screen: expect.stringMatching(/^iphone-duo-open/) },
         [second]: { is: 'apple-duo', fold: { now: 10 }, screen: expect.stringMatching(/^iphone-duo-\d/) },
       },
     })
-    expect(shown(set(mixed, steps, { fold: 0 }), steps).layout).toBe('for the outer screen')
+    expect(shown(set(mixed, steps, { fold: 0 }), steps).layout).toBe('for shut phones')
   })
   it('opens one phone of several, and leaves the others as they are', () => {
     for (const a of [
@@ -366,14 +366,14 @@ describe('a change at an address', () => {
       const count = others.length + 1
       const all = (one: number) => [one, ...Array(count - 1).fill(0)]
       expect(count, a).toBeGreaterThan(1)
-      expect([shown(full, a).layout, angles(full)], a).toEqual(['for the outer screen', all(0)])
+      expect([shown(full, a).layout, angles(full)], a).toEqual(['for shut phones', all(0)])
       const open = set(full, a, { [first!]: { fold: 120 } })
-      expect([shown(open, a).layout, angles(open)], a).toEqual(['for the inner screen', all(120)])
+      expect([shown(open, a).layout, angles(open)], a).toEqual(['for open phones', all(120)])
       const again = set(open, a, { [first!]: { fold: 30 } })
-      expect([shown(again, a).layout, angles(again)], a).toEqual(['for the outer screen', all(30)])
+      expect([shown(again, a).layout, angles(again)], a).toEqual(['for shut phones', all(30)])
       // Up to 90 degrees the outer screen is on, and from just past it the inner one.
-      expect(shown(set(full, a, { [first!]: { fold: 90 } }), a).layout, a).toBe('for the outer screen')
-      expect(shown(set(full, a, { [first!]: { fold: 91 } }), a).layout, a).toBe('for the inner screen')
+      expect(shown(set(full, a, { [first!]: { fold: 90 } }), a).layout, a).toBe('for shut phones')
+      expect(shown(set(full, a, { [first!]: { fold: 91 } }), a).layout, a).toBe('for open phones')
       expect(asSaved(open), a).toEqual(open)
     }
   })
@@ -394,7 +394,7 @@ describe('a change at an address', () => {
       })
       expect(fold(inner), a).toMatchObject({ least: 91, most: 180 })
       expect(fold(inner).now, a).toBeGreaterThan(90)
-      expect(shown(inner, a).layout, a).toBe('for the inner screen')
+      expect(shown(inner, a).layout, a).toBe('for open phones')
       expect(() => set(outer, a, { fold: 91 }), a).toThrow(new RegExp(`from 0 to 90 .*needs a .*${w} × ${h}`))
       expect(() => set(inner, a, { fold: 90 }), a).toThrow(/from 91 to 180 .*needs a /)
       expect(fold(set(outer, a, { fold: 90 })).now, a).toBe(90)
@@ -511,7 +511,7 @@ describe('a change at an address', () => {
     const next = set(full, a, { phone: { fold: 120, turn: -30 }, theme: { ground: '#aa0000' } })
     expect(shown(next, a)).toMatchObject({
       kind: 'simple',
-      layout: 'for the inner screen',
+      layout: 'for open phones',
       devices: { phone: { turn: { now: -30 }, fold: { now: 120 } } },
       theme: { ground: '#aa0000' },
       files: expect.arrayContaining([expect.stringMatching(/^single-open-wide\.png/)]),
