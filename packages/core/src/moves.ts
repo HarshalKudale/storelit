@@ -477,6 +477,23 @@ function partsAt(
   }
 }
 
+type Numbers = Record<string, number>
+/**
+ * What is kept of numbers that were asked for, once it is known how far they `came`. `was` is what is kept now, and `short`
+ * names those that did not come all the way. Something that was stopped may have gone aside along what is in its way.
+ */
+export function asFar(asked: Numbers, came: Numbers, was: Numbers): { kept: Numbers; short: string[] } {
+  const short = Object.keys(asked).filter((part) => Math.abs(came[part]! - asked[part]!) >= 0.005)
+  const along = ['right', 'near']
+  const parts = new Set([...Object.keys(asked), ...(short.some((part) => along.includes(part)) ? along : [])])
+  const kept = [...parts].flatMap((part): [string, number][] => {
+    // What came all the way is kept as it was asked for.
+    const is = part in asked && !short.includes(part) ? asked[part]! : came[part]!
+    return Math.abs(is - was[part]!) < 1e-4 ? [] : [[part, is]]
+  })
+  return { kept: Object.fromEntries(kept), short }
+}
+
 /** What is in the way of something, in words. */
 const inWay = (by: string) =>
   by === 'edge'

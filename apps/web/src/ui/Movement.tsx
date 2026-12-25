@@ -130,6 +130,11 @@ export function Movement({
         </p>
       )}
       <div role="status" aria-label="Movement notes" className="space-y-1">
+        {hands.stopped.map((part) => (
+          <p key={part} className="text-[11px] text-warn">
+            {NAMES[part][0]} goes no further, as something is in the way.
+          </p>
+        ))}
         {heldInWords(
           places.map((p) => `“${sceneName(p)}”`),
           held,

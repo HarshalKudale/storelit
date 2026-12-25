@@ -1,5 +1,6 @@
 /** Changing the movements of a film, by hand and by numbers: all of it goes this way, and only as far as there is room. */
 import {
+  asFar,
   CAMERA,
   type End,
   type FilmChanges,
@@ -88,6 +89,9 @@ export function posedAt(
   }
 }
 
+/** Numbers as they are read, to tell whether they are still the same. */
+const told = (pose: Pose) =>
+  JSON.stringify(Object.entries(pose).map(([part, v]) => [part, Math.round(v * 100) / 100 || 0]))
 interface Wish {
   to: Pose
   /** Along what is in the way, as by hand. Else it stops there. */
@@ -96,6 +100,8 @@ interface Wish {
 }
 export interface Hands {
   posed: Posed
+  /** Numbers that something kept from being what was typed last. */
+  stopped: (keyof Pose)[]
   /** Asks for some of the numbers. What is in the way stops it. Only the last wish counts while one is looked into. */
   to(pose: Pose, slide?: boolean, merge?: string): void
   /** The same by a little, from where it is or is about to be. */
@@ -135,6 +141,8 @@ export function useHands({
   const wish = useRef<Wish>(undefined)
   /** Where the last wish wants it, until that is done. */
   const going = useRef<Wish>(undefined)
+  /** What stood in the way of numbers, until the keyframe is another one. */
+  const [stopped, setStopped] = useState<{ pose: string; parts: (keyof Pose)[] }>()
   /** Counts up when what is under way is given up. */
   const run = useRef(0)
   function stop() {
@@ -170,7 +178,7 @@ export function useHands({
           wish.current = undefined
           const { product, film, doc, planned } = latest.current
           const { made } = planned
-          const poseIn = (f: Film): Pose => ({
+          const poseIn = (f: Film): Record<string, number> => ({
             ...(span!.what === CAMERA ? framingIn(f, nth, end, canvas) : stanceIn(f, made, nth, span!.what, end)),
           })
           const with_ = (d: FilmChanges, pose: Pose) => withPose(film, d, planned, nth, span!.what, end, pose, canvas)
@@ -180,13 +188,14 @@ export function useHands({
           if (mine !== run.current) return
           if (on.current !== what || useStore.getState().product?.id !== project) break
           const was = poseIn(planned.job.film)
-          const parts = Object.entries(now.to).flatMap(([part, asked]) => {
-            const [at, before] = [came[part as keyof Pose]!, was[part as keyof Pose]!]
-            // What came all the way is kept as it was asked for.
-            const is = Math.abs(at - asked) < 0.005 ? asked : at
-            return Math.abs(is - before) < 1e-4 ? [] : [[part, is]]
-          })
-          if (parts.length) change((d) => with_(d, Object.fromEntries(parts)), now.merge)
+          const { kept, short } = asFar(now.to, came, was)
+          // A hand sees that it goes no further. Whoever typed a number is told.
+          setStopped(
+            !now.slide && short.length
+              ? { pose: told({ ...was, ...kept }), parts: short as (keyof Pose)[] }
+              : undefined,
+          )
+          if (Object.keys(kept).length) change((d) => with_(d, kept), now.merge)
           // The next one starts from there, which is known here once the page is up to date.
           await new Promise((done) => setTimeout(done))
           if (mine !== run.current) return
@@ -199,6 +208,7 @@ export function useHands({
   }
   return {
     posed,
+    stopped: stopped?.pose === told(posed.is) ? stopped.parts : [],
     to,
     stop,
     by(pose, merge) {

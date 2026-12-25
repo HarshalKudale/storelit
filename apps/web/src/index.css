@@ -60,9 +60,9 @@
   .insp { @apply overflow-auto border-l border-edge bg-panel; }
 
   /* The rows below a film. All of them are as wide as its time, and what stands in one is where it is in that. */
-  .lanes { @apply grid max-h-[45%] shrink-0 grid-cols-[4.5rem_minmax(var(--rail),1fr)_auto] overflow-auto border-t border-edge bg-panel pr-3 pb-2 text-[11px]; }
+  .lanes { @apply grid max-h-[45%] shrink-0 grid-cols-[fit-content(8rem)_minmax(var(--rail),1fr)_auto] overflow-auto border-t border-edge bg-panel pr-3 pb-2 text-[11px]; }
   .lane { @apply col-span-full grid grid-cols-subgrid; }
-  .tag { @apply sticky left-0 z-10 flex items-center bg-panel pl-3 text-dim; }
+  .tag { @apply sticky left-0 z-10 flex min-w-18 items-center bg-panel pr-2 pl-3 whitespace-nowrap text-dim; }
   .rail { @apply relative; }
   /* The time stays in sight above its rows. */
   .lane:first-child { @apply sticky top-0 z-20 bg-panel; }
@@ -76,11 +76,11 @@
   .cells { @apply absolute inset-y-0.5 flex gap-0.5 pr-0.5; }
   .cell { @apply @container relative flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-edge bg-head px-0.5 hover:border-dim disabled:cursor-default aria-pressed:border-pick aria-pressed:bg-picked; }
   /* What moves is a bar from one keyframe to the other, and what stands still a line. */
-  .move { @apply absolute inset-y-0.5 overflow-clip rounded-md border border-edge bg-control hover:border-dim data-picked:border-pick data-picked:bg-picked; }
+  .move { @apply absolute inset-y-0.5 rounded-md border border-edge bg-control hover:border-dim data-picked:border-pick data-picked:bg-picked; }
   .still { @apply absolute inset-y-0.5 before:pointer-events-none before:absolute before:inset-x-0.5 before:top-1/2 before:h-px before:bg-line before:content-[''] data-picked:before:h-0.5 data-picked:before:bg-pick; }
   .away { @apply absolute inset-y-1 flex cursor-pointer items-center justify-center rounded-md border border-dashed border-line text-dim hover:border-dim hover:text-text disabled:cursor-default; }
   .said { @apply absolute inset-y-0.5 cursor-pointer rounded-md border border-edge bg-head px-1.5 text-left hover:border-dim disabled:cursor-default; }
-  .key { @apply absolute inset-y-0 left-0 z-1 grid w-4.5 cursor-pointer place-items-center rounded-sm disabled:cursor-default data-[end=end]:right-0 data-[end=end]:left-auto; }
+  .key { @apply absolute inset-y-0 left-0 z-1 grid w-4.5 cursor-pointer place-items-center rounded-sm outline-offset-0 disabled:cursor-default data-[end=end]:right-0 data-[end=end]:left-auto; }
   .key > i { @apply size-2 rotate-45 rounded-[1.5px] border border-dim bg-panel; }
   .key:hover > i { @apply border-text; }
   .key[data-changed] > i { @apply border-pick bg-pick; }
@@ -119,8 +119,8 @@
     .edit-kit { @apply grid-cols-[minmax(0,1fr)]; }
     .edit-kit .picks { @apply auto-cols-[9rem]; }
     .insp { @apply border-t border-l-0; }
-    .lanes { @apply grid-cols-[3.75rem_minmax(var(--rail),1fr)_auto]; }
-    .tag { @apply pl-2; }
+    .lanes { @apply grid-cols-[4rem_minmax(var(--rail),1fr)_auto]; }
+    .tag { @apply min-w-0 pr-1 pl-2; }
     .ico { @apply size-11; }
     .seg { @apply order-last my-1 w-full; }
     .seg > button { @apply h-10 flex-1 px-1.5; }

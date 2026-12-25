@@ -220,6 +220,11 @@ export function Movements({
     // Bars side by side are told apart.
     width: `calc(${(seconds / all) * 100}% - 2px)`,
   })
+  /** The part of a scene in which something moves: wide enough for a hand to tell its two ends apart, within the scene. */
+  const during = ({ at, seconds, start, end }: Span): CSSProperties => ({
+    left: `min(${((at + start * seconds) / all) * 100}%, calc(${((at + seconds) / all) * 100}% - ${LEAST}px))`,
+    width: `max(calc(${(((end - start) * seconds) / all) * 100}% - 2px), ${LEAST - 2}px)`,
+  })
   return (
     <>
       {rows.map(({ what, spans }) => (
@@ -276,25 +281,20 @@ export function Movements({
                   </div>
                 )
               return (
-                <div
-                  key={scene}
-                  className="move"
-                  data-picked={isPicked || undefined}
-                  style={over(at + span.start * seconds, (span.end - span.start) * seconds)}
-                >
+                <div key={scene} className="move" data-picked={isPicked || undefined} style={during(span)}>
                   <button
                     type="button"
                     tabIndex={-1}
                     aria-hidden="true"
                     title={`${where}: ${does}`}
-                    className="absolute inset-0 cursor-pointer truncate px-5 disabled:cursor-default"
+                    className="absolute inset-0 cursor-pointer px-5 disabled:cursor-default"
                     disabled={held}
                     onClick={(e) => {
                       const { left, width } = e.currentTarget.getBoundingClientRect()
                       onPick(span, e.clientX > left + width / 2 ? 'end' : 'start')
                     }}
                   >
-                    {does}
+                    <span className="block truncate">{does}</span>
                   </button>
                   {key('start')}
                   {key('end')}

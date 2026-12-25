@@ -1,17 +1,27 @@
 /** For `limits.*.test.ts`: what someone changes of a film's movements never makes anything go through anything. */
 import {
+  asFar,
   CAMERA,
   ENDS,
   type End,
+  eachKey,
+  type FilmChanges,
+  filmDocument,
+  framingIn,
+  framingRanges,
   groundOf,
   type Kept,
   type Keys,
   keptFraming,
   keptStance,
+  planFilm,
+  stanceIn,
+  stanceRanges,
   withKeys,
+  withPose,
 } from '@storelit/core'
 import { type Film, startsOf } from '@storelit/films'
-import { screenOf } from '@storelit/schema'
+import { parseProduct, SCHEMA_VERSION, screenOf } from '@storelit/schema'
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 import { createLimits } from './limits'
@@ -70,6 +80,19 @@ function shaken(base: Film, seed: number): Film {
   return withKeys(base, keysOf(all))
 }
 
+const product = parseProduct({
+  id: 'p',
+  schemaVersion: SCHEMA_VERSION,
+  revision: 0,
+  name: 'N',
+  tagline: 'T',
+  types: ['ios'],
+  brand: { primary: '#112233', accent: '#445566' },
+  assets: [],
+  documents: {},
+  cinematics: {},
+})
+
 /** Tests of these films. They are spread over files, which run side by side. */
 export const staysClear = (some: readonly Film[]) =>
   describe.each(some.map((f) => [f.id, f] as const))('in %s', (_, base) => {
@@ -107,6 +130,33 @@ export const staysClear = (some: readonly Film[]) =>
         // Once there it stays there.
         expect(limits.settle({ film: tame, base }, aspects).held).toEqual([])
         for (const h of held) expect(h.part).toBeLessThan(1)
+      }
+    })
+    it('what a hand leaves behind stays where it is', { timeout: 60_000 }, () => {
+      // The same steps as in the editor: asked for, brought as far as it gets, and kept in the numbers of people.
+      const limits = createLimits()
+      const n = chance(7)
+      let doc: FilmChanges = filmDocument(product)
+      let planned = planFilm(product, base, doc)
+      const on = planned.made
+      const keyframes: [number, string, End][] = []
+      eachKey(base, doc, planned, (nth, what, end) => keyframes.push([nth, what, end]))
+      for (let i = 0; i < 8; i++) {
+        const [nth, what, end] = keyframes[Math.floor(n(0, keyframes.length))]!
+        const read = (f: Film) => (what === CAMERA ? framingIn(f, nth, end) : stanceIn(f, on, nth, what, end))
+        const ranges = what === CAMERA ? framingRanges(on, nth, end) : stanceRanges(on, nth, what, end)
+        const asked = Object.fromEntries(
+          Object.entries(ranges)
+            .filter(() => n(0, 1) < 0.6)
+            .map(([part, [least, most]]) => [part, Math.round(n(least, most) * 10) / 10]),
+        ) as Record<string, number>
+        const next = planFilm(product, base, withPose(base, doc, planned, nth, what, end, asked))
+        const came = read(limits.reach(planned.job.film, next.job.film, on, aspects, what, i % 2 === 0))
+        const { kept } = asFar(asked, { ...came }, { ...read(planned.job.film) })
+        doc = withPose(base, doc, planned, nth, what, end, kept)
+        planned = planFilm(product, base, doc)
+        const { held, stuck } = limits.settle({ film: planned.job.film, base: planned.job.base ?? on }, aspects)
+        expect({ i, what, nth, end, held, stuck }).toEqual({ i, what, nth, end, held: [], stuck: [] })
       }
     })
   })

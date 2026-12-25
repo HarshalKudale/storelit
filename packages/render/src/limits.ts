@@ -35,6 +35,8 @@ export interface Changed {
 interface Unit {
   what: string
   scenes: number[]
+  /** The two ways along the floor that its places are told by: those of the preset, however its camera was turned since. */
+  ways: ReturnType<typeof floorAxes>
 }
 /** How much of a change is made, for each of its parts from 0 to 1. */
 interface Share {
@@ -99,13 +101,13 @@ const isChangedIn = (film: Film, base: Film, what: string, nth: number) => {
     : now.hide.includes(what) !== was.hide.includes(what) || !same(now.moves[what], was.moves[what])
 }
 /** The movements of a device or of the camera, each with the scenes it goes through without a cut. */
-function unitsOf({ film, base }: Changed, what: string): Unit[] {
+function unitsOf({ film, base }: Changed, what: string, preset = base): Unit[] {
   const units: Unit[] = []
   for (const [nth, shot] of film.shots.entries()) {
     if (what !== CAMERA && shot.hide.includes(what)) continue
     const last = units.at(-1)
     if (last?.scenes.at(-1) === nth - 1 && runsOn(base, nth)) last.scenes.push(nth)
-    else units.push({ what, scenes: [nth] })
+    else units.push({ what, scenes: [nth], ways: floorAxes({ shots: [preset.shots[nth]!] }) })
   }
   return units.filter((u) => u.scenes.some((nth) => isChangedIn(film, base, what, nth)))
 }
@@ -151,8 +153,7 @@ function viewBetween(a: View, b: View, t: number): View {
  * The film `a` with a part of what `b` does otherwise in one movement. How a movement goes in time cannot be made in
  * part: it is that of `b`, or with `timed` false that of `a`.
  */
-function blended(a: Film, b: Film, { what, scenes }: Unit, share: Share, timed = true): Film {
-  const ways = floorAxes({ shots: [a.shots[scenes[0]!]!] })
+function blended(a: Film, b: Film, { what, scenes, ways }: Unit, share: Share, timed = true): Film {
   const shots = a.shots.map((shot, nth): Shot => {
     const to = b.shots[nth]!
     if (!scenes.includes(nth)) return shot
@@ -190,9 +191,8 @@ function blended(a: Film, b: Film, { what, scenes }: Unit, share: Share, timed =
 }
 
 /** The parts of a change in which something is asked for. */
-function waysIn(a: Film, b: Film, { what, scenes }: Unit): (keyof Share)[] {
+function waysIn(a: Film, b: Film, { what, scenes, ways: { right, near } }: Unit): (keyof Share)[] {
   if (what === CAMERA) return ['turned']
-  const { right, near } = floorAxes({ shots: [a.shots[scenes[0]!]!] })
   const asks = (by: (o: Offset & { fold: number }) => number) =>
     scenes.some((nth) =>
       (['from', 'to'] as const).some((end) => {
@@ -464,7 +464,7 @@ export function createLimits() {
       // Where even its timing does not fit, that goes back as well.
       if (share.turned || share.right || share.near || share.up || fits(share)) now = blended(before, film, unit, share)
       const part = Math.min(...waysIn(before, film, unit).map((way) => share[way]))
-      if (part < 1) held.push({ ...unit, part, by })
+      if (part < 1) held.push({ what: unit.what, scenes: unit.scenes, part, by })
     }
     return { film: now, held, stuck }
   }
@@ -486,7 +486,7 @@ export function createLimits() {
    */
   function reach(from: Film, to: Film, base: Film, aspects: Aspects, what: string, slide: boolean): Film {
     let now = from
-    for (const unit of unitsOf({ film: to, base: from }, what)) {
+    for (const unit of unitsOf({ film: to, base: from }, what, base)) {
       const start = now
       const made = (share: Share) => blended(start, to, unit, share)
       const fits = (share: Share) => isFree({ film: made(share), base }, aspects, unit.scenes, [what], LEAST)

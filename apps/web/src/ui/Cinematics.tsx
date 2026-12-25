@@ -119,7 +119,8 @@ export function Cinematics({ film, ...open }: Open & { film: Film }) {
   const close = useRef(() => {})
   close.current = () => {
     // What had the keyboard goes with the panel, so it is given back to where that came from.
-    if (document.activeElement?.closest('.insp'))
+    const { activeElement } = document
+    if (activeElement === document.body || activeElement?.closest('.insp'))
       document
         .querySelector<HTMLElement>(tab === 'movement' ? '.key[aria-pressed=true]' : '.cell[aria-pressed=true]')
         ?.focus()
