@@ -130,7 +130,7 @@ test('all presets of a device are exported at once, without those that are taken
 
 test('a sheet that is left in the middle of a preview leaves nothing behind', async ({ page }) => {
   await create(page, 'Hasty')
-  await toDevice(page, 'Cinematics', 'Google Pixel Style', 'Turntable')
+  await toDevice(page, 'Cinematics', 'Google Pixel Style', 'Dummy film')
   const film = page.locator('[data-testid=film][data-frame]')
   await expect(film).toBeVisible(long)
   const sheet = await asLittle(page, 'film')
