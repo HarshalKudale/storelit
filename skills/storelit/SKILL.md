@@ -22,11 +22,11 @@ from plain to photo-real), `films.md` (promo films and 3D films).
 storelit --version
 ```
 
-This guide is for version 0.1.0. If the command is missing, fails or prints a lower number, say in one line that you are installing
+This guide is for version 0.2.0. If the command is missing, fails or prints a lower number, say in one line that you are installing
 Storelit, and run:
 
 ```
-npm install -g --allow-remote=root https://github.com/storelit/storelit/releases/download/v0.1.0/storelit-0.1.0.tgz
+npm install -g --allow-remote=root https://github.com/storelit/storelit/releases/download/v0.2.0/storelit-0.2.0.tgz
 ```
 
 - `--allow-remote=root` is for this one command: from version 12 on, npm refuses a package from a web address without it.
