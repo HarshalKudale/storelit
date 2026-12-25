@@ -44,7 +44,8 @@ Files go to `exports/cinematics/<device>/`. Without a device, `cinematics --film
 - A device in a film shows only captures that are for it: see `changes.md`. `list films` says `for` which devices a film is.
 - You can change a film's colours, look, words and screens for each device: `storelit set Loam cinematics/iphone-pro/hero '{ "look": "dark" }'`.
 - **Every screen of every scene can have its own capture**: `'{ "screens": { "turn.phone": "home.png", "close.phone": "chat.mp4" } }'`. `show` lists the
-  scenes of a film with their times and what is on each screen: see "One scene of a film" in `changes.md`. For camera moves of your own, write a film (below).
+  scenes of a film with their times and what is on each screen: see "One scene of a film" in `changes.md`. For camera moves of your own see "Movements of a film" there. Write a film
+  (below) only for other scenes, another set or another length.
 
 ## A promo film
 

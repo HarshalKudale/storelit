@@ -4,7 +4,7 @@
  * Each scene is followed along its whole way, in steps by how far something gets. What the film does by itself is
  * never held against it.
  */
-import { CAMERA } from '@storelit/core'
+import { CAMERA, type Fitted, type Held, type Meeting } from '@storelit/core'
 import {
   axes,
   cameraAt,
@@ -30,30 +30,6 @@ import { type Between, type Body, blocksOf, createBodies, depthOf, NONE } from '
 export interface Changed {
   film: Film
   base: Film
-}
-/** A movement that does not fit as it was changed. */
-export interface Held {
-  /** A device by its id, or `camera`. */
-  what: string
-  /** The scenes that it goes through without a cut, by their place in the film. */
-  scenes: number[]
-  /** How much of the change is left, from 0 to 1. */
-  part: number
-  /** What is in its way: a device or prop by its id, `floor`, `wall`, `camera`, or `edge` for the end of what it stands on. */
-  by: string
-}
-/** Something that goes into something else, and in which scene. */
-export interface Meeting {
-  what: string
-  other: string
-  nth: number
-}
-/** A film in which everything fits. */
-export interface Fitted {
-  film: Film
-  held: Held[]
-  /** What would still be in something else: a device that was switched on where there is no room. */
-  stuck: Meeting[]
 }
 /** One movement: all that has to change together, as a film that runs on has one keyframe where two scenes meet. */
 interface Unit {
@@ -211,6 +187,26 @@ function blended(a: Film, b: Film, { what, scenes }: Unit, share: Share, timed =
     return { ...shot, hide, moves: { ...others, [what]: move } }
   })
   return { ...a, shots }
+}
+
+/** The parts of a change in which something is asked for. */
+function waysIn(a: Film, b: Film, { what, scenes }: Unit): (keyof Share)[] {
+  if (what === CAMERA) return ['turned']
+  const { right, near } = floorAxes({ shots: [a.shots[scenes[0]!]!] })
+  const asks = (by: (o: Offset & { fold: number }) => number) =>
+    scenes.some((nth) =>
+      (['from', 'to'] as const).some((end) => {
+        const [was, now] = [a, b].map((f) => by({ ...REST, ...f.shots[nth]!.moves[what]?.[end] }))
+        return Math.abs(now! - was!) > 1e-4
+      }),
+    )
+  const ways: (keyof Share)[] = [
+    ...(asks((o) => o.x * right[0] + o.z * right[1]) ? (['right'] as const) : []),
+    ...(asks((o) => o.x * near[0] + o.z * near[1]) ? (['near'] as const) : []),
+    ...(asks((o) => o.y) ? (['up'] as const) : []),
+    ...(asks((o) => o.yaw + o.pitch * 1e3 + o.spin * 1e6 + o.fold * 1e9) ? (['turned'] as const) : []),
+  ]
+  return ways.length ? ways : ['turned']
 }
 
 export function createLimits() {
@@ -417,6 +413,19 @@ export function createLimits() {
     return least
   }
 
+  /** As much of a change as fits. With `slide` each part of it goes as far as it can by itself, along what is in the way. */
+  function shareOf(fits: (share: Share) => boolean, slide: boolean): Share {
+    if (fits(WHOLE)) return WHOLE
+    let share = parted(most((t) => fits(parted(t))))
+    if (slide)
+      for (const way of ['turned', 'right', 'near', 'up', 'turned'] as const) {
+        const last = share
+        const on = (t: number): Share => ({ ...last, [way]: t })
+        if (share[way] < 1) share = on(most((t) => fits(on(t)), share[way]))
+      }
+    return share
+  }
+
   /** The film with whatever does not fit brought back towards how it was made, as little as it takes. */
   function settle(change: Changed, aspects: Aspects): Fitted {
     const { film, base } = change
@@ -448,11 +457,13 @@ export function createLimits() {
     const held: Held[] = []
     for (const [unit, by] of back) {
       const before = now
-      const fits = (part: number) =>
-        isFree({ film: blended(before, film, unit, parted(part)), base }, aspects, unit.scenes, [unit.what], AGAIN)
-      const part = stuck.some((m) => m.what === unit.what || m.other === unit.what) ? 0 : most(fits)
+      const fits = (share: Share) =>
+        isFree({ film: blended(before, film, unit, share), base }, aspects, unit.scenes, [unit.what], AGAIN)
+      const isStuck = stuck.some((m) => m.what === unit.what || m.other === unit.what)
+      const share = isStuck ? parted(0) : shareOf(fits, unit.what !== CAMERA)
       // Where even its timing does not fit, that goes back as well.
-      if (part || fits(0)) now = blended(before, film, unit, parted(part))
+      if (share.turned || share.right || share.near || share.up || fits(share)) now = blended(before, film, unit, share)
+      const part = Math.min(...waysIn(before, film, unit).map((way) => share[way]))
       if (part < 1) held.push({ ...unit, part, by })
     }
     return { film: now, held, stuck }
@@ -479,19 +490,7 @@ export function createLimits() {
       const start = now
       const made = (share: Share) => blended(start, to, unit, share)
       const fits = (share: Share) => isFree({ film: made(share), base }, aspects, unit.scenes, [what], LEAST)
-      if (fits(WHOLE)) {
-        now = made(WHOLE)
-        continue
-      }
-      const part = most((t) => fits(parted(t)))
-      let share = parted(part)
-      if (slide && what !== CAMERA)
-        for (const way of ['right', 'near', 'up', 'turned', 'right'] as const) {
-          const last = share
-          const on = (t: number): Share => ({ ...last, [way]: t })
-          if (share[way] < 1) share = on(most((t) => fits(on(t)), share[way]))
-        }
-      now = made(share)
+      now = made(shareOf(fits, slide && what !== CAMERA))
     }
     return now
   }

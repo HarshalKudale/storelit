@@ -1,6 +1,6 @@
 /** The page nobody sees. It draws and exports for the command line with the same code as the editor. */
 import '@fontsource-variable/inter'
-import type { Faults, Looked, Plan, PlannedFilm, PlannedScene, Progress } from '@storelit/core'
+import type { Faults, Fitted, Looked, Plan, PlannedFilm, PlannedScene, Progress } from '@storelit/core'
 import { encodePng } from '@storelit/export'
 import { FORMATS, type FormatId, PICTURES } from '@storelit/films'
 import type { Product } from '@storelit/schema'
@@ -39,6 +39,8 @@ export type Task =
     }
   /** What is wrong with a realistic mockup, and how far each device can go. */
   | { do: 'look'; product: Product; planned: PlannedFilm; formats: FormatId[] }
+  /** A film as it is drawn, with what goes less far than someone asked for. */
+  | { do: 'fit'; product: Product; planned: PlannedFilm }
   | { do: 'faults'; product: Product; planned: PlannedFilm; formats: FormatId[] }
   | { do: 'sheet'; product: Product; name: string; rows: SheetRow[]; most: number }
 
@@ -209,8 +211,9 @@ async function work(task: Task): Promise<unknown> {
   }
   if (task.do === 'kit') return exportKit(task.product, task.kit, task.plan, task.folder)
   if (task.do === 'sheet') return sheet(task.product, task.name, task.rows, task.most)
-  if (task.do === 'faults' || task.do === 'look') {
+  if (task.do === 'faults' || task.do === 'look' || task.do === 'fit') {
     await supplyFilm(task.product, task.planned)
+    if (task.do === 'fit') return filmWorker().fit(task.planned.job) satisfies Promise<Fitted>
     if (task.do === 'look') return filmWorker().look(task.planned.job, task.formats) satisfies Promise<Looked>
     return filmWorker().faults(task.planned.job, task.formats) satisfies Promise<Faults>
   }

@@ -127,6 +127,16 @@ const api = {
     await modelsReady()
     return drawer.go(job, device, to, slide)
   },
+  /** A film as it is drawn, and what had to go back for that. Nor is this, for the same reason. */
+  fit: async (job: FilmJob) => {
+    await modelsReady()
+    return drawer.fit(job)
+  },
+  /** One movement of a film on its way to where a hand wants it, as far as it gets. */
+  reach: async (from: FilmJob, to: FilmJob, what: string, slide: boolean) => {
+    await modelsReady()
+    return drawer.reach(from, to, what, slide)
+  },
   faults: (job: FilmJob, formats: FormatId[]) => inTurn(async () => drawer.faults(job, formats)),
   /** What is wrong with a realistic mockup, and how far its devices can be moved. */
   look: (job: FilmJob, formats: FormatId[]) => inTurn(async () => drawer.look(job, formats)),

@@ -1,6 +1,6 @@
 /** Draws and writes films. The interface, scripts and later the command line all come through here. */
 
-import type { Faults, Looked, Said } from '@storelit/core'
+import { type Faults, type Fitted, heldInWords, type Looked, type Said } from '@storelit/core'
 import { encodePng } from '@storelit/export'
 import { openRecording, type Recording, writeFilm } from '@storelit/export/video'
 import {
@@ -24,7 +24,7 @@ import { blankPicture, DROP } from './blank'
 import { clashesOf, outliner } from './clash'
 import { createExaminer, type Examiner, faultsOf, type Spot } from './faults'
 import type { Point } from './geometry'
-import { createLimits, type Fitted, type Held } from './limits'
+import { createLimits } from './limits'
 import type { Mark, Marks } from './marks'
 import { type ScreenPicture, type Screens, screenOn } from './sets'
 import { createStage } from './stage'
@@ -92,7 +92,7 @@ export interface FrameSize {
   /** Asked while light is traced, with the part of it that was followed, 0 to 1. True ends the drawing with `Stopped`. */
   stop?: (part: number) => boolean
 }
-export { type Fitted, type Held, type Mark, type Marks, type Spot, Stopped }
+export { type Mark, type Marks, type Spot, Stopped }
 
 /** `tracing` fetches what traced light needs. Without it every film is drawn the quick way. */
 export function filmDrawer(media: (key: string) => Media | undefined, tracing?: () => Promise<TracerOptions>) {
@@ -308,15 +308,22 @@ export function filmDrawer(media: (key: string) => Media | undefined, tracing?: 
     },
     /** What is wrong with a studio picture in these shapes, or where words of a film meet a device. */
     faults(job: FilmJob, formats: readonly FormatId[]): Faults {
-      const { film } = inPlace(job)
+      const { film, held } = fit(job)
       const aspects = aspectsOf(job)
       if (!film.kit)
         return {
           seen: [],
-          problems: clashesOf(film, aspects, formats).map(
-            ({ format, shot, device, at }) =>
-              `${format}: "${device}" comes into the words of shot "${shot}" at ${at.toFixed(1)} s. Move one of them, or let the words come later.`,
-          ),
+          problems: [
+            ...heldInWords(
+              film.shots.map((s) => s.id),
+              held,
+            ),
+            // Only films with words have something to come into.
+            ...(isWorded(film) ? clashesOf(film, aspects, formats) : []).map(
+              ({ format, shot, device, at }) =>
+                `${format}: "${device}" comes into the words of shot "${shot}" at ${at.toFixed(1)} s. Move one of them, or let the words come later.`,
+            ),
+          ],
         }
       return faultsOf(
         film,

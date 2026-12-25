@@ -139,6 +139,39 @@ test('an agent gives one scene of a film a capture of its own, and reads what ev
   expect(wrong.err).toContain('close.phone')
 })
 
+test('an agent moves devices and the camera of a film, as far as there is room', async () => {
+  await json('create', 'Moves', '--type', 'android')
+  await json('add', 'Moves', 'fixtures/samples/loam/phone-1-today.png', '--device', 'samsung-ultra')
+  const hero = 'cinematics/samsung-ultra/hero'
+  const keysOf = async (address: string) => (await json('show', 'Moves', address)).keys
+  const usual = await keysOf(hero)
+  const change = {
+    'close.start': { camera: { orbit: -25 } },
+    'close.end': { phone: { turn: 20, at: 1 }, camera: { ease: 'settle' } },
+  }
+  const { now } = await json('set', 'Moves', hero, JSON.stringify({ keys: change }))
+  expect(now.held).toBeUndefined()
+  expect(now.keys['close.start'].camera.orbit).toBe(-25)
+  expect(now.keys['close.end']).toMatchObject({ phone: { turn: 20, at: 1 }, camera: { ease: 'settle' } })
+  const { limits } = await json('show', 'Moves', hero, '--scene', 'close')
+  expect(limits['close.end'].camera.zoom).toEqual([10, 800])
+  await json('set', 'Moves', hero, '{"keys":null}')
+  expect(await keysOf(hero)).toEqual(usual)
+
+  // In Glide the phone leans on a stone.
+  const glide = 'cinematics/samsung-ultra/glide'
+  const { out } = await storelit(['set', 'Moves', glide, '{"keys":{"glide":{"phone":{"turn":40}}}}'])
+  expect(out).toMatch(/"phone" in glide and settle goes \d+% of the way that was asked for, as "\S+" is in its way\./)
+  const stands = (await keysOf(glide)).glide.phone.turn
+  expect(stands).toBeGreaterThan(0)
+  expect(stands).toBeLessThan(40)
+  const [checked] = await json('check', 'Moves', glide)
+  expect(checked.faults.join()).toContain('is in its way')
+
+  const wrong = await storelit(['set', 'Moves', glide, '{"keys":{"glide":{"phone":{"up":5}}}}'])
+  expect(wrong.err).toContain('It stands on something there')
+})
+
 test('an agent writes a film with camera moves of its own', async () => {
   await json('create', 'Agent', '--type', 'android')
   await json('add', 'Agent', 'fixtures/samples/loam/phone-1-today.png')

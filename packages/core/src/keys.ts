@@ -116,28 +116,64 @@ export function heldBy(
   return { nth, end: 'start' }
 }
 
+/** Without what says when and how, which belongs to one movement. */
+const poseOf = ({ at: _, ease: __, off: ___, ...pose }: Kept): Kept => pose
+/**
+ * How far each device is from where the film has it, at both ends of a scene. Without a cut it stays as the scene before
+ * left it, and one that stands still has one place all along.
+ */
+function changesIn(made: Film, keys: Keys, places: readonly string[]) {
+  let left = new Map<string, Kept>()
+  return made.shots.map((shot, nth) => {
+    const all = new Map<string, Record<End, Kept>>()
+    for (const d of made.devices) {
+      if (shot.hide.includes(d.id)) continue
+      const own = (end: End) => {
+        const kept = keys(places[nth]!, d.id, end)
+        return kept && poseOf(kept)
+      }
+      const carried = comesFrom(made, nth, d.id) ? (left.get(d.id) ?? {}) : undefined
+      const start = carried ?? own('start') ?? {}
+      const goesOn = carried || !hasMove(made, keys, places, nth, d.id)
+      all.set(d.id, {
+        start: countsFor(made, nth, d, 'start', start),
+        end: countsFor(made, nth, d, 'end', { ...(goesOn ? start : {}), ...own('end') }),
+      })
+    }
+    left = new Map([...all].map(([id, { end }]) => [id, end]))
+    return all
+  })
+}
+/** What a device has at one end of a scene without a keyframe of its own there: what the scene before left. */
+export function carriedTo(made: Film, keys: Keys, places: readonly string[], nth: number, device: string, end: End) {
+  if (!comesFrom(made, nth, device)) return {}
+  return changesIn(made, keys, places)[end === 'end' ? nth : nth - 1]!.get(device)![end === 'end' ? 'start' : 'end']
+}
+/** The end of a movement that is added to something that stood still: nothing is seen of it until one of its ends is changed. */
+export function addedEnd(made: Film, keys: Keys, places: readonly string[], nth: number, what: string): Kept {
+  const from = heldBy(made, keys, places, nth, what, 'start')
+  // A device takes along what the scene before leaves by itself.
+  const isAlong = what !== CAMERA && comesFrom(made, nth, what)
+  return { ...(isAlong ? {} : poseOf(keys(places[from.nth]!, what, from.end) ?? {})), at: 1 }
+}
+
 /**
  * The film as someone moved things in it. `made` is the film as the preset has it, and `places` says for each of its shots
  * which scene of the preset it is: a story that leaves some out gives them other names.
  */
 export function withKeys(made: Film, keys: Keys, places: readonly string[] = made.shots.map((s) => s.id)): Film {
   if (made.kit) return made
-  /** What was changed of each device where the scene before ends. */
-  let left = new Map<string, Kept>()
+  const changes = changesIn(made, keys, places)
   let last: Shot | undefined
   let isChanged = false
   const shots = made.shots.map((shot, nth): Shot => {
     const place = places[nth]!
-    const now = new Map<string, Kept>()
     const moves = { ...shot.moves }
     for (const d of made.devices) {
       if (shot.hide.includes(d.id)) continue
       const own = (end?: End) => keys(place, d.id, end)
-      const carried = comesFrom(made, nth, d.id) ? (left.get(d.id) ?? {}) : undefined
       const move = shot.moves[d.id]
-      const start = countsFor(made, nth, d, 'start', carried ?? own('start') ?? {})
-      const end = countsFor(made, nth, d, 'end', { ...(carried || !move ? start : {}), ...own('end') })
-      now.set(d.id, end)
+      const { start, end } = changes[nth]!.get(d.id)!
       const rest = hingeOf(d.device, d.fold)
       // What leans with its foot down does so about that, and not about its middle.
       const leans = ENDS.map((at, i) => (groundOf(made, nth, d.id, at) && numberOf([start, end][i], 'pitch')) || 0)
@@ -159,7 +195,6 @@ export function withKeys(made: Film, keys: Keys, places: readonly string[] = mad
         ...stood,
       }
     }
-    left = now
     // A scene that goes on from the one before starts with what that one ends with, where it was changed.
     const [ends, was] = [last, made.shots[nth - 1]].map((s) => s && (s.to ?? s.from))
     const from = !runsOn(made, nth)
@@ -277,7 +312,7 @@ export function framingRanges(
 const viewAt = (shot: Shot, end: End) => (end === 'end' ? (shot.to ?? shot.from) : shot.from)
 const offsetOf = (shot: Shot, device: string, end: End) => shot.moves[device]?.[end === 'end' ? 'to' : 'from']
 /** A scene's own two ways along the floor. They are the preset's, so that turning its camera moves no device. */
-const waysOf = (made: Film, nth: number) => floorAxes({ shots: [made.shots[nth]!] })
+export const waysOf = (made: Film, nth: number) => floorAxes({ shots: [made.shots[nth]!] })
 export function stanceIn(film: Film, made: Film, nth: number, device: string, end: End): Stance {
   const d = film.devices.find((d) => d.id === device)!
   const at = offsetOf(film.shots[nth]!, device, end)
@@ -301,12 +336,24 @@ export function framingIn(film: Film, nth: number, end: End, format?: 'square' |
   return { orbit: tidy(yaw), height: tidy(pitch), zoom: tidy(fill * 100), roll: tidy(roll) }
 }
 
-/** What is to be kept so that a device stands there. `made` is the film before anyone moved anything. */
-export function keptStance(made: Film, nth: number, device: string, end: End, was: Kept, to: Partial<Stance>): Kept {
+/**
+ * What is to be kept so that a device stands there. `made` is the film before anyone moved anything, and `carried` what it
+ * has there without this keyframe: see `carriedTo`.
+ */
+export function keptStance(
+  made: Film,
+  nth: number,
+  device: string,
+  end: End,
+  was: Kept,
+  to: Partial<Stance>,
+  carried: Kept = {},
+): Kept {
   const [d, own] = [made.devices.find((d) => d.id === device)!, offsetOf(made.shots[nth]!, device, end)]
   const next: Kept = { ...was }
+  const by = (part: string) => numberOf(was, part) ?? numberOf(carried, part) ?? 0
   const put = (part: string, value: number) => {
-    if (tidy(value)) next[part] = tidy(value)
+    if (tidy(value) !== (numberOf(carried, part) ?? 0)) next[part] = tidy(value)
     else delete next[part]
   }
   if (to.turn !== undefined) put('yaw', to.turn - d.place.yaw - (own?.yaw ?? 0))
@@ -315,13 +362,17 @@ export function keptStance(made: Film, nth: number, device: string, end: End, wa
   if (to.up !== undefined) put('y', to.up / 10 - (own?.y ?? 0))
   if (to.right !== undefined || to.near !== undefined) {
     const { right, near } = waysOf(made, nth)
-    const [x, z] = [(own?.x ?? 0) + (numberOf(was, 'x') ?? 0), (own?.z ?? 0) + (numberOf(was, 'z') ?? 0)]
+    const [x, z] = [(own?.x ?? 0) + by('x'), (own?.z ?? 0) + by('z')]
     const r = to.right === undefined ? x * right[0] + z * right[1] : to.right / 10
     const n = to.near === undefined ? x * near[0] + z * near[1] : to.near / 10
     put('x', r * right[0] + n * near[0] - (own?.x ?? 0))
     put('z', r * right[1] + n * near[1] - (own?.z ?? 0))
   }
-  if (to.fold !== undefined) next.fold = to.fold
+  if (to.fold !== undefined) {
+    const usual = numberOf(carried, 'fold') ?? stanceIn(made, made, nth, device, end).fold
+    if (to.fold !== usual) next.fold = to.fold
+    else delete next.fold
+  }
   return next
 }
 export function keptFraming(
@@ -334,13 +385,18 @@ export function keptFraming(
 ): Kept {
   const own = framingIn(made, nth, end, format)
   const next: Kept = { ...was }
-  const put = (part: string, value: number, usual: number) => {
-    if (tidy(value) === usual) delete next[part]
-    else next[part] = tidy(value)
+  const put = (part: string, value: number) => {
+    if (tidy(value)) next[part] = tidy(value)
+    else delete next[part]
   }
-  if (to.orbit !== undefined) put('yaw', to.orbit - own.orbit, 0)
-  if (to.height !== undefined) put('pitch', to.height - own.height, 0)
-  if (to.roll !== undefined) put('roll', to.roll - own.roll, 0)
-  if (to.zoom !== undefined) put('zoom', to.zoom / own.zoom, 1)
+  if (to.orbit !== undefined) put('yaw', to.orbit - own.orbit)
+  if (to.height !== undefined) put('pitch', to.height - own.height)
+  if (to.roll !== undefined) put('roll', to.roll - own.roll)
+  if (to.zoom !== undefined) {
+    // Finer than the rest, as a ratio of large numbers would not come out even.
+    const zoom = Math.round((to.zoom / own.zoom) * 1e7) / 1e7
+    if (zoom === 1) delete next.zoom
+    else next.zoom = zoom
+  }
   return next
 }

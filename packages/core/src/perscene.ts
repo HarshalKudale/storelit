@@ -1,8 +1,9 @@
 /** What a change says of single scenes of a film, for an agent. The rows of the editor do the same with `timeline.ts`. */
 import { aloneIn, type Film, type FilmDevice, sideOf, slotBy, slotShared } from '@storelit/films'
 import { foldingOf, type Product, SIDES, type Side } from '@storelit/schema'
-import { assetNamed, known, screenFor, stop, suitsDevice } from './change'
+import { assetNamed, screenFor, suitsDevice } from './change'
 import { type FilmChanges, isVideo, onScreen, type PlannedFilm, placeOfSlot, planFilm, screensOf } from './film'
+import { known, stop } from './refuse'
 import {
   chosenOn,
   type Screen,

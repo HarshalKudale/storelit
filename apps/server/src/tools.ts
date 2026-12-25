@@ -166,15 +166,16 @@ export const tools = (): Tool[] => [
   tool(
     {
       project: Project,
-      address: z.string().optional().describe('Whole, or only its first one or two parts'),
+      address: z.string().optional().describe('Whole, or its first one or two parts'),
+      scene: z.string().optional().describe('Of a film: adds the limits in it'),
     },
     {
       name: 'show',
       title: 'Show a project, or a preset in it',
       description:
-        'What is in a project: colours, logo, captures, headlines, and the kits it can make. With an address: the devices, the presets for one, or all that can be changed in a preset, with its limits.',
+        'What is in a project: colours, logo, captures, headlines, and its kits. With an address: devices, the presets for one, or all that can be changed in a preset.',
       reads: true,
-      command: ({ project, address }) => ['show', '--', project, ...(address ? [address] : [])],
+      command: (g) => ['show', ...options(g, 'scene'), '--', g.project, ...(g.address ? [g.address] : [])],
     },
   ),
   tool(
@@ -188,7 +189,7 @@ export const tools = (): Tool[] => [
       name: 'set',
       title: 'Change a project',
       description:
-        'Changes words, colours, templates, devices, layers, mockups, films. With an address it takes what "show" gives, as in {"phone": {"fold": 130}, "look": "sun"}, or for one film scene {"screens": {"close.phone": "a.png"}}. Give only what changes. Wrong names are refused, with the right ones. changes.md in the guide has every part.',
+        'Changes words, colours, templates, layers, mockups, films. With an address it takes what "show" gives, as in {"phone": {"fold": 130}} or in a film {"keys": {"close.end": {"phone": {"turn": 20}}}}. Give only what changes. Wrong names are refused, with the right ones. All of it is in changes.md.',
       replaces: true,
       command: ({ project, address, change }) => [
         'set',

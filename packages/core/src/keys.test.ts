@@ -3,8 +3,10 @@ import { allFilms, canLean, type Film, offsetAt, runsOn, type Shot } from '@stor
 import { type Asset, type Product, parseProduct, SCHEMA_VERSION } from '@storelit/schema'
 import { describe, expect, it } from 'vitest'
 import {
+  addedEnd,
   applyChangeAt,
   CAMERA,
+  carriedTo,
   ENDS,
   type End,
   filmDocument,
@@ -191,6 +193,43 @@ describe('keyframes', () => {
         for (const n of Object.values(keptStance(film, held.nth, what, held.end, kept, rest)))
           expect(Math.abs(n as number)).toBeLessThan(0.002)
       }
+  })
+  it('of an added movement stand each for itself, and nothing is seen of it until one is changed', () => {
+    let tried = 0
+    for (const film of told)
+      for (const [nth, shot] of film.shots.entries())
+        for (const what of [CAMERA, ...film.devices.map((d) => d.id)]) {
+          const places = place(film)
+          if (shot.hide.includes(what) || hasMove(film, read({}, film), places, nth, what)) continue
+          tried += 1
+          const held = heldBy(film, read({}, film), places, nth, what, 'start')
+          const start = { [keyOf(film, places[held.nth]!, what, held.end)]: { yaw: 10 } as Kept }
+          const end = keyOf(film, shot.id, what, 'end')
+          const still = withKeys(film, read(start, film))
+          const all = { ...start, [end]: addedEnd(film, read(start, film), places, nth, what) }
+          const added = withKeys(film, read(all, film))
+          const turn = (f: Film, at_: End) => at(f.shots[nth]!, what, at_).yaw
+          const said = `${film.id} ${shot.id} ${what}`
+          const usual = turn(film, 'end')
+          expect([turn(added, 'start'), turn(added, 'end')], said).toEqual([turn(still, 'start'), turn(still, 'end')])
+          expect(turn(added, 'end'), said).toBeCloseTo(usual + 10)
+          // Back to where the film has it, at the end alone.
+          const carried = what === CAMERA ? {} : carriedTo(film, read(all, film), places, nth, what, 'end')
+          const to = what === CAMERA ? { orbit: usual } : { turn: stanceIn(film, film, nth, what, 'end').turn }
+          const kept =
+            what === CAMERA
+              ? keptFraming(film, nth, 'end', all[end]!, to)
+              : keptStance(film, nth, what, 'end', all[end]!, to, carried)
+          const back = withKeys(film, read({ ...all, [end]: kept }, film))
+          expect(turn(back, 'start'), said).toBeCloseTo(usual + 10)
+          expect(turn(back, 'end'), said).toBeCloseTo(usual)
+          // The start of one that is not carried is changed alone.
+          if (held.nth !== nth) continue
+          const later = withKeys(film, read({ ...all, ...{ [Object.keys(start)[0]!]: { yaw: 25 } } }, film))
+          expect(turn(later, 'start'), said).toBeCloseTo(usual + 25)
+          expect(turn(later, 'end'), said).toBeCloseTo(usual + 10)
+        }
+    expect(tried).toBeGreaterThan(60)
   })
   it('keep the foot down of what stands on something, and leave free what is in the air', () => {
     const seen = { stands: 0, floats: 0 }

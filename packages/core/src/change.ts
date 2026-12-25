@@ -111,8 +111,10 @@ import {
   templatesOf,
   withScreen,
 } from './index'
+import { describeKeys, describeLimits, type Fitted, heldInWords, KeysChange, SeenChange, withMoves } from './moves'
 import { describeScenes, nameOfSlot, withScreens } from './perscene'
 import { changedQuality, kindOf, PRESET_IDS, qualityInWords, RESOLUTION_IDS, SAMPLES, SPEEDS } from './quality'
+import { known, only, problemsOf, stop } from './refuse'
 import { isClose, slotIn } from './story'
 import { LEANS, type Looked, sceneOf, studioDocument, turnsOf, withStudioDocument } from './studio'
 import { withCaption, withWords } from './words'
@@ -121,14 +123,6 @@ const Color = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Give a colour as #rrggbb.')
 /** A file name, null for left empty on purpose, or "auto". */
 const Choice = z.string().nullable()
 
-/** An object with only these keys. A wrong one is answered with the right ones. */
-export const only = <T extends z.ZodRawShape>(shape: T) =>
-  z.strictObject(shape, {
-    error: (e) =>
-      e.code === 'unrecognized_keys'
-        ? `There is no ${e.keys.map((k) => `"${k}"`).join(' or ')} here. There are: ${Object.keys(shape).join(', ')}.`
-        : undefined,
-  })
 const names = (ids: readonly DeviceId[]) => [...new Set(ids.map(publicId))].join(', ')
 /**
  * A device by any name it has. It stays the name that was given, since a change may be read twice, and `asked` says
@@ -265,22 +259,6 @@ export const Change = only({
   cinematics: FilmChange.optional(),
 })
 export type Change = z.infer<typeof Change>
-/** What went wrong in reading data, a line for each. */
-export const problemsOf = (e: z.ZodError, at: string[] = []) =>
-  e.issues
-    .map(({ path, message }) => (at.length + path.length ? `${[...at, ...path].join('.')}: ${message}` : message))
-    .join('\n')
-
-export const stop = (message: string): never => {
-  throw new Error(message)
-}
-/** The thing called `id`, or an error that says what there is. */
-export function known<T>(what: string, id: string, all: readonly T[], idOf: (t: T) => string): T {
-  return (
-    all.find((t) => idOf(t) === id) ??
-    stop(`There is no ${what} "${id}". There are: ${all.map(idOf).join(', ') || 'none'}.`)
-  )
-}
 export const knownKit = (id: string): Kit =>
   kitById(id) ??
   stop(`There is no kit "${id}". There are: ${[...kits.map((k) => k.id), MOCKUPS.id, CINEMATICS].join(', ')}.`)
@@ -585,6 +563,17 @@ function opened(there: Product, kit: StageId, from: Made, change: Opening): { pr
 /** The one for open phones also stays for as long as a keyframe opens one. */
 const layoutAfter = (there: Product, from: Made, angles: Record<string, number>) =>
   opensIn(there, from) ? (hasScreen(from, 'inner') ? from : twinOf(from)!) : layoutFor(from, angles)
+/** The product in the layout that its angles ask for, once keyframes were changed. Every phone rests as it did. */
+export function relaid(there: Product, kit: StageId, from: Made): { product: Product; made: Made } {
+  const twin = isScene(from) && !from.kit ? twinOf(from) : undefined
+  if (!twin) return { product: there, made: from }
+  const angles = Object.fromEntries(
+    Object.entries(hingesIn(there, { kit, made: from })).map(([id, hinge]) => [id, hinge.now]),
+  )
+  const made = layoutAfter(there, from, angles)
+  if (made === from) return { product: there, made }
+  return { product: withAngles(withAngles(alongTo(there, from, made), from, angles), twin, angles), made }
+}
 /** Refuses an angle past the one where a screen comes on that has no capture, while the other one does. */
 function reachable(there: Product, kit: StageId, made: Made, change: Opening, named = (key: string) => key) {
   if (!anglesAfter(there, kit, made, change)) return
@@ -835,7 +824,11 @@ const NOT_AT: Record<string, string> = {
   devices: 'Name the device itself, as in {"phone": {"turn": -12}}.',
   film: 'The address says the film.',
   template: 'The address says the preset.',
-  keys: 'Keyframes cannot be set yet. A film moves as its preset does.',
+}
+/** What only a film has at its address. */
+const IN_FILM: Record<string, string> = {
+  keys: 'Only films have keyframes. A device of a mockup is moved by its name, as in {"phone": {"turn": -12}}.',
+  seen: 'Only films have scenes, in which a device is there or not.',
 }
 const MOVES = ['turn', 'lean', 'right', 'near'] as const
 /** Further than this a device shows nothing of its screen, or falls over. */
@@ -852,12 +845,15 @@ export const placesIn = (made: Made): string[] =>
 /** The product with a preset changed on the device of its address, and nowhere else. */
 export function applyChangeAt(product: Product, asked: At, input: unknown, mine: Partial<Own> = {}): Product {
   if (typeof input !== 'object' || !input || Array.isArray(input)) return stop('A change is an object.')
+  const { keys, seen, ...others } = input as Record<string, unknown>
   const { kit } = asked
   const at = laidOut(product, asked)
   const names = placesIn(at.made)
   const devices: Record<string, DeviceAt> = {}
   const rest: Record<string, unknown> = {}
-  for (const [key, value] of Object.entries(input)) {
+  const isInFilm = isScene(at.made) && !at.made.kit
+  if (!isInFilm) for (const key of Object.keys(input)) if (IN_FILM[key]) stop(`${key}: ${IN_FILM[key]}`)
+  for (const [key, value] of Object.entries(others)) {
     if (names.includes(key)) {
       if (value && typeof value === 'object')
         for (const [part, reason] of Object.entries(NOT_AT)) if (part in value) stop(`${key}.${part}: ${reason}`)
@@ -876,7 +872,9 @@ export function applyChangeAt(product: Product, asked: At, input: unknown, mine:
   const parts = Object.keys(schema.shape).filter((k) => !NOT_AT[k])
   for (const key of Object.keys(rest))
     if (!parts.includes(key))
-      stop(`There is no "${key}" at ${addressOf(at)}. There are: ${[...names, ...parts].join(', ')}.`)
+      stop(
+        `There is no "${key}" at ${addressOf(at)}. There are: ${[...names, ...parts, ...(isInFilm ? Object.keys(IN_FILM) : [])].join(', ')}.`,
+      )
 
   // The angles pick the screens that are on, and with them the layout.
   const angles: Opening = {
@@ -895,7 +893,11 @@ export function applyChangeAt(product: Product, asked: At, input: unknown, mine:
       : changedFilm(there, made, readAs(FilmChange, change), mine.films ?? [])
     : changeKits(there, kit, { template: made.id, ...change }, mine, true)
   reachable(there, kit, made, angles, (key) => key.split('/').at(-1)!)
-  return outside(product, to, there)
+  if (keys === undefined && seen === undefined) return outside(product, to, there)
+  const moves = readAs(only({ keys: KeysChange.optional(), seen: SeenChange.optional() }), { keys, seen })
+  there = withFilmDocument(there, withMoves(there, made as Film, filmDocument(there), moves))
+  const laid = relaid(there, kit, made)
+  return outside(product, { ...at, made: laid.made }, laid.product)
 }
 const readAs = <T extends z.ZodType>(schema: T, given: unknown): z.output<T> => {
   const found = schema.safeParse(given)
@@ -929,7 +931,7 @@ function stagedAt(
     if (asks.length && moved !== undefined) stop(`${id}: "moved" replaces ${asks.join(' and ')}. Use one of them.`)
     if ((asks.length || moved !== undefined) && !film.kit)
       stop(
-        `${id}.${asks[0] ?? 'moved'}: A device cannot be moved in a film yet, as it moves along the scenes. It can in realistic mockups.`,
+        `${id}.${asks[0] ?? 'moved'}: In a film a device moves along the scenes. Say where it is in one of them, as in {"keys": {"${film.shots[0]!.id}.end": {"${id}": {"${asks[0] ?? 'turn'}": 20}}}}.`,
       )
     within(`${id}.turn`, move.turn, turnsOf(film, d))
     if (canLean(d)) within(`${id}.lean`, move.lean, LEANS)
@@ -1016,9 +1018,18 @@ const FACING = [-80, 80] as const
 const TIPPED = [-90, 90] as const
 /**
  * A preset on the device of its address, for an agent: what can be changed there, each value as `applyChangeAt` takes
- * it, with its limits. `room` is how far devices can go, measured by the page that draws them.
+ * it, with its limits. `room` is how far devices can go, measured by the page that draws them, and `fitted` the film as
+ * that page draws it. How far a film's keyframes can go is told of one scene, as there are many.
  */
-export function describeAt(product: Product, asked: At, room?: Looked['room']) {
+export function describeAt(
+  product: Product,
+  asked: At,
+  {
+    room,
+    fitted,
+    scene,
+  }: { room?: Looked['room'] | undefined; fitted?: Fitted | undefined; scene?: string | undefined } = {},
+) {
   const at = laidOut(product, asked)
   const { kit, device, made } = at
   const there = inside(product, at)
@@ -1135,7 +1146,14 @@ export function describeAt(product: Product, asked: At, room?: Looked['room']) {
       }),
     ),
     screens,
-    ...(made.kit ? {} : { scenes: describeScenes(made, doc, planned) }),
+    ...(made.kit
+      ? {}
+      : {
+          scenes: describeScenes(made, doc, planned),
+          keys: describeKeys(there, made, doc, planned, fitted?.film),
+          ...(scene ? { limits: describeLimits(there, made, doc, planned, scene) } : {}),
+          ...(fitted?.held.length ? { held: heldInWords(planned.places, fitted.held) } : {}),
+        }),
     fits: inFilms,
     folder: `exports/${planned.folder}`,
   }

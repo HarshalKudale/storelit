@@ -525,8 +525,11 @@ describe('a change at an address', () => {
     expect(no(scene, { use: { phone: 'ipad' } })).toThrow(/address says the device/)
     expect(no(scene, { phone: { device: 'ipad' } })).toThrow(/phone\.device: The address says/)
     expect(no(scene, { laptop: { turn: 1 } })).toThrow(/no "laptop" at mockups\/iphone\/leaf-shade.*phone, look, theme/)
-    expect(no(clip, { phone: { turn: 5 } })).toThrow(/cannot be moved in a film yet/)
-    expect(no(clip, { keys: {} })).toThrow(/Keyframes cannot be set yet/)
+    expect(no(clip, { phone: { turn: 5 } })).toThrow(
+      /moves along the scenes.*"keys": \{"turn\.end": \{"phone": \{"turn": 20/,
+    )
+    expect(no(scene, { keys: {} })).toThrow(/Only films have keyframes/)
+    expect(no(scene, { seen: {} })).toThrow(/Only films have scenes/)
     expect(no(clip, { phone: { screen: { first: 'a.png' } } })).toThrow(/screens.*turn\.phone/)
     expect(no(clip, { phone: { fold: 90 } })).toThrow(/"iphone" does not fold.*apple-duo, samsung-fold/)
     expect(no(plain, { phone: { right: 3 } })).toThrow(/"layers" moves it/)
