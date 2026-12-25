@@ -61,6 +61,10 @@ export async function selectDevice(page: Page, name: string) {
 /** What the selected device shows, and the captures that it could. A folding phone has two of them. */
 export const screenOf = (page: Page, which: 'Screen' | 'Outer screen' | 'Inner screen' = 'Screen') =>
   page.getByRole('region', { name: which, exact: true })
+/** The row of screens below a film, and one device in one of its scenes. */
+export const screensRow = (page: Page) => page.getByRole('region', { name: 'Screens' })
+export const cell = (page: Page, device: string, scene: string) =>
+  screensRow(page).getByRole('button', { name: new RegExp(`^${device} in ${scene}:`) })
 /** One of the numbers of where the selected device stands, or how far it is open. */
 export const number = (page: Page, name: 'Turn' | 'Lean back' | 'Sideways' | 'Forward' | 'Opened') =>
   page.getByRole('spinbutton', { name, exact: true })

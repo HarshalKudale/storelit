@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
-import { number, path, picks, screenOf, selectDevice, setTo, toDevice } from './pages'
+import { cell, number, path, picks, screenOf, selectDevice, setTo, toDevice } from './pages'
 
 /** Folding phones have store pictures, mockups and films made for them. */
 const folder = (of: string) => readdirSync(`fixtures/folding/${of}`).map((f) => `fixtures/folding/${of}/${f}`)
@@ -132,23 +132,27 @@ test('a foldable is one device, and how far it is open says which screen is on',
   const hinge = page.getByRole('region', { name: 'Hinge' })
   const opened = number(page, 'Opened')
   await toDevice(page, 'Cinematics', 'Google Pixel Style', 'Turntable')
-  await expect(screens.getByText('phone-1-today.png')).toBeVisible()
+  await expect(screens).toContainText('phone-1-today.png')
   await expect(hinge).toHaveCount(0)
 
   // One card for both screens.
   await toDevice(page, 'Cinematics', 'Samsung Fold Style', 'Podium')
   await expect(picks(page).getByRole('link', { name: /^Podium/ })).toHaveCount(1)
-  await expect(screens.getByText('cover-1-today.png')).toBeVisible()
+  await expect(screens).toContainText('cover-1-today.png')
   await expect(opened).toHaveValue('0')
   // The captures of its inner screen are not called those of another device.
-  await expect(screens).toContainText(/\d+ are for its other screen\. \d+ are for other devices\./)
+  await cell(page, 'Phone, outer screen,', 'Turn').click()
+  await expect(screenOf(page, 'Outer screen')).toContainText(
+    /\d+ are for its other screen\. \d+ are for other devices\./,
+  )
+  await page.keyboard.press('Escape')
   for (const [angle, name] of [
     [90, 'cover-1-today.png'],
     [91, 'inner-1-today.png'],
     [110, 'inner-1-today.png'],
   ] as const) {
     await setTo(opened, angle)
-    await expect(screens.getByText(name)).toBeVisible()
+    await expect(screens).toContainText(name)
     await expect(hinge).toContainText(angle > 90 ? 'Inner screen on' : 'Outer screen on')
   }
   await expect(picks(page).getByRole('link', { name: /^Podium/ })).toHaveAttribute('aria-current', 'page')
@@ -158,9 +162,9 @@ test('a foldable is one device, and how far it is open says which screen is on',
   expect(project('Reel fold').cinematics.filmId).toBe('')
   await page.reload()
   await expect(opened).toHaveValue('110')
-  await expect(screens.getByText('inner-1-today.png')).toBeVisible()
+  await expect(screens).toContainText('inner-1-today.png')
   await setTo(opened, 0)
-  await expect(screens.getByText('cover-1-today.png')).toBeVisible()
+  await expect(screens).toContainText('cover-1-today.png')
 
   // One in flat colour has a hinge for each phone in it, and one can be open beside a shut one.
   await toDevice(page, 'Mockups', 'Samsung Fold Style', 'Together')

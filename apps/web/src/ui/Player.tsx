@@ -3,6 +3,7 @@ import { coverOf, FORMATS, type FormatId, FPS, framesOf } from '@storelit/films'
 import { type ReactNode, type RefObject, useEffect, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { filmWorker, supplyFilm } from '../worker/film'
+import { Lanes } from './Timeline'
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 /** Part of the full size, along one side, that is drawn while things move: usual, and where that is too slow. */
@@ -24,6 +25,9 @@ export function Player({
   jump,
   traced,
   mark,
+  tools,
+  rows,
+  rail,
 }: {
   planned: PlannedFilm
   /** Follows light once it stands still, as the export will. */
@@ -38,6 +42,11 @@ export function Player({
   jump: RefObject<(second: number) => void>
   /** Lies over the picture. */
   mark: ReactNode
+  /** At the end of the bar with the button that plays it. */
+  tools: ReactNode
+  /** What lines up with the time, and the least width of that in pixels. */
+  rows: ReactNode
+  rail: number
 }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const { film } = planned.job
@@ -221,31 +230,32 @@ export function Player({
         >
           {playing ? 'Pause' : 'Play'}
         </button>
-        <input
-          type="range"
-          aria-label="Time"
-          className="min-w-0 grow accent-pick"
-          min={0}
-          max={frames - 1}
-          value={Math.min(frame, frames - 1)}
-          disabled={held}
-          onChange={(e) => {
-            touched.current = performance.now()
-            setPlaying(false)
-            fresh.current = false
-            move(Number(e.target.value))
-          }}
-        />
+        <span className="whitespace-nowrap tabular-nums text-dim">
+          <b className="font-medium text-text">{(Math.min(frame, frames - 1) / FPS).toFixed(1)}</b> /{' '}
+          {(frames / FPS).toFixed(1)} s
+        </span>
         <span
-          className="text-right whitespace-nowrap text-dim max-md:hidden"
+          className="min-w-0 grow truncate text-dim max-md:invisible"
           title="The preview shows every picture and takes the time it needs. The exported film runs at full speed."
         >
           {playing && speed ? `Preview ${speed} fps` : ''}
         </span>
-        <span className="w-20 text-right whitespace-nowrap tabular-nums text-dim">
-          {(Math.min(frame, frames - 1) / FPS).toFixed(1)} / {(frames / FPS).toFixed(1)} s
-        </span>
+        {tools}
       </div>
+      <Lanes
+        frame={Math.min(frame, frames - 1)}
+        frames={frames}
+        held={held}
+        rail={rail}
+        onMove={(to) => {
+          touched.current = performance.now()
+          setPlaying(false)
+          fresh.current = false
+          move(to)
+        }}
+      >
+        {rows}
+      </Lanes>
     </div>
   )
 }

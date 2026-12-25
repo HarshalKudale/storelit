@@ -542,8 +542,6 @@ export function hingeThere(
   return hingeWith(d.device, d.fold, { cover: has('cover'), inner: has('inner') })
 }
 
-/** The screens that are seen in a film as someone changed it, also in the scenes that a story leaves out. */
-export const screensSeen = (product: Product, film: Film, doc: FilmChanges) => slotsOf(stagedFilm(product, film, doc))
 /**
  * The plan of a picture while a hand opens or shuts one of its phones: with what is on both screens, so that one can
  * fade into the other. A phone with something on one screen only stays as it is.

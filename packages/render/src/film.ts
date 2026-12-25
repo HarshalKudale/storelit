@@ -254,7 +254,7 @@ export function filmDrawer(media: (key: string) => Media | undefined, tracing?: 
   }
   return {
     /** Where every screen's device is in a picture of this width / height, the nearest first. See `outliner`. */
-    outlines(job: FilmJob, time: number, ratio: number): { slot: string; outline: Point[] }[] {
+    outlines(job: FilmJob, time: number, ratio: number): { device: string; slot: string; outline: Point[] }[] {
       const { film } = job
       const { shot } = shotAt(film, time)
       const devices = outliner(film, aspectsOf(job))
@@ -265,7 +265,7 @@ export function filmDrawer(media: (key: string) => Media | undefined, tracing?: 
           .map(({ device, fold, outline }) => {
             const slot = shot.slots[device] ?? film.devices.find((d) => d.id === device)!.slot
             // Of a folding phone the screen that is on at that moment.
-            return { slot: fold === undefined ? slot : slotBy(slot, sideAt(fold)), outline }
+            return { device, slot: fold === undefined ? slot : slotBy(slot, sideAt(fold)), outline }
           })
       } finally {
         devices.clear()

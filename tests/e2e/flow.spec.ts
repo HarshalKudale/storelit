@@ -2,7 +2,20 @@ import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, type Locator, type Page, test } from '@playwright/test'
 import { BufferSource, Input, MP4 } from 'mediabunny'
-import { captures, path, pick, remove, saveAs, screenOf, sections, selectDevice, toArea, toDevice, uses } from './pages'
+import {
+  captures,
+  cell,
+  path,
+  pick,
+  remove,
+  saveAs,
+  screenOf,
+  sections,
+  selectDevice,
+  toArea,
+  toDevice,
+  uses,
+} from './pages'
 
 const phones = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `fixtures/phone-${n}.png`)
 const desktops = [1, 2, 3, 4, 5].map((n) => `fixtures/desktop-${n}.png`)
@@ -568,28 +581,35 @@ test('cinematics play a recording, and changes to a film are kept for its device
   const screens = page.getByRole('region', { name: 'Screens' })
   const light = page.getByRole('combobox', { name: 'Light' })
   await expect(screens).toContainText('phone.mp4')
-  await page.getByLabel('Starts at').fill('2')
+  const starts = page.getByLabel('Starts at')
+  const back = page.getByRole('button', { name: 'Back to the film' })
+  await cell(page, 'Phone', 'Turn').click()
+  await starts.fill('2')
+  await back.click()
   const usual = await light.inputValue()
   await light.selectOption('glow')
-  await page.getByRole('button', { name: 'Change Phone 1' }).click()
+  await cell(page, 'Phone', 'Turn').click()
   await page.getByRole('button', { name: 'Use phone-1.png' }).click()
   await expect(screens).toContainText('phone-1.png')
   await page.getByRole('button', { name: 'Undo' }).click()
-  await expect(screens).toContainText('phone.mp4')
-  await expect(page.getByLabel('Starts at')).toHaveValue('2')
+  await expect(cell(page, 'Phone', 'Turn')).toHaveAccessibleName(/phone\.mp4/)
+  await expect(starts).toHaveValue('2')
+  await back.click()
   await expect(page.getByRole('status').filter({ hasText: /^Saved$/ })).toBeVisible()
 
   // Another phone has captures of its own, and there are none yet. Its film is as it came.
   await toDevice(page, 'Cinematics', 'Samsung Ultra Style', 'Hero')
   await expect(page.getByText(/^This film needs a recording or screenshot for “Samsung Ultra/)).toBeVisible()
-  await expect(screens).toContainText('2 are for other devices.')
   await expect(light).toHaveValue(usual)
+  await cell(page, 'Phone', 'Turn').click()
+  await expect(page.getByRole('region', { name: 'Screen', exact: true })).toContainText('2 are for other devices.')
 
   await toDevice(page, 'Cinematics', 'Google Pixel Style', 'Hero')
   await page.reload()
   await expect(path(page)).toContainText('Hero')
   await expect(light).toHaveValue('glow')
-  await expect(page.getByLabel('Starts at')).toHaveValue('2')
+  await cell(page, 'Phone', 'Turn').click()
+  await expect(starts).toHaveValue('2')
 })
 
 /** The short film that was added for the tests as a data file only, in one format. In plain light: soft light takes minutes without a graphics card. */
@@ -617,7 +637,7 @@ const exportsOf = (project: string) => join('test-results-app/home', project, 'e
 
 test('a moment of a film is saved as a large picture', async ({ page }) => {
   await dummyFilm(page, 'Still')
-  await page.getByRole('button', { name: 'Save this moment as PNG' }).click()
+  await page.getByRole('button', { name: 'Save Frame' }).click()
   await expect(page.getByRole('dialog', { name: 'Export result' })).toContainText('1 file written', {
     timeout: 120_000,
   })

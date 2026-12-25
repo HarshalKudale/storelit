@@ -59,6 +59,22 @@
   .edit-kit .picks { @apply gap-0 p-0; }
   .insp { @apply overflow-auto border-l border-edge bg-panel; }
 
+  /* The rows below a film. All of them are as wide as its time, and what stands in one is where it is in that. */
+  .lanes { @apply grid max-h-[45%] shrink-0 grid-cols-[4.5rem_minmax(var(--rail),1fr)_auto] overflow-auto border-t border-edge bg-panel pr-3 pb-2 text-[11px]; }
+  .lane { @apply col-span-full grid grid-cols-subgrid; }
+  .tag { @apply sticky left-0 z-10 flex items-center bg-panel pl-3 text-dim; }
+  .rail { @apply relative; }
+  .rail::after { @apply pointer-events-none absolute inset-y-0 z-5 w-px bg-pick content-['']; left: var(--at); }
+  /* The middle of its handle is where the moment is, also at both ends. */
+  .scrub { @apply absolute inset-y-0 -left-1.5 z-5 m-0 w-[calc(100%+0.75rem)] cursor-pointer appearance-none bg-transparent disabled:cursor-default disabled:opacity-40; }
+  .rail:has(> .scrub)::before { @apply absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-sunk content-['']; }
+  .scrub::-webkit-slider-thumb { @apply size-3 appearance-none rounded-full border-0 bg-pick; }
+  .scrub::-moz-range-thumb { @apply size-3 rounded-full border-0 bg-pick; }
+  .scene { @apply absolute inset-y-0.5 cursor-pointer border-l border-line px-1.5 text-left hover:bg-head disabled:cursor-default; }
+  .cells { @apply absolute inset-y-0.5 flex gap-0.5 pr-0.5; }
+  .cell { @apply @container relative flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-edge bg-head px-0.5 hover:border-dim disabled:cursor-default aria-pressed:border-pick aria-pressed:bg-picked; }
+  .cell-name { @apply hidden min-w-0 truncate @min-[6.5rem]:block; }
+
   @media (width < 80rem) {
     .edit { @apply grid-cols-[minmax(0,1fr)_16rem] grid-rows-[auto_minmax(0,1fr)]; }
     .picks { @apply col-span-full auto-cols-[6.75rem] grid-flow-col overflow-x-auto overflow-y-hidden border-r-0 border-b px-2.5 py-1.5; }
@@ -91,6 +107,8 @@
     .edit-kit { @apply grid-cols-[minmax(0,1fr)]; }
     .edit-kit .picks { @apply auto-cols-[9rem]; }
     .insp { @apply border-t border-l-0; }
+    .lanes { @apply grid-cols-[3.75rem_minmax(var(--rail),1fr)_auto]; }
+    .tag { @apply pl-2; }
     .ico { @apply size-11; }
     .seg { @apply order-last my-1 w-full; }
     .seg > button { @apply h-10 flex-1 px-1.5; }

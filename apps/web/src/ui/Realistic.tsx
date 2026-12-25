@@ -230,7 +230,7 @@ export function Realistic({ scene, ...open }: Open & { scene: Film }) {
   // Folding phones by the screen that is on, which the scene itself need not say.
   const { devices } = planned.job.film
   const { slot } = devices.find((d) => d.id === selected) ?? devices[0]!
-  const { aim, shapesOf } = useStageAim(scene, planned, slot, doc)
+  const { aim, shapesOf } = useStageAim(scene, planned, () => slot, doc)
   const drops = useDrops({
     aim,
     held: exporting,

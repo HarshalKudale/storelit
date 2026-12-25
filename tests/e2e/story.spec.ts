@@ -7,7 +7,7 @@ import { promisify } from 'node:util'
 import { chromium, expect, type Page, test } from '@playwright/test'
 import { BufferSource, Input, MP4 } from 'mediabunny'
 import { decodePng } from '../../packages/export/src/png'
-import { path, pick, toDevice } from './pages'
+import { cell, path, pick, toDevice } from './pages'
 
 /** Promo films: made from captures and a logo alone, in the editor and by command. */
 const work = mkdtempSync(join(tmpdir(), 'ak-story-'))
@@ -189,8 +189,9 @@ test('the words of a promo film are its own, and come back with undo and after a
   await expect(first).toHaveValue('For this film alone')
 
   // A capture that is left out takes its scene with it.
-  const screens = page.getByRole('region', { name: 'Screens' })
-  await screens.getByRole('button', { name: 'Leave out' }).last().click()
+  await cell(page, 'Phone', 'Two').click()
+  await page.getByRole('button', { name: 'Leave This Scene Out' }).click()
+  await page.keyboard.press('Escape')
   await expect(words.getByLabel('Title, phone-2.png')).toHaveCount(0)
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect(words.getByLabel('Title, phone-2.png')).toHaveCount(1)
