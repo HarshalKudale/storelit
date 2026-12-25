@@ -49,13 +49,16 @@ let dirty = false
 /** Something else has saved the project. */
 let stale = false
 let opened = 0
-let lastMerge = { key: '', at: 0 }
+let lastMerge = { key: '', at: 0, page: '' }
 let gestures = 0
 /** What joins everything that one hand does until it lets go, however long it rests in between. */
 export const newGesture = () => `${GESTURE}${++gestures}`
 const GESTURE = 'gesture-'
+/** The same control on another page is another one, however soon it is used. */
 const joins = (merge: string) =>
-  merge !== '' && lastMerge.key === merge && (merge.startsWith(GESTURE) || performance.now() - lastMerge.at < 800)
+  merge !== '' &&
+  lastMerge.key === merge &&
+  (merge.startsWith(GESTURE) || (lastMerge.page === location.hash && performance.now() - lastMerge.at < 800))
 /** A change that is still being worked out, and the `merge` that it will come with. */
 let coming: { merge: string; callOff(): void } | undefined
 /** Whoever works out a change says so, and when it is done. Undone meanwhile, it must not come after all. */
@@ -233,7 +236,7 @@ export const useStore = create<State>((set, get) => ({
     if (!current) return
     const product = change(current)
     const joined = joins(merge)
-    lastMerge = { key: merge, at: performance.now() }
+    lastMerge = { key: merge, at: performance.now(), page: location.hash }
     set((s) => ({ product, past: joined ? s.past : [...s.past.slice(-99), current], future: [] }))
     schedule()
   },
@@ -247,7 +250,7 @@ export const useStore = create<State>((set, get) => ({
     const { past, product, future } = get()
     const previous = past.at(-1)
     if (!previous || !product) return
-    lastMerge = { key: '', at: 0 }
+    lastMerge = { key: '', at: 0, page: '' }
     set({ product: previous, past: past.slice(0, -1), future: [product, ...future] })
     schedule()
   },
