@@ -236,8 +236,8 @@ export function Realistic({ scene, ...open }: Open & { scene: Film }) {
     held: exporting,
     onDrop: (on) => setSelected(devices.find((d) => bothBy(d.slot).includes(on.slot))?.id),
   })
-  // The list also waits for a drag, or the device under the pointer would be found seconds later.
-  const busy = drops.over ? 'quick' : drawing
+  // The list also waits for a drag, or the device under the pointer would be found seconds later, and for a hand.
+  const busy = drops.over || hand.on ? 'quick' : drawing
   useEffect(() => onBusy({ drawing: busy, exporting }), [onBusy, busy, exporting])
 
   const ratio = PICTURES[format].width / PICTURES[format].height

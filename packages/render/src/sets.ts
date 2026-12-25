@@ -19,7 +19,7 @@ import {
   shotAt,
   type Vec,
 } from '@storelit/films'
-import { deviceBy, hingeOf, type Side, sideAt, stripOf } from '@storelit/schema'
+import { deviceBy, hingeOf, OPENS, type Side, sideAt, stripOf } from '@storelit/schema'
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { frontOf } from './devices'
@@ -167,6 +167,8 @@ export interface Posed {
   /** How shallow the focus is, where the shot says so. `distance` is then to what is sharp. */
   blur?: number
 }
+/** Angles between which a folding phone stays in one layout, for all that it can reach there. */
+const REACHES = { cover: [0, 45, OPENS], inner: [OPENS + 1, 135, 180] } as const
 /** `room` gives what shiny things see in a look, or in none. */
 export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: number) {
   let built: { key: string; set: Built } | undefined
@@ -176,13 +178,37 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
   const footings = new WeakMap<Standing, Footing>()
   const feet = new WeakMap<Standing, Map<string, Foot>>()
 
-  function build(film: Film, aspects: Aspects): Built {
+  /** Puts a device where its film has it, and tells the camera of it by the points that it takes up. */
+  function stand(d: Standing, outlines: Built['outlines']) {
+    const { spec, group } = d
+    bendAs(d, spec.place)
+    // The camera is told by where devices stand, not by how they move, or it would shake with them.
+    put(group, spec.place, restOf(d, spec.place))
+    const seen = ({ x, y, z }: THREE.Vector3, m: THREE.Matrix4): Vec => {
+      const p = new THREE.Vector3(x, y, z).applyMatrix4(m)
+      return [p.x, p.y, p.z]
+    }
+    const outline = d.hull.map((h) => seen(h, group.matrixWorld))
+    outlines.set(spec.id, outline)
+    const { plate } = faceOf(d)
+    const face = plate.geometry
+    face.computeBoundingBox()
+    const { min, max } = face.boundingBox!
+    outlines.set(
+      `${spec.id}/screen`,
+      [min.x, max.x].flatMap((x) => [min.y, max.y].map((y) => seen(new THREE.Vector3(x, y, max.z), plate.matrixWorld))),
+    )
+    return outline
+  }
+
+  /** `held` is a folding phone that a hand opens or shuts. The set stays as it is meanwhile, with room for all of that. */
+  function build(film: Film, aspects: Aspects, held?: string): Built {
     const look = film.stage.look === 'flat' ? undefined : LOOKS[film.stage.look]
     const light = room(look)
     const scene = new THREE.Scene()
     const made: Built['made'] = []
     const outlines: Built['outlines'] = new Map()
-    const everything: Vec[] = []
+    const [everything, all]: [Vec[], Vec[]] = [[], []]
 
     const devices = film.devices.map((spec): Standing => {
       const aspect = aspects[spec.id]!
@@ -204,7 +230,7 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
           whole: !!look,
           fold: spec.fold,
           swings: true,
-          bends: film.shots.some(({ moves: { [spec.id]: m } }) => m?.from?.fold || m?.to?.fold),
+          bends: held === spec.id || film.shots.some(({ moves: { [spec.id]: m } }) => m?.from?.fold || m?.to?.fold),
         },
         light,
         () => {
@@ -273,31 +299,20 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
           alight()
         }
       alight()
-      bendAs(standing, spec.place)
-      // The camera is told by where devices stand, not by how they move, or it would shake with them.
-      put(group, spec.place, restOf(standing, spec.place))
-      const outline = standing.hull.map((h): Vec => {
-        const p = h.clone().applyMatrix4(group.matrixWorld)
-        return [p.x, p.y, p.z]
-      })
-      outlines.set(spec.id, outline)
-      const { plate } = faceOf(standing)
-      const face = plate.geometry
-      face.computeBoundingBox()
-      const { min, max } = face.boundingBox!
-      outlines.set(
-        `${spec.id}/screen`,
-        [min.x, max.x].flatMap((x) =>
-          [min.y, max.y].map((y): Vec => {
-            const p = new THREE.Vector3(x, y, max.z).applyMatrix4(plate.matrixWorld)
-            return [p.x, p.y, p.z]
-          }),
-        ),
-      )
+      if (held === spec.id) {
+        const its = film.otherScreen ? REACHES[sideAt(spec.fold ?? 0)] : [...REACHES.cover, ...REACHES.inner]
+        for (const fold of its) {
+          standing.spec = { ...spec, fold }
+          everything.push(...stand(standing, new Map()))
+        }
+        standing.spec = spec
+      }
+      const outline = stand(standing, outlines)
       everything.push(...outline)
+      all.push(...outline)
       return standing
     })
-    outlines.set('all', everything)
+    outlines.set('all', all)
 
     const flat = (color: string) => {
       const m = new THREE.MeshBasicMaterial({ color, toneMapped: false })
@@ -632,17 +647,31 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
   }
 
   return {
-    /** Kept until the film's stage, props or devices change, and only moved. `aspect` is the picture's. */
-    pose(film: Film, aspects: Aspects, time: number, aspect: number, screens: Screens): Posed {
+    /**
+     * Kept until the film's stage, props or devices change, and only moved. `aspect` is the picture's. `held` is a folding
+     * phone that a hand opens or shuts: until it lets go, its angle may change too.
+     */
+    pose(film: Film, aspects: Aspects, time: number, aspect: number, screens: Screens, held?: string): Posed {
       const { shots, name: _, devices: all, ...standing } = film
       // How far a device was moved is no part of the set.
-      const kept = all.map(({ moved, ...d }) => [d, aspects[d.id]!.toFixed(4)])
+      const kept = all.map(({ moved, fold, ...d }) => [d, d.id === held ? 'held' : fold, aspects[d.id]!.toFixed(4)])
       const key = JSON.stringify([standing, kept])
       if (built?.key !== key) {
         clear()
-        built = { key, set: build(film, aspects) }
+        built = { key, set: build(film, aspects, held) }
       }
       const { devices, outlines } = built.set
+      const opened = devices.find((d) => d.spec.id === held)
+      const { fold } = all.find((d) => d.id === held) ?? {}
+      if (opened && opened.spec.fold !== fold) {
+        opened.spec = { ...opened.spec, fold }
+        footings.delete(opened)
+        stand(opened, outlines)
+        outlines.set(
+          'all',
+          devices.flatMap((d) => outlines.get(d.spec.id)!),
+        )
+      }
       const { shot, part } = shotAt(film, time)
       for (const d of devices) {
         const { id, place } = d.spec
@@ -653,11 +682,9 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
         // Rests as it stands, so a device that turns does not bob.
         put(d.group, now, restOf(d, place))
         const pictures = d.screens.map((s) => screens[screenOn(id, s.side)])
-        const ends = hingeIn(shot, d.spec)
-        // One that has nothing to give way to stays as bright as it is. Both are there for a phone that rests only while a
-        // hand opens or shuts it, which can go all the way.
-        const fades = ends && pictures.every(Boolean) ? (ends[0] < ends[1] ? ends : ([0, 180] as const)) : undefined
-        const inner = d.fold === undefined ? 0 : innerAt(d.fold, fades)
+        // One that has nothing to give way to stays as bright as it is. A hand can open or shut it all the way.
+        const ends = !pictures.every(Boolean) ? undefined : id === held ? ([0, 180] as const) : hingeIn(shot, d.spec)
+        const inner = d.fold === undefined ? 0 : innerAt(d.fold, ends)
         for (const [i, s] of d.screens.entries()) {
           const bright = s.side === 'inner' ? inner : 1 - inner
           if (s.side) switched(s, bright > 0)

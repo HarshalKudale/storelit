@@ -239,7 +239,7 @@ export function filmDrawer(media: (key: string) => Media | undefined, tracing?: 
       for (let tries = 0; ; tries++) {
         stage ??= createStage()
         if (!stage.lost()) {
-          const canvas = stage.draw(film, aspects, time, size, screens)
+          const canvas = stage.draw(film, aspects, time, size, screens, job.held)
           if (!stage.lost()) return canvas
         }
         stage.dispose()
