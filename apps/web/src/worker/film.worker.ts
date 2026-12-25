@@ -104,10 +104,13 @@ const api = {
   /** For the screen: a quarter of the work of an exported frame, with slightly plainer edges. */
   frame: (job: FilmJob, time: number, width: number, height: number) =>
     inTurn(() => preview(drawer, job, time, { width, height })),
-  /** A realistic mockup to work on: with it comes where its devices are in it, and where to take hold of them. */
-  staged: (job: FilmJob, width: number, height: number) =>
+  /**
+   * A realistic mockup to work on, or a moment of a film: with it comes where its devices are in it, and where to take
+   * hold of them.
+   */
+  staged: (job: FilmJob, width: number, height: number, time = 0) =>
     inTurn(async () => {
-      const bitmap = await bitmapOf(drawer, job, 0, { width, height })
+      const bitmap = await bitmapOf(drawer, job, time, { width, height })
       return transfer({ bitmap, marks: drawer.marks() }, [bitmap])
     }),
   /** The same for the list of films, once nothing else is asked for. */

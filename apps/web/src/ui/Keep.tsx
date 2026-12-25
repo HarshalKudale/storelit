@@ -207,6 +207,7 @@ export function KeepFilm({
   own,
   changed,
   change,
+  settled = async () => doc,
   onSaved,
   onGone,
 }: {
@@ -214,6 +215,8 @@ export function KeepFilm({
   doc: FilmChanges
   own: boolean
   changed: boolean
+  /** The changes as they are drawn, with nothing left in them that had to go back. */
+  settled?(): Promise<FilmChanges>
   change(patch: (d: FilmChanges) => FilmChanges, merge?: string, saved?: Film): void
   onSaved(id: string): void
   onGone(): void
@@ -234,13 +237,13 @@ export function KeepFilm({
       }
       saveAs={async (name) => {
         const id = newId(name)
-        const saved = savedFilm(film, doc, { id, name }, brand)
+        const saved = savedFilm(film, await settled(), { id, name }, brand)
         await saveFilm(saved)
         change((d) => withFilmKept(d, film, { id }), undefined, saved)
         onSaved(id)
       }}
       update={async () => {
-        await saveFilm(savedFilm(film, doc, film, brand))
+        await saveFilm(savedFilm(film, await settled(), film, brand))
         change((d) => withFilmKept(d, film, film))
         forgetSteps()
       }}

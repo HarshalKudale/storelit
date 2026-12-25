@@ -2,7 +2,7 @@
  * Where the devices of a studio picture are in it, and where a hand can take hold of them. Measured on the very set that
  * was drawn, so that it always fits the picture.
  */
-import { type Film, floorAxes, movedTo } from '@storelit/films'
+import { type Film, floorWays, movedTo, offsetAt, plus, shotAt } from '@storelit/films'
 import * as THREE from 'three'
 import { outlineOf } from './clash'
 import { areaFor } from './footing'
@@ -52,18 +52,34 @@ export interface Marks {
   devices: Mark[]
 }
 
+const rad = Math.PI / 180
 /** Points of the ring. */
 const ROUND = 72
 /** How much wider the ring is than the device, and how wide it is at least. */
 const [WIDER, WIDTH] = [1.12, 0.55]
 
-export function marksOf(film: Film, { set, camera }: Posed, ratio: number, sets: ReturnType<typeof createSets>): Marks {
-  const { yaw, pitch } = film.shots[0]!.from
-  const { right, near } = floorAxes(film)
+/**
+ * The same of one moment of a film. To the right and near are here as the camera sees it at that moment, so a hand moves
+ * things the way that it goes, however far the camera went round since its scene began.
+ */
+export const marksAt = (film: Film, time: number, posed: Posed, ratio: number, sets: ReturnType<typeof createSets>) =>
+  marksOf(film, posed, ratio, sets, time)
+export function marksOf(
+  film: Film,
+  { set, camera }: Posed,
+  ratio: number,
+  sets: ReturnType<typeof createSets>,
+  time?: number,
+): Marks {
+  const now = time === undefined ? undefined : shotAt(film, time)
+  const view = film.shots[0]!.from
+  const [yaw, pitch] = now ? [camera.rotation.y / rad, -camera.rotation.x / rad] : [view.yaw, view.pitch]
+  const { right, near } = floorWays(yaw)
   camera.updateMatrixWorld(true)
   const p = new THREE.Vector3()
-  const devices = set.devices.map((standing, nth) => {
+  const devices = set.devices.flatMap((standing, nth) => {
     const { spec, group, hull } = standing
+    if (now?.shot.hide.includes(spec.id)) return []
     const own = film.devices[nth]!
     group.updateMatrixWorld()
     const { x, z } = group.position
@@ -85,7 +101,7 @@ export function marksOf(film: Film, { set, camera }: Posed, ratio: number, sets:
       const at = beside(r * 0.01, n * 0.01) ?? foot
       return [(at[0] - foot[0]) * 100, (at[1] - foot[1]) * 100]
     }
-    const place = movedTo(film, own)
+    const place = now ? plus(spec.place, offsetAt(now.shot, spec.id, now.part)) : movedTo(film, own)
     const hinged = (): Hinged | undefined => {
       const { edges, fold } = standing
       if (!edges || fold === undefined) return undefined
@@ -112,12 +128,15 @@ export function marksOf(film: Film, { set, camera }: Posed, ratio: number, sets:
       top: seen(top) ?? foot,
       across: step(1, 0),
       along: step(0, 1),
-      area: areaFor(film, sets.footing(film, set, nth), spec.place, sets.footAt(standing, place)).corners.flatMap(
-        ([cx, cz]) => {
-          const at = seen(new THREE.Vector3(cx, low, cz))
-          return at ? [at] : []
-        },
-      ),
+      // In a film what is in the way is another thing at every moment, so there it is only found on the way.
+      area: now
+        ? []
+        : areaFor(film, sets.footing(film, set, nth), spec.place, sets.footAt(standing, place)).corners.flatMap(
+            ([cx, cz]) => {
+              const at = seen(new THREE.Vector3(cx, low, cz))
+              return at ? [at] : []
+            },
+          ),
       ...(hinge ? { hinge } : {}),
       far: group.position.distanceTo(camera.position),
     }

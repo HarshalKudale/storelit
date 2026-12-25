@@ -415,6 +415,22 @@ export function describeLimits(product: Product, film: Film, doc: FilmChanges, p
   })
   return all
 }
+/**
+ * The changes with nothing in them that is drawn otherwise: a keyframe that had to go back says where it is. `shown` is
+ * the film as it is drawn.
+ */
+export function asDrawn<D extends Pick<FilmChanges, 'keys'>>(film: Film, doc: D, planned: PlannedFilm, shown: Film): D {
+  const { made } = planned
+  let next = doc
+  eachKey(film, doc, planned, (nth, what, end) => {
+    const [asked, is] = [planned.job.film, shown].map((f) =>
+      Object.entries(what === CAMERA ? framingIn(f, nth, end) : stanceIn(f, made, nth, what, end)),
+    )
+    const back = is!.filter(([, v], i) => Math.abs(v - asked![i]![1]) > 1e-3)
+    if (back.length) next = withPose(film, next, planned, nth, what, end, Object.fromEntries(back))
+  })
+  return next
+}
 /** Every keyframe there is. */
 export function eachKey(
   film: Film,

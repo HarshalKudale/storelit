@@ -10,14 +10,11 @@ import {
   withScreenInAll,
   withStartIn,
 } from '@storelit/core'
-import { calledIn, type Film, type FilmDevice } from '@storelit/films'
+import type { Film, FilmDevice } from '@storelit/films'
 import { deviceBy } from '@storelit/schema'
 import { useHere } from './here'
-import { Icon } from './Icon'
 import { Picker } from './Picker'
-import { capital } from './parts'
 import { type Change, StartsAt } from './Staged'
-import { sceneName } from './Timeline'
 
 const SIDES = { cover: 'Outer screen', inner: 'Inner screen' } as const
 
@@ -28,7 +25,6 @@ export function FilmScreen({
   scenes,
   doc,
   change,
-  onClose,
 }: {
   film: Film
   /** As it is drawn. */
@@ -37,7 +33,6 @@ export function FilmScreen({
   scenes: SceneShown[]
   doc: FilmChanges
   change: Change
-  onClose(): void
 }) {
   const screens = scene.screens.filter((s) => s.device === own.id)
   const others = scenes.filter((s) => s !== scene && s.screens.some((x) => x.device === own.id))
@@ -51,22 +46,6 @@ export function FilmScreen({
     )
   return (
     <>
-      <div className="flex items-center gap-2 border-b border-edge py-1 pr-1 pl-2.5">
-        <h2 className="min-w-0 grow truncate text-sm font-semibold">
-          {capital(calledIn(own))}
-          <span className="block truncate text-[11px] font-normal text-dim">in “{sceneName(scene.id)}”</span>
-        </h2>
-        <button
-          type="button"
-          data-back
-          className="ico"
-          aria-label="Back to the film"
-          title="Back to the film (Escape)"
-          onClick={onClose}
-        >
-          <Icon name="close" className="size-4" />
-        </button>
-      </div>
       {!scene.seconds && (
         <p className="p-2.5 pb-0 text-[11px] text-dim">
           The film leaves this scene out, as it has nothing to show in it. Choose a capture to bring it in.

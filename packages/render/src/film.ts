@@ -106,6 +106,8 @@ export function filmDrawer(media: (key: string) => Media | undefined, tracing?: 
   /** The picture with everything that lies over it, and the one below where that rests. */
   let over: OffscreenCanvas | undefined
   let resting: { key: string; canvas: OffscreenCanvas } | undefined
+  /** The moment that was drawn last shows words and no device. */
+  let bare = false
   /** One device's capture at a moment. In a film with words it may slide in over the one before, and show a tap. */
   function moving(
     { film }: FilmJob,
@@ -346,12 +348,13 @@ export function filmDrawer(media: (key: string) => Media | undefined, tracing?: 
       examiner ??= createExaminer()
       return examiner.go(job.film, aspectsOf(job), device, to, slide)
     },
-    /** Where the devices are in the studio picture that was drawn last in quick light, and where to take hold of them. */
-    marks: () => stage?.marks(),
+    /** Where the devices are in the picture that was drawn last in quick light, and where to take hold of them. */
+    marks: () => (bare ? { yaw: 0, pitch: 0, devices: [] } : stage?.marks()),
     /** The canvas is reused by the next call. */
     async draw(wanted: FilmJob, time: number, size: FrameSize): Promise<OffscreenCanvas> {
       const job = inPlace(wanted)
       const { film, say = {}, logo } = job
+      bare = !!restingShot(film, time)
       if (!isWorded(film)) return picture(job, time, size)
       const { shot } = shotAt(film, time)
       // Letters have smooth edges by themselves, so they are drawn in the size asked for, on the finer picture made smaller.

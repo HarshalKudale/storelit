@@ -3,6 +3,7 @@ import { coverOf, FORMATS, type FormatId, FPS, framesOf } from '@storelit/films'
 import { type ReactNode, type RefObject, useEffect, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { filmWorker, supplyFilm } from '../worker/film'
+import type { Seen } from './standing'
 import { Lanes } from './Timeline'
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
@@ -12,6 +13,12 @@ const SMALLEST = 0.34
 /** Milliseconds without a touch after which the handle counts as let go. */
 const REST = 180
 
+/** What is on show: a frame, and once it was drawn and stands still, where everything is in it. */
+export interface OnShow {
+  frame: number
+  playing: boolean
+  seen: Seen | undefined
+}
 /**
  * Plays a film as it will be exported. It shows every picture in turn and waits for each one, so on a slow machine it
  * runs slower than the film and never skips. Small while it moves, full size and then with traced light once it rests.
@@ -20,6 +27,7 @@ export function Player({
   planned,
   format,
   held,
+  moving,
   onBusy,
   at,
   jump,
@@ -34,6 +42,8 @@ export function Player({
   traced: boolean
   format: FormatId
   held: boolean
+  /** A hand moves something in it. Then it is drawn as often as it can be, and small. */
+  moving: boolean
   /** Hears whether it draws, so that lesser work can wait. */
   onBusy(busy: boolean): void
   /** The picture on show. */
@@ -41,7 +51,7 @@ export function Player({
   /** Filled with what shows another moment. */
   jump: RefObject<(second: number) => void>
   /** Lies over the picture. */
-  mark: ReactNode
+  mark(now: OnShow): ReactNode
   /** At the end of the bar with the button that plays it. */
   tools: ReactNode
   /** What lines up with the time, and the least width of that in pixels. */
@@ -56,6 +66,8 @@ export function Player({
   const [doing, setDoing] = useState('')
   /** Pictures a second, where that is less than the film's. */
   const [speed, setSpeed] = useState(0)
+  /** Where everything was in the picture that was drawn last while the film stood still. */
+  const [seen, setSeen] = useState<Seen & { frame: number }>()
   const move = (to: number) => {
     at.current = to
     setFrame(to)
@@ -77,8 +89,8 @@ export function Player({
     move(coverOf(film))
   }, [film.id])
 
-  const wish = useRef({ planned, format, traced, moving: false, held })
-  wish.current = { planned, format, traced, moving: playing && !held, held }
+  const wish = useRef({ planned, format, traced, moving: false, held, hand: moving })
+  wish.current = { planned, format, traced, moving: playing && !held, held, hand: moving }
   const touched = useRef(0)
   const drawing = useRef(false)
   const refining = useRef('')
@@ -125,7 +137,7 @@ export function Player({
         const { job } = w.planned
         const last = framesOf(job.film) - 1
         const n = Math.min(at.current, last)
-        const hurried = w.moving || performance.now() - touched.current < REST
+        const hurried = w.moving || w.hand || performance.now() - touched.current < REST
         const { width, height } = FORMATS[w.format]
         const scale = hurried ? kept.small : 1
         const key = still()
@@ -141,11 +153,13 @@ export function Player({
           const late = setTimeout(() => setDoing('Loading…'), kept.took.length ? 500 : 120)
           try {
             await supplyFilm(useStore.getState().product!, w.planned)
-            show(
-              await filmWorker().frame(job, n / FPS, Math.round(width * scale), Math.round(height * scale)),
-              n,
-              'quick',
-            )
+            const size = [Math.round(width * scale), Math.round(height * scale)] as const
+            if (w.moving) show(await filmWorker().frame(job, n / FPS, ...size), n, 'quick')
+            else {
+              const { bitmap, marks } = await filmWorker().staged(job, ...size, n / FPS)
+              show(bitmap, n, 'quick')
+              if (marks && !gone.current) setSeen({ job, format: w.format, marks, frame: n })
+            }
           } catch (e) {
             setPlaying(false)
             wish.current = { ...wish.current, moving: false }
@@ -207,7 +221,11 @@ export function Player({
           aria-label={`${film.name}, ${FORMATS[format].name}`}
           className={`h-full w-full object-contain transition-opacity ${doing === 'Loading…' ? 'opacity-40' : ''}`}
         />
-        {mark}
+        {mark({
+          frame: Math.min(frame, frames - 1),
+          playing,
+          seen: seen?.frame === Math.min(frame, frames - 1) && seen.format === format ? seen : undefined,
+        })}
         <p
           role="status"
           aria-label="Preview"

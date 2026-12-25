@@ -47,6 +47,13 @@ export function startsOf(film: Pick<Film, 'shots'>): number[] {
     return own
   })
 }
+/** The frame of a film that shows a part of one of its shots, which is never one of the shot before or after. */
+export function frameIn(film: Pick<Film, 'shots'>, nth: number, part: number, fps = FPS): number {
+  const [at, { seconds }] = [startsOf(film)[nth]!, film.shots[nth]!]
+  // Sums of tenths are not exact.
+  const [first, next] = [at, at + seconds].map((s) => Math.ceil(s * fps - 1e-4))
+  return Math.max(first!, Math.min(next! - 1, Math.round((at + part * seconds) * fps)))
+}
 /**
  * Second of the film at which a slot's recording starts: with the film, or with its own scene in a story, and where it was
  * chosen for that scene.
@@ -120,11 +127,13 @@ export const plus = (a: Place, b: Offset): Place => ({
   spin: a.spin + b.spin,
 })
 
-/** Along the floor, as x and z: to the right in the picture of a scene, and towards its camera. */
-export function floorAxes(film: Pick<Film, 'shots'>) {
-  const { right, back } = axes(film.shots[0]!.from.yaw, 0)
+/** Along the floor, as x and z: to the right of a camera that looks from some angle, and towards it. */
+export function floorWays(yaw: number) {
+  const { right, back } = axes(yaw, 0)
   return { right: [right[0], right[2]], near: [back[0], back[2]] } as const
 }
+/** The same in the picture of a scene. */
+export const floorAxes = (film: Pick<Film, 'shots'>) => floorWays(film.shots[0]!.from.yaw)
 /** Where a device was moved to, before what it stands on has a say. */
 export function movedTo(film: Pick<Film, 'shots'>, { place, moved }: Pick<FilmDevice, 'place' | 'moved'>): Place {
   if (!moved) return place

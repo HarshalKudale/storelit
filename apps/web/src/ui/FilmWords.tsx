@@ -52,7 +52,7 @@ export function FilmWords({
           </p>
         ))}
       {shots.map(({ own, name, second }) => (
-        <fieldset key={own.id} className="space-y-1 rounded bg-head p-1.5">
+        <fieldset key={own.id} data-words={own.id} className="space-y-1 rounded bg-head p-1.5">
           <legend className="sr-only">{name}</legend>
           <b className="block truncate text-[11px]">{name}</b>
           {(['title', 'line'] as const).map((part) => {
