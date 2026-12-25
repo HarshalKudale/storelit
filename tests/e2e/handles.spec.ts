@@ -60,6 +60,9 @@ test('a device is dragged, turned and leaned on the picture, and one undo takes 
   await expect(number(page, 'Turn')).toHaveValue('14')
   await expect(undo(page)).toBeDisabled()
   await expect(path(page)).not.toContainText('changed')
+  const [first] = await knob(page, 'Turn phone')
+  const isBack = () =>
+    expect.poll(async () => Math.abs((await knob(page, 'Turn phone'))[0] - first), drawn).toBeLessThan(2)
 
   // However long the hand rests on the way, it is one drag.
   await drag(
@@ -82,6 +85,8 @@ test('a device is dragged, turned and leaned on the picture, and one undo takes 
   await expect(number(page, 'Sideways')).toHaveValue('0')
   await expect(undo(page)).toBeDisabled()
 
+  await isBack()
+
   // Two are two, however soon the second follows.
   const at = await knob(page, 'Turn phone')
   await drag(page, at, [[50, 0]])
@@ -97,7 +102,7 @@ test('a device is dragged, turned and leaned on the picture, and one undo takes 
   await expect(undo(page)).toBeDisabled()
 
   // The picture comes a little later than the number, and the knob is where the picture has it.
-  await expect.poll(async () => Math.abs((await knob(page, 'Turn phone'))[0] - at[0]), drawn).toBeLessThan(2)
+  await isBack()
   // With Shift it goes in steps, and the value is said beside the hand.
   const [x, y] = await knob(page, 'Turn phone')
   await page.keyboard.down('Shift')
