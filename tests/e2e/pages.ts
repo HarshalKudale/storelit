@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 
 /** Ways through the app that several tests take. */
 export const sections = (page: Page) => page.getByRole('navigation', { name: 'Sections' })
@@ -58,8 +58,14 @@ export async function selectDevice(page: Page, name: string) {
   await page.getByRole('region', { name: 'Devices' }).getByRole('button', { name }).click()
   await expect(page.getByRole('heading', { name })).toBeVisible()
 }
-/** What the selected device shows, and the captures that it could. */
-export const screenOf = (page: Page) => page.getByRole('region', { name: 'Screen', exact: true })
-/** One of the numbers of where the selected device stands. */
-export const number = (page: Page, name: 'Turn' | 'Lean back' | 'Sideways' | 'Forward') =>
+/** What the selected device shows, and the captures that it could. A folding phone has two of them. */
+export const screenOf = (page: Page, which: 'Screen' | 'Outer screen' | 'Inner screen' = 'Screen') =>
+  page.getByRole('region', { name: which, exact: true })
+/** One of the numbers of where the selected device stands, or how far it is open. */
+export const number = (page: Page, name: 'Turn' | 'Lean back' | 'Sideways' | 'Forward' | 'Opened') =>
   page.getByRole('spinbutton', { name, exact: true })
+export async function setTo(field: Locator, n: number) {
+  await field.fill(String(n))
+  await field.press('Enter')
+  await expect(field).toHaveValue(String(n))
+}
