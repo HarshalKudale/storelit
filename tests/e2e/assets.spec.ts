@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { expect, type Page, test } from '@playwright/test'
+import { saved } from './pages'
 
 /** The files of a project can be put right without starting over. */
 async function start(page: Page, name: string, types: string[], files: string[]) {
@@ -11,7 +12,6 @@ async function start(page: Page, name: string, types: string[], files: string[])
   await expect(page.getByTestId('asset')).toHaveCount(files.length)
 }
 const names = (page: Page) => page.getByTestId('asset').locator('p.font-semibold').allTextContents()
-const saved = (page: Page) => expect(page.getByRole('status')).toHaveText('Saved')
 
 test('files are put in order, taken out and brought back', async ({ page }) => {
   await start(

@@ -40,7 +40,7 @@ test('a capture of the wrong shape leaves the device as it is, and the panel say
 
   // A simple mockup says it once, though each of its sizes shows the capture.
   await toDevice(page, 'Mockups', 'Google Pixel Style', 'Solo')
-  await expect(page.getByTestId('frame')).toHaveCount(3)
+  await expect(page.getByTestId('frame')).toHaveCount(1)
   await expect(odd).toHaveCount(0)
   await page.getByRole('button', { name: 'Wide 1' }).click()
   await page

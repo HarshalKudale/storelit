@@ -23,9 +23,11 @@ export function Exports() {
   const [all, setAll] = useState<Folders>()
   /** What came while this page was open, or since it was open last. */
   const [fresh, setFresh] = useState<ReadonlySet<string>>(new Set())
+  /** Exports that were over since then. */
+  const [came, setCame] = useState<ReadonlySet<number>>(new Set())
   const isHere = (j: Job) => j.product.id === product.id
-  // Those that are over have their files below. Others are told here, as they have nothing there.
-  const listed = jobs.filter((j) => isOpen(j) || j.state === 'failed' || !isHere(j))
+  // Those that are over have their files below. Those of other projects are told here once.
+  const listed = jobs.filter((j) => isOpen(j) || j.state === 'failed' || (!isHere(j) && (j.isNew || came.has(j.id))))
   const over = jobs.filter((j) => !isOpen(j)).map((j) => j.id)
   const { id } = product
   // biome-ignore lint/correctness/useExhaustiveDependencies: read when the page opens, and when one is over
@@ -38,11 +40,10 @@ export function Exports() {
   }, [id, over.join(), jobs.length])
   // biome-ignore lint/correctness/useExhaustiveDependencies: once for each that is over
   useEffect(() => {
-    const now = jobs.filter((j) => j.isNew && isHere(j))
-    if (now.length)
-      setFresh(
-        (old) => new Set([...old, ...now.flatMap((j) => j.made?.files.map((f) => `${folderIn(j.what)}/${f}`) ?? [])]),
-      )
+    const now = jobs.filter((j) => j.isNew)
+    const names = now.filter(isHere).flatMap((j) => j.made?.files.map((f) => `${folderIn(j.what)}/${f}`) ?? [])
+    if (names.length) setFresh((old) => new Set([...old, ...names]))
+    if (now.length) setCame((old) => new Set([...old, ...now.map((j) => j.id)]))
     seen()
   }, [over.join()])
 

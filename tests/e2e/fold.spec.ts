@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
-import { cell, number, path, picks, screenOf, selectDevice, setTo, toDevice } from './pages'
+import { cell, exportNow, number, path, picks, saved, screenOf, selectDevice, setTo, toDevice } from './pages'
 
 /** Folding phones have store pictures, mockups and films made for them. */
 const folder = (of: string) => readdirSync(`fixtures/folding/${of}`).map((f) => `fixtures/folding/${of}/${f}`)
@@ -20,14 +20,9 @@ async function create(page: Page, name: string, type: string, files: string[]) {
   await expect(page.getByTestId('asset')).toHaveCount(files.length)
 }
 const project = (name: string) => JSON.parse(readFileSync(join('test-results-app/home', name, 'project.json'), 'utf8'))
-const saved = (page: Page) => expect(page.getByRole('status').filter({ hasText: /^Saved$/ })).toBeVisible()
 /** Every file of an export: size and colour as they stand in the file itself. */
 async function exported(page: Page, name: string, kit: string) {
-  await page.getByRole('button', { name: 'Export', exact: true }).click()
-  const dialog = page.getByRole('dialog', { name: 'Export result' })
-  await expect(dialog).toBeVisible({ timeout: 100_000 })
-  await expect(dialog.locator('.text-bad')).toHaveCount(0)
-  await dialog.getByRole('button', { name: 'Close' }).click()
+  await exportNow(page)
   const at = join('test-results-app/home', name, 'exports', kit)
   return Object.fromEntries(
     readdirSync(at)

@@ -4,6 +4,9 @@ import { expect, type Locator, type Page } from '@playwright/test'
 export const sections = (page: Page) => page.getByRole('navigation', { name: 'Sections' })
 export const toArea = (page: Page, name: 'Overview' | 'Assets' | 'Store Kits' | 'Mockups' | 'Cinematics') =>
   sections(page).getByRole('link', { name, exact: true }).click()
+/** What was changed last is on disk. */
+export const saved = (page: Page) =>
+  expect(page.getByRole('status').filter({ hasText: /^(Saved|Not saved|Saving…)$/ })).toHaveText('Saved')
 /** Where one is, and what is to know about it. */
 export const path = (page: Page) => page.getByRole('navigation', { name: 'Path' })
 /** The project that is open, as the side of the window names it. */
@@ -105,4 +108,35 @@ export async function setTo(field: Locator, n: number) {
   await field.fill(String(n))
   await field.press('Enter')
   await expect(field).toHaveValue(String(n))
+}
+
+/** The sheet that asks what to export, and how good. */
+export async function askExport(page: Page) {
+  await page.getByRole('button', { name: /^Export/ }).click()
+  const sheet = page.getByRole('dialog', { name: /^Export / })
+  await expect(sheet).toBeVisible()
+  return sheet
+}
+/** Its button can be pressed once the browser has said what light it can draw, which takes long without a graphics card. */
+export async function startExport(sheet: Locator) {
+  await sheet.getByRole('button', { name: 'Export', exact: true }).click({ timeout: 120_000 })
+  await expect(sheet).toHaveCount(0)
+}
+/** The way to the page Exports, which says how far they are and then how many are new. */
+export const toExports = (page: Page) => sections(page).getByRole('link', { name: /^Exports/ })
+/** Exports what is open, or what is asked for in a sheet that is, and waits until it is written. Says what came of it. */
+export async function exportNow(page: Page, sheet?: Locator) {
+  const asked = sheet ?? (await askExport(page))
+  const news = async () => Number(/(\d+) new/.exec((await toExports(page).textContent())!)?.[1] ?? 0)
+  const before = await news()
+  await startExport(asked)
+  await expect.poll(news, { timeout: 240_000 }).toBeGreaterThan(before)
+  return page.getByRole('status', { name: 'Exports' }).innerText()
+}
+/** The files of a kit or a device on the page Exports. */
+export async function openExports(page: Page, name: string) {
+  await toExports(page).click()
+  const folder = page.getByRole('region', { name, exact: true })
+  await expect(folder).toBeVisible()
+  return folder
 }

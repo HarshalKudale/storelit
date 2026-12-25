@@ -1,6 +1,6 @@
 import { readdir } from 'node:fs/promises'
 import { expect, type Locator, type Page, test } from '@playwright/test'
-import { toArea, toDevice } from './pages'
+import { exportNow, saved, toArea, toDevice } from './pages'
 
 /** One template makes the pack with devices and the pack without. */
 const phones = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `fixtures/phone-${n}.png`)
@@ -33,13 +33,8 @@ async function drawn(page: Page, slide: Locator) {
   })
 }
 async function exported(page: Page) {
-  await page.getByRole('button', { name: 'Export', exact: true }).click()
-  const dialog = page.getByRole('dialog', { name: 'Export result' })
-  await expect(dialog).toBeVisible({ timeout: 90_000 })
-  await expect(dialog.locator('.text-bad')).toHaveCount(0)
-  const folder = (await dialog.locator('p').first().innerText()).trim()
-  await dialog.getByRole('button', { name: 'Close' }).click()
-  return (await readdir(folder)).filter((f) => f.endsWith('.png')).sort()
+  await exportNow(page)
+  return (await readdir('test-results-app/home/Frames/exports/play-store')).filter((f) => f.endsWith('.png')).sort()
 }
 
 test('device frames switch off for a whole kit, and mockups keep theirs', async ({ page }) => {
@@ -66,7 +61,7 @@ test('device frames switch off for a whole kit, and mockups keep theirs', async 
   await expect(angle).toHaveValue(turned)
   const off = await drawn(page, slide)
   expect(off).not.toBe(on)
-  await expect(page.getByRole('status')).toHaveText('Saved')
+  await saved(page)
   await page.reload()
   await slide.click()
   await expect(frames).not.toBeChecked()

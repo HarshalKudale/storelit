@@ -1,7 +1,7 @@
 import { mkdtempSync, readdirSync, readFileSync, renameSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
-import { toArea } from './pages'
+import { askExport, openExports, saved, startExport, toArea, toExports } from './pages'
 
 /** Projects are folders that people rename, move and copy. */
 async function create(page: Page, name: string, type = 'Android app') {
@@ -11,7 +11,7 @@ async function create(page: Page, name: string, type = 'Android app') {
   await page.getByRole('button', { name: 'Create and add assets' }).click()
   await page.getByLabel('Drop everything here').setInputFiles(['fixtures/logo.png', 'fixtures/phone-1.png'])
   await expect(page.getByTestId('asset')).toHaveCount(2)
-  await expect(page.getByRole('status')).toHaveText('Saved')
+  await saved(page)
 }
 const row = (page: Page, text: string) => page.getByTestId('project').filter({ hasText: text })
 const home = 'test-results-app/home'
@@ -24,7 +24,7 @@ test('a project is renamed and gets another kind, and that can be undone', async
   await page.getByLabel('Product name').fill('Final name')
   await page.getByLabel('One-line description').fill('Now with words')
   await page.getByLabel('Chrome extension').check()
-  await expect(page.getByRole('status')).toHaveText('Saved')
+  await saved(page)
   await toArea(page, 'Store Kits')
   await expect(page.getByRole('link', { name: 'Open Chrome Web Store kit' })).toBeVisible()
   await page.goto('/#/')
@@ -83,13 +83,15 @@ test('the kits page shows where each kit stands and exports them all', async ({ 
   await expect(play).toContainText('Not exported yet')
   await expect(hunt.locator('canvas').first()).toBeVisible()
 
-  await page.getByRole('button', { name: 'Export all kits' }).click()
-  const dialog = page.getByRole('dialog', { name: 'Export result' })
-  await expect(dialog).toBeVisible({ timeout: 90_000 })
-  const names = await dialog.locator('section').evaluateAll((all) => all.map((s) => s.getAttribute('aria-label')))
-  expect(names.slice(0, 1)).toEqual(['Play Store'])
-  expect(names).toEqual(expect.arrayContaining(['Product Hunt', 'Gumroad', 'Links and social']))
-  await dialog.getByRole('button', { name: 'Close' }).click()
+  // One that is taken off the list is not written.
+  const sheet = await askExport(page)
+  await expect(sheet.getByRole('checkbox').nth(1)).toHaveAccessibleName(/^Play Store/)
+  for (const kit of [/^Links and social/, /^Gumroad/])
+    await expect(sheet.getByRole('checkbox', { name: kit })).toBeChecked()
+  await sheet.getByRole('checkbox', { name: /^Gumroad/ }).uncheck()
+  await startExport(sheet)
+  await expect(toExports(page)).toContainText(/\d new/, { timeout: 90_000 })
+  expect(readdirSync(join(home, 'Overview/exports'))).not.toContain('gumroad')
   await expect(hunt).toContainText(/Exported .*, \d+ files?/)
   expect(readdirSync(join(home, 'Overview/exports/product-hunt'))).toContain('thumbnail-240.png')
 })
@@ -102,13 +104,12 @@ test('Apple’s guidelines are named wherever an Apple-style device is drawn', a
   const launch = notes.filter({ hasText: 'Gumroad, Links and social, Product Hunt: ' })
   await expect(store).toContainText('marketing guidelines')
   await expect(launch).toContainText('marketing guidelines')
-  await page.getByRole('button', { name: 'Export all kits' }).click()
-  const dialog = page.getByRole('dialog', { name: 'Export result' })
-  await expect(dialog).toBeVisible({ timeout: 90_000 })
+  await startExport(await askExport(page))
+  await expect(toExports(page)).toContainText(/\d new/, { timeout: 90_000 })
   for (const kit of ['App Store', 'Gumroad'])
-    await expect(dialog.getByRole('region', { name: kit, exact: true })).toContainText('marketing guidelines')
-  await dialog.getByRole('button', { name: 'Close' }).click()
+    await expect(await openExports(page, kit)).toContainText('marketing guidelines')
 
+  await toArea(page, 'Store Kits')
   await page.getByRole('link', { name: 'Open App Store kit' }).click()
   await page.getByRole('checkbox', { name: 'Device frames' }).uncheck()
   await toArea(page, 'Store Kits')

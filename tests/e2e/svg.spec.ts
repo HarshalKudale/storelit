@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { chromium, expect, type Page, test } from '@playwright/test'
 import { decodePng } from '../../packages/export/src/png'
+import { exportNow, openExports } from './pages'
 
 /** A logo can be an SVG: whatever program wrote it, it is drawn the same everywhere, and is sharp in every picture. */
 const svg = (attributes: string, content: string) =>
@@ -130,10 +131,8 @@ function between(path: string) {
 async function exportEdge(page: Page, name: string) {
   await page.getByRole('link', { name: 'Show my kits' }).click()
   await page.getByRole('link', { name: 'Open Edge Add-ons kit' }).click()
-  await page.getByRole('button', { name: 'Export', exact: true }).click()
-  const dialog = page.getByRole('dialog', { name: 'Export result' })
-  await expect(dialog).toBeVisible({ timeout: 90_000 })
-  await expect(dialog).not.toContainText('looks soft')
+  await exportNow(page)
+  await expect(await openExports(page, 'Edge Add-ons')).not.toContainText('looks soft')
   const home = resolve('test-results-app/home', name)
   expect(between(join(home, 'exports/edge-addons/logo-300.png'))).toBeLessThan(3)
   return home

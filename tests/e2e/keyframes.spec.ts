@@ -2,7 +2,21 @@
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, type Locator, type Page, test } from '@playwright/test'
-import { cell, keyframe, middleOf, movesRow, number, onPicture, path, saveAs, setTo, toDevice } from './pages'
+import {
+  askExport,
+  cell,
+  exportNow,
+  keyframe,
+  middleOf,
+  movesRow,
+  number,
+  onPicture,
+  path,
+  saveAs,
+  saved,
+  setTo,
+  toDevice,
+} from './pages'
 
 // The processor draws here, beside other tests.
 const drawn = { timeout: 60_000 }
@@ -23,7 +37,6 @@ const names = (page: Page, what: string) =>
     .evaluateAll((all) => all.map((b) => b.getAttribute('aria-label')))
 const read = async (field: Locator) => Number(await field.inputValue())
 const undo = (page: Page) => page.getByRole('button', { name: 'Undo' })
-const saved = (page: Page) => expect(page.getByRole('status').filter({ hasText: /^Saved$/ })).toBeVisible()
 const ring = (page: Page) => page.getByTestId('ring')
 const seconds = async (page: Page) => (await read(page.getByRole('slider', { name: 'Time' }))) / 30
 async function drag(page: Page, [x, y]: readonly [number, number], dx: number, dy: number) {
@@ -208,13 +221,9 @@ test('a changed keyframe looks the same in the preview, in the exported film, an
   await expect(page.getByTestId('camera')).toBeVisible(drawn)
   await expect(film).toHaveAttribute('data-frame', last!)
   await expect.poll(async () => apart(await small(page), usual), drawn).toBeGreaterThan(8)
-  await page.getByRole('button', { name: 'Export film' }).click()
-  const popup = page.getByRole('dialog', { name: 'Export film' })
+  const popup = await askExport(page)
   for (const format of ['Wide', 'Tall']) await popup.getByRole('checkbox', { name: format }).uncheck()
-  await popup.getByRole('button', { name: 'Export', exact: true }).click({ timeout: 120_000 })
-  const result = page.getByRole('dialog', { name: 'Export result' })
-  await expect(result).toBeVisible({ timeout: 240_000 })
-  await result.getByRole('button', { name: 'Close' }).click()
+  await exportNow(page, popup)
   // By now nothing that was changed is still on its way to the picture.
   const preview = await small(page)
   const folder = 'test-results-app/home/Alike/exports/cinematics/google-pixel'
