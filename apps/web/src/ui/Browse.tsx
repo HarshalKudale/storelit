@@ -27,7 +27,8 @@ import { useImport } from './useImport'
 /** The captures for a device. A folding phone has those of both screens. */
 export const capturesFor = (product: Product, id: DeviceId): Asset[] =>
   [id, ...(foldingOf(id) ? [foldingOf(id)!.open] : [])].flatMap((d) => capturesOf(product, d))
-const sizeOf = (id: DeviceId) => {
+/** The size of a device's screen, or of one of the two of a folding phone. */
+export const sizeOf = (id: DeviceId) => {
   const it = DEVICES[id]
   return 'screen' in it ? `${it.screen[0]} × ${it.screen[1]}` : 'any size'
 }

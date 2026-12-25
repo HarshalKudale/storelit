@@ -7,7 +7,6 @@ import {
   isChangedAt,
   laidOut,
   type Made,
-  neededOn,
   titleOf,
 } from '@storelit/core'
 import { CINEMATICS } from '@storelit/films'
@@ -23,7 +22,7 @@ import {
   useState,
 } from 'react'
 import { useStore } from '../store'
-import { nameOfDevice, pathTo, useCardsAt } from './Browse'
+import { nameOfDevice, pathTo, sizeOf, useCardsAt } from './Browse'
 import { type Card, usePictures } from './Cards'
 import { Cinematics } from './Cinematics'
 import { Workspace } from './Editor'
@@ -267,8 +266,9 @@ export function Hinge({ at, hinges }: { at: Address; hinges: Record<string, Hing
             </div>
             {lacks && (
               <p>
-                {least ? `It opens from ${least}°, as its outer` : `It stops at ${OPENS}°, as its inner`} screen has
-                nothing to show. It {neededOn(lacks)}.
+                {/* One that is saved further open than that stays so. */}
+                {now >= least && now <= most && `${least ? `Shuts to ${least}°` : `Opens to ${OPENS}°`}. `}
+                The {least ? 'outer' : 'inner'} screen has nothing to show yet: add a capture of {sizeOf(lacks)}.
               </p>
             )}
           </div>

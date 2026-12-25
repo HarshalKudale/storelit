@@ -227,6 +227,17 @@ export function asItCame(doc: FilmChanges, layouts: readonly Film[], id: string,
   }
   return next
 }
+/** The document without an angle for any hinge, for when all of them are as they come. */
+export function withoutAngles(doc: FilmChanges, layouts: readonly Film[]): FilmChanges {
+  const devices = { ...doc.devices }
+  for (const film of layouts)
+    for (const { id } of film.devices) {
+      const { fold: _, ...rest } = devices[inFilm(film, id)] ?? {}
+      if (Object.keys(rest).length) devices[inFilm(film, id)] = rest
+      else delete devices[inFilm(film, id)]
+    }
+  return { ...doc, devices }
+}
 const keysOf = (layouts: readonly Film[], id: string) =>
   layouts.flatMap((film) =>
     film.devices

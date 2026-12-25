@@ -12,9 +12,10 @@ import {
   placeOfSlot,
   toldToPeople,
   twinOf,
+  withoutAngles,
 } from '@storelit/core'
 import { bothBy, calledIn, canLean, type Film, sideOf } from '@storelit/films'
-import { DEVICES, deviceBy, hingeOf, OPENS } from '@storelit/schema'
+import { DEVICES, deviceBy, hingeOf, OPENS, shutOf } from '@storelit/schema'
 import { useEffect, useRef } from 'react'
 import { newGesture, useStore } from '../store'
 import { useHere } from './here'
@@ -138,24 +139,33 @@ function OneDevice({
   const stand = standing?.of(id)
   // How far it is open, and how far it is as it comes.
   const whole = useStore((s) => s.product)!
-  const first = (comesAs(whole, at).made as Film).devices.find((d) => d.id === id) ?? own
-  const [fold, home] = [hinge?.now, hingeOf(first.device, first.fold)]
+  const first = comesAs(whole, at).made as Film
+  const homeOf = (id: string) => {
+    const d = first.devices.find((d) => d.id === id)
+    return d && hingeOf(d.device, d.fold)
+  }
+  const [fold, home] = [hinge?.now, homeOf(id)]
   const layouts = [scene, (twinOf(scene) as Film | undefined) ?? []].flat()
   const reset = () => {
     standing?.stop()
     const step = newGesture()
     // First to the layout that it comes in.
     if (home !== undefined && fold !== home) onFold(id, home, step)
+    const others = Object.entries(planned.hinges).filter(([other]) => other !== id)
     // Unless another phone keeps the picture in the other one, where this one is not as it comes by itself.
-    const isHeld = Object.entries(planned.hinges).some(([other, { now }]) => other !== id && now > OPENS)
-    change((d) => asItCame(d, layouts, id, isHeld && home !== undefined && home <= OPENS ? home : undefined), step)
+    const isHeld = others.some(([, { now }]) => now > OPENS) && home !== undefined && home <= OPENS
+    const areHome = others.every(([other, { now }]) => now === homeOf(other))
+    change((d) => {
+      const next = asItCame(d, layouts, id, isHeld ? home : undefined)
+      return areHome ? withoutAngles(next, layouts) : next
+    }, step)
   }
   return (
     <>
       <div className="flex items-center gap-2 border-b border-edge py-1 pr-1 pl-2.5">
         <h2 className="min-w-0 grow truncate text-sm font-semibold">
           {capital(calledIn(own))}
-          <span className="block truncate text-[11px] font-normal text-dim">{DEVICES[drawn.device].name}</span>
+          <span className="block truncate text-[11px] font-normal text-dim">{DEVICES[shutOf(drawn.device)].name}</span>
         </h2>
         <button
           type="button"

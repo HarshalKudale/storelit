@@ -30,6 +30,7 @@ import {
   twinOf,
   withFilmKept,
   withMoved,
+  withoutAngles,
   withoutFilmChanges,
   withStudioDocument,
 } from './index'
@@ -313,6 +314,11 @@ describe('a device that is turned, leaned or moved by hand', () => {
     expect(back.slots).toEqual({})
     expect(back.devices).toEqual({ [inFilm(shut, one!.id)]: { body: 'ink' }, [inFilm(shut, other!.id)]: { fold: 40 } })
     expect(Object.keys(back.moved!)).toEqual(layouts.map((f) => inFilm(f, other!.id)))
+    // While another phone keeps the picture in the layout for open ones, this one is held at the angle that it comes with.
+    const held = asItCame(own, layouts, one!.id, 0)
+    for (const f of layouts) expect(held.devices[inFilm(f, one!.id)]?.fold).toBe(0)
+    // Once all are as they come, no angle is left. Anything else that was chosen for a phone stays.
+    expect(withoutAngles(held, layouts).devices).toEqual({ [inFilm(shut, one!.id)]: { body: 'ink' } })
   })
   it('goes no further than it may, and comes back to where it was after a turn that pushed it', () => {
     expect(standOf(mine, own, asked(step(doc, { turn: 300 }))).turn).toBe(76)
