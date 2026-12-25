@@ -252,6 +252,37 @@ describe('by command', () => {
         .map((s) => s.id),
     ).toEqual(['two', 'four', 'five'])
   })
+  it('takes the later choice in a story, whether it names the scene or the capture', () => {
+    const address = 'cinematics/iphone/story'
+    const two = (p: Product) => scenes(p, address).find((s) => s.id === 'two').screens.phone
+    const own = set(full, address, { screens: { 'two.phone': name(3) } })
+    expect(two(set(own, address, { screens: { 'phone.2': null } }))).toBeNull()
+    expect(two(set(own, address, { screens: { 'phone.2': name(1) } }))).toBe(name(1))
+    expect(two(set(own, address, { screens: { 'phone.2': 'auto' } }))).toBe(name(2))
+    const whole = set(full, address, { screens: { 'phone.2': null } })
+    expect(two(set(whole, address, { screens: { 'two.phone': name(3) } }))).toBe(name(3))
+    expect(two(set(whole, address, { screens: { 'two.phone': 'auto' } }))).toBe(name(2))
+    // The other scenes are left as they are.
+    const both = set(own, address, { screens: { 'three.phone': name(1), 'phone.2': name(2) } })
+    expect(screens(both, address).map((s) => s.phone)).toMatchObject({ 1: name(1), 2: name(2), 3: name(1) })
+    const moving = product(file('iphone', clip), file('iphone', clip))
+    const chosen = set(moving, address, { screens: { 'two.phone': moving.assets[0]!.name } })
+    const later = set(chosen, address, { starts: { 'phone.2': 3 } })
+    expect(scenes(later, address).find((s) => s.id === 'two').starts.phone).toBe(3)
+  })
+  it('names every screen as a change takes it', () => {
+    for (const [address, change] of [
+      [hero, { 'close.phone': name(2) }],
+      ['cinematics/iphone/story', { 'two.phone': name(3) }],
+      ['cinematics/samsung-fold/unfold', { 'unfold.phone': outer2!.name, 'near.phone': inner2!.name }],
+    ] as const) {
+      const next = set(full, address, { screens: change })
+      // biome-ignore lint/suspicious/noExplicitAny: as above
+      const { screens: named } = describeAt(next, at(address)) as any
+      expect(Object.keys(named).some((slot) => /[:/@]/.test(slot))).toBe(false)
+      expect(screens(set(next, address, { screens: named }), address)).toEqual(screens(next, address))
+    }
+  })
   it('starts a recording with its scene, or with the film', () => {
     const [a, b] = [file('iphone', clip), file('iphone', clip)]
     const p = product(a, b)

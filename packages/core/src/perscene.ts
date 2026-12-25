@@ -1,9 +1,18 @@
 /** What a change says of single scenes of a film, for an agent. The rows of the editor do the same with `timeline.ts`. */
-import { type Film, type FilmDevice, slotBy, slotShared } from '@storelit/films'
+import { aloneIn, type Film, type FilmDevice, sideOf, slotBy, slotShared } from '@storelit/films'
 import { foldingOf, type Product, SIDES, type Side } from '@storelit/schema'
 import { assetNamed, known, screenFor, stop, suitsDevice } from './change'
 import { type FilmChanges, isVideo, onScreen, type PlannedFilm, placeOfSlot, planFilm, screensOf } from './film'
-import { type Screen, scenesIn, whichIn, withScreenIn, withScreenInAll, withStartIn } from './timeline'
+import {
+  chosenOn,
+  type Screen,
+  scenesIn,
+  whichIn,
+  withScreenIn,
+  withScreenInAll,
+  withSlot,
+  withStartIn,
+} from './timeline'
 
 /** As a change names the sides of a folding phone. */
 const SIDE_NAMES = { outer: 'cover', inner: 'inner' } as const satisfies Record<string, Side>
@@ -54,10 +63,8 @@ export function withScreens(
     const id = file === 'auto' ? undefined : (asset?.id ?? null)
     if (named.slot !== undefined) {
       const { slot } = named
-      const key = onScreen(film, slot)
-      const { [key]: _, ...rest } = doc.slots
       if (asset) suitsDevice(product, asset, placeOfSlot(film, doc, slot), slot)
-      doc = { ...doc, slots: id === undefined ? rest : { ...rest, [key]: id } }
+      doc = withSlot(film, doc, slot, id)
       continue
     }
     const { own, scene, side } = named
@@ -84,17 +91,19 @@ export function withScreens(
   for (const [name, at] of Object.entries(change.starts ?? {})) {
     const named = screensNamed(film, doc, name)
     const planned = planFilm(product, film, doc)
-    if (named.slot !== undefined) {
-      const { slot } = named
+    // In a story someone may have chosen it for the scene that it is of.
+    const which = named.slot === undefined ? { ...named, device: named.own.id } : chosenOn(film, doc, named.slot)
+    if (!which) {
+      const slot = named.slot!
       const asset = planned.media[slot] ?? planned.behind[slot]
       if (!asset || !isVideo(asset)) return stop(`"${slot}" shows no recording, so it has no start.`)
       doc = { ...doc, starts: { ...doc.starts, [onScreen(film, slot)]: { asset: asset.id, at } } }
       continue
     }
-    const { own, scene, side } = named
+    const { device, scene, side } = which
     const its = scenesIn(film, doc, planned)
       .flatMap((s) => s.screens)
-      .filter((s) => s.device === own.id && (scene === undefined || s.scene === scene) && (!side || s.side === side))
+      .filter((s) => s.device === device && (scene === undefined || s.scene === scene) && (!side || s.side === side))
     const on = its.find((s) => s.asset && isVideo(s.asset))
     if (!on) return stop(`"${name}" shows no recording, so it has no start.`)
     const start = { asset: on.asset!.id, at }
@@ -113,6 +122,11 @@ export function withScreens(
   return doc
 }
 
+/** What a change calls a slot: `phone.1` where it is that of the film, and `close.phone` for a scene's own. */
+export function nameOfSlot(slot: string): string {
+  const [alone, side] = [aloneIn(slot), sideOf(slot)]
+  return alone ? [alone.scene, alone.device, ...(side ? [nameOfSide(side)] : [])].join('.') : slot
+}
 /** The scenes of a film for an agent, with the names that a change takes. */
 export const describeScenes = (film: Film, doc: FilmChanges, planned: PlannedFilm) =>
   scenesIn(film, doc, planned).map(({ id, at, seconds, screens }) => {

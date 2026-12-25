@@ -7,6 +7,7 @@ import {
   type Film,
   type FilmDevice,
   type Shot,
+  sideOf,
   sidesIn,
   slotAlone,
   slotBy,
@@ -148,6 +149,25 @@ export function withScreenIn<D extends Choices>(
     starts: { ...(start && others[0] ? { [others[0]]: start } : {}), ...less(starts, [whole]) },
   }
 }
+/**
+ * Puts a capture on a slot of the film, wherever nobody chose one for a scene. In a story each slot is the capture of one
+ * scene, so both are the same choice and the later one counts.
+ */
+export function withSlot<D extends Choices>(film: Film, doc: D, slot: string, id: string | null | undefined): D {
+  const key = onScreen(film, slot)
+  const own = film.story ? screensOn(film, doc, slot, sideOf(slot)) : []
+  const slots = less(doc.slots, [key, ...own])
+  return { ...doc, slots: id === undefined ? slots : { ...slots, [key]: id }, starts: less(doc.starts, own) }
+}
+/** Where a slot of a story was chosen for its scene. */
+export const chosenOn = (film: Film, doc: Choices, slot: string): Which | undefined =>
+  film.story
+    ? whichIn(film, doc).find(({ scene, device, side }) => {
+        const key = screenKey(film, scene, device, side)
+        const shot = film.shots.find((s) => s.id === scene)!
+        return (key in doc.slots || key in doc.starts) && namedIn(film, shot, device, side) === slot
+      })
+    : undefined
 /** The keys of every scene and device that a slot of the film is on. */
 const screensOn = (film: Film, doc: Choices, slot: string, side: Side | undefined) =>
   seenIn(film, doc).shots.flatMap((s) =>

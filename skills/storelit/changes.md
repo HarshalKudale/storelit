@@ -78,7 +78,7 @@ storelit set Loam cinematics/samsung-ultra/hero '{ "screens": { "close.phone": "
 - A folding phone that opens in a scene shows both of its screens. A capture goes on the one that it is from;
   `<scene>.phone.outer` and `<scene>.phone.inner` name them.
 - A recording chosen for a scene starts with that scene, and runs on where the next one shows it too. `starts` says from which second of it.
-- `phone.1`, as `check` names it, still means that screen in the whole film. A choice for one scene lies over it.
+- `phone.1` still means that screen in the whole film, and a choice for one scene lies over it. In a promo film the two are the same, and the later choice counts.
 - A promo film leaves out the scenes that have no capture. `show` lists them as `leftOut`: give one a capture and it comes in, with its words.
 
 Use this to tell something: another screen after each cut, and none twice.

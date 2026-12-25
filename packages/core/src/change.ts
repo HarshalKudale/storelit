@@ -111,7 +111,7 @@ import {
   templatesOf,
   withScreen,
 } from './index'
-import { describeScenes, withScreens } from './perscene'
+import { describeScenes, nameOfSlot, withScreens } from './perscene'
 import { changedQuality, kindOf, PRESET_IDS, qualityInWords, RESOLUTION_IDS, SAMPLES, SPEEDS } from './quality'
 import { isClose, slotIn } from './story'
 import { LEANS, type Looked, sceneOf, studioDocument, turnsOf, withStudioDocument } from './studio'
@@ -1201,7 +1201,7 @@ export const describeFilm = (planned: PlannedFilm) => ({
   id: planned.job.film.id,
   look: planned.job.film.stage.look,
   problem: planned.missing ?? null,
-  screens: Object.fromEntries(Object.entries(planned.media).map(([slot, a]) => [slot, a?.name ?? null])),
+  screens: Object.fromEntries(Object.entries(planned.media).map(([slot, a]) => [nameOfSlot(slot), a?.name ?? null])),
   devices: Object.fromEntries(planned.job.film.devices.map((d) => [d.id, publicId(d.device)])),
   ...foldsOf(planned),
   shots: planned.job.film.shots.map((s) => `${s.id} ${s.seconds} s`),
