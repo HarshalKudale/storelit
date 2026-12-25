@@ -10,6 +10,7 @@ import {
   remove,
   saveAs,
   screenOf,
+  screensRow,
   sections,
   selectDevice,
   toArea,
@@ -517,7 +518,10 @@ test('the captures are in sight in every place, beside what is made from them', 
   await use('phone-3.png').click()
   await expect(screenOf(page)).toContainText('Shows phone-3.png')
 
+  // In a film those of the screen that is chosen, and what the others show is in the row below it.
   await toDevice(page, 'Cinematics', 'Google Pixel Style', 'Story')
+  await expect(screensRow(page)).toContainText('phone-5.png')
+  await cell(page, 'Phone', 'One').click()
   await expect(uses(page)).toHaveCount(8)
   // More can be added without leaving.
   await captures(page).getByLabel('Add captures for Google Pixel Style').setInputFiles([phones[7]!])

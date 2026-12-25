@@ -102,7 +102,7 @@ export function useStageAim(film: Film, { job }: PlannedFilm, selected: () => st
   const made = (on = selected()): Aim & { slot: string } => ({
     key: on,
     slot: on,
-    name: film.kit ? `the ${calledIn(placeIn(film, on))}` : screenName(film, on),
+    name: film.kit ? `the ${calledIn(placeIn(film, on))}` : screenName(job.film, on),
     target: {
       on: 'film',
       film,

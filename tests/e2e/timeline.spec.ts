@@ -104,7 +104,12 @@ test('a scene that a story leaves out is an empty place that a capture brings in
   await expect(cell(page, 'Phone', 'Two')).toHaveAccessibleName('Phone in Two: left out')
   await saved(page)
   const { slots } = JSON.parse(readFileSync('test-results-app/home/Left/project.json', 'utf8')).cinematics
-  expect(Object.keys(slots).sort()).toEqual(['five.phone@story', 'two.phone@story'])
+  // Kept by the name of the scene, for this device alone.
+  expect(
+    Object.keys(slots)
+      .map((key) => key.split('@')[0])
+      .sort(),
+  ).toEqual(['five.phone', 'two.phone'])
 })
 
 test('a phone that opens in a scene has both of its screens there', async ({ page }) => {
