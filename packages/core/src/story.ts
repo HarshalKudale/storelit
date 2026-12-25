@@ -13,6 +13,7 @@ import {
   shapeOf,
   withLightness,
 } from '@storelit/schema'
+import { goesAlong } from './scenes'
 
 /** What a shot says, in the product's words. */
 export interface Said {
@@ -113,8 +114,8 @@ const shownIn = (film: Film, shot: Shot) => film.devices.filter((d) => !shot.hid
 function packed(film: Film, has: (slot: string) => boolean): Shot[] {
   const about = (s: Shot) => {
     const [only, ...more] = shownIn(film, s)
-    // One that goes on with the capture before it has none of its own.
-    if (!only || more.length || (s.follows && !s.slots[only.id])) return undefined
+    // One that goes on with the capture before it is about none, also when someone gave it another.
+    if (!only || more.length || goesAlong(s, only)) return undefined
     return { shape: shapeOf(only.device), slot: slotIn(film, s)! }
   }
   const left = film.shots.filter((s) => {

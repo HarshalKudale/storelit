@@ -1,6 +1,7 @@
 /** What a product's film is made of: the preset with the user's changes, and what plays on each screen. */
 import {
   allFilms,
+  aloneIn,
   atRest,
   bothBy,
   bothMoved,
@@ -18,12 +19,14 @@ import {
   looksOf,
   type Moved,
   NOT_MOVED,
+  nthOf,
   portraitOf,
   STUDIO,
   secondsOf,
   sideOf,
   sidesIn,
   slotBy,
+  slotShared,
   slotsNamed,
   slotsOf,
 } from '@storelit/films'
@@ -57,6 +60,7 @@ import {
 } from './devices'
 import { emptyDocument } from './index'
 import { type Kind, kindOf, type Quality, qualityOf, sizeOf, withQuality } from './quality'
+import { screenKey, withOwnScreens } from './scenes'
 import { brandColours, type Said, toldFor } from './story'
 
 /**
@@ -122,11 +126,22 @@ export const inFilm = (film: Pick<Film, 'id'>, name: string) => `${name}@${film.
 /**
  * Key of what is on a screen. A folding phone has one capture for each of its screens, in both of its layouts: what the
  * outer one shows is kept with the layout for the shut phone, and what the inner one shows with that for the open one.
+ * What it shows in one scene alone has a key of its own.
  */
 export function onScreen(film: Pick<Film, 'id' | 'otherScreen' | 'devices' | 'shots'>, slot: string) {
+  const alone = aloneIn(slot)
+  if (alone) return screenKey(film, alone.scene, alone.device, sideOf(slot))
   const isOwn = !film.otherScreen || !sideOf(slot) || slotsNamed(film).some((s) => sideOf(s) === sideOf(slot))
   return inFilm(isOwn ? film : { id: film.otherScreen! }, slot)
 }
+/** What someone chose for a screen. In one scene alone, that lies over what was chosen for the whole film. */
+export const choiceOn = (film: Film, doc: Pick<FilmDocument, 'slots'>, slot: string) => {
+  const own = doc.slots[onScreen(film, slot)]
+  return own === undefined && aloneIn(slot) ? doc.slots[onScreen(film, slotShared(slot))] : own
+}
+/** Where a recording on a screen starts, the same way. */
+export const startOn = (film: Film, doc: Pick<FilmDocument, 'starts'>, slot: string) =>
+  doc.starts[onScreen(film, slot)] ?? (aloneIn(slot) ? doc.starts[onScreen(film, slotShared(slot))] : undefined)
 /** Every screen of a film, with both of each folding phone. */
 export const screensOf = (film: Film): string[] => [...new Set(slotsNamed(film).flatMap(bothBy))]
 export const isVideo = (a: Pick<Asset, 'mime'>) => a.mime.startsWith('video/')
@@ -211,7 +226,10 @@ const bySlot = (id: DeviceId, slot: string) => deviceBy(id, sideOf(slot) ?? 'cov
 export const placeOfSlot = (film: Film, doc: FilmDocument, slot: string): Standing3d => {
   const has = (name: string) =>
     film.devices.find((d) => d.slot === name || film.shots.some((s) => s.slots[d.id] === name))
-  const on = has(slot) ?? bothBy(slot).map(has).find(Boolean)!
+  const alone = aloneIn(slot)
+  const on = alone
+    ? film.devices.find((d) => d.id === alone.device)!
+    : (has(slot) ?? bothBy(slot).map(has).find(Boolean)!)
   const by = (id: DeviceId) => (sideOf(slot) ? bySlot(id, slot) : id)
   const chosen = chosenDevice(film, doc, on)
   return { own: by(on.device), choices: choicesAt(on).map(by), chosen: chosen && by(chosen) }
@@ -235,12 +253,12 @@ function fitting(product: Product, film: Film, doc: FilmDocument, slot: string, 
   )
 }
 function mediaFor(product: Product, film: Film, doc: FilmDocument, slot: string): Asset | undefined {
-  const chosen = doc.slots[onScreen(film, slot)]
+  const chosen = choiceOn(film, doc, slot)
   if (chosen === null) return undefined
   const asset = chosen && product.assets.find((a) => a.id === chosen)
   // One for another device waits until that is chosen again.
   if (asset && mayBeOn(product, asset, placeOfSlot(film, doc, slot))) return asset
-  const nth = Number(slot.split('.')[1]) - 1
+  const nth = nthOf(slot) - 1
   if (film.story) return storyCandidates(product, film, doc, slot)[nth]
   const fits = filmCandidates(product, film, doc, slot)
   return fits[nth % fits.length]
@@ -250,7 +268,7 @@ function mediaFor(product: Product, film: Film, doc: FilmDocument, slot: string)
  * tells a story opens its phone once, so any capture of that screen will do.
  */
 function mediaBehind(product: Product, film: Film, doc: FilmDocument, slot: string, phone: DeviceId) {
-  const chosen = doc.slots[onScreen(film, slot)]
+  const chosen = choiceOn(film, doc, slot)
   if (chosen === null) return undefined
   const device = bySlot(phone, slot)
   const place = { own: device, choices: [device], chosen: device }
@@ -259,7 +277,7 @@ function mediaBehind(product: Product, film: Film, doc: FilmDocument, slot: stri
   const fits = fitting(product, film, doc, slot, place)
   const [moving, shots] = [fits.filter(isVideo), fits.filter((a) => a.kind === 'screenshot')]
   const all = film.story || film.kit === STUDIO ? [...shots, ...moving] : [...moving, ...shots]
-  return all[(Number(slot.split('.')[1]) - 1) % all.length]
+  return all[(nthOf(slot) - 1) % all.length]
 }
 /**
  * What a film that tells about a product shows on its screens, in the product's own order. Of a product for Android and
@@ -328,8 +346,7 @@ export function savedFilm(
  * The preset with the user's changes, on the devices of the platform that each capture came from, its folding phones by
  * the screen that is on where they rest.
  */
-function filmWith(product: Product, film: Film, doc: FilmChanges, media: PlannedFilm['media']): Film {
-  const made = atRest(savedFilm(film, doc, film))
+function filmWith(product: Product, film: Film, made: Film, doc: FilmChanges, media: PlannedFilm['media']): Film {
   return {
     ...made,
     theme: themeOf(product, film, doc),
@@ -447,8 +464,11 @@ function hinged(product: Product, film: Film, doc: FilmDocument, made: Film, med
   return { made: within, hinges, behind, stops }
 }
 
+/** A film as someone changed it, before captures say which devices it is on. */
+const stagedFilm = (product: Product, film: Film, doc: FilmChanges) =>
+  withOwnScreens(film, atRest(savedFilm(film, doc, film)), doc, (slot) => mediaFor(product, film, doc, slot)?.id)
 /** The screens that are seen in a film as someone changed it, also in the scenes that a story leaves out. */
-export const screensSeen = (film: Film, doc: FilmChanges) => slotsOf(atRest(savedFilm(film, doc, film)))
+export const screensSeen = (product: Product, film: Film, doc: FilmChanges) => slotsOf(stagedFilm(product, film, doc))
 /**
  * The plan of a picture while a hand opens or shuts one of its phones: with what is on both screens, so that one can
  * fade into the other. A phone with something on one screen only stays as it is.
@@ -471,16 +491,17 @@ export function planFilm(product: Product, film: Film, doc: FilmChanges): Planne
   const starts: Record<string, number> = {}
   const show = (slot: string, asset: Asset | undefined) => {
     // A story leaves out what it has nothing for, so only a screen that someone emptied is worth a word.
-    if (asset || !film.story || doc.slots[onScreen(film, slot)] === null) media[slot] = asset
+    if (asset || !film.story || choiceOn(film, doc, slot) === null) media[slot] = asset
     if (!asset) return
     slots[slot] = asset.hash
-    const start = doc.starts[onScreen(film, slot)]
+    const start = startOn(film, doc, slot)
     if (start?.at && start.asset === asset.id && isVideo(asset)) starts[slot] = start.at
   }
-  const all = slotsNamed(atRest(savedFilm(film, doc, film)))
+  const staged = stagedFilm(product, film, doc)
+  const all = slotsNamed(staged)
   for (const slot of all) show(slot, mediaFor(product, film, doc, slot))
   const empty = film.story && all.some((s) => media[s]) ? undefined : all.find((s) => !media[s])
-  const dressed = filmWith(product, film, doc, media)
+  const dressed = filmWith(product, film, staged, doc, media)
   const told = film.shots.some((s) => s.words)
     ? toldFor(
         product,

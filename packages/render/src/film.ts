@@ -4,6 +4,7 @@ import type { Faults, Looked, Said } from '@storelit/core'
 import { encodePng } from '@storelit/export'
 import { openRecording, type Recording, writeFilm } from '@storelit/export/video'
 import {
+  aloneIn,
   eased,
   type Film,
   FORMATS,
@@ -73,9 +74,12 @@ function touched(ctx: OffscreenCanvasRenderingContext2D, x: number, y: number, u
   ctx.arc(x, y, unit * (0.06 + 0.13 * eased('out', part)), 0, Math.PI * 2)
   ctx.stroke()
 }
-/** Second of the film at which a slot's recording starts: with the film, or in a story with its own scene. */
+/**
+ * Second of the film at which a slot's recording starts: with the film, or with its own scene in a story, and where it was
+ * chosen for that scene.
+ */
 const begins = (film: Film, slot: string) => {
-  if (!film.story) return 0
+  if (!film.story && !aloneIn(slot)) return 0
   const nth = film.shots.findIndex((s) =>
     film.devices.some((d) => !s.hide.includes(d.id) && (s.slots[d.id] ?? d.slot) === slot),
   )

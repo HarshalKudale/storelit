@@ -37,6 +37,19 @@ export function sidesIn(shot: Shot, own: Folding): Side[] | undefined {
 export const sideOf = (slot: string): Side | undefined => SIDES.find((side) => slot.startsWith(`${side}.`))
 /** The same place on one of a folding phone's screens: `cover.2` for `inner.2`. Any other slot is itself. */
 export const slotBy = (slot: string, side: Side) => (sideOf(slot) ? `${side}.${slot.split('.')[1]}` : slot)
+/**
+ * The screen of a device in one scene alone, where someone chose what it shows there. It is named after the slot whose
+ * place it takes, so that everything else picks and draws it like that one: `phone.1:close/phone`.
+ */
+export const slotAlone = (slot: string, scene: string, device: string) => `${slotShared(slot)}:${scene}/${device}`
+/** The slot whose place it takes, or the slot itself. */
+export const slotShared = (slot: string) => slot.split(':')[0]!
+export function aloneIn(slot: string): { scene: string; device: string } | undefined {
+  const [scene, device] = slot.split(':')[1]?.split('/') ?? []
+  return scene && device ? { scene, device } : undefined
+}
+/** Which of its kind a slot is, from 1. */
+export const nthOf = (slot: string) => Number.parseInt(slot.split('.')[1]!, 10)
 /** A slot, and for one of a folding phone the one on its other screen too, the outer first. */
 export const bothBy = (slot: string) => (sideOf(slot) ? SIDES.map((side) => slotBy(slot, side)) : [slot])
 type Shown = Pick<Film, 'devices' | 'shots'>

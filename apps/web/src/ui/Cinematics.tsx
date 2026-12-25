@@ -33,7 +33,7 @@ export function Cinematics({ film, ...open }: Open & { film: Film }) {
   }, [product, able])
   const planned = planFilm(product, film, doc)
   const [format, setFormat] = useState<FormatId>('wide')
-  const slots = screensSeen(film, doc)
+  const slots = screensSeen(product, film, doc)
   /** From the settings to the last file. Nothing else can be done meanwhile, as they need the graphics card. */
   const [exporting, setExporting] = useState(false)
   const [result, setResult] = useState<Exported | null>(null)

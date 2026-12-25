@@ -24,6 +24,19 @@ export function shotAt(film: Film, time: number): { shot: Shot; index: number; p
   }
   throw new Error('A film needs a shot.')
 }
+/** What a view shows in each picture format. */
+const seenIn = (view: View) =>
+  JSON.stringify(
+    [16 / 9, 1, 9 / 16].map((aspect) => {
+      const { square: _, tall: __, ...own } = viewFor(view, aspect)
+      return Object.entries(own).sort(([a], [b]) => (a < b ? -1 : 1))
+    }),
+  )
+/** Whether a shot goes on from the one before without a cut: the camera is where it was, so nothing may jump there. */
+export function runsOn({ shots }: Pick<Film, 'shots'>, nth: number): boolean {
+  const [last, shot] = [shots[nth - 1], shots[nth]]
+  return !!last && !!shot && (!!shot.follows || seenIn(last.to ?? last.from) === seenIn(shot.from))
+}
 /** Second at which each shot starts. */
 export function startsOf(film: Pick<Film, 'shots'>): number[] {
   let start = 0
