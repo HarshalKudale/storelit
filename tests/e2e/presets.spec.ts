@@ -2,7 +2,9 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { chromium, expect, type Locator, type Page, test } from '@playwright/test'
 import {
+  askExport,
   captures,
+  exportNow,
   menu,
   number,
   onPicture,
@@ -11,6 +13,7 @@ import {
   picks,
   remove,
   saveAs,
+  saved,
   screenOf,
   selectDevice,
   toArea,
@@ -118,7 +121,7 @@ test('both kinds of mockup are on one page, and each keeps what was changed in i
   await page.getByRole('button', { name: 'All', exact: true }).click()
 
   await flat.filter({ hasText: 'Solo' }).click()
-  await expect(page.getByTestId('frame')).toHaveCount(3)
+  await expect(page.getByTestId('frame')).toHaveCount(1)
   const ground = page.getByLabel('ground', { exact: true })
   await ground.fill('#123456')
   await expect(path(page)).toContainText('changed')
@@ -135,7 +138,7 @@ test('both kinds of mockup are on one page, and each keeps what was changed in i
 
   // From one kind to the other and back.
   await pick(page, 'Duo')
-  await expect(page.getByTestId('frame')).toHaveCount(3)
+  await expect(page.getByTestId('frame')).toHaveCount(1)
   await expect(picks(page).getByRole('link', { name: 'Duo' })).toBeInViewport({ ratio: 1 })
   await expect(path(page)).not.toContainText('changed')
   await pick(page, 'Solo')
@@ -161,28 +164,23 @@ test('both kinds of mockup are on one page, and each keeps what was changed in i
     devices: [{ device: 'android-square' }],
   })
 
-  const popup = page.getByRole('dialog', { name: 'Export mockup' })
-  const exported = async (count: string, device: string, realistic = false) => {
-    await page.getByRole('button', { name: 'Export mockup' }).click()
-    if (realistic) {
-      for (const size of ['Wide', 'Tall']) await popup.getByRole('checkbox', { name: size }).uncheck()
-      await popup.getByRole('button', { name: 'Export', exact: true }).click({ timeout: 120_000 })
-    }
-    const dialog = page.getByRole('dialog', { name: 'Export result' })
-    await expect(dialog).toContainText(count, { timeout: 120_000 })
-    await dialog.getByRole('button', { name: 'Close' }).click()
+  const exported = async (count: string, device: string, sizes: string[]) => {
+    const sheet = await askExport(page)
+    for (const size of ['Wide', 'Square', 'Portrait'])
+      await sheet.getByRole('checkbox', { name: size }).setChecked(sizes.includes(size))
+    expect(await exportNow(page, sheet)).toContain(count)
     return readdirSync(`test-results-app/home/Studied/exports/mockups/${device}`).sort()
   }
   const neon = file!.replace('.json', '-square.png')
-  expect(await exported('1 file written', 'samsung-ultra', true)).toEqual([neon])
+  expect(await exported('1 file written', 'samsung-ultra', ['Square'])).toEqual([neon])
   // A simple one is kept like that too, under the same heading. Its files go to the folder of its own device.
   await toDevice(page, 'Mockups', 'Google Pixel Style', 'Solo')
   await saveAs(page, 'mockup', 'Navy')
   const navy = named('mockups', 'Navy')[0]!.replace('.json', '')
-  expect(await exported('3 files written', 'google-pixel')).toEqual(
-    ['square', 'tall', 'wide'].map((size) => `${navy}-${size}.png`),
+  expect(await exported('2 files written', 'google-pixel', ['Wide', 'Portrait'])).toEqual(
+    ['tall', 'wide'].map((size) => `${navy}-${size}.png`),
   )
-  await expect(page.getByRole('status').filter({ hasText: /^Saved$/ })).toBeVisible()
+  await saved(page)
   await page.reload()
   await expect(path(page)).toHaveText(/Navy.*yours/)
   await expect(ground).toHaveValue('#123456')
@@ -274,7 +272,7 @@ test('a device of a realistic mockup is turned and moved, and stays that way in 
   // Moved again, it is still there after the page is opened anew.
   await turn!.press('ArrowRight')
   await expect(turned!).toHaveValue('15')
-  await expect(page.getByRole('status').filter({ hasText: /^Saved$/ })).toBeVisible()
+  await saved(page)
   await page.reload()
   await selectDevice(page, 'Phone')
   await expect(turned!).toHaveValue('15')
@@ -305,7 +303,7 @@ test('without 3D there are the simple mockups, and no error', async ({ baseURL }
     const duo = page.getByRole('link', { name: 'Duo' })
     await expect(duo.locator('canvas')).toBeVisible()
     await duo.click()
-    await expect(page.getByTestId('frame')).toHaveCount(3)
+    await expect(page.getByTestId('frame')).toHaveCount(1)
     await expect(page.getByRole('alert')).toHaveCount(0)
   } finally {
     await flat.close()

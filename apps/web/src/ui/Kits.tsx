@@ -4,10 +4,12 @@ import type { Product } from '@storelit/schema'
 import { type Template, templatesFor } from '@storelit/templates'
 import { useEffect, useMemo, useState } from 'react'
 import { api } from '../api'
+import { useExports } from '../exports'
 import { useStore } from '../store'
-import { type Exported, exportKit } from './exportKit'
+import { ExportSheet } from './ExportSheet'
 import { Picture, Spinner } from './Frame'
-import { Issues, ResultDialog, useUndoKeys, when } from './parts'
+import { ExportButton } from './Preset'
+import { Issues, useUndoKeys, when } from './parts'
 import { AREAS, areaPath, Page, Shell } from './Shell'
 import { usePreviews } from './usePreviews'
 
@@ -79,39 +81,14 @@ export function useKits() {
   return { cards, stripOf }
 }
 
-/** What came of exporting one kit. */
-type Outcome = { kit: string; result?: Exported; error?: string }
-
-function AllExported({ outcomes, onClose }: { outcomes: Outcome[]; onClose(): void }) {
-  const files = outcomes.reduce((n, o) => n + (o.result?.files.length ?? 0), 0)
-  return (
-    <ResultDialog onClose={onClose}>
-      <h2 className="font-bold">
-        {files} {files === 1 ? 'file' : 'files'} written for {outcomes.length} kits
-      </h2>
-      {outcomes.map(({ kit, result, error }) => (
-        <section key={kit} aria-label={kit} className="space-y-1">
-          <h3 className="text-sm font-semibold">
-            {kit} · {error ? 'not exported' : `${result!.files.length} files`}
-          </h3>
-          {error && <p className="text-xs text-bad">{error}</p>}
-          {result && <p className="text-xs break-all text-dim">{result.folder}</p>}
-          {result && <Issues issues={result.issues.filter((i) => i.level !== 'reminder')} />}
-        </section>
-      ))}
-      <p className="text-xs text-dim">Open a kit and export it there to see the store rules to check by hand.</p>
-    </ResultDialog>
-  )
-}
-
 export function Kits() {
   const product = useStore((s) => s.product)!
-  const folder = useStore((s) => s.folder)
   const mine = useStore((s) => s.mine) ?? NONE
   const { fail } = useStore.getState()
   const [exported, setExported] = useState<Awaited<ReturnType<typeof api.exported>>>({})
-  const [at, setAt] = useState('')
-  const [outcomes, setOutcomes] = useState<Outcome[] | null>(null)
+  const [asking, setAsking] = useState(false)
+  const subject = useMemo(() => ({ kits: kitsFor(product.types) }), [product.types])
+  const done = useExports(({ jobs }) => jobs.filter((j) => j.state === 'done').length)
   useUndoKeys('kits')
   const { cards, stripOf } = useKits()
   /** What to know before uploading: what the stores say about devices, and a logo that is too small. */
@@ -120,41 +97,17 @@ export function Kits() {
       .filter((i) => ['apple-style', 'device-frames', 'logo-size'].includes(i.rule))
       .map((i) => ({ ...i, where: kit.name })),
   )
-  const load = () => api.exported(product.id).then(setExported).catch(fail)
   // biome-ignore lint/correctness/useExhaustiveDependencies: read when the page opens and after an export
-  useEffect(() => void load(), [product.id])
-
-  async function exportAll() {
-    const done: Outcome[] = []
-    const ready = cards.filter((c) => c.now?.state.ready)
-    // One after another, as they share the drawing thread. One that fails does not stop the others.
-    for (const [i, { kit, now }] of ready.entries()) {
-      setAt(`${i + 1} of ${ready.length}: ${kit.name}`)
-      try {
-        done.push({ kit: kit.name, result: await exportKit(product, kit.id, now!.planned, folder) })
-      } catch (e) {
-        done.push({ kit: kit.name, error: e instanceof Error ? e.message : String(e) })
-      }
-    }
-    setAt('')
-    setOutcomes(done)
-    await load()
-  }
+  useEffect(() => void api.exported(product.id).then(setExported).catch(fail), [product.id, done])
 
   return (
     <Shell
       area="kits"
       path={[{ name: AREAS.kits }]}
-      busy={!!at}
       tools={
-        <button
-          type="button"
-          className="btn btn-go ml-1.5 h-9 px-4 text-sm"
-          disabled={!!at || !cards.some((c) => c.now?.state.ready)}
-          onClick={exportAll}
-        >
-          {at ? `Exporting ${at}…` : 'Export all kits'}
-        </button>
+        <ExportButton disabled={!cards.some((c) => c.now?.state.ready)} onClick={() => setAsking(true)}>
+          &nbsp;all kits
+        </ExportButton>
       }
     >
       <Page>
@@ -230,7 +183,7 @@ export function Kits() {
           })}
         </div>
       </Page>
-      {outcomes && <AllExported outcomes={outcomes} onClose={() => setOutcomes(null)} />}
+      {asking && <ExportSheet of={subject} title="all kits" onClose={() => setAsking(false)} />}
     </Shell>
   )
 }

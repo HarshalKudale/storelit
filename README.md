@@ -72,7 +72,7 @@ object to 3D models, so the app says so wherever one is used. Store and launch k
 Type `storelit` and your projects open in the browser. Words, colours, devices and positions can all be changed there, and your
 agent sees the changes. See [the editor](docs/editor.md).
 
-![The editor: templates on the left, the whole Google Play kit on the canvas, colours and layers on the right, and the app's screenshots along the bottom](docs/images/editor.webp)
+![The editor: the areas of a project and the templates on the left, the whole Google Play kit on the canvas, colours and layers on the right, and the app's screenshots along the bottom](docs/images/editor.webp)
 
 Storelit runs only on your computer: no account, no upload, no analytics. The `skills` installer is a separate tool that counts
 installs anonymously; `DISABLE_TELEMETRY=1` in front of the command turns that off.

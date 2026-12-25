@@ -5,6 +5,7 @@ const PATHS = {
   kits: 'M4 7h12l-1 10H5zM7 7a3 3 0 016 0',
   mockups: 'M6 2.5h8v15H6zM9 15h2',
   cinematics: 'M3 5h10v10H3zM13 9l4-2.5v7L13 11z',
+  exports: 'M10 3v9M6.5 8.5L10 12l3.5-3.5M4 13v4h12v-4',
   undo: 'M7 5L3.5 8.5 7 12M4 8.5h7a4 4 0 010 8H8',
   redo: 'M13 5l3.5 3.5L13 12M16 8.5H9a4 4 0 000 8h3',
   next: 'M8 5l5 5-5 5',

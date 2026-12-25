@@ -63,6 +63,15 @@ export interface Opened {
   folder: string
 }
 
+export interface ExportedFile {
+  name: string
+  /** Bytes. */
+  size: number
+  at: string
+}
+const typeOf = (name: string) =>
+  name.endsWith('.mp4') ? 'video/mp4' : name.endsWith('.png') ? 'image/png' : 'text/plain;charset=utf-8'
+
 export const api = {
   list: () => json<ProjectEntry[]>('projects'),
   create: (input: { name: string; tagline: string; types: string[]; folder?: string }) =>
@@ -82,7 +91,12 @@ export const api = {
   /** A file of the project as something every worker can read: an SVG comes as the picture drawn from it. */
   asset: async (id: string, asset: Pick<Asset, 'file' | 'mime'>) =>
     drawable(new Blob([await (await call(`projects/${id}/assets/${asset.file}`)).blob()], { type: asset.mime })),
-  exported: (id: string) => json<Record<string, { files: number; at: string }>>(`projects/${id}/exports`),
+  /** What is in the export folders, by folder below `exports`. */
+  exported: (id: string) =>
+    json<Record<string, { files: number; at: string; list: ExportedFile[] }>>(`projects/${id}/exports`),
+  /** One of those files. */
+  exportedFile: async (id: string, folder: string, name: string) =>
+    new Blob([await (await call(`projects/${id}/exports/${folder}/${name}`)).blob()], { type: typeOf(name) }),
   /** Takes away what earlier exports of the kit wrote and this one did not. */
   finishExport: (id: string, kit: string, files: string[]) =>
     json<{ folder: string }>(`projects/${id}/exports/${kit}`, { method: 'POST', body: JSON.stringify({ files }) }),

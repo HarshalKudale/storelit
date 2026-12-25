@@ -1,5 +1,5 @@
 /** Parts that the kit editor and the cinematics share. */
-import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 import { useStore } from '../store'
 import type { Exported } from './exportKit'
 
@@ -54,6 +54,14 @@ export function Slider({
     </label>
   )
 }
+
+/** A folder of the project's. Where there is no room for all of it, its end is what one wants to know. */
+export const Path = ({ folder, below }: { folder: string; below: string }) => (
+  <span className="flex max-w-full min-w-0 overflow-hidden" title={`${folder}${below}`}>
+    <span className="truncate">{folder}</span>
+    <span className="shrink-0">{below}</span>
+  </span>
+)
 
 /** A number that is typed, or changed in steps. It counts once it is finished: with Enter, a step, or on leaving it. */
 export function NumberField({
@@ -138,6 +146,9 @@ export function useUndoKeys(screen = '') {
   }, [undo, redo])
 }
 
+/** What has to be done comes before what is good to know. */
+const LEVELS = ['error', 'warning']
+const rankOf = (level: string) => (LEVELS.includes(level) ? LEVELS.indexOf(level) : LEVELS.length)
 /** Every remark once, with the pictures it is about. */
 export function Issues({ issues }: { issues: Exported['issues'] }) {
   const said = new Map<string, { level: string; message: string; where: string[] }>()
@@ -149,48 +160,17 @@ export function Issues({ issues }: { issues: Exported['issues'] }) {
   }
   return (
     <ul className="space-y-1 text-xs">
-      {[...said].map(([key, { level, message, where }]) => (
-        <li key={key} className={level === 'error' ? 'text-bad' : level === 'warning' ? 'text-warn' : 'text-dim'}>
-          <b className="capitalize">{level}</b> ·{' '}
-          <span title={where.join('\n')}>
-            {where.length > 3 ? `${where.slice(0, 2).join(', ')} and ${where.length - 2} more` : where.join(', ')}
-          </span>
-          : {message}
-        </li>
-      ))}
+      {[...said]
+        .sort(([, a], [, b]) => rankOf(a.level) - rankOf(b.level))
+        .map(([key, { level, message, where }]) => (
+          <li key={key} className={level === 'error' ? 'text-bad' : level === 'warning' ? 'text-warn' : 'text-dim'}>
+            <b className="capitalize">{level}</b> ·{' '}
+            <span title={where.join('\n')}>
+              {where.length > 3 ? `${where.slice(0, 2).join(', ')} and ${where.length - 2} more` : where.join(', ')}
+            </span>
+            : {message}
+          </li>
+        ))}
     </ul>
-  )
-}
-
-/** What came of an export. It lies over everything, takes the keyboard, and goes with Escape too. */
-export function ResultDialog({ onClose, children }: { onClose(): void; children: ReactNode }) {
-  const dialog = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    if (!dialog.current?.open) dialog.current?.showModal()
-  }, [])
-  return (
-    <dialog
-      ref={dialog}
-      aria-label="Export result"
-      className="card m-auto max-h-[80vh] w-[34rem] max-w-[94vw] space-y-3 overflow-auto text-text backdrop:bg-black/60"
-      onClose={onClose}
-    >
-      {children}
-      <button type="button" className="btn btn-go" onClick={onClose}>
-        Close
-      </button>
-    </dialog>
-  )
-}
-
-export function ExportResult({ result, onClose }: { result: Exported; onClose(): void }) {
-  return (
-    <ResultDialog onClose={onClose}>
-      <h2 className="font-bold">
-        {result.files.length} {result.files.length === 1 ? 'file' : 'files'} written
-      </h2>
-      <p className="text-xs break-all text-dim">{result.folder}</p>
-      <Issues issues={result.issues} />
-    </ResultDialog>
   )
 }

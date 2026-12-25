@@ -8,6 +8,7 @@ import {
   bothMoved,
   canLean,
   type Film,
+  FORMAT_IDS,
   type FormatId,
   isMoved,
   type Moved,
@@ -18,6 +19,7 @@ import {
 } from '@storelit/films'
 import { MOCKUPS } from '@storelit/kits'
 import { type KitDocument, LayerEdit, type Product } from '@storelit/schema'
+import type { StageId } from './address'
 import { type FilmChanges, inFilm, onScreen, type PlannedFilm, planFilm } from './film'
 import { emptyDocument } from './index'
 import { qualityOf, withQuality } from './quality'
@@ -284,6 +286,29 @@ export const listScenes = (product: Product, mine: readonly Film[] = []) =>
   [...scenes, ...mine]
     .map((film) => ({ film, missing: planFilm(product, film, { ...studioDocument(product), slots: {} }).missing }))
     .sort((a, b) => Number(!!a.missing) - Number(!!b.missing))
+/** The canvases that an export of mockups leaves out. Flat ones are planned like a kit, which keeps that by picture. */
+export const skippedIn = (product: Product, kit: StageId, isFlat = false): FormatId[] =>
+  FORMAT_IDS.filter((f) =>
+    kit === 'cinematics'
+      ? product.cinematics.skip.includes(f)
+      : isFlat
+        ? product.documents[MOCKUPS.id]?.disabled.some((id) => id.startsWith(`${f}/`))
+        : product.documents[STUDIO]?.disabled.includes(f),
+  )
+/** The product with other ones left out. For mockups that is one choice, in whatever light they stand. */
+export function withSkipped(product: Product, kit: StageId, skip: readonly FormatId[]): Product {
+  if (kit === 'cinematics') return { ...product, cinematics: { ...product.cinematics, skip: [...skip] } }
+  const { [STUDIO]: lit, [MOCKUPS.id]: flat, ...others } = product.documents
+  const empty = emptyDocument((flat ?? lit)?.templateId ?? '')
+  return {
+    ...product,
+    documents: {
+      ...others,
+      [STUDIO]: { ...(lit ?? empty), disabled: [...skip] },
+      [MOCKUPS.id]: { ...(flat ?? empty), disabled: skip.map((f) => `${f}/main#0`) },
+    },
+  }
+}
 /** The scene that is the mockup on show. None when that is a simple one. */
 export function sceneOf(product: Product, mine: readonly Film[] = []): Film | undefined {
   // Scenes used to have a place of their own, with its own choice.

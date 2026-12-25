@@ -190,9 +190,41 @@ describe('projects on disk', () => {
     expect((await call('POST', at, { files: ['new.png'] })).status).toBe(200)
     expect(await left()).toEqual(['new.png', 'promo.mp4'])
     const { data } = await call('GET', `projects/${product.id}/exports`)
-    expect(data).toEqual({ 'play-store': { files: 2, at: expect.any(String) } })
+    expect(data).toEqual({
+      'play-store': {
+        files: 2,
+        at: expect.any(String),
+        list: [
+          { name: 'new.png', size: 1, at: expect.any(String) },
+          { name: 'promo.mp4', size: 1, at: expect.any(String) },
+        ],
+      },
+    })
     expect(Math.abs(Date.now() - Date.parse(data['play-store'].at))).toBeLessThan(60_000)
     expect((await call('GET', `projects/${(await create('Fresh')).product.id}/exports`)).data).toEqual({})
+  })
+  it('gives back what was exported, and nothing else', async () => {
+    const { product, folder } = await create('Given')
+    const at = `projects/${product.id}/exports`
+    const read = (path: string) => call('GET', `${at}/${path}`)
+    await call('PUT', `${at}/cinematics/iphone-pro/hero-wide.mp4`, Buffer.from('a film'))
+    const film = 'cinematics/iphone-pro/hero-wide.mp4'
+    expect(await read(film)).toEqual({ status: 200, data: 'a film' })
+    expect((await call('GET', `${at}/${film}`, undefined, { 'x-storelit-token': 'nope' })).status).toBe(401)
+    for (const [path, status] of [
+      ['cinematics/iphone-pro/other.mp4', 404],
+      ['cinematics/iphone/hero-wide.mp4', 404],
+      ['cinematics/..%2f..%2fproject.json', 400],
+      ['cinematics/..%2f..%2fx.png', 400],
+      ['cinematics/iphone-pro/a/b.png', 400],
+    ] as const)
+      expect((await read(path)).status, path).toBe(status)
+    // Asking makes no folders.
+    expect(await readdir(join(folder, 'exports/cinematics'))).toEqual(['iphone-pro'])
+    await symlink(join(folder, 'project.json'), join(folder, 'exports/cinematics/iphone-pro/link.png'))
+    expect((await read('cinematics/iphone-pro/link.png')).status).toBe(403)
+    await symlink(home, join(folder, 'exports/play-store'))
+    expect((await read('play-store/registry.png')).status).toBe(403)
   })
   it('keeps the files of each device in a folder of its own, and goes no deeper', async () => {
     const { product, folder } = await create('By device')

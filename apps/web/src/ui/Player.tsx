@@ -239,7 +239,6 @@ export function Player({
         <button
           type="button"
           className="btn w-16"
-          disabled={held}
           onClick={() => {
             if (!playing && fresh.current) move(0)
             fresh.current = false
@@ -263,7 +262,6 @@ export function Player({
       <Lanes
         frame={Math.min(frame, frames - 1)}
         frames={frames}
-        held={held}
         rail={rail}
         onMove={(to) => {
           touched.current = performance.now()

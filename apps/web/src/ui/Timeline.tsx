@@ -30,14 +30,12 @@ export const railOf = (scenes: readonly SceneShown[]) => {
 export function Lanes({
   frame,
   frames,
-  held,
   rail,
   onMove,
   children,
 }: {
   frame: number
   frames: number
-  held: boolean
   rail: number
   onMove(frame: number): void
   children: ReactNode
@@ -65,7 +63,6 @@ export function Lanes({
             min={0}
             max={frames - 1}
             value={frame}
-            disabled={held}
             onChange={(e) => onMove(Number(e.target.value))}
           />
         </div>
@@ -79,14 +76,12 @@ export function Lanes({
 export function Timeline({
   scenes,
   selected,
-  held,
   nameOf,
   onGo,
   onSelect,
 }: {
   scenes: SceneShown[]
   selected: Place | undefined
-  held: boolean
   /** What people call a device, and the side of it that is meant. */
   nameOf(screen: Pick<Screen, 'device' | 'side'>): string
   /** Shows the film at a second. */
@@ -112,7 +107,6 @@ export function Timeline({
         aria-pressed={selected?.scene === s.scene && selected.device === s.device}
         aria-label={`${name}: ${what}${own ? ', chosen for this scene' : ''}`}
         title={`${name}: ${what}${own ? ' (chosen for this scene)' : ''}`}
-        disabled={held}
         onClick={() => onSelect(s)}
       >
         {s.asset ? (
@@ -140,7 +134,6 @@ export function Timeline({
               type="button"
               className="scene"
               style={over(s)}
-              disabled={held}
               title={`${sceneName(s.id)}, ${s.seconds} s`}
               onClick={() => onGo(s.at)}
             >
@@ -193,7 +186,6 @@ export function Movements({
   told,
   all,
   picked,
-  held,
   nameOf,
   onPick,
   onTime,
@@ -205,7 +197,6 @@ export function Movements({
   /** Seconds of the whole film. */
   all: number
   picked: (Place & { end: End }) | undefined
-  held: boolean
   /** What people call the camera or a device. */
   nameOf(what: string): string
   onPick(span: Span, end: End): void
@@ -243,7 +234,6 @@ export function Movements({
                     type="button"
                     className="away"
                     style={over(at, seconds)}
-                    disabled={held}
                     aria-label={`Show ${nameOf(what).toLowerCase()} in ${sceneName(scene)}`}
                     title={`Show ${nameOf(what).toLowerCase()} in ${sceneName(scene)}`}
                     onClick={() => onShow(span)}
@@ -257,7 +247,7 @@ export function Movements({
               const key = (end: End) => (
                 <Keyframe
                   key={end}
-                  {...{ span, end, all, held }}
+                  {...{ span, end, all }}
                   name={span.moves ? `${where}, ${end}` : where}
                   does={span.moves ? does : 'Stands still'}
                   pressed={isPicked && picked.end === end}
@@ -274,7 +264,6 @@ export function Movements({
                       tabIndex={-1}
                       aria-hidden="true"
                       className="absolute inset-0 cursor-pointer disabled:cursor-default"
-                      disabled={held}
                       onClick={pick('start')}
                     />
                     {span.by.start.nth === nth && key('start')}
@@ -288,7 +277,6 @@ export function Movements({
                     aria-hidden="true"
                     title={`${where}: ${does}`}
                     className="absolute inset-0 cursor-pointer px-5 disabled:cursor-default"
-                    disabled={held}
                     onClick={(e) => {
                       const { left, width } = e.currentTarget.getBoundingClientRect()
                       onPick(span, e.clientX > left + width / 2 ? 'end' : 'start')
@@ -316,7 +304,6 @@ export function Movements({
                 type="button"
                 className="said"
                 style={over(at, seconds)}
-                disabled={held}
                 aria-label={`Words in ${sceneName(scene)}: ${text || 'none'}`}
                 title={text || 'No words'}
                 onClick={() => onWords(scene)}
@@ -336,7 +323,6 @@ function Keyframe({
   span,
   end,
   all,
-  held,
   name,
   does,
   pressed,
@@ -346,7 +332,6 @@ function Keyframe({
   span: Span
   end: End
   all: number
-  held: boolean
   name: string
   does: string
   pressed: boolean
@@ -371,7 +356,6 @@ function Keyframe({
       aria-description={canSlide ? 'Arrow keys move it in time' : undefined}
       title={`${name}${moves ? `, ${second.toFixed(1)} s` : ''}: ${does}${changed[end] ? ' (changed)' : ''}`}
       style={canSlide ? { cursor: 'ew-resize', touchAction: 'none' } : undefined}
-      disabled={held}
       onClick={() => {
         if (!dragged.current) onPick()
         dragged.current = false

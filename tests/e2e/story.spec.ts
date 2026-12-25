@@ -7,7 +7,7 @@ import { promisify } from 'node:util'
 import { chromium, expect, type Page, test } from '@playwright/test'
 import { BufferSource, Input, MP4 } from 'mediabunny'
 import { decodePng } from '../../packages/export/src/png'
-import { cell, path, pick, toDevice } from './pages'
+import { cell, path, pick, saved, toDevice } from './pages'
 
 /** Promo films: made from captures and a logo alone, in the editor and by command. */
 const work = mkdtempSync(join(tmpdir(), 'ak-story-'))
@@ -177,7 +177,7 @@ test('the words of a promo film are its own, and come back with undo and after a
   await expect.poll(now).toBeGreaterThan(opened + 30)
   await first.fill('For this film alone')
   await words.getByRole('combobox', { name: 'Font' }).selectOption('nunito')
-  await expect(page.getByRole('status').filter({ hasText: /^Saved$/ })).toBeVisible()
+  await saved(page)
 
   // Another film still says what the project says.
   await pick(page, 'Poster')
@@ -196,7 +196,7 @@ test('the words of a promo film are its own, and come back with undo and after a
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect(words.getByLabel('Title, phone-2.png')).toHaveCount(1)
 
-  await expect(page.getByRole('status').filter({ hasText: /^Saved$/ })).toBeVisible()
+  await saved(page)
   await page.reload()
   await expect(path(page)).toContainText('changed')
   await expect(first).toHaveValue('For this film alone')
@@ -205,9 +205,9 @@ test('the words of a promo film are its own, and come back with undo and after a
   await expect(first).toHaveValue('From the project')
 
   // The project’s own words were never touched.
-  const saved = JSON.parse(readFileSync('test-results-app/home/Told here/project.json', 'utf8'))
-  expect(JSON.stringify(saved.assets)).toContain('From the project')
-  expect(JSON.stringify(saved.assets)).not.toContain('For this film alone')
+  const onDisk = JSON.parse(readFileSync('test-results-app/home/Told here/project.json', 'utf8'))
+  expect(JSON.stringify(onDisk.assets)).toContain('From the project')
+  expect(JSON.stringify(onDisk.assets)).not.toContain('For this film alone')
   expect(existsSync('test-results-app/home/Told here/exports')).toBe(false)
 })
 

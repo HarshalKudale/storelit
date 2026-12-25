@@ -43,6 +43,17 @@ const APART: Record<string, string[]> = {
 }
 const TEMPLATES = '_templates'
 
+export interface ExportedFile {
+  name: string
+  /** Bytes. */
+  size: number
+  at: string
+}
+/** A file that is sent as it is read, as a film can be larger than what fits the memory. */
+export interface FileAt {
+  path: string
+  size: number
+}
 interface Entry {
   id: string
   folder: string
@@ -361,24 +372,44 @@ export function createStore(home: string) {
     },
     /**
      * What is in the export folders: how many files for each kit, and when the last one was written. Mockups and films
-     * are counted with those of all their devices, and for each device by itself, as in `mockups/iphone`.
+     * are counted with those of all their devices, and for each device by itself, as in `mockups/iphone`. `list` has the
+     * files that are in that folder itself, the last ones first.
      */
     async exported(id: string) {
-      const all: Record<string, { files: number; at: string }> = {}
+      const all: Record<string, { files: number; at: string; list: ExportedFile[] }> = {}
       const look = async (path: string[]): Promise<number[]> => {
         const dir = join(await folderOf(id), 'exports', ...path)
         const times: number[] = []
+        const list: ExportedFile[] = []
         for (const name of await contents(dir)) {
           const info = await lstat(join(dir, name))
           if (info.isDirectory() && path.length < 2 && KIT_NAME.test(name)) times.push(...(await look([...path, name])))
-          else if (path.length && info.isFile() && EXPORT_NAME.test(name)) times.push(info.mtimeMs)
+          else if (path.length && info.isFile() && EXPORT_NAME.test(name)) {
+            times.push(info.mtimeMs)
+            list.push({ name, size: info.size, at: info.mtime.toISOString() })
+          }
         }
         if (path.length && times.length)
-          all[path.join('/')] = { files: times.length, at: new Date(Math.max(...times)).toISOString() }
+          all[path.join('/')] = {
+            files: times.length,
+            at: new Date(Math.max(...times)).toISOString(),
+            list: list.sort((a, b) => b.at.localeCompare(a.at) || a.name.localeCompare(b.name)),
+          }
         return times
       }
       await look([])
       return all
+    },
+    /** Where one of those files is, to be read from there. */
+    async exportedFile(id: string, where: string, name: string): Promise<FileAt> {
+      if (!EXPORT_FOLDER.test(where) || !EXPORT_NAME.test(name)) throw new Fail(400, 'Bad file name.')
+      const folder = await folderOf(id)
+      const gone = new Fail(404, 'That file is no longer in the project folder.')
+      if (!(await exists(join(folder, 'exports', where)))) throw gone
+      const path = await inside(folder, ['exports', ...where.split('/')], name)
+      const info = await lstat(path).catch(() => undefined)
+      if (!info?.isFile()) throw gone
+      return { path, size: info.size }
     },
     /** Written as it comes in: a long film in 4K has more than fits a request that is read whole. */
     async writeExport(id: string, where: string, name: string, data: Uint8Array | AsyncIterable<Uint8Array>) {

@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
-import { picks, toArea, toDevice } from './pages'
+import { exportNow, picks, saved, toArea, toDevice } from './pages'
 
 /** What makes a kit ready to upload without writing or placing things twice. */
 async function create(page: Page, name: string, types: string[], files: string[]) {
@@ -52,7 +52,7 @@ test('a headline is written once, for every kit, until one has its own', async (
   await bar.getByRole('button', { name: 'Edit words' }).click()
   await words.fill('Only in Chrome')
   await words.press('Enter')
-  await expect(page.getByRole('status').filter({ hasText: /^Saved$/ })).toBeVisible()
+  await saved(page)
   expect(project('Once').documents['chrome-web-store'].texts).toEqual({ 'head.1': 'Only in Chrome' })
 
   await bar.getByRole('button', { name: 'Automatic' }).click()
@@ -89,10 +89,7 @@ test('tablet pictures come with the first capture from a tablet', async ({ page 
   await page.goto(kits)
   await openKit(page, 'Play Store')
   await expect(page.getByTestId('frame')).toHaveCount(18)
-  await page.getByRole('button', { name: 'Export', exact: true }).click()
-  const dialog = page.getByRole('dialog', { name: 'Export result' })
-  await expect(dialog).toBeVisible({ timeout: 90_000 })
-  await expect(dialog.locator('.text-bad')).toHaveCount(0)
+  expect(await exportNow(page)).toBe('Play Store: 8 files written')
   const folder = join('test-results-app/home/Slate/exports/play-store')
   expect(readdirSync(folder).sort()).toEqual([
     'feature-graphic.png',
@@ -126,7 +123,7 @@ test('a wide capture counts as the website until it is said to be from the table
 test('film previews come while a film plays, and are still there on coming back', async ({ page }) => {
   await create(page, 'Reel', ['Android app'], ['fixtures/logo.png', 'fixtures/phone-1.png'])
   await toDevice(page, 'Cinematics', 'Google Pixel Style', 'Hero')
-  await expect(page.getByRole('status').filter({ hasText: /^Saved$/ })).toBeVisible()
+  await saved(page)
   await page.reload()
   const top = picks(page).getByRole('link').first()
   await expect(top.getByTestId('loading')).toBeVisible()

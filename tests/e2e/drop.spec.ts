@@ -1,6 +1,6 @@
 import { resolve } from 'node:path'
 import { expect, type Locator, type Page, test } from '@playwright/test'
-import { cell, screenOf, selectDevice, toArea, toDevice, uses } from './pages'
+import { askExport, cell, saved, screenOf, selectDevice, toArea, toDevice, uses } from './pages'
 
 /** Files dragged in from outside, as the browser tells of them when a file manager does it. */
 async function fromOutside(page: Page) {
@@ -109,7 +109,7 @@ test('a file dropped on a slide is added and shown there, and one undo takes bot
   await files.drop(['phone-2.png'], at)
   await expect(use(page, 'phone-2.png')).toHaveAttribute('aria-pressed', 'true')
   await expect(tray(page).getByRole('button', { name: /^Use / })).toHaveCount(3)
-  await expect(page.getByRole('status')).toHaveText('Saved')
+  await saved(page)
   await page.reload()
   await slide(page, 3).click()
   await expect(use(page, 'phone-2.png')).toHaveAttribute('aria-pressed', 'true')
@@ -159,8 +159,7 @@ test('a file goes on the device of a realistic mockup that it is dropped on', as
   await expect.poll(() => signs(scene)).toBeGreaterThan(50)
 
   // What it asks for is only on the screen: no file is made of it.
-  await page.getByRole('button', { name: 'Export mockup' }).click()
-  const popup = page.getByRole('dialog', { name: 'Export mockup' })
+  const popup = await askExport(page)
   // It asks first what light there can be, which takes long without a graphics card.
   await expect(popup).toContainText('This mockup needs a screenshot for “', { timeout: 120_000 })
   await expect(popup.getByRole('button', { name: 'Export', exact: true })).toBeDisabled()
@@ -263,10 +262,8 @@ test('a recording dropped on a film plays in it, and the film waits meanwhile', 
   await files.over(['recordings/phone.mp4'], at, () =>
     expect(note(page)).toHaveText('Drop to show it on the phone in “Rest”', { timeout: 1 }),
   )
-  await expect(page.getByRole('slider', { name: 'Time' })).toBeDisabled()
   await files.drop(['recordings/phone.mp4'], at)
   await expect(use(page, 'phone.mp4')).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.getByRole('slider', { name: 'Time' })).toBeEnabled()
   // The same film as before, though others lack nothing now either.
   await expect(film).toHaveAttribute('aria-label', name!)
   // It is what that scene shows now, and the panel is about it.
@@ -274,6 +271,19 @@ test('a recording dropped on a film plays in it, and the film waits meanwhile', 
   await expect(cell(page, 'Phone', 'Turn')).toHaveAccessibleName(/phone\.mp4$/)
   await expect(page.getByLabel('Starts at')).toBeVisible()
   await expect(page.getByText(/^This film needs/)).toHaveCount(0)
+
+  // While files are held over it a film that plays stands still, so that one can aim.
+  const time = page.getByRole('slider', { name: 'Time' })
+  const rest = await time.inputValue()
+  await page.getByRole('button', { name: 'Play', exact: true }).click()
+  await expect(time).not.toHaveValue(rest)
+  const aim = () => expect(note(page)).toContainText('Drop to', { timeout: 1 })
+  await files.over(['phone-2.png'], at, aim)
+  await page.waitForTimeout(150)
+  await files.over(['phone-2.png'], at, aim)
+  const stood = await time.inputValue()
+  await page.waitForTimeout(300)
+  expect(await time.inputValue()).toBe(stood)
 })
 
 test('a capture of the tray is dragged onto a slide', async ({ page }) => {

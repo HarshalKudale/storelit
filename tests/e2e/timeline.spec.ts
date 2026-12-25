@@ -1,7 +1,7 @@
 /** The rows below a film: its scenes, and what every screen shows in each of them. */
 import { readFileSync } from 'node:fs'
 import { expect, type Page, test } from '@playwright/test'
-import { cell, pick, screenOf, screensRow, toDevice, uses } from './pages'
+import { cell, pick, saved, screenOf, screensRow, toDevice, uses } from './pages'
 
 async function start(page: Page, name: string, files: string[]) {
   await page.goto('/#/new')
@@ -16,7 +16,6 @@ const names = (page: Page) =>
   screensRow(page)
     .getByRole('button')
     .evaluateAll((all) => all.map((b) => b.getAttribute('aria-label')))
-const saved = (page: Page) => expect(page.getByRole('status').filter({ hasText: /^Saved$/ })).toBeVisible()
 const seconds = async (page: Page) => Number(await page.getByRole('slider', { name: 'Time' }).inputValue()) / 30
 
 test('every scene has a capture of its own, which can be given to all of them and taken back', async ({ page }) => {

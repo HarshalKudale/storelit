@@ -457,6 +457,8 @@ export async function makeFilm(
     fps?: number
     /** Hears how many frames are done, the last one in part. */
     stop?: (done: number) => boolean
+    /** Only these frames, by number. For finding out how long all of them take. */
+    only?: readonly number[]
   } = {},
 ): Promise<Uint8Array<ArrayBuffer> | null> {
   const full = FORMATS[format]
@@ -466,13 +468,20 @@ export async function makeFilm(
   const canvas = new OffscreenCanvas(width, height)
   const ctx = canvas.getContext('2d', { alpha: false })!
   ctx.imageSmoothingQuality = 'high'
-  const { fps = FPS, fine, light, samples, stop } = options
+  const { fps = FPS, fine, light, samples, stop, only } = options
   const file = await writeFilm(canvas, fps)
-  const all = framesOf(job.film, fps)
+  const all = only?.length ?? framesOf(job.film, fps)
   try {
     for (let i = 0; i < all; i++) {
       const inside = stop && ((part: number) => stop(i + part))
-      const drawn = await drawer.draw(job, i / fps, { width, height, fine, light, samples, stop: inside })
+      const drawn = await drawer.draw(job, (only?.[i] ?? i) / fps, {
+        width,
+        height,
+        fine,
+        light,
+        samples,
+        stop: inside,
+      })
       ctx.drawImage(drawn, 0, 0, width, height)
       await file.add(i)
       if (!(await step(i + 1, all, canvas))) {

@@ -1,10 +1,10 @@
-import { follow, type PlannedFilm, type Progress, stemOf } from '@storelit/core'
+import { follow, type PlannedFilm, type Progress, probeOf, type Rate, rateOf, stemOf } from '@storelit/core'
 import { type FormatId, FPS } from '@storelit/films'
 import type { Light } from '@storelit/render/film'
 import type { Product } from '@storelit/schema'
 import { proxy } from 'comlink'
 import { api } from '../api'
-import { canTrace, filmWorker, supplyFilm } from '../worker/film'
+import { canTrace, type Studio, shown } from '../worker/film'
 import type { Exported } from './exportKit'
 
 /** The light it is exported with here. */
@@ -25,6 +25,7 @@ export async function exportFilm(
   planned: PlannedFilm,
   folder: string,
   { step, see, signal }: Waiting = {},
+  { draw, supply }: Studio = shown(),
 ): Promise<Exported | null> {
   const { job, files, kind, quality } = planned
   const where = job.film.name
@@ -37,12 +38,12 @@ export async function exportFilm(
     result.issues.push({ level: 'warning', rule: 'missing', message: `Not exported: ${planned.missing}.`, where })
     return result
   }
-  await supplyFilm(product, planned)
+  await supply(product, planned)
   const light = await lightOf(planned)
   const { samples, fps } = quality
   const at = follow(planned)
   const began = performance.now()
-  const halt = () => void filmWorker().halt()
+  const halt = () => void draw.halt()
   let file = 0
   signal?.addEventListener('abort', halt)
   try {
@@ -54,8 +55,8 @@ export async function exportFilm(
       const bytes = signal?.aborted
         ? null
         : kind === 'mockup'
-          ? await filmWorker().finished(job, { width, height, light, samples }, proxy(tell))
-          : await filmWorker().make(
+          ? await draw.finished(job, { width, height, light, samples }, proxy(tell))
+          : await draw.make(
               job,
               format,
               { width, light, samples, fps, shown: see?.width },
@@ -77,18 +78,43 @@ export async function exportFilm(
   }
 }
 
-/** One picture exactly as an export will have it, and the seconds it took. Null when it was stopped. */
+/**
+ * One picture exactly as an export will have it, and the seconds it took. Null when it was stopped: `halt` ends what is
+ * being drawn, and `isOver` says so to what has not begun yet.
+ */
 export async function tryPicture(
   product: Product,
   planned: PlannedFilm,
   format: FormatId,
   time: number,
+  isOver: () => boolean = () => false,
 ): Promise<{ file: Blob; seconds: number; light: Light } | null> {
-  await supplyFilm(product, planned)
+  const { draw, supply } = shown()
+  await supply(product, planned)
   const { width, height } = planned.files.find((f) => f.format === format) ?? planned.files[0]!
   const light = await lightOf(planned)
-  const made = await filmWorker().trial(planned.job, time, { width, height, light, samples: planned.quality.samples })
+  if (isOver()) return null
+  const made = await draw.trial(planned.job, time, { width, height, light, samples: planned.quality.samples })
   return made && { file: new Blob([made.bytes], { type: 'image/png' }), seconds: made.seconds, light }
+}
+
+/** Seconds that are spent on each pass of finding out how long an export takes. */
+const TIMING = 3
+/** What pictures of an export take here, by timing a few of them. Undefined when it was stopped, as `tryPicture` is. */
+export async function timeOf(
+  product: Product,
+  planned: PlannedFilm,
+  { draw, supply }: Studio = shown(),
+  isOver: () => boolean = () => false,
+): Promise<Rate | undefined> {
+  const light = await lightOf(planned)
+  const as = light === planned.quality.light ? planned : { ...planned, quality: { ...planned.quality, light } }
+  const probe = probeOf(as)
+  if (!probe || planned.missing) return undefined
+  await supply(product, planned)
+  if (isOver()) return undefined
+  const took = await draw.timing(planned.job, probe, { light, fps: planned.quality.fps }, TIMING)
+  return took ? rateOf(as, probe, took) : undefined
 }
 
 /** The moment on show as a picture, for a page or a post. Each moment has its own file. */
@@ -99,11 +125,12 @@ export async function exportStill(
   frame: number,
   folder: string,
 ): Promise<Exported> {
-  await supplyFilm(product, planned)
+  const { draw, supply } = shown()
+  await supply(product, planned)
   const { film } = planned.job
   const name = `${stemOf(film)}-${format}-${String(frame).padStart(3, '0')}.png`
   const { samples } = planned.quality
-  const bytes = await filmWorker().still(planned.job, format, frame / FPS, { light: await lightOf(planned), samples })
+  const bytes = await draw.still(planned.job, format, frame / FPS, { light: await lightOf(planned), samples })
   await api.writeExport(product.id, planned.folder, name, new Blob([bytes], { type: 'image/png' }))
   return {
     folder: `${folder}/exports/${planned.folder}`,

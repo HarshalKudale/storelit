@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
 import { DEVICES } from '../../packages/schema/src/devices'
-import { number, onPicture, path, pick, picks, sections, toArea, toDevice, uses } from './pages'
+import { number, onPicture, path, pick, picks, saved, sections, toArea, toDevice, uses } from './pages'
 
 /** A device is chosen once, on the way to a preset. */
 const SAMPLES = 'fixtures/samples/loam'
@@ -14,7 +14,6 @@ async function create(page: Page, name: string, files = ['phone-1-today.png', 'p
   await page.getByLabel('Drop everything here').setInputFiles(files.map((f) => `${SAMPLES}/${f}`))
   await expect(page.getByTestId('asset')).toHaveCount(files.length)
 }
-const saved = (page: Page) => expect(page.getByRole('status').filter({ hasText: /^Saved$/ })).toBeVisible()
 const project = (name: string) => JSON.parse(readFileSync(join('test-results-app/home', name, 'project.json'), 'utf8'))
 
 test('any preset is four clicks from the list of projects, and what was open last is two', async ({ page }) => {
@@ -30,7 +29,7 @@ test('any preset is four clicks from the list of projects, and what was open las
   await click('Mockups')
   await click('Google Pixel Style')
   await click('Flat lay')
-  await expect(page.getByTestId('frame')).toHaveCount(3)
+  await expect(page.getByTestId('frame')).toHaveCount(1)
   expect(clicks).toBe(4)
   await expect(path(page)).toHaveText(/^Mockups.*Google Pixel Style.*Flat lay$/)
   await expect(page).toHaveURL(/\/mockups\/google-pixel\/flat-lay$/)
@@ -39,14 +38,14 @@ test('any preset is four clicks from the list of projects, and what was open las
   await path(page).getByRole('link', { name: 'Google Pixel Style' }).click()
   await expect(page.getByRole('region', { name: 'Flat colour' })).toBeVisible()
   await page.goBack()
-  await expect(page.getByTestId('frame')).toHaveCount(3)
+  await expect(page.getByTestId('frame')).toHaveCount(1)
   await page.goto('/#/')
   await page.getByRole('link', { name: 'Near', exact: true }).click()
   const last = page.getByRole('region', { name: 'Mockups' })
   await expect(last.getByRole('link', { name: 'Flat lay' })).toContainText('Google Pixel Style')
   await expect(page.getByRole('region', { name: 'Cinematics' })).toContainText('To begin with')
   await last.getByRole('link', { name: 'Flat lay' }).click()
-  await expect(page.getByTestId('frame')).toHaveCount(3)
+  await expect(page.getByTestId('frame')).toHaveCount(1)
 })
 
 test('nothing in a mockup or film changes its device', async ({ page }) => {
@@ -121,7 +120,7 @@ test('presets with several kinds of device are together, and each says what is i
   await expect(page.getByRole('link', { name: 'Every screen' })).toHaveCount(0)
   await page.getByRole('link', { name: 'Laptop and phone' }).click()
   await expect(page).toHaveURL(/\/mockups\/sets\/laptop-and-phone$/)
-  await expect(page.getByTestId('frame')).toHaveCount(3)
+  await expect(page.getByTestId('frame')).toHaveCount(1)
   // Each screen is offered the captures of its own device.
   await page.getByRole('button', { name: 'Wide 1' }).click()
   await page.getByRole('button', { name: 'Screenshot phone' }).click()
@@ -238,8 +237,8 @@ test.describe('at the width of a phone', () => {
     await page.getByRole('link', { name: 'Leaf shade' }).tap()
     await expect(page.getByTestId('scene')).toBeVisible()
     await fits('photographed mockup')
-    await page.getByRole('button', { name: 'Tall' }).tap()
-    await expect(page.getByTestId('scene')).toHaveAttribute('aria-label', 'Leaf shade, Tall')
+    await page.getByRole('button', { name: 'Portrait' }).tap()
+    await expect(page.getByTestId('scene')).toHaveAttribute('aria-label', 'Leaf shade, Portrait')
     // The picture keeps enough room, and every setting can be scrolled to.
     expect((await page.getByTestId('scene').boundingBox())!.height).toBeGreaterThan(150)
     await page.getByRole('region', { name: 'Devices' }).getByRole('button', { name: 'Phone' }).tap()

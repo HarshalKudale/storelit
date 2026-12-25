@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
 import { encodePng } from '../../packages/export/src/png'
-import { cell, path, toArea, toDevice, uses } from './pages'
+import { cell, exportNow, path, saved, toArea, toDevice, uses } from './pages'
 
 /** Every device has captures of its own. Mockups and films are the project's, whatever kits it has. */
 const capture = (name: string, [width, height]: [number, number], blue: number) => {
@@ -41,10 +41,7 @@ test('mockups and films need no kit, and each device shows only captures of its 
   await expect(offered).toHaveCount(1)
   await expect(offered).toHaveAccessibleName('Use small.png')
 
-  await page.getByRole('button', { name: 'Export mockup' }).click()
-  const dialog = page.getByRole('dialog', { name: 'Export result' })
-  await expect(dialog).toContainText('3 files written', { timeout: 90_000 })
-  await dialog.getByRole('button', { name: 'Close' }).click()
+  expect(await exportNow(page)).toBe('Solo: 3 files written')
   const at = 'test-results-app/home/Own/exports'
   expect(readdirSync(at)).toEqual(['mockups'])
   expect(readdirSync(join(at, 'mockups'))).toEqual(['iphone'])
@@ -66,7 +63,7 @@ test('mockups and films need no kit, and each device shows only captures of its 
   await toArea(page, 'Store Kits')
   await expect(page.getByRole('link', { name: 'Open App Store kit' })).toBeVisible()
   // Looking changes nothing.
-  await expect(page.getByRole('status').filter({ hasText: /^Saved$/ })).toBeVisible()
-  const saved = JSON.parse(readFileSync('test-results-app/home/Own/project.json', 'utf8'))
-  expect(Object.keys(saved.documents)).toEqual([])
+  await saved(page)
+  const onDisk = JSON.parse(readFileSync('test-results-app/home/Own/project.json', 'utf8'))
+  expect(Object.keys(onDisk.documents)).toEqual([])
 })

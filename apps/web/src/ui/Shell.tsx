@@ -1,18 +1,20 @@
 /** Around every page of a project: its areas on the left, the way here above, and what can be done with what is open. */
 import type { Asset } from '@storelit/schema'
-import { type AnchorHTMLAttributes, type HTMLAttributes, type ReactNode, useEffect, useRef } from 'react'
+import { type HTMLAttributes, type ReactNode, useEffect, useRef } from 'react'
 import { useStore } from '../store'
 import { ErrorBar } from './ErrorBar'
+import { ExportsNow, ExportsTell } from './ExportsNow'
 import { Icon } from './Icon'
 import { Thumb } from './Thumb'
 
-export type Area = 'overview' | 'assets' | 'kits' | 'mockups' | 'cinematics'
+export type Area = 'overview' | 'assets' | 'kits' | 'mockups' | 'cinematics' | 'exports'
 export const AREAS: Record<Area, string> = {
   overview: 'Overview',
   assets: 'Assets',
   kits: 'Store Kits',
   mockups: 'Mockups',
   cinematics: 'Cinematics',
+  exports: 'Exports',
 }
 export const areaPath = (projectId: string, area: string) => `#/p/${projectId}/${area}`
 
@@ -38,21 +40,12 @@ export function Logo({ size }: { size: number }) {
   )
 }
 
-/** A link that leads nowhere while it is `held`. */
-export const Go = ({
-  to,
-  held,
-  ...rest
-}: { to: string | undefined; held: boolean } & AnchorHTMLAttributes<HTMLAnchorElement>) =>
-  held || !to ? <a role="link" aria-disabled="true" {...rest} /> : <a href={to} {...rest} />
-
 export function Shell({
   area,
   path,
   middle,
   note,
   tools,
-  busy = false,
   children,
   ...rest
 }: {
@@ -62,8 +55,6 @@ export function Shell({
   middle?: ReactNode
   note?: ReactNode
   tools?: ReactNode
-  /** While exporting, no other place can be opened: the result is shown where it was started. */
-  busy?: boolean
   children: ReactNode
 } & Omit<HTMLAttributes<HTMLDivElement>, 'children'>) {
   const product = useStore((s) => s.product)!
@@ -83,9 +74,8 @@ export function Shell({
   return (
     <div className="shell" {...rest}>
       <aside className="side" aria-label={`Areas of ${product.name}`}>
-        <Go
-          to="#/"
-          held={busy}
+        <a
+          href="#/"
           aria-label="All projects"
           title="All projects"
           className="flex min-h-11 items-center gap-2.5 rounded-[9px] p-1.5 hover:bg-head max-md:hidden"
@@ -95,27 +85,24 @@ export function Shell({
             <b className="block truncate font-semibold">{product.name}</b>
             <span className="text-xs text-dim">All projects</span>
           </span>
-        </Go>
+        </a>
         <nav aria-label="Sections">
           {(Object.keys(AREAS) as Area[]).map((id) => (
-            <Go key={id} to={areaPath(product.id, id)} held={busy} aria-current={id === area ? 'page' : undefined}>
+            <a key={id} href={areaPath(product.id, id)} aria-current={id === area ? 'page' : undefined}>
               <Icon name={id} />
               <span>{AREAS[id]}</span>
-            </Go>
+              {id === 'exports' && <ExportsTell />}
+            </a>
           ))}
         </nav>
+        {area !== 'exports' && <ExportsNow to={areaPath(product.id, 'exports')} />}
       </aside>
       <div className="flex min-h-0 min-w-0 flex-col">
         <header className="flex min-h-14 shrink-0 items-center gap-3 border-b border-edge pr-3.5 pl-5 max-md:flex-wrap max-md:gap-y-0 max-md:px-2.5 max-md:py-1.5">
           {back && (
-            <Go
-              to={back.href}
-              held={busy}
-              aria-label={`Back to ${back.name}`}
-              className="ico -mr-3 -ml-1 text-pick md:hidden!"
-            >
+            <a href={back.href} aria-label={`Back to ${back.name}`} className="ico -mr-3 -ml-1 text-pick md:hidden!">
               <Icon name="back" />
-            </Go>
+            </a>
           )}
           <nav aria-label="Path" className="min-w-0 flex-[1_1_0]">
             <ol className="flex min-w-0 items-center whitespace-nowrap">
@@ -126,9 +113,9 @@ export function Shell({
                 >
                   {i > 0 && <Icon name="next" className="mx-0.5 size-3.5 shrink-0 text-dim max-md:hidden" />}
                   {i < path.length - 1 ? (
-                    <Go to={href} held={busy} className="truncate rounded-md px-1 py-1.5 text-dim hover:text-text">
+                    <a href={href} className="truncate rounded-md px-1 py-1.5 text-dim hover:text-text">
                       {name}
-                    </Go>
+                    </a>
                   ) : (
                     <b aria-current="page" className="truncate px-1 py-1.5 font-semibold">
                       {name}

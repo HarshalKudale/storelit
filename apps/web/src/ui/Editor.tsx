@@ -25,18 +25,18 @@ import {
 import { type Artifact, kitById, MOCKUPS } from '@storelit/kits'
 import { type KitDocument, type LayerEdit, NO_EDIT, SIDES } from '@storelit/schema'
 import { FONT_IDS, FONTS, fontId, type Layer, type Template, templatesFor } from '@storelit/templates'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { Canvas, type Selected, type Spot } from './Canvas'
 import { type Aim, type Pointed, useDrops } from './Drop'
-import { type Exported, exportKit } from './exportKit'
+import { ExportSheet } from './ExportSheet'
 import { useHere } from './here'
 import { KeepTemplate } from './Keep'
 import { KitDevices } from './KitDevices'
 import { LayerOptions } from './LayerOptions'
 import { Picker } from './Picker'
-import { Editing, Hinge, More, type Open, useFolding, useKeeping } from './Preset'
-import { ExportResult, Section, Slider, useUndoKeys } from './parts'
+import { Editing, ExportButton, Hinge, More, type Open, useFolding, useKeeping } from './Preset'
+import { Section, Slider, useUndoKeys } from './parts'
 import { AREAS, areaPath, Shell } from './Shell'
 import { TemplateCard } from './TemplateCard'
 import { Tray, toAssets } from './Tray'
@@ -55,7 +55,8 @@ const numbersOf = ({ frames }: PlannedScene) =>
   frames.length > 1 ? `${frames[0]!.number}–${frames.at(-1)!.number}` : `${frames[0]!.number}`
 
 /** A picture as the canvas and the layers call it. */
-const nameOf = (scene: PlannedScene & { artifact: Artifact }) => `${scene.artifact.label} ${numbersOf(scene)}`
+const nameOf = (scene: PlannedScene & { artifact: Artifact }) =>
+  scene.artifact.role === 'mockup' ? scene.artifact.label : `${scene.artifact.label} ${numbersOf(scene)}`
 
 /** Whether there is something about a layer to reset. In a mockup the hinge is not among it. */
 const isEdited = (edit: LayerEdit | undefined, isMockup: boolean) => {
@@ -74,20 +75,20 @@ export function Editor({ kitId }: { kitId: string }) {
 export function Workspace({ kitId, open, preset }: { kitId: string; open?: Open; preset?: Template }) {
   const isMockups = kitId === MOCKUPS.id
   const { product, update } = useHere()
-  const { fail } = useStore.getState()
   const [sight, setSight] = useState<{ zoom: number; keys: string[] }>({ zoom: 1, keys: [] })
   /** The words being typed on the canvas. */
   const [writing, setWriting] = useState<Selected | null>(null)
   const [dragged, setDragged] = useState('')
-  const [selected, setSelected] = useState<Selected>({
+  const [picked, setSelected] = useState<Selected>({
     key: '',
     layer: '',
     index: 0,
   })
-  const [exporting, setExporting] = useState(false)
-  const [result, setResult] = useState<Exported | null>(null)
+  /** The export sheet of a kit. That of a mockup belongs to its page. */
+  const [asking, setAsking] = useState(false)
 
   const kit = kitById(kitId)
+  const subject = useMemo(() => ({ kits: kit ? [kit] : [] }), [kit])
   const mine = useStore((s) => s.mine) ?? NO_TEMPLATES
   const own = kit ? templatesFor(kit.id, mine) : []
   const stored = product.documents[kitId]
@@ -97,10 +98,14 @@ export function Workspace({ kitId, open, preset }: { kitId: string; open?: Open;
   const foldAt = useFolding(open?.at)
   const keeping = useKeeping(open?.at)
   const doc = useMemo(() => stored ?? (template ? emptyDocument(template.id) : undefined), [stored, template])
-  const planned = useMemo(
-    () => (kit && template && doc ? plan(product, kit, template, doc) : null),
-    [product, kit, template, doc],
-  )
+  const format = open?.format
+  const planned = useMemo(() => {
+    if (!kit || !template || !doc) return null
+    if (!format) return plan(product, kit, template, doc)
+    // One canvas at a time. Which of them are exported is chosen in the sheet, and each can be seen.
+    const all = plan(product, kit, template, { ...doc, disabled: [] })
+    return { ...all, artifacts: all.artifacts.filter((a) => a.artifact.id === format) }
+  }, [product, kit, template, doc, format])
   const thumbs = useMemo(
     () => (!open && kit && doc ? templates.map((t) => ({ t, p: plan(product, kit, t, doc) })) : []),
     [open, product, kit, templates, doc],
@@ -129,10 +134,13 @@ export function Workspace({ kitId, open, preset }: { kitId: string; open?: Open;
     ),
   ]
   const { drawn, waits, lastMs, busy: drawing } = usePreviews(wanted)
-  const onBusy = open?.onBusy
-  useEffect(() => onBusy?.({ drawing: undefined, exporting }), [onBusy, exporting])
 
   const all = planned?.artifacts.flatMap((a) => a.scenes.map((s) => ({ ...s, artifact: a.artifact }))) ?? []
+  // What is selected in one canvas of a mockup is so in the others, as all have the same layers.
+  const selected =
+    open && picked.layer && all[0] && !all.some((s) => s.job.key === picked.key)
+      ? { ...picked, key: all[0].job.key }
+      : picked
   const current: (PlannedScene & { artifact: Artifact }) | undefined =
     all.find((s) => s.job.key === selected.key) ?? all[0]
   const platform =
@@ -172,7 +180,6 @@ export function Workspace({ kitId, open, preset }: { kitId: string; open?: Open;
   }
   const drops = useDrops({
     aim,
-    held: exporting,
     platform,
     onDrop: ({ on }) => {
       setWriting(null)
@@ -294,17 +301,6 @@ export function Workspace({ kitId, open, preset }: { kitId: string; open?: Open;
   const named = current && nameOf(current)
   const screens = layers.filter((l) => l.type === 'screen').length
 
-  async function runExport() {
-    setExporting(true)
-    setResult(null)
-    try {
-      setResult(await exportKit(product, kitId, planned!, useStore.getState().folder))
-    } catch (e) {
-      fail(e)
-    }
-    setExporting(false)
-  }
-
   const card = ({ t, p }: (typeof thumbs)[number]) => (
     <TemplateCard
       key={t.id}
@@ -330,6 +326,8 @@ export function Workspace({ kitId, open, preset }: { kitId: string; open?: Open;
   ))
   const canvas = (
     <Canvas
+      key={format}
+      alone={!!open}
       artifacts={planned.artifacts}
       drawn={drawn}
       waits={waits}
@@ -386,12 +384,12 @@ export function Workspace({ kitId, open, preset }: { kitId: string; open?: Open;
       }
       onSettle={(zoom, keys) => setSight({ zoom, keys })}
       spot={spot}
-      aimed={exporting ? undefined : drops.over?.on}
+      aimed={drops.over?.on}
     />
   )
   const panel = (
-    <fieldset disabled={exporting} className="min-w-0">
-      <Section title={isMockups ? 'All sizes' : 'Whole kit'}>
+    <>
+      <Section title={isMockups ? 'All canvases' : 'Whole kit'}>
         <div className="flex justify-between text-[11px] text-dim">
           {(['ground', 'ink', 'accent', 'alt'] as const).map((key) => (
             <label key={key} className="flex items-center gap-1 capitalize">
@@ -537,20 +535,22 @@ export function Workspace({ kitId, open, preset }: { kitId: string; open?: Open;
       {current && (
         <>
           <Section title={`Layers · ${named}`}>
-            <label className="flex items-center gap-2 text-xs">
-              <input
-                type="checkbox"
-                checked={current.frames.every((f) => f.enabled)}
-                onChange={(e) =>
-                  change((d) => {
-                    const ids = current.frames.map((f) => f.id)
-                    const rest = d.disabled.filter((x) => !ids.includes(x))
-                    return { ...d, disabled: e.target.checked ? rest : [...rest, ...ids] }
-                  })
-                }
-              />
-              Include in export
-            </label>
+            {!isMockups && (
+              <label className="flex items-center gap-2 text-xs">
+                <input
+                  type="checkbox"
+                  checked={current.frames.every((f) => f.enabled)}
+                  onChange={(e) =>
+                    change((d) => {
+                      const ids = current.frames.map((f) => f.id)
+                      const rest = d.disabled.filter((x) => !ids.includes(x))
+                      return { ...d, disabled: e.target.checked ? rest : [...rest, ...ids] }
+                    })
+                  }
+                />
+                Include in export
+              </label>
+            )}
             <p className="text-[11px] text-dim">Front first. Drag a row to change what covers what.</p>
             <ul>
               {[...layers].reverse().map((l) => {
@@ -616,7 +616,7 @@ export function Workspace({ kitId, open, preset }: { kitId: string; open?: Open;
           ))}
         </>
       )}
-    </fieldset>
+    </>
   )
   const menu = (
     <KeepTemplate
@@ -633,29 +633,16 @@ export function Workspace({ kitId, open, preset }: { kitId: string; open?: Open;
       {lastMs > 0 && `redraw ${lastMs} ms`}
     </span>
   )
-  const over = (
-    <>
-      {drops.note}
-      {result && <ExportResult result={result} onClose={() => setResult(null)} />}
-    </>
-  )
-  const action = (
-    <button type="button" className="btn btn-go ml-1.5 h-9 px-4 text-sm" disabled={exporting} onClick={runExport}>
-      {exporting ? 'Rendering…' : 'Export'}
-      {open && !exporting && <span className="max-md:sr-only">&nbsp;mockup</span>}
-    </button>
-  )
   if (open)
     return (
       <Editing
         open={open}
         made={template}
-        busy={exporting}
+        can
         menu={menu}
         note={note}
-        action={action}
         panel={panel}
-        over={over}
+        over={drops.note}
         {...drops.spread}
       >
         {canvas}
@@ -664,7 +651,6 @@ export function Workspace({ kitId, open, preset }: { kitId: string; open?: Open;
   return (
     <Shell
       area="kits"
-      busy={exporting}
       path={[
         { name: AREAS.kits, href: areaPath(product.id, 'kits') },
         {
@@ -675,15 +661,14 @@ export function Workspace({ kitId, open, preset }: { kitId: string; open?: Open;
       note={note}
       tools={
         <>
-          <More of="template" busy={exporting}>
-            {menu}
-          </More>
-          {action}
+          <More of="template">{menu}</More>
+          <ExportButton onClick={() => setAsking(true)}>&nbsp;kit</ExportButton>
         </>
       }
       {...drops.spread}
     >
-      {over}
+      {drops.note}
+      {asking && <ExportSheet of={subject} title={kit.name} onClose={() => setAsking(false)} />}
       <div className="flex h-full flex-col">
         <div className="edit edit-kit grow">
           <aside

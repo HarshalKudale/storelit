@@ -8,6 +8,8 @@ an advert. There are two kinds, in one list:
 - **Simple**: a device on flat, colourful shapes, drawn in a moment. `wide` 2400×1350, `square` 2000×2000 and `tall`
   1600×2000. For the product's bold colours, for several mockups in one style, or when real light cannot be drawn.
 
+The editor calls them Photographed and Flat colour, and `tall` Portrait. `--format portrait` works too.
+
 ```
 storelit show Loam mockups                                # the devices, and how many captures each has
 storelit show Loam mockups/iphone-pro                     # the mockups for one, their kind, and what is missing

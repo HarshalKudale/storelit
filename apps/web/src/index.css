@@ -42,9 +42,12 @@
   .shell { @apply grid h-dvh grid-cols-[13.25rem_minmax(0,1fr)] overflow-hidden; }
   .side { @apply flex min-w-0 flex-col gap-3.5 border-r border-edge bg-app px-2.5 py-3; }
   .side nav { @apply grid gap-0.5; }
-  .side nav a { @apply flex min-h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm hover:bg-head aria-[current=page]:bg-control aria-[current=page]:font-semibold aria-disabled:opacity-40; }
+  .side nav a { @apply relative flex min-h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm hover:bg-head aria-[current=page]:bg-control aria-[current=page]:font-semibold aria-disabled:opacity-40; }
   .side nav svg { @apply text-dim; }
   .side nav [aria-current="page"] svg { @apply text-pick; }
+  /* How far exports are, or how many are new, beside the word or above its sign. */
+  .tell { @apply ml-auto rounded-full bg-control px-1.5 text-[11px] leading-4.5 font-medium text-text tabular-nums data-new:bg-go data-new:text-white; }
+  .side nav a[aria-current="page"] .tell { @apply bg-panel data-new:bg-go; }
   .page { @apply grid h-full content-start gap-7 overflow-auto px-6 pt-6 pb-10; }
   .tiles { @apply grid grid-cols-[repeat(auto-fill,minmax(11.6rem,1fr))] gap-x-4 gap-y-4.5; }
   .shots { @apply grid grid-cols-[repeat(auto-fill,minmax(13.25rem,1fr))] gap-x-4 gap-y-4.5; }
@@ -103,6 +106,8 @@
     .side { @apply px-2; }
     .side nav a { @apply min-h-11 justify-center px-0; }
     .side nav a > span, .side .words { @apply sr-only; }
+    .side .now { @apply hidden; }
+    .tell { @apply absolute top-0.5 right-0.5 px-1 text-[10px] leading-3.5; }
     .shelf { @apply grid-cols-[repeat(auto-fill,minmax(10.6rem,1fr))]; }
   }
   @media (width < 48rem) {

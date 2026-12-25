@@ -192,6 +192,19 @@ describe('the tools', () => {
     }
     await end()
   })
+  it('takes a mockup’s tall canvas by the name that the editor has for it as well', async () => {
+    const { call, end } = await connect()
+    await call('create', { name: 'Shapes', type: ['android'] })
+    const shaped = { project: 'Shapes', kits: ['mockups'], template: 'solo' }
+    const [portrait, tall] = [
+      await call('check', { ...shaped, format: ['portrait'] }),
+      await call('check', { ...shaped, format: ['tall'] }),
+    ]
+    expect(portrait.wrong).toBeFalsy()
+    expect(portrait.data).toEqual(tall.data)
+    expect(portrait.data[0].pictures.map((k: Any) => k.id)).toEqual(['tall'])
+    await end()
+  })
   it('changes a mockup or film on one device, and leaves it alone on every other', async () => {
     const { call, end } = await connect()
     const { data: made } = await call('create', { name: 'Two', type: ['android'] })

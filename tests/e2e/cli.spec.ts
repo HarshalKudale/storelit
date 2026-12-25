@@ -315,7 +315,11 @@ test('one frame is tried in the quality of the export, which the project can kee
   const small = ['--quality', 'quick', '--resolution', '720p', '--fps', '24']
   const tried = await json('preview', ...film, ...small, '--still', '1')
   expect(tried).toMatchObject({ size: '720×720', quality: 'custom', light: 'quick', fps: 24 })
-  expect(tried.export).toEqual({ files: ['hero-square-720p-24fps.mp4'], frames: expect.any(Number) })
+  expect(tried.export).toEqual({
+    files: ['hero-square-720p-24fps.mp4'],
+    frames: expect.any(Number),
+    seconds: expect.any(Number),
+  })
   expect(tried.files[0]).toMatch(/exports.previews.hero-square-030-custom\.png$/)
   const png = readFileSync(tried.files[0])
   expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([720, 720])

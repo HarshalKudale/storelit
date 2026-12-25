@@ -1,5 +1,5 @@
 /** The way to a preset: first the devices, then what can be made with one of them. */
-import { type At, capturesOf, planPortrait, presetsAt, SETS, type StageId } from '@storelit/core'
+import { type At, appleNote, capturesOf, planPortrait, presetsAt, SETS, type StageId } from '@storelit/core'
 import {
   type Asset,
   DEVICE_GROUPS,
@@ -17,9 +17,11 @@ import { useStore } from '../store'
 import { canStage } from '../worker/film'
 import { type Card, cardOf, Pic, PresetCard, type Staged, usePictures, useStaged } from './Cards'
 import { useDrops } from './Drop'
+import { ExportSheet } from './ExportSheet'
 import { useOwn } from './here'
 import { Icon } from './Icon'
-import { useUndoKeys } from './parts'
+import { ExportButton } from './Preset'
+import { Issues, useUndoKeys } from './parts'
 import { AREAS, areaPath, Group, Page, Shell } from './Shell'
 import { Thumb } from './Thumb'
 import { useImport } from './useImport'
@@ -46,7 +48,7 @@ export const nameOfDevice = (device: At['device']) => (device === SETS ? 'Device
 
 /** Files dropped on a page are added, for the device it is about unless their size is that of another. */
 export function useAdding(device?: DeviceId) {
-  return useDrops({ aim: () => ({ key: '', name: '' }), held: false, onDrop: () => {}, device })
+  return useDrops({ aim: () => ({ key: '', name: '' }), onDrop: () => {}, device })
 }
 
 /** The ground behind a device by itself: that of the tile it stands on. */
@@ -191,7 +193,9 @@ export function DevicePage({ kit, device }: { kit: StageId; device: At['device']
   const drops = useAdding(single)
   const { busy, add } = useImport()
   const all = useCardsAt(kit, device, product)
-  const { pictureOf } = usePictures(all)
+  const [asking, setAsking] = useState(false)
+  const subject = useMemo(() => ({ ats: all.map((c) => c.at) }), [all])
+  const { pictureOf } = usePictures(all, asking)
   const counts = [...new Set(all.map((c) => c.count))].sort()
   // One that is gone, with a preset that was deleted, chooses nothing.
   const only = counts.includes(count) ? count : 0
@@ -201,6 +205,7 @@ export function DevicePage({ kit, device }: { kit: StageId; device: At['device']
   const portrait = usePortraits(own)
   const name = nameOfDevice(device)
   const shots = single ? capturesFor(product, single) : []
+  const notes = single ? appleNote([single], 'them') : []
   return (
     <Shell
       area={kit}
@@ -216,9 +221,15 @@ export function DevicePage({ kit, device }: { kit: StageId; device: At['device']
           </fieldset>
         )
       }
+      tools={
+        <ExportButton disabled={!all.length} onClick={() => setAsking(true)}>
+          &nbsp;all {nounOf(kit, 2)}
+        </ExportButton>
+      }
       {...drops.spread}
     >
       {drops.note}
+      {asking && <ExportSheet of={subject} title={`all ${nounOf(kit, 2)}`} onClose={() => setAsking(false)} />}
       <Page>
         {single && (
           <section aria-label="Captures" className="flex items-center gap-5">
@@ -256,6 +267,7 @@ export function DevicePage({ kit, device }: { kit: StageId; device: At['device']
             </div>
           </section>
         )}
+        {notes.length > 0 && <Issues issues={notes.map((i) => ({ ...i, where: name }))} />}
         {!canStage() && (
           <p className="text-sm text-dim">
             {kit === 'mockups' ? 'Photographed mockups' : 'Films'} need WebGL, which this browser does not offer on this

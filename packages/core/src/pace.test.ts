@@ -6,9 +6,16 @@ import {
   filmDocument,
   follow,
   lasting,
+  leftOf,
+  type PlannedFilm,
   paceOf,
   planFilm,
   planScene,
+  probeKey,
+  probeOf,
+  type Rate,
+  rateOf,
+  roughly,
   type Step,
   stepsOf,
   wholeTime,
@@ -128,31 +135,96 @@ describe('an export', () => {
     const scene = planScene(product, scenes.find((f) => f.id === 'plinth')!)
     expect(stepsOf(scene).map((s) => s.size)).toEqual([3840 * 2160, 2880 * 2880, 2400 * 3000])
   })
-  it('is timed by one frame, also for other settings', () => {
-    const [hd, sharp, large] = [
-      planned('hero', { formats: ['wide'] }),
-      planned('hero', { formats: ['wide'], samples: 128 }),
-      planned('hero', { formats: ['wide'], resolution: '4k' }),
-    ]
-    const one = { size: 1920 * 1080, samples: 64, seconds: 2 }
-    const usual = wholeTime(hd!, one)
-    expect(usual).toBeCloseTo(framesOf(hd!.job.film) * 2)
-    expect(wholeTime(large!, one)).toBeCloseTo(usual * 4)
-    // Not twice as long: taking the noise out takes the same time.
-    expect(wholeTime(sharp!, one) / usual).toBeCloseTo(136 / 72)
+})
+
+describe('how long an export takes', () => {
+  /** What pictures take on a computer that needs `drawn` seconds for a million pixels, and `sample` for each path of light. */
+  const timed = (planned: PlannedFilm, { drawn, sample, again }: Rate) => {
+    const { width, height, frames, passes } = probeOf(planned)!
+    const size = (width * height) / 1e6
+    const isDrawn = drawnFrames(planned.job.film, planned.quality.fps)
+    const traced = planned.quality.light === 'traced'
+    return passes.map((samples) =>
+      frames.map((n) => size * (traced ? drawn + sample * samples : isDrawn[n] ? drawn : again)),
+    )
+  }
+  const own = { drawn: 0.05, sample: 0.014, again: 0.004 }
+  const guessed = (planned: PlannedFilm) => rateOf(planned, probeOf(planned)!, timed(planned, own))!
+  const really = (planned: PlannedFilm, samples: number) =>
+    stepsOf(planned).reduce((n, s) => n + (s.size / 1e6) * (s.drawn ? own.drawn + own.sample * samples : own.again), 0)
+
+  it('follows from a few small pictures, for any size, canvas and number of samples', () => {
+    const hd = planned('hero', { formats: ['wide'] })
+    const rate = guessed(hd)
+    expect(probeOf(hd)).toMatchObject({ width: 1280, height: 720, passes: [8, 24] })
+    for (const [change, samples] of [
+      [{ formats: ['wide'] }, 64],
+      [{ formats: ['wide', 'square', 'tall'], samples: 128 }, 128],
+      [{ formats: ['tall'], resolution: '4k', samples: 300, fps: 60 }, 300],
+    ] as const) {
+      const other = planned('hero', change)
+      expect(probeKey(other) === probeKey(hd)).toBe(!('fps' in change))
+      expect(wholeTime(other, rate)).toBeCloseTo(really(other, samples), 3)
+    }
+  })
+  it('in quick light counts what is used again for what it takes', () => {
+    const film = planned('poster', { formats: ['wide'], quality: 'quick' })
+    const probe = probeOf(film)!
+    expect(probe).toMatchObject({ width: 1920, height: 1080 })
+    expect(Math.max(...probe.frames)).toBeLessThan(framesOf(film.job.film))
+    const isDrawn = drawnFrames(film.job.film)
+    expect(new Set(probe.frames.map((n) => isDrawn[n]))).toEqual(new Set([true, false]))
+    expect(wholeTime(film, guessed(film)) / really(film, 0)).toBeCloseTo(1, 1)
+  })
+  it('leaves out what is only slow because it is the first', () => {
+    const film = planned('hero', { formats: ['wide'], quality: 'quick' })
+    const [took] = timed(film, own)
+    const slow = took!.map((t, i) => (i < 7 || i % 7 < 2 ? t * 5 : t))
+    expect(rateOf(film, probeOf(film)!, [slow])!.drawn).toBeCloseTo(own.drawn)
+  })
+  it('can be told from fewer pictures where a computer is slow, and from none not at all', () => {
+    const film = planned('hero', { formats: ['wide'] })
+    const [few, more] = timed(film, own)
+    expect(rateOf(film, probeOf(film)!, [few!, more!.slice(0, 2)])!.sample).toBeCloseTo(own.sample)
+    expect(rateOf(film, probeOf(film)!, [few!])).toBeUndefined()
+    expect(rateOf(film, probeOf(film)!, [])).toBeUndefined()
+    const quick = planned('hero', { formats: ['wide'], quality: 'quick' })
+    expect(rateOf(quick, probeOf(quick)!, [timed(quick, own)[0]!.slice(0, 4)])!.drawn).toBeCloseTo(own.drawn)
+  })
+  it('of a mockup is told by one that is half as large', () => {
+    const scene = planScene(product, scenes.find((f) => f.id === 'plinth')!)
+    expect(probeOf(scene)).toMatchObject({ width: 1920, height: 1080, frames: [0, 0] })
+    expect(wholeTime(scene, guessed(scene))).toBeCloseTo(really(scene, 128), 3)
+    expect(probeOf({ ...scene, files: [] })).toBeUndefined()
   })
 })
 
-it('says times as people do', () => {
-  expect([0, 3, 12, 89, 100, 600, 3600, 5000, 7300].map(lasting)).toEqual([
-    '5 s',
-    '5 s',
-    '15 s',
-    '90 s',
-    '2 min',
+it('says times as people do, and never more than a tenth off', () => {
+  expect([0, 3, 12, 43, 89, 100, 200, 600, 3600, 5000, 7300].map(lasting)).toEqual([
+    '0 s',
+    '3 s',
+    '12 s',
+    '45 s',
+    '1 min 30 s',
+    '1 min 40 s',
+    '3 min 30 s',
     '10 min',
     '1 h',
     '1 h 23 min',
     '2 h 2 min',
   ])
+  for (let s = 10; s < 9000; s += 0.7) {
+    const n = (unit: string) => Number(new RegExp(`(\\d+) ${unit}\\b`).exec(lasting(s))?.[1] ?? 0)
+    expect(Math.abs((n('h') * 3600 + n('min') * 60 + n('s')) / s - 1), lasting(s)).toBeLessThan(0.1)
+  }
+  expect([4, 14, 700].map(roughly)).toEqual(['less than 10 s', 'about 14 s', 'about 12 min'])
+})
+
+it('counts what was found out before for more until a fifth is done', () => {
+  // The first pictures took long, as something was loaded: by them alone it would be 80 seconds.
+  expect(leftOf({ part: 0.05, left: 80 }, 40)).toBeCloseTo(48.5)
+  expect(leftOf({ part: 0.5, left: 21 }, 40)).toBe(21)
+  expect(leftOf({ part: 0 }, 40)).toBe(40)
+  expect(leftOf({ part: 0.1 })).toBeUndefined()
+  expect(leftOf({ part: 0.1, left: 30 })).toBe(30)
 })
