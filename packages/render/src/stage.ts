@@ -9,17 +9,11 @@ import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLigh
 import { type Look, surroundings } from './looks'
 import { type Marks, marksOf } from './marks'
 import { pixelReader } from './pixels'
-import { type Aspects, createSets, type Posed, type ScreenPicture } from './sets'
+import { type Aspects, createSets, type Posed, type Screens } from './sets'
 
 export interface Stage {
   /** Draws one moment. The canvas is reused, so read it before the next call. */
-  draw(
-    film: Film,
-    aspects: Aspects,
-    time: number,
-    size: StageSize,
-    screens: Record<string, ScreenPicture>,
-  ): OffscreenCanvas
+  draw(film: Film, aspects: Aspects, time: number, size: StageSize, screens: Screens): OffscreenCanvas
   /** Where the devices of the studio picture that was drawn last are in it. */
   marks(): Marks | undefined
   /** The card has given up on this stage. What it drew last may be anything: make a new one. */

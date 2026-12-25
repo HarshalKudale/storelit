@@ -13,6 +13,7 @@ import {
   LookId,
   parseFilm,
   secondsOf,
+  slotsOf,
 } from '../../packages/films/src/index.ts'
 import { filmDrawer, type Light, type Media, makeFilm, openMedia } from '../../packages/render/src/film.ts'
 import { loadModels } from '../../packages/render/src/models.ts'
@@ -87,7 +88,7 @@ Object.assign(window, {
   list: films.map((f) => ({
     id: f.id,
     seconds: secondsOf(f),
-    slots: f.devices.map((d) => d.slot).concat(f.shots.flatMap((s) => Object.values(s.slots))),
+    slots: slotsOf(f),
   })),
   /** `every` seconds a frame, `across` in a row. */
   async strip(

@@ -14,15 +14,17 @@ import {
   PICTURES,
   restingShot,
   shotAt,
+  sidesIn,
+  slotBy,
   startsOf,
 } from '@storelit/films'
-import { type DeviceId, foldingOf, screenOf } from '@storelit/schema'
+import { type DeviceId, deviceBy, foldingOf, type Side, screenOf } from '@storelit/schema'
 import { blankPicture, DROP } from './blank'
 import { clashesOf, outliner } from './clash'
 import { createExaminer, type Examiner, faultsOf, type Spot } from './faults'
 import type { Point } from './geometry'
 import type { Mark, Marks } from './marks'
-import type { ScreenPicture } from './sets'
+import { type ScreenPicture, type Screens, screenOn } from './sets'
 import { createStage } from './stage'
 import { Stopped } from './stopped'
 import type { Tracer, TracerOptions } from './trace'
@@ -145,7 +147,7 @@ export function filmDrawer(media: (key: string) => Media | undefined, tracing?: 
   async function picture(job: FilmJob, time: number, size: FrameSize): Promise<OffscreenCanvas> {
     const { film, slots, starts = {} } = job
     const { shot, index } = shotAt(film, time)
-    const screens: Record<string, ScreenPicture> = {}
+    const screens: Screens = {}
     const aspects: Record<string, number> = {}
     const close: (() => void)[] = []
     const find = (slot: string) => {
@@ -176,31 +178,39 @@ export function filmDrawer(media: (key: string) => Media | undefined, tracing?: 
       }
     }
     try {
-      for (const { id, slot, device } of film.devices) {
+      for (const spec of film.devices) {
+        const { id, slot, device } = spec
         // The device is held as its own capture needs, and stays so when a shot shows another.
         const own = find(slot)
-        const { width, height } = own ? sizeOf(own.found) : { width: emptyOf({ slot, device }), height: 1 }
+        const { width, height } = own ? sizeOf(own.found) : { width: emptyOf(spec), height: 1 }
         aspects[id] = width / height
-        const on = find(shot.slots[id] ?? slot) ?? own
         if (shot.hide.includes(id)) continue
-        if (!on) {
-          if (!size.placeholders) continue
-          const words = film.kit ? DROP.screenshot : DROP.capture
-          const blank = blankPicture(screenOf(device, aspects[id]), words)
-          screens[id] = {
-            paint: (ctx, x, y, w, h) => ctx.drawImage(blank, x, y, w, h),
-            width: blank.width,
-            height: blank.height,
-            stamp: words,
-          }
-          continue
-        }
-        const now = await shownBy(on)
         const past = shot.enter?.by === 'push' ? film.shots[index - 1] : undefined
-        const before = past && !past.hide.includes(id) ? find(past.slots[id] ?? slot) : undefined
-        screens[id] = isWorded(film)
-          ? moving(job, id, time, now, before && before.key !== on.key ? await shownBy(before) : undefined)
-          : now
+        // A folding phone that opens or closes on camera shows both of its screens, one after the other.
+        const sides: (Side | undefined)[] = sidesIn(shot, spec) ?? [undefined]
+        for (const side of sides) {
+          const by = (slot: string) => (side ? slotBy(slot, side) : slot)
+          const on = find(by(shot.slots[id] ?? slot)) ?? find(by(slot))
+          const place = screenOn(id, side)
+          if (!on) {
+            if (!size.placeholders) continue
+            const words = film.kit ? DROP.screenshot : DROP.capture
+            const shape = side && deviceBy(device, side) !== device ? undefined : aspects[id]
+            const blank = blankPicture(screenOf(side ? deviceBy(device, side) : device, shape), words)
+            screens[place] = {
+              paint: (ctx, x, y, w, h) => ctx.drawImage(blank, x, y, w, h),
+              width: blank.width,
+              height: blank.height,
+              stamp: words,
+            }
+            continue
+          }
+          const now = await shownBy(on)
+          const before = past && !past.hide.includes(id) ? find(by(past.slots[id] ?? slot)) : undefined
+          screens[place] = isWorded(film)
+            ? moving(job, id, time, now, before && before.key !== on.key ? await shownBy(before) : undefined)
+            : now
+        }
       }
       // Flat colours have no light to follow.
       if (size.light === 'traced' && film.stage.look !== 'flat') {

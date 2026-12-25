@@ -1,5 +1,5 @@
 // Draws the studio scenes with the sample products into out/studio/, to judge by eye.
-// Run: STORELIT_BROWSER=/usr/bin/brave node scripts/studio.ts [scene ...] [--file=my.json,other.json] [--format=wide,square,tall] [--width=1920] [--samples=64] [--captures=dark|bright|ios] [--quick] [--device=iphone-duo-open] [--fold=120] [--port=4198]
+// Run: STORELIT_BROWSER=/usr/bin/brave node scripts/studio.ts [scene ...] [--file=my.json,other.json] [--format=wide,square,tall] [--width=1920] [--samples=64] [--captures=dark|bright|ios] [--quick] [--device=iphone-duo-open] [--fold=120,90] [--port=4198]
 // Traced light needs the graphics card; --quick draws the way the editor does while something moves.
 import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium } from '@playwright/test'
 import { createServer } from 'vite'
-import { type DeviceId, foldingOf, shapeOf } from '../packages/schema/src/devices.ts'
+import { type DeviceId, deviceBy, foldingOf, shapeOf, sideAt } from '../packages/schema/src/devices.ts'
 import { readSample } from './samples/read.ts'
 
 const args = process.argv.slice(2)
@@ -63,15 +63,27 @@ for (const kind of ['cover', 'inner']) kinds[kind] = shots(duo ? 'halfpace' : 'l
 // A tablet in a phone's place shows what a tablet shows.
 if (/tablet|ipad/.test(chosen)) kinds.phone = [...kinds.tablet!, kinds.tablet![0]!]
 /** That device in every place for it. */
-const fold = option('fold', '')
 for (const s of scenes)
   for (const d of s.devices) {
     const alike = !!chosen && shapeOf(chosen as DeviceId) === shapeOf(d.device as DeviceId)
     if (alike) d.device = chosen
     else if (d.also?.includes(chosen)) Object.assign(d, { device: chosen, also: [d.device] })
-    if (fold && foldingOf(d.device as DeviceId)) Object.assign(d, { fold: Number(fold) })
   }
 if (captures === 'ios') for (const s of scenes) for (const d of s.devices) d.device = APPLE[d.device] ?? d.device
+/** Every foldable in it open that far, with the screen on that is on there. */
+const opened = (scene: Scene, fold: string): Scene =>
+  fold
+    ? {
+        ...scene,
+        devices: scene.devices.map((d) => {
+          if (!foldingOf(d.device as DeviceId)) return d
+          const side = sideAt(Number(fold))
+          const device = deviceBy(d.device as DeviceId, side)
+          return { ...d, device, slot: `${side}.${d.slot.split('.')[1]}`, fold: Number(fold) }
+        }),
+      }
+    : scene
+const folds = option('fold', '').split(',')
 
 const vite = await createServer({
   configFile: false,
@@ -119,8 +131,9 @@ try {
   await page.waitForFunction(() => 'list' in window, undefined, { timeout: 15000 })
   mkdirSync('out/studio', { recursive: true })
   const SHAPES: Record<string, number> = { wide: 9 / 16, square: 1, tall: 5 / 4 }
-  for (const scene of scenes)
+  for (const [made, fold] of scenes.flatMap((s) => folds.map((f) => [s, f] as const)))
     for (const format of option('format', 'wide').split(',')) {
+      const scene = opened(made, fold)
       const width = Math.round(Number(option('width', '1920')) / (format === 'wide' ? 1 : 1.6))
       const height = Math.round(width * SHAPES[format]!)
       const slots = Object.fromEntries(

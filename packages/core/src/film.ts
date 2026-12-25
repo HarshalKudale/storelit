@@ -17,6 +17,7 @@ import {
   portraitOf,
   STUDIO,
   secondsOf,
+  slotsOf,
 } from '@storelit/films'
 import type { Issue } from '@storelit/kits'
 import {
@@ -145,10 +146,7 @@ export const textsOf = (film: Film) =>
   film.shots.flatMap((s) =>
     (['title', 'line'] as const).flatMap((part) => (s.words?.[part] ? [`${part}.${s.id}`] : [])),
   )
-/** Slots in the order they first appear. */
-export const slotsOf = (film: Film) => [
-  ...new Set([...film.devices.map((d) => d.slot), ...film.shots.flatMap((s) => Object.values(s.slots))]),
-]
+export { slotsOf }
 /** Every device that can be in a place of a film: those of about the same size, and others that were tried there. */
 export const choicesAt = ({ device, also = [] }: Pick<FilmDevice, 'device' | 'also'>): DeviceId[] => {
   const alike = alikeIn3d(device)

@@ -108,13 +108,33 @@ export const SCREEN_NAMES: Record<Shape, string> = {
   inner: 'Foldable, inner screen',
 }
 
-/** Between which angles a folding phone has this screen on, in degrees. 0 is shut, 180 flat. */
+/** A folding phone's two screens. */
+export type Side = 'cover' | 'inner'
+export const SIDES: readonly Side[] = ['cover', 'inner']
+/** Up to this angle a folding phone has its outer screen on, and past it the inner one, in degrees. */
+export const OPENS = 90
+export const sideAt = (fold: number): Side => (fold > OPENS ? 'inner' : 'cover')
+/** A folding phone by one of its screens. Any other device is itself. */
+export function deviceBy(id: DeviceId, side: Side): DeviceId {
+  const folding = foldingOf(id)
+  return folding ? (side === 'inner' ? folding.open : folding.shut) : id
+}
+/**
+ * How far a folding phone is open in a mockup or a film, where one movement goes from shut to flat: as asked for, or as it
+ * comes. Undefined for any other device. In a store's pictures it faces front, and `foldOf` says how far it goes.
+ */
+export function hingeOf(id: DeviceId, fold?: number): number | undefined {
+  const folding = foldingOf(id)
+  return folding && Math.min(180, Math.max(0, fold ?? (folding.isOpen ? 180 : 0)))
+}
+
+/** Between which angles a folding phone has this screen on in a store's pictures, in degrees. 0 is shut, 180 flat. */
 const ANGLES = { cover: [0, 150], inner: [40, 180] } as const
 export function anglesOf(id: DeviceId): readonly [number, number] | undefined {
   const shape = shapeOf(id)
   return isFolding(shape) ? ANGLES[shape] : undefined
 }
-/** How far a folding phone is open: as asked for, as far as its screen stays on. Undefined for any other device. */
+/** How far a folding phone is open in a store's pictures: as asked for, as far as its screen stays on. Undefined for any other device. */
 export function foldOf(id: DeviceId, fold?: number): number | undefined {
   const angles = anglesOf(id)
   if (!angles) return undefined

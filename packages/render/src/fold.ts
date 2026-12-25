@@ -3,6 +3,8 @@
  * the cameras is on the right, the one with the outer screen on the left. Both turn about a line in front of the glass,
  * and between them the inner screen bends in a round fold, made of narrow strips.
  */
+
+import type { Side } from '@storelit/schema'
 import * as THREE from 'three'
 import type { DeviceShape } from './shapes'
 
@@ -27,26 +29,33 @@ export interface Folded {
   /** In the model's order: the half with the cameras, the one with the outer screen, the bar at the hinge. */
   pieces: [THREE.Matrix4, THREE.Matrix4, THREE.Matrix4]
   strips: THREE.Matrix4[]
-  /** A flat plate in place of the screen that is on, for measuring: its middle, and how wide it is. */
+  /** A flat plate in place of the inner screen, for measuring: its middle, and how wide it is. */
   screen: THREE.Matrix4
   wide: number
 }
+/** Between these angles an upright phone turns from the one half that faces front to both of them alike. */
+const EVEN = [95, 130] as const
 const turn = (angle: number) => new THREE.Matrix4().makeRotationY(angle)
 const move = (x: number, z: number) => new THREE.Matrix4().makeTranslation(x, 0, z)
 
 /**
- * Where everything is when the phone is `fold` degrees open. The screen that is on faces +z, its middle at the origin:
- * shut, the outer one; open, both halves of the inner one alike. `open` is the measures of the phone lying open.
+ * Where everything is when the phone is `fold` degrees open. `open` is the measures of the phone lying open.
+ *
+ * It opens in one movement: shut, its outer screen faces +z. The half with the cameras stays as it is and the other one
+ * swings round, like the cover of a book. Past 95 degrees both turn, until from 130 on the two halves of the inner screen
+ * face +z alike. Lying on a table, the half with the cameras stays down all the way.
+ *
+ * With `front`, as in a store's pictures, that screen faces +z at every angle and its middle stays at the origin.
  */
-export function foldedAt(open: DeviceShape, inner: boolean, fold: number, lying: number): Folded {
+export function foldedAt(open: DeviceShape, fold: number, lying: number, front?: Side): Folded {
   const [w, , deep] = open.size
   const half = w / 2
   const { pivot: gap = 0, spine = 0 } = open
   /** What each half is turned by, away from flat. */
   const bend = ((180 - fold) / 2) * rad
   const [s, c] = [Math.sin(bend), Math.cos(bend)]
-  // Lying on a table the left half stays down. Shut, the outer screen looks at the viewer, whatever is behind it.
-  const all = inner ? -bend * lying : Math.PI - bend
+  const even = between(fold, ...EVEN)
+  const all = front === 'cover' ? Math.PI - bend : front === 'inner' ? -bend * lying : bend * mix(1 - even, 1, lying)
   const [right, left] = [all - bend, all + bend]
   const at = (x: number, z: number, angle: number) =>
     [x * Math.cos(angle) + z * Math.sin(angle), -x * Math.sin(angle) + z * Math.cos(angle)] as const
@@ -54,8 +63,10 @@ export function foldedAt(open: DeviceShape, inner: boolean, fold: number, lying:
     const [a, b] = [at(half / 2, -gap, right), at(-half / 2, -gap, left)]
     return [-(a[0] + b[0]) / 2, -(a[1] + b[1]) / 2] as const
   }
-  const [x, z] = inner ? middle() : [-half / 2, -(deep + gap)]
-  const whole = move(x, z).multiply(turn(all))
+  const [x, z] = front === 'cover' ? [-half / 2, -(deep + gap)] : middle()
+  /** Shut, the glass of the outer screen is where that of the open phone is. */
+  const back = front ? 0 : -(deep + gap) * (1 - between(fold, 0, EVEN[0]))
+  const whole = move(x, z + back).multiply(turn(all))
   const side = (angle: number) => whole.clone().multiply(turn(angle)).multiply(move(0, -gap))
   // Behind the hinge, flush with the backs, and further out the more the phone is shut.
   const bar = whole.clone().multiply(move(0, -(deep + gap) * c - spine * s ** 4 + 0.5 * c))
@@ -79,7 +90,7 @@ export function foldedAt(open: DeviceShape, inner: boolean, fold: number, lying:
   return {
     pieces: [side(-bend), side(bend), bar],
     strips,
-    screen: inner ? turn(all) : new THREE.Matrix4(),
-    wide: inner ? c : 1,
+    screen: move(0, back).multiply(turn(all)),
+    wide: c,
   }
 }
