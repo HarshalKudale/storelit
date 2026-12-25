@@ -59,6 +59,7 @@ import {
   layoutFor,
   type Made,
   type Own,
+  opensIn,
   outside,
   SETS,
   type StageId,
@@ -578,10 +579,13 @@ function opened(there: Product, kit: StageId, from: Made, change: Opening): { pr
   const twin = twinOf(from)
   const angles = twin && anglesAfter(there, kit, from, change)
   if (!twin || !angles || !Object.keys(angles).length) return { product: there, made: from }
-  const made = layoutFor(from, angles)
+  const made = layoutAfter(there, from, angles)
   const along = made === from ? there : alongTo(there, from, made)
   return { product: withAngles(withAngles(along, from, angles), twin, angles), made }
 }
+/** The one for open phones also stays for as long as a keyframe opens one. */
+const layoutAfter = (there: Product, from: Made, angles: Record<string, number>) =>
+  opensIn(there, from) ? (hasScreen(from, 'inner') ? from : twinOf(from)!) : layoutFor(from, angles)
 /** Refuses an angle past the one where a screen comes on that has no capture, while the other one does. */
 function reachable(there: Product, kit: StageId, made: Made, change: Opening, named = (key: string) => key) {
   if (!anglesAfter(there, kit, made, change)) return

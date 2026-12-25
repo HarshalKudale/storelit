@@ -26,9 +26,10 @@ import {
 import { type Template, templatesFor } from '@storelit/templates'
 import { hasScreen, isFor, onOther, otherOf, placesOf } from './choose'
 import { alikeIn3d, deviceIn } from './devices'
-import { choicesAt, filmDocument, type Hinge, inFilm, planFilm } from './film'
+import { choicesAt, filmDocument, type Hinge, inFilm, planFilm, TIMELINE } from './film'
 import { emptyDocument, plan } from './index'
 import { same } from './merge'
+import { pairOf } from './scenes'
 import { studioDocument } from './studio'
 
 /** What the user added to ours, for every project. */
@@ -146,6 +147,8 @@ const KEPT = {
   studio: ['layers'],
   mockups: ['theme', 'layers', 'order', 'slots'],
 } as const satisfies Record<string, readonly (keyof KitDocument)[]>
+/** The keyframes of films, which stand in a document of their own. */
+const KEYS = 'film.keys'
 const placeOf = (made: Made): keyof typeof KEPT => (isFilm(made) ? (made.kit ?? CINEMATICS) : 'mockups')
 
 type Bag = Record<string, unknown>
@@ -167,11 +170,13 @@ function setOf(product: Product, made: Made, id: string): Set_ {
       ? Object.fromEntries(STAGED.map((r) => [`film.${r}`, taken(product.cinematics[r] as Bag, id)]))
       : {}),
     ...Object.fromEntries(KEPT[place].map((r) => [r, taken((kept?.[r] ?? {}) as Bag, id)])),
+    ...(place === CINEMATICS ? { [KEYS]: taken((product.documents[TIMELINE]?.theme ?? {}) as Bag, id) } : {}),
   }
 }
 /** The product with such changes under an id. An empty set takes away what was there. */
-function withSet(product: Product, made: Made, id: string, set: Set_): Product {
+function withSet(before: Product, made: Made, id: string, set: Set_): Product {
   const place = placeOf(made)
+  const product = place === CINEMATICS ? withKeysOf(before, id, set[KEYS] ?? {}) : before
   const records = KEPT[place]
   const kept = product.documents[place]
   const cinematics = isFilm(made)
@@ -184,6 +189,15 @@ function withSet(product: Product, made: Made, id: string, set: Set_): Product {
   const doc = kept ?? emptyDocument(place === MOCKUPS.id ? chosenIn(product) : '')
   const now = Object.fromEntries(records.map((r) => [r, given(doc[r] as Bag, id, set[r] ?? {})]))
   return { ...product, cinematics, documents: { ...product.documents, [place]: { ...doc, ...now } as KitDocument } }
+}
+function withKeysOf(product: Product, id: string, set: Bag): Product {
+  const kept = product.documents[TIMELINE]
+  if (!kept && !Object.keys(set).length) return product
+  const theme = given((kept?.theme ?? {}) as Bag, id, set)
+  return {
+    ...product,
+    documents: { ...product.documents, [TIMELINE]: { ...emptyDocument(''), ...kept, theme } as KitDocument },
+  }
 }
 const isEmpty = (set: Set_) => Object.values(set).every((all) => !Object.keys(all).length)
 
@@ -314,7 +328,16 @@ export function laidOut(product: Product, at: At): At {
   const { shut } = both
   const own = device !== SETS && hasOwn(product, device, shut) ? scope(device, shut.id) : shut.id
   const angles = foldsIn(product, shut, own)
+  if (opensIn(product, shut, own)) return { ...at, made: both.open }
   return Object.keys(angles).length ? { ...at, made: layoutFor(shut, angles) } : comesAs(product, at)
+}
+/** Whether a keyframe opens a phone of a film far enough for its inner screen. The whole film then has the layout for it. */
+export function opensIn(product: Product, made: Made, id: string = pairOf(made)): boolean {
+  if (!isFilm(made) || made.kit) return false
+  return Object.values(taken((product.documents[TIMELINE]?.theme ?? {}) as Bag, id)).some((v) => {
+    const { fold } = v as { fold?: unknown }
+    return typeof fold === 'number' && sideAt(fold) === 'inner'
+  })
 }
 /** Of a preset with a layout for each screen, the one for phones that are so far open. */
 export function layoutFor(made: Made, angles: Record<string, number>): Made {

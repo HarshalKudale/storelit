@@ -20,6 +20,7 @@ import {
   type Moved,
   NOT_MOVED,
   nthOf,
+  type Offset,
   portraitOf,
   STUDIO,
   secondsOf,
@@ -59,8 +60,9 @@ import {
   type Standing3d,
 } from './devices'
 import { emptyDocument } from './index'
+import { type Kept, keysIn, withKeys, withSwitches } from './keys'
 import { type Kind, kindOf, type Quality, qualityOf, sizeOf, withQuality } from './quality'
-import { screenKey, withOwnScreens } from './scenes'
+import { screenKey, sidesOf, withOwnScreens } from './scenes'
 import { brandColours, type Said, toldFor } from './story'
 
 /**
@@ -74,6 +76,8 @@ export interface FilmChanges extends FilmDocument {
   fonts?: Record<string, string>
   /** What is tapped in a shot of a film, from the upper left corner of the screen. */
   points?: Record<string, { x: number; y: number }>
+  /** What was changed of its movements, by keyframe. See `keyOf`. */
+  keys?: Record<string, Kept>
   /** How far a device of a studio scene was moved, on top of what the scene itself says. Read by `studioDocument`. */
   moved?: Record<string, Moved>
   /** How it is exported. Stands above `quality`, `resolution` and `fps`, which hold what a version before it can read. */
@@ -81,7 +85,8 @@ export interface FilmChanges extends FilmDocument {
 }
 export function filmDocument(product: Product): FilmChanges {
   const kept = product.documents[CINEMATICS]
-  const own = { ...product.cinematics, export: qualityOf(product, 'film') }
+  const keys = product.documents[TIMELINE]?.theme
+  const own = { ...product.cinematics, export: qualityOf(product, 'film'), ...(keys ? { keys } : {}) }
   if (!kept) return own
   return {
     ...own,
@@ -96,9 +101,10 @@ export function filmDocument(product: Product): FilmChanges {
 }
 /** The product with such changes kept. */
 export function withFilmDocument(before: Product, changes: FilmChanges): Product {
-  const { words = {}, fonts = {}, points = {}, moved: _, export: quality, ...rest } = changes
-  const product = quality ? withQuality({ ...before, cinematics: rest }, 'film', quality) : before
-  const cinematics = quality ? product.cinematics : rest
+  const { words = {}, fonts = {}, points = {}, keys = {}, moved: _, export: quality, ...rest } = changes
+  const dated = quality ? withQuality({ ...before, cinematics: rest }, 'film', quality) : before
+  const cinematics = quality ? dated.cinematics : rest
+  const product = withTimeline(dated, keys)
   const kept = product.documents[CINEMATICS]
   if (!kept && ![words, fonts, points].some((all) => Object.keys(all).length)) return { ...product, cinematics }
   const layers: Record<string, Record<string, LayerEdit>> = {}
@@ -120,6 +126,16 @@ export function withFilmDocument(before: Product, changes: FilmChanges): Product
     },
   }
 }
+
+/**
+ * Where keyframes stand among the documents. It is one of their own, as 0.1.0 writes that of the films anew and would drop
+ * them there. This one it opens and leaves alone.
+ */
+export const TIMELINE = 'timeline'
+const withTimeline = (product: Product, keys: Record<string, Kept>): Product =>
+  product.documents[TIMELINE] || Object.keys(keys).length
+    ? { ...product, documents: { ...product.documents, [TIMELINE]: { ...emptyDocument(''), theme: keys } } }
+    : product
 
 /** Key of a device's or slot's changes. */
 export const inFilm = (film: Pick<Film, 'id'>, name: string) => `${name}@${film.id}`
@@ -159,6 +175,9 @@ export interface PlannedFilm {
     /** A folding phone that a hand opens or shuts: see `withHeld`. */
     held?: string
   }
+  /** The film before anyone moved anything in it, and which scene of the preset each of its shots is. */
+  made: Film
+  places: string[]
   /** What plays in each slot. */
   media: Record<string, Asset | undefined>
   /** How far each folding phone is open where it rests, and how far it can go. By device. */
@@ -312,13 +331,17 @@ export function savedFilm(
   as: { id: string; name: string },
   brand?: Product['brand'],
 ): Film {
+  return withKeys(dressedFilm(film, doc, as, brand), keysIn(film, doc))
+}
+/** The same without what was changed of its movements. */
+function dressedFilm(film: Film, doc: FilmChanges, as: { id: string; name: string }, brand?: Product['brand']): Film {
   const look = LookId.safeParse(doc.looks[film.id])
   const font = doc.fonts?.[film.id]
   const painted = Object.keys(doc.theme[film.id] ?? {}).length > 0
   // The one for the other screen is not made along with it.
-  const { otherScreen: _, ...alone } = film
+  const { otherScreen: _, ...alone } = withSwitches(film, keysIn(film, doc))
   return {
-    ...(as.id === film.id ? film : alone),
+    ...(as.id === film.id ? { ...alone, ...(film.otherScreen ? { otherScreen: film.otherScreen } : {}) } : alone),
     ...(film.story && painted ? { story: {} } : {}),
     ...(film.type && font ? { type: { ...film.type, font: fontId(font) } } : {}),
     id: as.id,
@@ -385,6 +408,7 @@ export function withoutFilmChanges(doc: FilmChanges, film: Pick<Film, 'id' | 'ot
   const ofIts = (key: string) => isIts(key.slice(key.indexOf('@') + 1))
   return {
     ...doc,
+    ...(doc.keys ? { keys: without(doc.keys, ofIts) } : {}),
     ...(doc.fonts ? { fonts: without(doc.fonts, isIts) } : {}),
     ...(doc.moved ? { moved: without(doc.moved, ofIts) } : {}),
     theme: without(doc.theme, isIts),
@@ -406,12 +430,21 @@ export function withFilmKept(doc: FilmChanges, from: Film, to: Pick<Film, 'id'>)
   const captures = <T>(all: Record<string, T>) =>
     to.id === from.id
       ? {}
-      : Object.fromEntries(
-          screensOf(from).flatMap((slot) => {
+      : Object.fromEntries([
+          ...screensOf(from).flatMap((slot) => {
             const key = onScreen(from, slot)
             return key in all ? [[inFilm(to, slot), all[key] as T]] : []
           }),
-        )
+          // Those of single scenes.
+          ...from.shots.flatMap((shot) =>
+            from.devices.flatMap((d) =>
+              sidesOf(d).flatMap((side) => {
+                const key = screenKey(from, shot.id, d.id, side)
+                return key in all ? [[screenKey(to, shot.id, d.id, side), all[key] as T]] : []
+              }),
+            ),
+          ),
+        ])
   const rest = withoutFilmChanges(doc, from)
   const devices = along(doc.devices).flatMap(([key, { device }]) => (device ? [[key, { device }] as const] : []))
   return {
@@ -466,7 +499,49 @@ function hinged(product: Product, film: Film, doc: FilmDocument, made: Film, med
 
 /** A film as someone changed it, before captures say which devices it is on. */
 const stagedFilm = (product: Product, film: Film, doc: FilmChanges) =>
-  withOwnScreens(film, atRest(savedFilm(film, doc, film)), doc, (slot) => mediaFor(product, film, doc, slot)?.id)
+  withOwnScreens(film, atRest(dressedFilm(film, doc, film)), doc, (slot) => mediaFor(product, film, doc, slot)?.id)
+/**
+ * The film with every phone that rests shut and opens in some scene framed as an open one, or it would reach past the
+ * picture there. It goes on doing what it did, only counted from flat.
+ */
+function framedOpen(film: Film): Film {
+  const opens = film.devices.filter((d) => {
+    const rest = hingeOf(d.device, d.fold)
+    if (rest === undefined || rest > OPENS) return false
+    return film.shots.some((s) => !s.hide.includes(d.id) && hingeIn(s, d)![1] > OPENS)
+  })
+  if (!opens.length) return film
+  const shots = film.shots.map((shot) => {
+    const moves = { ...shot.moves }
+    for (const d of opens) {
+      const less = hingeOf(d.device, d.fold)! - 180
+      const end = (at: Offset | undefined): Offset => ({ ...STILL, ...at, fold: (at?.fold ?? 0) + less })
+      const { from, to, ...how } = moves[d.id] ?? { ease: 'linear' as const, start: 0, end: 1 }
+      moves[d.id] = { from: end(from), to: end(to), ...how }
+    }
+    return { ...shot, moves }
+  })
+  return atRest({ ...film, shots, devices: film.devices.map((d) => (opens.includes(d) ? { ...d, fold: 180 } : d)) })
+}
+const STILL: Offset = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, spin: 0 }
+/** How far a folding phone can go in one shot of a planned film, by what there is for its screens there. */
+export function hingeThere(
+  product: Product,
+  film: Film,
+  doc: FilmChanges,
+  planned: PlannedFilm,
+  nth: number,
+  id: string,
+) {
+  const d = planned.job.film.devices.find((d) => d.id === id)!
+  const slot = planned.job.film.shots[nth]!.slots[id] ?? d.slot
+  const has = (side: Side) => {
+    const on = slotBy(slot, side)
+    return !!(planned.media[on] ?? planned.behind[on] ?? mediaBehind(product, film, doc, on, d.device))
+  }
+  return hingeWith(d.device, d.fold, { cover: has('cover'), inner: has('inner') })
+}
+
 /** The screens that are seen in a film as someone changed it, also in the scenes that a story leaves out. */
 export const screensSeen = (product: Product, film: Film, doc: FilmChanges) => slotsOf(stagedFilm(product, film, doc))
 /**
@@ -511,9 +586,13 @@ export function planFilm(product: Product, film: Film, doc: FilmChanges): Planne
         (shot) => doc.points?.[inFilm(film, shot)],
       )
     : undefined
-  const { made, hinges, behind, stops } = hinged(product, film, doc, told?.film ?? dressed, media)
+  const asMade = told?.film ?? dressed
+  const places = told?.places ?? asMade.shots.map((s) => s.id)
+  // Only now, as a story frames its scenes by what there is to say.
+  const moved = withKeys(asMade, keysIn(film, doc), places)
+  const { made, hinges, behind, stops } = hinged(product, film, doc, moved, media)
   // A phone that opens on camera shows its other screen as well.
-  for (const slot of slotsOf(told?.film ?? dressed)) if (!(slot in media)) show(slot, behind[slot])
+  for (const slot of slotsOf(moved)) if (!(slot in media)) show(slot, behind[slot])
   const logo = Object.values(told?.say ?? {}).some((s) => s.logo)
     ? product.assets.find((a) => a.id === product.brand.logoAssetId)
     : undefined
@@ -527,7 +606,15 @@ export function planFilm(product: Product, film: Film, doc: FilmChanges): Planne
     ? `${resolution === '4k' ? '' : `-${resolution}`}.png`
     : `${resolution === '1080p' ? '' : `-${resolution}`}${fps === 30 ? '' : `-${fps}fps`}.mp4`
   return {
-    job: { film: made, slots, starts, ...(told ? { say: told.say } : {}), ...(logo ? { logo: logo.hash } : {}) },
+    job: {
+      film: doc.keys ? framedOpen(made) : made,
+      slots,
+      starts,
+      ...(told ? { say: told.say } : {}),
+      ...(logo ? { logo: logo.hash } : {}),
+    },
+    made: asMade,
+    places,
     media,
     hinges,
     behind,
