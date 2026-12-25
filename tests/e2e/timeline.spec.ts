@@ -96,7 +96,7 @@ test('a scene that a story leaves out is an empty place that a capture brings in
   await expect.poll(time).toBeLessThan(shown)
   await uses(page).first().focus()
   await page.keyboard.press('Escape')
-  await expect(page.getByRole('region', { name: 'Words' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Words', exact: true })).toBeVisible()
   await expect(cell(page, 'Phone', 'Five')).toBeFocused()
 
   await cell(page, 'Phone', 'Two').click()

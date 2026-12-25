@@ -190,7 +190,28 @@ with what it shows there. Click a cell to give that scene a capture of its own; 
 
 A folding phone that opens in a scene has two cells there, one for each screen. In a film with words, scenes that have no capture stand at the end of
 the row, under "Left out". Give one a capture and it comes in; **Leave This Scene Out** takes it away again. A file dragged onto a
-cell goes to that scene. Escape goes back to the film. **Export film** writes MP4 files (H.264, no sound), wide, square and tall, to the folder of the device in
+cell goes to that scene. Escape goes back to the film.
+
+**What moves has a row of its own**: the camera, each device, and the words. A bar is a movement and says what it does, such as "Turn, Lift". The two
+signs at its ends are its keyframes: how it starts and how it ends. A thin line is something that stands still in that scene, with one keyframe
+for all of it, and a "+" brings a device into a scene that it is not in. Click a keyframe to go to its moment, or a device on
+the picture. What you change then is that keyframe alone:
+
+- **On the picture**, a device has the ring and the knobs that it has in a [mockup](#mockups), and you drag it where it should be. For the
+  camera drag the picture itself, and scroll to come closer. It changes in wide, square and tall together, each from how
+  it is framed.
+- **On the right**, under Movement, are the same in numbers, with Spin and Up for what is in the air. **Pace** says how it gets from one end to the
+  other: steady, faster and faster, slower and slower, smooth, or there early and then settling.
+- **In time**, drag a keyframe along its row, or move it with the arrow keys. The camera always takes its whole scene.
+
+Something that stands still can be moved for the whole scene, and **Add Movement** gives it a start and an end. What stands on a block or the floor
+keeps its foot there. Nothing goes through anything else, at any moment of the scene: it stops where it would, and the panel says why.
+Where a film goes on without a cut, the end of one scene is the start of the next, so changing one changes both. **Take Out of This Scene** leaves
+a device out of one scene. A filled keyframe is one that you changed, and **Reset** gives it back.
+
+Click the **words** of a scene in their row to write them.
+
+**Export film** writes MP4 files (H.264, no sound), wide, square and tall, to the folder of the device in
 `exports/cinematics/`, beside the films you exported before.
 
 "Save as new film" keeps a film with your light, colours and devices for every product, in

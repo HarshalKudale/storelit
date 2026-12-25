@@ -208,10 +208,6 @@ test('a changed keyframe looks the same in the preview, in the exported film, an
   await expect(page.getByTestId('camera')).toBeVisible(drawn)
   await expect(film).toHaveAttribute('data-frame', last!)
   await expect.poll(async () => apart(await small(page), usual), drawn).toBeGreaterThan(8)
-  // Nothing is on its way any more.
-  await page.waitForTimeout(500)
-  const preview = await small(page)
-
   await page.getByRole('button', { name: 'Export film' }).click()
   const popup = page.getByRole('dialog', { name: 'Export film' })
   for (const format of ['Wide', 'Tall']) await popup.getByRole('checkbox', { name: format }).uncheck()
@@ -219,6 +215,8 @@ test('a changed keyframe looks the same in the preview, in the exported film, an
   const result = page.getByRole('dialog', { name: 'Export result' })
   await expect(result).toBeVisible({ timeout: 240_000 })
   await result.getByRole('button', { name: 'Close' }).click()
+  // By now nothing that was changed is still on its way to the picture.
+  const preview = await small(page)
   const folder = 'test-results-app/home/Alike/exports/cinematics/google-pixel'
   const [file] = await readdir(folder)
   const bytes = (await readFile(join(folder, file!))).toString('base64')

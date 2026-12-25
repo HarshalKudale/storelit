@@ -152,7 +152,9 @@ test('a device is selected, moved, turned and left with the keyboard alone', asy
   await expect(back(page)).toHaveCount(0)
 })
 
-test('what is close to the camera can be taken hold of too, and films have nothing of it', async ({ page }) => {
+test('what is close to the camera can be taken hold of too, and in a film nothing is taken hold of by itself', async ({
+  page,
+}) => {
   await page.goto('/#/new')
   await page.getByLabel('Product name').fill('Close')
   await page.getByLabel('Web app').check()
@@ -173,7 +175,8 @@ test('what is close to the camera can be taken hold of too, and films have nothi
   await toArea(page, 'Cinematics')
   await toDevice(page, 'Cinematics', 'Dell XPS Style', 'Desk')
   await expect(page.locator('[data-testid=film][data-frame]')).toBeVisible({ timeout: 60_000 })
-  await expect(onPicture(page)).toHaveCount(0)
+  await expect(onPicture(page)).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByRole('button', { name: 'Turn laptop' })).toHaveCount(0)
   await expect(page.getByRole('region', { name: 'Position' })).toHaveCount(0)
 })
 
