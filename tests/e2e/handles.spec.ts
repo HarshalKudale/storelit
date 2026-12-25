@@ -96,6 +96,8 @@ test('a device is dragged, turned and leaned on the picture, and one undo takes 
   await expect(number(page, 'Turn')).toHaveValue('14')
   await expect(undo(page)).toBeDisabled()
 
+  // The picture comes a little later than the number, and the knob is where the picture has it.
+  await expect.poll(async () => Math.abs((await knob(page, 'Turn phone'))[0] - at[0]), drawn).toBeLessThan(2)
   // With Shift it goes in steps, and the value is said beside the hand.
   const [x, y] = await knob(page, 'Turn phone')
   await page.keyboard.down('Shift')
