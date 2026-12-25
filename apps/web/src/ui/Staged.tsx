@@ -2,15 +2,15 @@
 import {
   type At,
   type FilmChanges,
-  inFilm,
   isVideo,
   mayBeOn,
+  onScreen,
   type PlannedFilm,
   placeOfSlot,
   WORD_RULES,
 } from '@storelit/core'
-import { calledIn, coloursOf, type Film, FPS, LOOK_NAMES, looksOf } from '@storelit/films'
-import { type DeviceId, type FilmDocument, shapeOf } from '@storelit/schema'
+import { bothBy, calledIn, coloursOf, type Film, FPS, LOOK_NAMES, looksOf, sideOf } from '@storelit/films'
+import { type DeviceId, deviceBy, type FilmDocument, shapeOf } from '@storelit/schema'
 import { useRef, useState } from 'react'
 import { filmWorker } from '../worker/film'
 import type { Aim, Pointed } from './Drop'
@@ -31,10 +31,20 @@ const slotName = (slot: string, on?: DeviceId) => {
 
 export type Change = (patch: (d: FilmChanges) => FilmChanges, merge?: string) => void
 
-/** The device that a slot is on, as the film is `drawn`. A story leaves out scenes, so the slot is looked up in the whole one. */
+/**
+ * The place that a slot is on. For one of a folding phone that is either of its screens, whichever the film was made for.
+ * A story leaves out scenes, so the slot is looked up in the whole one.
+ */
+const placeIn = (film: Film, slot: string) => {
+  const both = bothBy(slot)
+  return film.devices.find((d) => both.includes(d.slot) || film.shots.some((s) => both.includes(s.slots[d.id] ?? '')))!
+}
+/** The device that a slot is on, as the film is `drawn`: the half of a folding phone with that screen. */
 const deviceOf = (film: Film, drawn: Film, slot: string) => {
-  const place = film.devices.find((d) => d.slot === slot || film.shots.some((s) => s.slots[d.id] === slot))!
-  return (drawn.devices.find((d) => d.id === place.id) ?? place).device
+  const place = placeIn(film, slot)
+  const { device } = drawn.devices.find((d) => d.id === place.id) ?? place
+  const side = sideOf(slot)
+  return side ? deviceBy(device, side) : device
 }
 
 /** Which slot is being changed, and what puts another capture on it. */
@@ -44,7 +54,7 @@ export function useScreens(film: Film, slots: string[], change: Change) {
   /** null leaves the screen empty, undefined fills it automatically. */
   const assign = (id: string | null | undefined) =>
     change((d) => {
-      const key = inFilm(film, slot)
+      const key = onScreen(film, slot)
       const { [key]: _, ...rest } = d.slots
       return { ...d, slots: id === undefined ? rest : { ...rest, [key]: id } }
     })
@@ -101,9 +111,7 @@ export function useStageAim(film: Film, { job }: PlannedFilm, slot: string, doc:
   const made = (on = slot): Aim & { slot: string } => ({
     key: on,
     slot: on,
-    name: film.kit
-      ? `the ${calledIn(film.devices.find((d) => d.slot === on)!)}`
-      : slotName(on, deviceOf(film, job.film, on)),
+    name: film.kit ? `the ${calledIn(placeIn(film, on))}` : slotName(on, deviceOf(film, job.film, on)),
     target: {
       on: 'film',
       film,
@@ -221,7 +229,7 @@ export function StartsAt({
   change: Change
 }) {
   const asset = planned.media[slot]
-  const key = inFilm(film, slot)
+  const key = onScreen(film, slot)
   if (!asset || !isVideo(asset)) return null
   return (
     <label className="flex items-center gap-1 text-[11px] text-dim">
@@ -288,7 +296,7 @@ export function Settings({
       <Section title="Screens">
         {slots.map((s) => {
           const asset = planned.media[s]
-          const key = inFilm(film, s)
+          const key = onScreen(film, s)
           const device = deviceOf(film, planned.job.film, s)
           const name = slotName(s, device)
           const place = placeOfSlot(film, doc, s)
@@ -342,7 +350,7 @@ export function Settings({
           )
         })}
       </Section>
-      <Hinge at={at} made={film} devices={planned.job.film.devices} />
+      <Hinge at={at} hinges={planned.hinges} />
       <Notes planned={planned} />
     </>
   )

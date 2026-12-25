@@ -179,7 +179,7 @@ export function KeepTemplate({
         change(
           (d) => {
             const kept = kit.id === MOCKUPS.id ? withPlacesOf(d, template, id) : d
-            return { ...withoutChanges(kept, template.id), templateId: id }
+            return { ...withoutChanges(kept, template), templateId: id }
           },
           undefined,
           saved,
@@ -188,11 +188,11 @@ export function KeepTemplate({
       }}
       update={async () => {
         await saveTemplate(savedTemplate(kit, template, doc, template))
-        change((d) => withoutChanges(d, template.id))
+        change((d) => withoutChanges(d, template))
         forgetSteps()
       }}
       rename={(name) => renameTemplate(template, name)}
-      discard={() => change((d) => withoutChanges(d, template.id))}
+      discard={() => change((d) => withoutChanges(d, template))}
       remove={async () => {
         onGone?.()
         await deleteTemplate(template)

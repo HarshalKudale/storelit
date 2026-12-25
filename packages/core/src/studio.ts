@@ -204,8 +204,11 @@ export const isOwn = (doc: FilmChanges, layouts: readonly Film[], id: string) =>
   keysOf(layouts, id).some(
     ({ device, slot }) => isMoved(doc.moved?.[device]) || slot in doc.slots || !!doc.starts[slot]?.at,
   )
-/** The document without any of that, and with the hinge at the angle of the scene. */
-export function asItCame(doc: FilmChanges, layouts: readonly Film[], id: string): FilmChanges {
+/**
+ * The document without any of that, and with the hinge at the angle of the scene, or at `fold`: where another phone keeps
+ * the picture in the layout that this one does not come in.
+ */
+export function asItCame(doc: FilmChanges, layouts: readonly Film[], id: string, fold?: number): FilmChanges {
   const next = {
     ...doc,
     devices: { ...doc.devices },
@@ -214,7 +217,8 @@ export function asItCame(doc: FilmChanges, layouts: readonly Film[], id: string)
     starts: { ...doc.starts },
   }
   for (const { device, slot } of keysOf(layouts, id)) {
-    const { fold: _, ...rest } = next.devices[device] ?? {}
+    const { fold: _, ...own } = next.devices[device] ?? {}
+    const rest = fold === undefined ? own : { ...own, fold }
     if (Object.keys(rest).length) next.devices[device] = rest
     else delete next.devices[device]
     delete next.moved[device]

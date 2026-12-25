@@ -1,4 +1,4 @@
-import { type FilmChanges, filmDocument, planFilm, slotsOf, withFilmDocument, withoutTracing } from '@storelit/core'
+import { type FilmChanges, filmDocument, planFilm, screensSeen, withFilmDocument, withoutTracing } from '@storelit/core'
 import { type Film, FORMAT_IDS, FORMATS, type FormatId, framesOf } from '@storelit/films'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from '../store'
@@ -33,7 +33,7 @@ export function Cinematics({ film, ...open }: Open & { film: Film }) {
   }, [product, able])
   const planned = planFilm(product, film, doc)
   const [format, setFormat] = useState<FormatId>('wide')
-  const slots = slotsOf(film)
+  const slots = screensSeen(film, doc)
   /** From the settings to the last file. Nothing else can be done meanwhile, as they need the graphics card. */
   const [exporting, setExporting] = useState(false)
   const [result, setResult] = useState<Exported | null>(null)

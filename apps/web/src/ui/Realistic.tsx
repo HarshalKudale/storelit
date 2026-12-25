@@ -6,10 +6,11 @@ import {
   type PlannedFilm,
   planFilm,
   studioDocument,
+  withHeld,
   withoutTracing,
   withStudioDocument,
 } from '@storelit/core'
-import { type Film, FORMAT_IDS, type FormatId, PICTURES } from '@storelit/films'
+import { bothBy, type Film, FORMAT_IDS, type FormatId, PICTURES } from '@storelit/films'
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { canStage, canTrace, filmWorker, supplyFilm } from '../worker/film'
@@ -19,7 +20,7 @@ import type { Exported } from './exportKit'
 import { Handles } from './Handles'
 import { useHere, useOwn } from './here'
 import { KeepFilm } from './Keep'
-import { Editing, Missing, type Open, useKeeping } from './Preset'
+import { Editing, Missing, type Open, useFolding, useKeeping } from './Preset'
 import { ExportResult } from './parts'
 import { ScenePanel } from './ScenePanel'
 import { Aimed, useStageAim } from './Staged'
@@ -207,8 +208,9 @@ export function Realistic({ scene, ...open }: Open & { scene: Film }) {
   const change = (patch: (d: FilmChanges) => FilmChanges, merge?: string, saved?: Film) =>
     update((p) => withStudioDocument(p, patch({ ...studioDocument(p), filmId: scene.id })), merge, saved)
   const [seen, setSeen] = useState<Seen>()
-  /** A hand is on a device. */
-  const [moving, setMoving] = useState(false)
+  /** A hand is on a device, or on the hinge of one. */
+  const [hand, setHand] = useState<{ on: boolean; hinge?: string | undefined }>({ on: false })
+  const onFold = useFolding(at)
   const standing = useStanding(scene, planned, seen, change)
   // Of this preset only: others have devices that are called the same. Its two layouts have the same devices.
   const address = addressOf(at)
@@ -225,12 +227,14 @@ export function Realistic({ scene, ...open }: Open & { scene: Film }) {
     addEventListener('keydown', onKey)
     return () => removeEventListener('keydown', onKey)
   }, [address, selected])
-  const { slot } = scene.devices.find((d) => d.id === selected) ?? scene.devices[0]!
+  // Folding phones by the screen that is on, which the scene itself need not say.
+  const { devices } = planned.job.film
+  const { slot } = devices.find((d) => d.id === selected) ?? devices[0]!
   const { aim, shapesOf } = useStageAim(scene, planned, slot, doc)
   const drops = useDrops({
     aim,
     held: exporting,
-    onDrop: (on) => setSelected(scene.devices.find((d) => d.slot === on.slot)?.id),
+    onDrop: (on) => setSelected(devices.find((d) => bothBy(d.slot).includes(on.slot))?.id),
   })
   // The list also waits for a drag, or the device under the pointer would be found seconds later.
   const busy = drops.over ? 'quick' : drawing
@@ -314,17 +318,18 @@ export function Realistic({ scene, ...open }: Open & { scene: Film }) {
       {planned.missing && <Missing>This mockup {planned.missing}.</Missing>}
       {canStage() ? (
         <Sight
-          planned={planned}
+          planned={withHeld(planned, hand.hinge)}
           format={format}
           held={exporting}
-          moving={moving}
+          moving={hand.on}
           traced={!!able && listDrawn}
           onLook={(found, job) => setLooked({ job, found })}
           onSeen={setSeen}
           mark={
             exporting ? null : (
               <>
-                {seen?.job.film.id === scene.id && seen.format === format && (
+                {/* Also while the other layout is on its way: a hand that opens a phone holds something in here. */}
+                {seen && [scene.id, scene.otherScreen].includes(seen.job.film.id) && seen.format === format && (
                   <Handles
                     key={address}
                     scene={scene}
@@ -333,7 +338,9 @@ export function Realistic({ scene, ...open }: Open & { scene: Film }) {
                     selected={selected}
                     onSelect={setSelected}
                     standing={standing}
-                    onHold={setMoving}
+                    hinges={planned.hinges}
+                    onFold={onFold}
+                    onHold={(on, hinge) => setHand({ on, hinge })}
                     unseen={!!drops.over}
                   />
                 )}

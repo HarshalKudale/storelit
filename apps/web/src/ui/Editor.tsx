@@ -5,7 +5,9 @@ import {
   choicesFor,
   deviceIn,
   emptyDocument,
+  type Hinge as Hinged,
   isChanged,
+  layerBy,
   mayBeOn,
   type Plan,
   type PlannedScene,
@@ -16,13 +18,12 @@ import {
   type ScreenLayer,
   templatesOf,
   themeFor,
-  twinOf,
   withScreen,
   withWords,
   withWordsForAll,
 } from '@storelit/core'
 import { type Artifact, kitById, MOCKUPS } from '@storelit/kits'
-import { type KitDocument, type LayerEdit, NO_EDIT } from '@storelit/schema'
+import { type KitDocument, type LayerEdit, NO_EDIT, SIDES } from '@storelit/schema'
 import { FONT_IDS, FONTS, fontId, type Layer, type Template, templatesFor } from '@storelit/templates'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from '../store'
@@ -56,13 +57,12 @@ const numbersOf = ({ frames }: PlannedScene) =>
 /** A picture as the canvas and the layers call it. */
 const nameOf = (scene: PlannedScene & { artifact: Artifact }) => `${scene.artifact.label} ${numbersOf(scene)}`
 
-/** The devices in some pictures, each by the name of its layer. */
-const devicesShownIn = (scenes: PlannedScene[]) =>
-  scenes.flatMap(({ job }) =>
-    job.scene.layers.flatMap((l) =>
-      l.type === 'screen' && l.frame !== 'plain' ? [{ id: l.id, device: deviceIn(l), fold: l.fold }] : [],
-    ),
-  )
+/** Whether there is something about a layer to reset. In a mockup the hinge is not among it. */
+const isEdited = (edit: LayerEdit | undefined, isMockup: boolean) => {
+  if (!edit || !isMockup) return !!edit
+  const { fold: _, ...rest } = edit
+  return Object.entries({ ...NO_EDIT, ...rest }).some(([k, v]) => v !== NO_EDIT[k as keyof LayerEdit])
+}
 
 const NO_TEMPLATES: Template[] = []
 export function Editor({ kitId }: { kitId: string }) {
@@ -218,8 +218,10 @@ export function Workspace({ kitId, open, preset }: { kitId: string; open?: Open;
     }, merge)
   const resetLayer = (id: string) =>
     change((d) => {
-      const { [id]: _, ...rest } = d.layers[template.id] ?? {}
-      return { ...d, layers: { ...d.layers, [template.id]: rest } }
+      const { [id]: own, ...rest } = d.layers[template.id] ?? {}
+      // How far a mockup's phone is open is the same in every size, so it is no part of this one.
+      const kept = isMockups && own?.fold !== undefined ? { [id]: { ...NO_EDIT, fold: own.fold } } : {}
+      return { ...d, layers: { ...d.layers, [template.id]: { ...rest, ...kept } } }
     })
   /** Moves a layer in front of or behind another. Lists run from back to front. */
   const reorder = (id: string, to: number) => {
@@ -251,9 +253,10 @@ export function Workspace({ kitId, open, preset }: { kitId: string; open?: Open;
     current && screen?.type === 'screen' && place
       ? assetForLayer(kit, product, current.artifact, doc, screen, place, editIn(current.job.key, screen.id))
       : undefined
-  const assign = (assetId: string | null | undefined) => {
-    if (!current || screen?.type !== 'screen' || !place) return
-    change((d) => withScreen(kit, d, current.artifact, screen.slot, place, assetId))
+  const assign = (assetId: string | null | undefined, on = screen) => {
+    if (!current || on?.type !== 'screen') return
+    const key = placeKey(template, current.artifact, current.job.scene.id, on.slot)
+    change((d) => withScreen(kit, d, current.artifact, on.slot, key, assetId))
   }
   const pose = (values: Pick<LayerEdit, 'pose' | 'device' | 'fold'>) => {
     if (!current || !layer) return
@@ -279,14 +282,15 @@ export function Workspace({ kitId, open, preset }: { kitId: string; open?: Open;
   const ownWords = all.some((s) => Object.keys(s.captions).some((key) => doc.texts[key]?.trim()))
   const allowed = product.assets.filter((a) => allowedOn(kit, product, a))
   const captures = allowed.filter((a) => a.kind !== 'logo')
-  const usable =
-    open && current && screen?.type === 'screen'
-      ? captures.filter((a) => mayBeOn(product, a, placeOf(current.job.key, screen)))
+  /** The hinges of a mockup by the names of its phones. Every size of the picture has the same ones. */
+  const hinges: Record<string, Hinged> = Object.assign({}, ...all.map((s) => s.hinges).reverse())
+  /** What a mockup's device shows, or a folding phone on each of its screens. */
+  const sides: ScreenLayer[] =
+    current && screen?.type === 'screen'
+      ? open && hinges[screen.id]
+        ? SIDES.map((side) => layerBy(screen, side))
+        : [screen]
       : []
-  /** Its folding phones by name. Every size of the picture has the same ones. */
-  const folding = open
-    ? devicesShownIn(all).filter((d, i, list) => list.findIndex((other) => other.id === d.id) === i)
-    : []
   const named = current && nameOf(current)
   const screens = layers.filter((l) => l.type === 'screen').length
 
@@ -345,14 +349,14 @@ export function Workspace({ kitId, open, preset }: { kitId: string; open?: Open;
             name={layerName(layer)}
             theme={theme}
             asset={inSlot}
-            edited={!!doc.layers[template.id]?.[`${current.job.key}/${layer.id}`]}
+            edited={isEdited(editIn(current.job.key, layer.id), isMockups)}
             canPose={
               layer.type === 'logo'
                 ? current.artifact.role !== 'icon'
                 : layer.type === 'screen' && layer.frame !== 'plain' && !current.artifact.forbid.includes('device')
             }
             devices={open ? undefined : spotFor ? choicesFor(kit, spotFor) : []}
-            whole={!!open && !!twinOf(template)}
+            hinge={hinges[layer.id]}
             bare={!!current.job.bare}
             words={
               layer.type === 'text' && doc.texts[layer.text] !== undefined
@@ -484,17 +488,32 @@ export function Workspace({ kitId, open, preset }: { kitId: string; open?: Open;
       </Section>
       {open && current && (
         <Section title={screens > 1 && screen ? `Screen · ${screen.id.replace(/-/g, ' ')}` : 'Screen'}>
-          <Picker
-            assets={usable}
-            all={captures}
-            used={inSlot?.id}
-            device={screen?.type === 'screen' ? deviceIn(screen) : 'phone'}
-            disabled={screen?.type !== 'screen'}
-            onPick={assign}
-          />
+          {sides.map((on) => {
+            const isOn = on.slot === (screen as ScreenLayer).slot
+            const both = sides.length > 1
+            return (
+              <div key={on.slot} className="space-y-1.5">
+                {both && (
+                  <p className="text-[11px] text-dim">
+                    <b className={`font-medium ${isOn ? 'text-text' : ''}`}>
+                      {on.slot.startsWith('cover') ? 'Outer' : 'Inner'} screen
+                    </b>
+                  </p>
+                )}
+                <Picker
+                  assets={captures.filter((a) => mayBeOn(product, a, placeOf(current.job.key, on)))}
+                  all={captures}
+                  used={(isOn ? inSlot : current.behind?.[on.id])?.id}
+                  device={deviceIn(on)}
+                  both={both}
+                  onPick={(id) => assign(id, on)}
+                />
+              </div>
+            )
+          })}
         </Section>
       )}
-      {open && <Hinge at={open.at} made={template} devices={folding} />}
+      {open && <Hinge at={open.at} hinges={hinges} />}
       {open && deviceNotes.length > 0 && <Section title="Notes">{remarks}</Section>}
       {!open && framed && (
         <Section title="Devices">

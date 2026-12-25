@@ -177,6 +177,12 @@ interface Made {
   back: number
   screens: ScreenOn[]
   bend?: (fold: number, pitch: number) => void
+  /** Of a folding phone that is so far open: the middle of its free edge, and of its hinge. */
+  edges?: (fold: number, pitch: number) => Edges
+}
+export interface Edges {
+  free: THREE.Vector3
+  hinge: THREE.Vector3
 }
 /** Turns a built solid the way it is seen in a picture. Tells how far away the eye is, on the z axis. */
 export function turnedTo(s: Pick<Solid, 'w' | 'h' | 'pose'>, device: THREE.Object3D, back: number) {
@@ -524,7 +530,13 @@ export function buildSolid(
       }
     }
     bend(angle, s.pose.pitch)
-    return { device, made, hull, back: -depth / 2, screens, bend }
+    const edges = (fold: number, pitch: number): Edges => {
+      // The half with the outer screen, which swings.
+      m.copy(place).multiply(foldedAt(lying, fold, lyingAt(pitch), s.swings ? undefined : main).pieces[1])
+      const at = (x: number) => new THREE.Vector3(x, 0, -lying.size[2] / 2).applyMatrix4(m)
+      return { free: at(-lying.size[0] / 2), hinge: at(0) }
+    }
+    return { device, made, hull, back: -depth / 2, screens, bend, edges }
   }
 
   /** The screen's middle and size, and the radius of its corners. */

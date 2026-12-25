@@ -141,6 +141,8 @@ export interface PlannedFilm {
     say?: Record<string, Said>
     /** Hash of the logo, where one is shown. */
     logo?: string
+    /** A folding phone that a hand opens or shuts: see `withHeld`. */
+    held?: string
   }
   /** What plays in each slot. */
   media: Record<string, Asset | undefined>
@@ -192,7 +194,6 @@ export const textsOf = (film: Film) =>
   film.shots.flatMap((s) =>
     (['title', 'line'] as const).flatMap((part) => (s.words?.[part] ? [`${part}.${s.id}`] : [])),
   )
-export { slotsOf }
 /** Every device that can be in a place of a film: those of about the same size, and others that were tried there. */
 export const choicesAt = ({ device, also = [] }: Pick<FilmDevice, 'device' | 'also'>): DeviceId[] => {
   const alike = alikeIn3d(device)
@@ -358,15 +359,22 @@ export const isFilmChanged = (film: Film, doc: FilmChanges) =>
   JSON.stringify(savedFilm(film, doc, film)) !== JSON.stringify(film)
 const without = <T>(all: Record<string, T>, gone: (key: string) => boolean) =>
   Object.fromEntries(Object.entries(all).filter(([key]) => !gone(key)))
-/** The document without its changes to one film. What is on its screens stays, and so do its words. */
-export const withoutFilmChanges = (doc: FilmChanges, film: Pick<Film, 'id'>): FilmChanges => ({
-  ...doc,
-  ...(doc.fonts ? { fonts: without(doc.fonts, (id) => id === film.id) } : {}),
-  ...(doc.moved ? { moved: without(doc.moved, (key) => key.endsWith(inFilm(film, ''))) } : {}),
-  theme: without(doc.theme, (id) => id === film.id),
-  looks: without(doc.looks, (id) => id === film.id),
-  devices: without(doc.devices, (key) => key.endsWith(inFilm(film, ''))),
-})
+/**
+ * The document without its changes to one film, in both of its layouts where it has two. What is on its screens stays,
+ * and so do its words.
+ */
+export function withoutFilmChanges(doc: FilmChanges, film: Pick<Film, 'id' | 'otherScreen'>): FilmChanges {
+  const isIts = (id: string) => id === film.id || id === film.otherScreen
+  const ofIts = (key: string) => isIts(key.slice(key.indexOf('@') + 1))
+  return {
+    ...doc,
+    ...(doc.fonts ? { fonts: without(doc.fonts, isIts) } : {}),
+    ...(doc.moved ? { moved: without(doc.moved, ofIts) } : {}),
+    theme: without(doc.theme, isIts),
+    looks: without(doc.looks, isIts),
+    devices: without(doc.devices, ofIts),
+  }
+}
 /**
  * The document once the preset `to` holds what was changed of `from`, which may be the same one. What is on the screens
  * and its words go along. So does a device someone chose, as it would otherwise follow the capture again.
@@ -439,6 +447,24 @@ function hinged(product: Product, film: Film, doc: FilmDocument, made: Film, med
   return { made: within, hinges, behind, stops }
 }
 
+/** The screens that are seen in a film as someone changed it, also in the scenes that a story leaves out. */
+export const screensSeen = (film: Film, doc: FilmChanges) => slotsOf(atRest(savedFilm(film, doc, film)))
+/**
+ * The plan of a picture while a hand opens or shuts one of its phones: with what is on both screens, so that one can
+ * fade into the other. A phone with something on one screen only stays as it is.
+ */
+export function withHeld(planned: PlannedFilm, device: string | undefined): PlannedFilm {
+  const { job, media, behind } = planned
+  const own = job.film.devices.find((d) => d.id === device)
+  const other = own && bothBy(own.slot).find((slot) => slot !== own.slot)
+  const asset = other && behind[other]
+  if (!own || !asset || !media[own.slot]) return planned
+  return {
+    ...planned,
+    job: { ...job, slots: { ...job.slots, [other]: asset.hash }, held: own.id },
+    media: { ...media, [other]: asset },
+  }
+}
 export function planFilm(product: Product, film: Film, doc: FilmChanges): PlannedFilm {
   const media: PlannedFilm['media'] = {}
   const slots: Record<string, string> = {}

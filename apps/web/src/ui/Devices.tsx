@@ -1,5 +1,5 @@
 /** Choosing a device for a store's pictures, and opening one that folds. */
-import { listedOnce } from '@storelit/core'
+import { type Hinge, listedOnce } from '@storelit/core'
 import { anglesOf, DEVICES, type DeviceId, foldOf, isHidden } from '@storelit/schema'
 import type { ReactNode } from 'react'
 import { Slider } from './parts'
@@ -46,7 +46,7 @@ export function Folding({
   fold,
   of,
   inline = false,
-  whole = false,
+  hinge,
   onFold,
 }: {
   device: DeviceId
@@ -56,14 +56,14 @@ export function Folding({
   of: string
   /** In one row, for a bar. */
   inline?: boolean
-  /** From shut to flat, whichever screen is on now. */
-  whole?: boolean
+  /** In a mockup, where it goes from shut to flat, or as far as it has something to show. */
+  hinge?: Hinge | undefined
   onFold(degrees: number): void
 }) {
   const angles = anglesOf(device)
   if (!angles) return null
-  const now = Math.round(foldOf(device, fold)!)
-  const [min, max] = whole ? [0, 180] : angles
+  const now = hinge?.now ?? Math.round(foldOf(device, fold)!)
+  const [min, max] = hinge ? [hinge.least, hinge.most] : angles
   return (
     <fieldset
       aria-label={`Folding of ${of}`}

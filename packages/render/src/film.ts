@@ -18,7 +18,7 @@ import {
   slotBy,
   startsOf,
 } from '@storelit/films'
-import { type DeviceId, deviceBy, foldingOf, type Side, screenOf } from '@storelit/schema'
+import { type DeviceId, deviceBy, foldingOf, SIDES, type Side, screenOf, sideAt } from '@storelit/schema'
 import { blankPicture, DROP } from './blank'
 import { clashesOf, outliner } from './clash'
 import { createExaminer, type Examiner, faultsOf, type Spot } from './faults'
@@ -45,6 +45,8 @@ export interface FilmJob {
   say?: Record<string, Said>
   /** Key of the logo. */
   logo?: string
+  /** A folding phone that a hand opens or shuts. What is on both of its screens is given, and they fade as in a film. */
+  held?: string
 }
 const sizeOf = (m: Media) => ('image' in m ? m.image : m.recording)
 /** Shape of a screen that has nothing on it. */
@@ -187,7 +189,9 @@ export function filmDrawer(media: (key: string) => Media | undefined, tracing?: 
         if (shot.hide.includes(id)) continue
         const past = shot.enter?.by === 'push' ? film.shots[index - 1] : undefined
         // A folding phone that opens or closes on camera shows both of its screens, one after the other.
-        const sides: (Side | undefined)[] = sidesIn(shot, spec) ?? [undefined]
+        const seen = sidesIn(shot, spec)
+        const isHeld = seen && job.held === id && SIDES.every((side) => find(slotBy(slot, side)))
+        const sides: readonly (Side | undefined)[] = isHeld ? SIDES : (seen ?? [undefined])
         for (const side of sides) {
           const by = (slot: string) => (side ? slotBy(slot, side) : slot)
           const on = find(by(shot.slots[id] ?? slot)) ?? find(by(slot))
@@ -266,10 +270,11 @@ export function filmDrawer(media: (key: string) => Media | undefined, tracing?: 
         return devices
           .at(ratio, time, shot.hide)
           .sort((a, b) => a.far - b.far)
-          .map(({ device, outline }) => ({
-            slot: shot.slots[device] ?? film.devices.find((d) => d.id === device)!.slot,
-            outline,
-          }))
+          .map(({ device, fold, outline }) => {
+            const slot = shot.slots[device] ?? film.devices.find((d) => d.id === device)!.slot
+            // Of a folding phone the screen that is on at that moment.
+            return { slot: fold === undefined ? slot : slotBy(slot, sideAt(fold)), outline }
+          })
       } finally {
         devices.clear()
       }

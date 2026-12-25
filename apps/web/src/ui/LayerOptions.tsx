@@ -1,3 +1,4 @@
+import type { Hinge } from '@storelit/core'
 import { deviceOf } from '@storelit/render'
 import { type Asset, type DeviceId, type LayerEdit, stands } from '@storelit/schema'
 import type { Layer, Theme } from '@storelit/templates'
@@ -13,7 +14,7 @@ export function LayerOptions({
   edited,
   canPose,
   devices,
-  whole,
+  hinge,
   bare,
   words,
   onPose,
@@ -35,8 +36,8 @@ export function LayerOptions({
   canPose: boolean
   /** Devices that can stand here, in a store's pictures. Undefined in a mockup, whose address says the device. */
   devices: readonly DeviceId[] | undefined
-  /** Whether a folding phone goes from shut to flat here, its other screen coming on underway. */
-  whole: boolean
+  /** Of a folding phone in a mockup. */
+  hinge: Hinge | undefined
   /** Device frames are switched off, so there is only an angle to choose. */
   bare: boolean
   /** Set where this kit has words of its own for a text. */
@@ -132,7 +133,7 @@ export function LayerOptions({
       {canPose && pose && device && !bare && (
         <Folding
           inline
-          whole={whole}
+          hinge={hinge}
           of="this phone"
           device={device}
           fold={layer.type === 'screen' ? layer.fold : undefined}

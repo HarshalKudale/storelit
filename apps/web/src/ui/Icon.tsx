@@ -13,6 +13,7 @@ const PATHS = {
   plus: 'M10 4v12M4 10h12',
   close: 'M5.5 5.5l9 9M14.5 5.5l-9 9',
   turn: 'M3.5 9c0-2 2.9-3.5 6.5-3.5s6.5 1.5 6.5 3.5-2.4 3.3-5.5 3.5M13 10l-2.2 2.5L13.5 15',
+  hinge: 'M10 4v12M10 5l-6 2v8l6-1M10 5l6 2v8l-6-1',
   lean: 'M5 17h10M7 17l5.5-13M4.5 7.5C5.5 5 7.5 3.8 9.5 3.6M4.3 4.6l.2 2.9 2.8-.4',
 }
 export const Icon = ({ name, className = 'size-5 shrink-0' }: { name: keyof typeof PATHS; className?: string }) => (

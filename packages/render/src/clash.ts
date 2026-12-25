@@ -79,7 +79,7 @@ export function outliner(film: Film, aspects: Aspects) {
       on: FormatId | number,
       time: number,
       hide: readonly string[],
-    ): { device: string; outline: Point[]; far: number }[] {
+    ): { device: string; outline: Point[]; far: number; fold: number | undefined }[] {
       const ratio = typeof on === 'number' ? on : FORMATS[on].width / FORMATS[on].height
       const { set, camera } = sets.pose(film, aspects, time, ratio, {})
       camera.updateMatrixWorld(true)
@@ -89,6 +89,8 @@ export function outliner(film: Film, aspects: Aspects) {
           device: standing.spec.id,
           outline: outlineOf(standing, camera, ratio),
           far: standing.group.position.distanceTo(camera.position),
+          /** How far a folding phone is open. */
+          fold: standing.fold,
         }))
     },
   }

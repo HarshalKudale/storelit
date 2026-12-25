@@ -26,7 +26,7 @@ import { frontOf } from './devices'
 import { lyingAt } from './fold'
 import { bendOf, type Foot, type Footing, footingOf, footOf, settled } from './footing'
 import { LOOKS, type Look, mirrorFloor, spot } from './looks'
-import { buildSolid, type ScreenOn, switched } from './solid'
+import { buildSolid, type Edges, type ScreenOn, switched } from './solid'
 import { rock, shade as shadeOf, surfaceOf, turnOf, wrapped } from './surfaces'
 import { paintPicture } from './whole'
 
@@ -70,6 +70,8 @@ export interface Standing {
   screens: Lit[]
   /** Of a folding phone: opens it as far as asked for, on its back or not. */
   bend?: (fold: number, pitch: number) => void
+  /** Where its free edge and its hinge are when it is so far open, before it is put in its place. */
+  edges?: (fold: number, pitch: number) => Edges
   /** How it is bent now, and how far it is open. */
   bent: string
   fold?: number
@@ -254,7 +256,12 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
           lamp.quaternion.copy(plate.quaternion).multiply(AROUND)
         }
       }
-      const { bend } = parts
+      const { bend, edges } = parts
+      if (edges)
+        standing.edges = (fold, pitch) => {
+          const { free, hinge } = edges(fold, pitch)
+          return { free: free.multiplyScalar(spec.scale / k), hinge: hinge.multiplyScalar(spec.scale / k) }
+        }
       if (bend)
         standing.bend = (fold, pitch) => {
           const bent = `${fold}/${lyingAt(pitch)}`
@@ -646,9 +653,11 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
         // Rests as it stands, so a device that turns does not bob.
         put(d.group, now, restOf(d, place))
         const pictures = d.screens.map((s) => screens[screenOn(id, s.side)])
-        // One that has nothing to give way to stays as bright as it is.
-        const ends = pictures.every(Boolean) ? hingeIn(shot, d.spec) : undefined
-        const inner = d.fold === undefined ? 0 : innerAt(d.fold, ends)
+        const ends = hingeIn(shot, d.spec)
+        // One that has nothing to give way to stays as bright as it is. Both are there for a phone that rests only while a
+        // hand opens or shuts it, which can go all the way.
+        const fades = ends && pictures.every(Boolean) ? (ends[0] < ends[1] ? ends : ([0, 180] as const)) : undefined
+        const inner = d.fold === undefined ? 0 : innerAt(d.fold, fades)
         for (const [i, s] of d.screens.entries()) {
           const bright = s.side === 'inner' ? inner : 1 - inner
           if (s.side) switched(s, bright > 0)
