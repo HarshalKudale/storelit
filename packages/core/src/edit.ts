@@ -79,9 +79,9 @@ export const isChanged = (doc: KitDocument, templateId: string) =>
   has(doc.theme[templateId]) || has(doc.layers[templateId]) || has(doc.order[templateId])
 
 /** The document without its changes to one template. Words, screenshots and frames switched off stay. */
-export function withoutChanges(doc: KitDocument, templateId: string): KitDocument {
+export function withoutChanges(doc: KitDocument, { id: own, otherScreen }: Pick<Template, 'id' | 'otherScreen'>) {
   const drop = <T>(all: Record<string, T>) =>
-    Object.fromEntries(Object.entries(all).filter(([id]) => id !== templateId))
+    Object.fromEntries(Object.entries(all).filter(([id]) => id !== own && id !== otherScreen))
   return { ...doc, theme: drop(doc.theme), layers: drop(doc.layers), order: drop(doc.order) }
 }
 

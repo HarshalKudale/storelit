@@ -137,7 +137,7 @@
           "from": {
             "y": -2.6,
             "yaw": 75,
-            "fold": -130
+            "fold": -180
           },
           "ease": "settle",
           "end": 0.7

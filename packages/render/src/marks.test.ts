@@ -1,4 +1,4 @@
-import { type Film, floorAxes, type Moved, parseFilm, scenes } from '@storelit/films'
+import { atRest, type Film, floorAxes, type Moved, parseFilm, scenes } from '@storelit/films'
 import { shapeOf } from '@storelit/schema'
 import * as THREE from 'three'
 import { describe, expect, it, vi } from 'vitest'
@@ -93,5 +93,47 @@ describe('a mark', () => {
     const { devices } = marked(byId('clay-trio'))
     const [near, far] = [devices[0]!, devices.at(-1)!]
     expect(near.foot[1]).toBeGreaterThan(far.foot[1])
+  })
+})
+describe('a folding phone', () => {
+  const opened = (scene: Film, fold: number) =>
+    atRest(parseFilm({ ...scene, devices: scene.devices.map((d) => ({ ...d, fold })) }))
+  it.each(['fold-night', 'fold-leaves', 'fold-stone', 'fold-clay'])('is opened by its free edge in %s', (id) => {
+    for (const layout of [id, `${id}-open`])
+      for (const { device, hinge, outline } of marked(opened(byId(layout), 60)).devices) {
+        const [shut, flat] = hinge!.ends
+        // Far enough apart for a hand, the shut one on the right as the phone faces the camera.
+        expect(Math.hypot(flat[0] - shut[0], flat[1] - shut[1]), device).toBeGreaterThan(0.05)
+        expect(shut[0], device).toBeGreaterThan(flat[0])
+        expect(hinge!.fold).toBe(60)
+        const [xs, ys] = [0, 1].map((k) => outline.map((p) => p[k]!))
+        for (const [k, all] of [xs!, ys!].entries()) {
+          expect(hinge!.free[k]).toBeGreaterThan(Math.min(...all) - 2e-3)
+          expect(hinge!.free[k]).toBeLessThan(Math.max(...all) + 2e-3)
+        }
+      }
+    const [now] = marked(opened(byId(id), 0)).devices
+    expect(now!.hinge!.free).toEqual(now!.hinge!.ends[0])
+  })
+  it('is drawn as it is when let go, though its set stays while a hand holds it', () => {
+    const film = byId('fold-leaves')
+    const [{ id }] = film.devices as [Film['devices'][number]]
+    const aspects = { [id]: ASPECT.cover }
+    const at = (fold: number, held?: string) => {
+      const { set, camera } = sets.pose(opened(film, fold), aspects, 0, 16 / 9, {}, held)
+      set.scene.updateMatrixWorld(true)
+      const [d] = set.devices
+      const points = d!.hull.slice(0, 200).map((h) => h.clone().applyMatrix4(d!.group.matrixWorld))
+      return { set, seen: points.flatMap((p) => p.project(camera).toArray()) }
+    }
+    for (const fold of [40, 88]) {
+      const first = at(0, id)
+      const held = at(fold, id)
+      expect(held.set).toBe(first.set)
+      const free = at(fold)
+      expect(free.set).not.toBe(first.set)
+      expect(free.seen).toHaveLength(held.seen.length)
+      for (const [i, n] of free.seen.entries()) expect(held.seen[i]).toBeCloseTo(n, 6)
+    }
   })
 })

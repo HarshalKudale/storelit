@@ -89,7 +89,7 @@
    "moves": {
     "phone": {
      "from": {
-      "fold": -135,
+      "fold": -180,
       "yaw": -30
      },
      "ease": "inOut",

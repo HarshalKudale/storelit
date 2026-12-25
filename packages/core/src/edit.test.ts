@@ -57,14 +57,14 @@ describe.each(kits.map((k) => [k.id, k] as const))('a template saved from %s', (
           layers: job.scene.layers.filter((l) => !job.hidden.includes(l.id)),
         })),
       )
-    const clean = { ...withoutChanges(doc, template.id), templateId: 'my-one' }
+    const clean = { ...withoutChanges(doc, template), templateId: 'my-one' }
     expect(scenes(plan(product, kit, saved, clean))).toEqual(scenes(plan(product, kit, template, doc)))
   })
   it('holds no words of the product', () => expect(JSON.stringify(saved)).not.toContain('Secret'))
   it('leaves the original as it came once the changes are dropped', () => {
     expect(isChanged(doc, template.id)).toBe(true)
-    expect(isChanged(withoutChanges(doc, template.id), template.id)).toBe(false)
-    expect(withoutChanges(doc, template.id).texts).toEqual(doc.texts)
+    expect(isChanged(withoutChanges(doc, template), template.id)).toBe(false)
+    expect(withoutChanges(doc, template).texts).toEqual(doc.texts)
   })
 })
 

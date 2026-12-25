@@ -82,14 +82,18 @@ device that is in it. Changes from before devices had their own count for every 
 - **A mockup or film is made for devices of about the same size**: ordinary phones, tablets, laptops, monitor and iMac, or
   foldables. `storelit list templates mockups` and `storelit list films` say `for` which devices each one is, and its name in an `address`. Spacing, props
   and camera were made for those, so others are refused. To show another one, choose a mockup or film made for it.
-- A **folding phone** (`samsung-fold`, `apple-duo`) is one device with two screens. Each screen shows captures of its own size only. At an address, `fold` says
-  how far it is open, from 0 to 180 degrees: below 90 the outer screen is on, from 90 the inner one, and the layout changes with it. Colours,
-  light and words go along, captures are each screen's own. Without a `fold` the screen that has a capture is on.
-- In a kit, `"fold"` beside `use` opens all of them as far as you say: the outer screen is on from 0 (shut) to 150, the inner one from 40 to
+- A **folding phone** (`samsung-fold`, `apple-duo`) is one device with two screens and one hinge. Each screen shows captures of its own size only. In
+  mockups and films `fold` says how far it is open, from 0 (shut) to 180 (flat): up to 90 the outer screen is on, past 90 the inner one. Where a
+  picture has several, each has its own `fold`, so one can stand open beside a shut one.
+- Most of these presets have two layouts, one for shut phones and a wider one that is used as soon as one phone is past 90. That goes by itself.
+  Colours, light and words go along, and so does where you put a phone: a `turn` of 20 is 20 in both.
+- With captures for the outer screen alone a phone opens to 90, and with inner ones alone it shuts to 91. `show` names the missing size under `needs`.
+  Without a `fold` the screen that has a capture is on.
+- In a store kit it is one screen or the other, seen from the front. `"fold"` beside `use` opens all of them as far as you say: the outer screen is on from 0 (shut) to 150, the inner one from 40 to
   180 (flat). `"use": { "inner": "samsung-fold" }, "fold": 130` stands them half open. In `layers`
   it is `"fold"` beside `device`. Other devices refuse `fold`. Store kits have pictures for both screens by themselves.
-- Without an address, mockups and films for foldables have ids that start with `fold-`, and each comes twice: `fold-podium` shows the outer
-  screen, `fold-podium-open` the inner one.
+- Without an address, mockups and films for foldables have ids that start with `fold-`, one for each layout: `fold-podium` comes shut,
+  `fold-podium-open` comes open. A `fold` in the change leads to the one for that angle.
 - Older names of devices still work, such as `android-square` for `samsung-ultra`, and for foldables one for each screen: `android-fold` and `android-fold-open`, `iphone-duo` and
   `iphone-duo-open`. `storelit list devices` has them under `before`.
 - `"captures": { "home.png": { "device": "samsung-fold" } }` says so for a foldable whose size was not recognised. `screen`

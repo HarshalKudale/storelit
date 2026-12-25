@@ -173,11 +173,11 @@ describe('the tools', () => {
     expect(await of(mockups, 'fold-night-open')).toMatchObject({
       kind: 'realistic',
       for: ['apple-duo', 'samsung-fold'],
-      screen: 'inner screen, the other one is fold-night',
+      layout: 'for open phones; with none past 90 degrees it is fold-night',
     })
     expect(await of({ what: 'films' }, 'fold-podium')).toMatchObject({
       for: ['apple-duo', 'samsung-fold'],
-      screen: 'outer screen, the other one is fold-podium-open',
+      layout: 'for shut phones; once one is past 90 degrees it is fold-podium-open',
     })
     expect(await of({ what: 'devices' }, 'ipad')).toMatchObject({
       captures: '2064×2752',

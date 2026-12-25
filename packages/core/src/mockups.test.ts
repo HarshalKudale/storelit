@@ -94,7 +94,7 @@ describe('mockups', () => {
     const shown = (id: string, d: KitDocument = doc) =>
       plan(p, MOCKUPS, { ...preset, id }, d).artifacts[0]!.scenes[0]!.job.screens.a
     expect(shown('other')).toBe(hash('e'))
-    expect(shown('my-copy', withPlacesOf(doc, 'pair', 'my-copy'))).toBe(hash('f'))
+    expect(shown('my-copy', withPlacesOf(doc, { id: 'pair', artifacts: {} }, 'my-copy'))).toBe(hash('f'))
   })
   it('tell captures apart by shape and by what the product runs on', () => {
     const kind = (types: string[], w: number, h: number) => shapeOfAsset({ types }, shot('x', w, h))

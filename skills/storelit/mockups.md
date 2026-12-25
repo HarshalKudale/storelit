@@ -38,7 +38,7 @@ is wrong with a realistic one: a screen that is hidden, too small or cut off, a 
 | Warm, natural, lifestyle                | `leaf-shade` (phone in the sun), `blinds` (monitor in evening light)              |
 | Colourful, playful                      | `clay-trio` (three phones). Its colour is the theme's `ground`                    |
 | A tablet                                | `stone-steps`                                                                     |
-| A folding phone                         | `fold-night` (dark), `fold-leaves` (sun), `fold-stone` (dark stone), `fold-clay` (colourful, several): outer screen. With `-open` at the end the inner one: `fold-night-open`, `fold-leaves-open`, `fold-stone-open`, `fold-clay-open` |
+| A folding phone                         | `fold-night` (dark), `fold-leaves` (sun), `fold-stone` (dark stone), `fold-clay` (colourful, several) come shut. With `-open` at the end they come open, which any `fold` past 90 does too: `fold-night-open`, `fold-leaves-open`, `fold-stone-open`, `fold-clay-open` |
 | A folding phone, flat and graphic       | `fold-one`, `fold-two`, `fold-row`, `fold-top`, and `fold-one-open`, `fold-two-open`, `fold-row-open`, `fold-top-open` |
 | Flat, graphic, in the brand's colours   | A simple one: `solo`, `duo`, `lineup`, `flat-lay` (phones), `laptop`, `monitor`, `window`, `two-windows`, `tablet`, `tablet-phone`, `laptop-phone`, `every-screen` |
 
@@ -108,7 +108,7 @@ or two things are enough, and one material that is not plain.
 `google-pixel`. `yaw` turns the face to the right, `pitch` leans it back: a laptop sits flat at `20`, `90` lies on its back. A device stands with its lowest
 point at `y`, so on a block that is 1.5 high, `y` is 1.5. A laptop's keyboard reaches 2.2 forward from its `place`, so the
 block under it lies about 0.9 further forward. `"body": "ink"` gives a device that colour. A folding phone
-(`changes.md`) takes `fold`, how far it is open. Leave `moved` out of a scene you
+(`changes.md`) takes `fold`, how far it is open: 0 is shut, 180 flat. Leave `moved` out of a scene you
 write, and set the `place` itself: the camera goes by that.
 
 **Camera** (`shots[0].from`)

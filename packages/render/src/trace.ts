@@ -13,7 +13,7 @@ import { UnpackAuxKernel } from 'three-gpu-pathtracer/src/webgpu/compute/UnpackA
 import { type OIDNDenoiser, WebGPUPathTracer } from 'three-gpu-pathtracer/webgpu'
 import { createDeveloper } from './develop'
 import { type Lamp, lensOf, TRACED, type Traced } from './lamps'
-import { type Aspects, type Built, createSets, type Posed, type ScreenPicture } from './sets'
+import { type Aspects, type Built, createSets, type Posed, type Screens } from './sets'
 import { Stopped } from './stopped'
 
 export interface Tracer {
@@ -24,7 +24,7 @@ export interface Tracer {
     time: number,
     /** `stop` is asked again and again, with the part of the light that was followed, 0 to 1. True ends it. */
     size: { width: number; height: number; stop?: (part: number) => boolean; samples?: number },
-    screens: Record<string, ScreenPicture>,
+    screens: Screens,
   ): Promise<ImageData>
   lost(): boolean
   dispose(): void
@@ -123,7 +123,10 @@ function stage(set: Built, film: Film): Staged {
   const screens: Staged['screens'] = new Map()
   const made: Staged['made'] = []
   const known = new Map<THREE.Material, THREE.MeshPhysicalMaterial>()
-  const lit = new Set<THREE.Material>(set.devices.map((d) => d.screen))
+  const all = set.devices.flatMap((d) => d.screens)
+  const lit = new Set<THREE.Material>(all.map((s) => s.material))
+  /** What is only there while a screen is on. It may come later. */
+  const switched = new Set(all.flatMap((s) => [...s.parts, ...(s.dark ?? [])]))
   const again = (m: THREE.Material, ground: boolean) => {
     const found = known.get(m)
     if (found) return found
@@ -159,7 +162,7 @@ function stage(set: Built, film: Film): Staged {
   set.scene.traverse((from) => {
     if (!(from instanceof THREE.Mesh) || from.material.name === 'glass') return
     // Only measures a device: the room it takes, or where its screen is.
-    if (!from.visible) return
+    if (!from.visible && !switched.has(from)) return
     const material = again(from.material, set.ground.includes(from))
     const copies = from instanceof THREE.InstancedMesh ? from.count : 1
     for (let copy = 0; copy < copies; copy++) {
@@ -216,7 +219,7 @@ function stage(set: Built, film: Film): Staged {
   scene.add(glow, glow.target)
   const glows: Staged['glows'] = []
   if (traced.glow)
-    for (const { lamp } of set.devices) {
+    for (const { lamp } of all) {
       if (!lamp) continue
       const to = new THREE.RectAreaLight('#000000', 0, lamp.width, lamp.height)
       to.visibleToCameraRays = false
@@ -242,7 +245,7 @@ function follow({ set, pairs, screens, glows, traced }: Staged) {
       ;(from as THREE.InstancedMesh).getMatrixAt(copy, one)
       to.matrix.multiply(one)
     }
-    if (hidden.has(from)) to.matrix.premultiply(AWAY)
+    if (hidden.has(from) || !from.visible) to.matrix.premultiply(AWAY)
   }
   let changed = false
   for (const { from, to } of screens.values()) {
@@ -256,6 +259,7 @@ function follow({ set, pairs, screens, glows, traced }: Staged) {
   const size = new THREE.Vector3()
   for (const { from, to } of glows) {
     from.matrixWorld.decompose(to.position, to.quaternion, size)
+    Object.assign(to, { width: from.width, height: from.height })
     to.color.copy(from.color)
     to.intensity = from.intensity && !hidden.has(from) ? traced.glow : 0
   }

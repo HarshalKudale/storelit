@@ -91,10 +91,14 @@ kits follow the platform a screenshot came from, mockups and films the device it
 kind at once: "From the template" goes back. A file made for one section of a store and showing another device
 has the right size but may confuse people, so the kit says so.
 
-**A folding phone** is one device with two screens and one hinge. **Hinge**, on the right, opens and closes it; in a photographed mockup select the phone first. Up to 90° its
-outer screen is on, from there the inner one, and the inner screenshot bends with it. Some presets have a layout for each
-screen, since an open phone is about twice as wide as a shut one, and the hinge changes to the other at 90°. Each screen
-shows screenshots of its own. Which screen
+**A folding phone** is one device with two screens and one hinge. It opens from shut (0°) to flat (180°): in a photographed
+mockup by the knob at its free edge, and everywhere by the number under **Hinge**, on the right. Up to 90° its outer screen is
+on, past that the inner one, and the inner screenshot bends with it. Where there are several, each has a hinge of its own.
+Most presets have a second layout with more room, since an open phone is about twice as wide as a shut one. It comes as soon as one phone
+is past 90°, so the picture jumps there. A phone that you turned or moved stays where you put it.
+
+Each screen shows screenshots of its own. With some for the outer screen alone a phone opens to 90°, and with some for the
+inner one alone it shuts to 91°; the panel says which size to add. In store kits it faces the front, and each picture is of one screen. Which screen
 one came from is read from its exact size in pixels: 1398×2034 and 1878×2670 or 2007×2853 for an iPhone Duo, 1248×1972 and
 2448×1848 for a Galaxy Z Fold8. If yours has another size, choose the screen below it in **Assets**. As soon as there is one, the App Store kit makes
 the pictures for the iPhone Duo's two displays and the Play kit the ones for its foldable section, which must hold a square, a wide and an upright
@@ -141,10 +145,10 @@ says so. Without WebGL there are only the flat ones.
 ground around it. Drag the ring to turn the device, and pull the knob above it down to lean it back. Camera and light stay where
 they are. A device stays on what it stands on, so it stops where its block or the free floor ends, and after 30 cm at the
 latest; the dashed line shows how far it can go. It slides along whatever is in its way. Laptops and monitors, and a phone that
-lies on a table, can be turned and moved but not leaned. One undo takes back one drag, and Shift turns and leans in steps of 15°.
+lies on a table, can be turned and moved but not leaned. A folding phone has one more knob, beside its free edge: pull it across to open the phone. One undo takes back one drag, and Shift turns, leans and opens in steps of 15°.
 
-By keyboard, Tab goes to each device, and after them to the ring and the knob of the selected one. The arrow keys move a device by half a centimetre and with Shift by
-five, or turn and lean it by 1° and with Shift to the next 15°. Escape, or a click beside the device, goes back to the scene.
+By keyboard, Tab goes to each device, and after them to the ring and the knobs of the selected one. The arrow keys move a device by half a centimetre and with Shift by
+five, or turn, lean and open it by 1° and with Shift to the next 15°. Escape, or a click beside the device, goes back to the scene.
 
 On the right are the light, the colours and the devices, or what belongs to the device that is selected: its screenshot, its hinge
 and its position in numbers. Yellow lines say when a screen is hidden, cut off by the edge of the picture or turned away, and in

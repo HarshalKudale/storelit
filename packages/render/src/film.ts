@@ -14,15 +14,17 @@ import {
   PICTURES,
   restingShot,
   shotAt,
+  sidesIn,
+  slotBy,
   startsOf,
 } from '@storelit/films'
-import { type DeviceId, foldingOf, screenOf } from '@storelit/schema'
+import { type DeviceId, deviceBy, foldingOf, SIDES, type Side, screenOf, sideAt } from '@storelit/schema'
 import { blankPicture, DROP } from './blank'
 import { clashesOf, outliner } from './clash'
 import { createExaminer, type Examiner, faultsOf, type Spot } from './faults'
 import type { Point } from './geometry'
 import type { Mark, Marks } from './marks'
-import type { ScreenPicture } from './sets'
+import { type ScreenPicture, type Screens, screenOn } from './sets'
 import { createStage } from './stage'
 import { Stopped } from './stopped'
 import type { Tracer, TracerOptions } from './trace'
@@ -43,6 +45,8 @@ export interface FilmJob {
   say?: Record<string, Said>
   /** Key of the logo. */
   logo?: string
+  /** A folding phone that a hand opens or shuts. What is on both of its screens is given, and they fade as in a film. */
+  held?: string
 }
 const sizeOf = (m: Media) => ('image' in m ? m.image : m.recording)
 /** Shape of a screen that has nothing on it. */
@@ -145,7 +149,7 @@ export function filmDrawer(media: (key: string) => Media | undefined, tracing?: 
   async function picture(job: FilmJob, time: number, size: FrameSize): Promise<OffscreenCanvas> {
     const { film, slots, starts = {} } = job
     const { shot, index } = shotAt(film, time)
-    const screens: Record<string, ScreenPicture> = {}
+    const screens: Screens = {}
     const aspects: Record<string, number> = {}
     const close: (() => void)[] = []
     const find = (slot: string) => {
@@ -176,31 +180,41 @@ export function filmDrawer(media: (key: string) => Media | undefined, tracing?: 
       }
     }
     try {
-      for (const { id, slot, device } of film.devices) {
+      for (const spec of film.devices) {
+        const { id, slot, device } = spec
         // The device is held as its own capture needs, and stays so when a shot shows another.
         const own = find(slot)
-        const { width, height } = own ? sizeOf(own.found) : { width: emptyOf({ slot, device }), height: 1 }
+        const { width, height } = own ? sizeOf(own.found) : { width: emptyOf(spec), height: 1 }
         aspects[id] = width / height
-        const on = find(shot.slots[id] ?? slot) ?? own
         if (shot.hide.includes(id)) continue
-        if (!on) {
-          if (!size.placeholders) continue
-          const words = film.kit ? DROP.screenshot : DROP.capture
-          const blank = blankPicture(screenOf(device, aspects[id]), words)
-          screens[id] = {
-            paint: (ctx, x, y, w, h) => ctx.drawImage(blank, x, y, w, h),
-            width: blank.width,
-            height: blank.height,
-            stamp: words,
-          }
-          continue
-        }
-        const now = await shownBy(on)
         const past = shot.enter?.by === 'push' ? film.shots[index - 1] : undefined
-        const before = past && !past.hide.includes(id) ? find(past.slots[id] ?? slot) : undefined
-        screens[id] = isWorded(film)
-          ? moving(job, id, time, now, before && before.key !== on.key ? await shownBy(before) : undefined)
-          : now
+        // A folding phone that opens or closes on camera shows both of its screens, one after the other.
+        const seen = sidesIn(shot, spec)
+        const isHeld = seen && job.held === id && SIDES.every((side) => find(slotBy(slot, side)))
+        const sides: readonly (Side | undefined)[] = isHeld ? SIDES : (seen ?? [undefined])
+        for (const side of sides) {
+          const by = (slot: string) => (side ? slotBy(slot, side) : slot)
+          const on = find(by(shot.slots[id] ?? slot)) ?? find(by(slot))
+          const place = screenOn(id, side)
+          if (!on) {
+            if (!size.placeholders) continue
+            const words = film.kit ? DROP.screenshot : DROP.capture
+            const shape = side && deviceBy(device, side) !== device ? undefined : aspects[id]
+            const blank = blankPicture(screenOf(side ? deviceBy(device, side) : device, shape), words)
+            screens[place] = {
+              paint: (ctx, x, y, w, h) => ctx.drawImage(blank, x, y, w, h),
+              width: blank.width,
+              height: blank.height,
+              stamp: words,
+            }
+            continue
+          }
+          const now = await shownBy(on)
+          const before = past && !past.hide.includes(id) ? find(by(past.slots[id] ?? slot)) : undefined
+          screens[place] = isWorded(film)
+            ? moving(job, id, time, now, before && before.key !== on.key ? await shownBy(before) : undefined)
+            : now
+        }
       }
       // Flat colours have no light to follow.
       if (size.light === 'traced' && film.stage.look !== 'flat') {
@@ -225,7 +239,7 @@ export function filmDrawer(media: (key: string) => Media | undefined, tracing?: 
       for (let tries = 0; ; tries++) {
         stage ??= createStage()
         if (!stage.lost()) {
-          const canvas = stage.draw(film, aspects, time, size, screens)
+          const canvas = stage.draw(film, aspects, time, size, screens, job.held)
           if (!stage.lost()) return canvas
         }
         stage.dispose()
@@ -256,10 +270,11 @@ export function filmDrawer(media: (key: string) => Media | undefined, tracing?: 
         return devices
           .at(ratio, time, shot.hide)
           .sort((a, b) => a.far - b.far)
-          .map(({ device, outline }) => ({
-            slot: shot.slots[device] ?? film.devices.find((d) => d.id === device)!.slot,
-            outline,
-          }))
+          .map(({ device, fold, outline }) => {
+            const slot = shot.slots[device] ?? film.devices.find((d) => d.id === device)!.slot
+            // Of a folding phone the screen that is on at that moment.
+            return { slot: fold === undefined ? slot : slotBy(slot, sideAt(fold)), outline }
+          })
       } finally {
         devices.clear()
       }

@@ -87,9 +87,9 @@ Without an address the same stands in `"cinematics": { "film": "story", … }`.
 
 - One phone: `turntable`, `hero`, `glide`. Several phone screens: `trio`, `steps`.
 - A website, extension or desktop app: `desk`, `windows`, `studio`. A tablet: `tablet`.
-- A folding phone: `fold-open` shows it unfolding, with an `inner` capture. `fold-revolve`, `fold-podium` (one phone), `fold-cascade`,
-  `fold-drift` (three) and `fold-terraces` (two) show the outer screen, and with `-open` at the end (`fold-revolve-open`, `fold-podium-open`,
-  `fold-cascade-open`, `fold-drift-open`, `fold-terraces-open`) the inner one.
+- A folding phone: `fold-open` shows it going from shut to flat. It needs an `inner` capture, and shows a `cover` one until it opens. `fold-revolve`, `fold-podium` (one phone), `fold-cascade`,
+  `fold-drift` (three) and `fold-terraces` (two) show it shut, and with `-open` at the end (`fold-revolve-open`, `fold-podium-open`,
+  `fold-cascade-open`, `fold-drift-open`, `fold-terraces-open`) open.
 - More than one kind of screen: `pair` (laptop and phone), `family` (laptop, tablet and phone).
 - "Dark", "moody" and "cinematic" are the `dark` and `glow` looks. Set the film's `theme` to the product's colours, as for a kit.
 - If the user does not say which kind: a promo film for a launch or an ad, one without words for the top of a website.
@@ -106,8 +106,9 @@ change it, `storelit template save film.json`, and choose it with `--film` or in
 - `shots`, one after another, each with `seconds` and a view `from` and `to`. A view says what it looks at (`on`: a
   device's id, or `all`), from where (`yaw` from the right, `pitch` from above) and how much of the picture that fills
   (`fill`: 1 touches the edges). The distance follows. `square` and `tall` hold other values for those formats.
-- A folding phone takes `fold` as well, how far it is open (`changes.md` has its devices and degrees). In `moves`, `fold` opens it
-  further or closes it: `"phone": { "from": { "fold": -90 }, "end": 0.6 }` unfolds it to where it stands.
+- A folding phone takes `fold` as well, how far it is open: 0 is shut, 180 flat, and past 90 its inner screen is on (`changes.md`). In `moves`, `fold` opens it
+  further or closes it: with `"fold": 180`, `"phone": { "from": { "fold": -180 }, "end": 0.6 }` opens it from shut to flat. Its `slot` is `cover.1` or
+  `inner.1`; when it opens on camera, the other screen takes the capture with the same number.
 - In a shot, `moves` moves devices, `slots` changes what one shows and `hide` leaves some out.
 - A shot can have `words`: what its `title` and `line` say (`tagline`, `name`, or `headline` and `subline` of the capture it shows), their
   place in the picture (`x`, `y` and `w` as parts of its width and height), and when they come. `sky` gives it a colour of its own, `enter` how its

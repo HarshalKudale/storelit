@@ -8,7 +8,7 @@ import * as THREE from 'three'
 import { acceleratedRaycast, MeshBVH } from 'three-mesh-bvh'
 import { areaFor, isWithin, nearest, span } from './footing'
 import type { Point } from './geometry'
-import { type Aspects, type Built, createSets } from './sets'
+import { type Aspects, type Built, createSets, faceOf } from './sets'
 
 /** Points along a side of a screen or a body. */
 const N = 14
@@ -41,13 +41,14 @@ export function createExaminer() {
         known.set(m, points)
         return points
       },
-      bodies: set.devices.map(({ spec, group, face }) => {
+      bodies: set.devices.map((standing) => {
+        const { spec, group } = standing
         const solids: THREE.Mesh[] = []
         group.traverse((o) => {
           if (!(o instanceof THREE.Mesh)) return
           if (o.userData.solid) solids.push(quick(o))
         })
-        return { id: spec.id, solids, screen: face }
+        return { id: spec.id, solids, screen: faceOf(standing).plate }
       }),
       props: set.props.map((mesh, i) => ({ id: film.props[i]!.id, shape: film.props[i]!.shape, mesh: quick(mesh) })),
     }

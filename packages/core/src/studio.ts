@@ -4,6 +4,7 @@
  * kits. For people and agents they are mockups like the simple ones, on one list.
  */
 import {
+  bothBy,
   bothMoved,
   canLean,
   type Film,
@@ -17,7 +18,7 @@ import {
 } from '@storelit/films'
 import { MOCKUPS } from '@storelit/kits'
 import { type KitDocument, LayerEdit, type Product } from '@storelit/schema'
-import { type FilmChanges, inFilm, type PlannedFilm, planFilm } from './film'
+import { type FilmChanges, inFilm, onScreen, type PlannedFilm, planFilm } from './film'
 import { emptyDocument } from './index'
 import { qualityOf, withQuality } from './quality'
 
@@ -203,8 +204,11 @@ export const isOwn = (doc: FilmChanges, layouts: readonly Film[], id: string) =>
   keysOf(layouts, id).some(
     ({ device, slot }) => isMoved(doc.moved?.[device]) || slot in doc.slots || !!doc.starts[slot]?.at,
   )
-/** The document without any of that, and with the hinge at the angle of the scene. */
-export function asItCame(doc: FilmChanges, layouts: readonly Film[], id: string): FilmChanges {
+/**
+ * The document without any of that, and with the hinge at the angle of the scene, or at `fold`: where another phone keeps
+ * the picture in the layout that this one does not come in.
+ */
+export function asItCame(doc: FilmChanges, layouts: readonly Film[], id: string, fold?: number): FilmChanges {
   const next = {
     ...doc,
     devices: { ...doc.devices },
@@ -213,7 +217,8 @@ export function asItCame(doc: FilmChanges, layouts: readonly Film[], id: string)
     starts: { ...doc.starts },
   }
   for (const { device, slot } of keysOf(layouts, id)) {
-    const { fold: _, ...rest } = next.devices[device] ?? {}
+    const { fold: _, ...own } = next.devices[device] ?? {}
+    const rest = fold === undefined ? own : { ...own, fold }
     if (Object.keys(rest).length) next.devices[device] = rest
     else delete next.devices[device]
     delete next.moved[device]
@@ -222,9 +227,22 @@ export function asItCame(doc: FilmChanges, layouts: readonly Film[], id: string)
   }
   return next
 }
+/** The document without an angle for any hinge, for when all of them are as they come. */
+export function withoutAngles(doc: FilmChanges, layouts: readonly Film[]): FilmChanges {
+  const devices = { ...doc.devices }
+  for (const film of layouts)
+    for (const { id } of film.devices) {
+      const { fold: _, ...rest } = devices[inFilm(film, id)] ?? {}
+      if (Object.keys(rest).length) devices[inFilm(film, id)] = rest
+      else delete devices[inFilm(film, id)]
+    }
+  return { ...doc, devices }
+}
 const keysOf = (layouts: readonly Film[], id: string) =>
   layouts.flatMap((film) =>
-    film.devices.filter((d) => d.id === id).map((d) => ({ device: inFilm(film, id), slot: inFilm(film, d.slot) })),
+    film.devices
+      .filter((d) => d.id === id)
+      .flatMap((d) => bothBy(d.slot).map((slot) => ({ device: inFilm(film, id), slot: onScreen(film, slot) }))),
   )
 /** The product with such a document kept, and its scene as the mockup on show. Films stay as they are. */
 export function withStudioDocument(before: Product, doc: FilmChanges): Product {

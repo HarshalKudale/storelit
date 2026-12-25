@@ -1,17 +1,24 @@
 /** Pure rules that turn a product, a kit and a template into the pictures to draw. */
+import { sideOf, slotBy } from '@storelit/films'
 import { type Artifact, type Issue, type Kit, MOCKUPS, validateCount } from '@storelit/kits'
 import {
   type Asset,
   DEVICES,
   type DeviceId,
+  deviceBy,
   foldingCapture,
+  foldingOf,
+  hingeOf,
   isFolding,
   isSquareInner,
   type KitDocument,
   type LayerEdit,
+  NO_EDIT,
   type Product,
   type Shape,
+  type Side,
   shapeOf,
+  sideAt,
   stands,
 } from '@storelit/schema'
 import { type Scene, type Template, type Theme, templatesFor } from '@storelit/templates'
@@ -32,6 +39,7 @@ import {
   withItsDevice,
 } from './devices'
 import { editedScene } from './edit'
+import { type Hinge, hingeWith } from './film'
 import { slotAbout, wordsAbout } from './words'
 
 export * from './address'
@@ -61,6 +69,8 @@ export interface SceneJob {
   /** Screen layer id to asset hash. */
   screens: Record<string, string>
   logo?: string
+  /** Folding phones that open and close here, by layer, with the half whose size their place was made for. */
+  swings?: Record<string, DeviceId>
   /** Layers the user hid. */
   hidden: string[]
   /** Only the screenshots, each where it is on its device. */
@@ -87,6 +97,10 @@ export interface PlannedScene {
   frames: Frame[]
   /** Text key to the id of the capture it is about, which may carry the words for it. */
   captions: Record<string, string>
+  /** How far each folding phone of a mockup is open, and how far it can go. By layer. */
+  hinges?: Record<string, Hinge>
+  /** What is on the screen of each that is off. */
+  behind?: Record<string, Asset | undefined>
 }
 export interface PlannedArtifact {
   artifact: Artifact
@@ -127,14 +141,30 @@ export function slotKey(artifact: Artifact, scenes: readonly Scene[], sceneId: s
 }
 /** The key for one device of a template. In a mockup the choice stays with the preset: elsewhere the slot may be another device. */
 export function placeKey(template: Template, artifact: Artifact, sceneId: string, slot: string) {
-  if (artifact.role === 'mockup') return `${artifact.id}:${slot}@${template.id}`
+  if (artifact.role === 'mockup') return `${artifact.id}:${slot}@${homeOf(template, slot)}`
   return slotKey(artifact, template.artifacts[artifact.id] ?? [], sceneId, slot)
 }
+/** The layout that keeps what is in a slot. A folding phone has one capture for each screen, in both of its layouts. */
+function homeOf(template: Pick<Template, 'id' | 'otherScreen' | 'artifacts'>, slot: string) {
+  const side = sideOf(slot)
+  const isOwn = Object.values(template.artifacts).some((scenes) =>
+    scenes.some((s) => s.layers.some((l) => l.type === 'screen' && sideOf(l.slot) === side)),
+  )
+  return !side || isOwn ? template.id : (template.otherScreen ?? template.id)
+}
 /** The document with a mockup's chosen screenshots also given to the preset saved from it. */
-export function withPlacesOf(doc: KitDocument, from: string, to: string): KitDocument {
-  const copies = Object.entries(doc.slots)
-    .filter(([key]) => key.endsWith(`@${from}`))
-    .map(([key, id]) => [key.slice(0, -from.length) + to, id])
+export function withPlacesOf(
+  doc: KitDocument,
+  from: Pick<Template, 'id' | 'otherScreen' | 'artifacts'>,
+  to: string,
+): KitDocument {
+  const copies = Object.entries(doc.slots).flatMap(([key, id]) => {
+    const [place = '', home] = key.split('@')
+    const slot = place.split(':')[1] ?? ''
+    return (home === from.id || home === from.otherScreen) && homeOf(from, slot) === home
+      ? [[`${place}@${to}`, id] as const]
+      : []
+  })
   return { ...doc, slots: { ...doc.slots, ...Object.fromEntries(copies) } }
 }
 /** Keys an older project may hold for a device that has the plain key: one choice for several artifacts. */
@@ -256,11 +286,20 @@ export function ofPlatform(fits: Asset[], device: DeviceId): Asset[] {
   return fits.some((a) => a.platform === platform) ? fits.filter((a) => a.device || a.platform === platform) : fits
 }
 /** A device of a simple mockup, by its layer as it is drawn. */
-export const placeOfLayer = (layer: ScreenLayer, edit?: Pick<LayerEdit, 'device'>): Standing3d => ({
-  own: deviceIn(layer),
-  choices: alikeIn3d(deviceIn(layer)),
-  chosen: edit?.device === deviceIn(layer) ? edit.device : undefined,
-})
+export function placeOfLayer(layer: ScreenLayer, edit?: Pick<LayerEdit, 'device'>): Standing3d {
+  const own = deviceIn(layer)
+  // Which half of a folding phone it is goes by the angle, and not by the choice.
+  const chosen = edit?.device && deviceBy(edit.device, sideOf(layer.slot) ?? 'cover')
+  return { own, choices: alikeIn3d(own), chosen: chosen === own || edit?.device === own ? own : undefined }
+}
+/** A folding phone of a mockup by one of its screens: the one that is on at its angle, where not told. */
+export function layerBy(layer: ScreenLayer, side?: Side): ScreenLayer {
+  const device = deviceIn(layer)
+  const rest = layer.frame === 'plain' ? undefined : hingeOf(device, layer.fold)
+  if (rest === undefined) return layer
+  const by = side ?? sideAt(rest)
+  return { ...layer, device: deviceBy(device, by), slot: slotBy(layer.slot, by) }
+}
 /**
  * What fills a mockup's device on its own: the Nth capture for that device. Starts again when they run out, since a
  * mockup may show one screen on several devices.
@@ -358,7 +397,21 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
     const others = new Set<DeviceId>()
     const originals = template.artifacts[artifact.id] ?? []
     const scenes = originals.map((original): PlannedScene => {
-      const { scene, hidden } = editedScene(artifact, original, template.id, doc)
+      const { scene: edited, hidden } = editedScene(artifact, original, template.id, doc)
+      const swings: Record<string, DeviceId> = Object.fromEntries(
+        artifact.role === 'mockup'
+          ? edited.layers.flatMap((l) =>
+              l.type === 'screen' && l.frame !== 'plain' && foldingOf(deviceIn(l))
+                ? [[l.id, deviceIn(l)] as const]
+                : [],
+            )
+          : [],
+      )
+      const folds = Object.keys(swings).length > 0
+      const scene = folds
+        ? { ...edited, layers: edited.layers.map((l) => (l.type === 'screen' ? layerBy(l) : l)) }
+        : edited
+      const [hinges, behind]: [Record<string, Hinge>, Record<string, Asset | undefined>] = [{}, {}]
       const job: SceneJob = {
         key: `${artifact.id}/${scene.id}`,
         scene,
@@ -366,6 +419,7 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
         frame: artifact.size,
         texts: {},
         screens: {},
+        ...(folds ? { swings } : {}),
         hidden,
         ...(!doc.devices && artifact.role !== 'mockup' ? { bare: true } : {}),
         inset: artifact.iconPadding ?? 0,
@@ -375,10 +429,11 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
       const captions: PlannedScene['captions'] = {}
       const editOf = (layer: ScreenLayer) => doc.layers[template.id]?.[`${job.key}/${layer.id}`]
       const captures = new Map<string, Asset>()
+      const assetOn = (layer: ScreenLayer, edit = editOf(layer)) =>
+        assetForLayer(kit, product, artifact, doc, layer, placeKey(template, artifact, scene.id, layer.slot), edit)
       for (const layer of scene.layers) {
         if (layer.type !== 'screen') continue
-        const key = placeKey(template, artifact, scene.id, layer.slot)
-        const asset = assetForLayer(kit, product, artifact, doc, layer, key, editOf(layer))
+        const asset = assetOn(layer)
         if (asset) captures.set(layer.slot, asset)
       }
       for (const layer of scene.layers) {
@@ -396,7 +451,19 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
           const asset = captures.get(layer.slot)
           const edit = editOf(layer)
           const launch = kit.productTypes.includes('any') && artifact.role !== 'mockup'
-          const as = belonging(kit, product, launch && asset ? suited(product, layer, asset, edit) : layer, asset, edit)
+          const side = swings[layer.id] && sideOf(layer.slot)
+          const other = side && (side === 'cover' ? 'inner' : 'cover')
+          // Which folding phone it is, a capture of its other screen says as well.
+          const from = asset ?? (other ? assetOn(layerBy(layer, other)) : undefined)
+          const told = from?.device && side ? { ...from, device: deviceBy(from.device, side) } : from
+          const as = belonging(kit, product, launch && asset ? suited(product, layer, asset, edit) : layer, told, edit)
+          if (other) {
+            const off = layerBy(as, other)
+            behind[layer.id] = assetOn(off, { ...NO_EDIT, device: deviceIn(off) })
+            const has = { [side]: !!asset, [other]: !!behind[layer.id] } as Record<Side, boolean>
+            hinges[layer.id] = hingeWith(deviceIn(as), as.fold, has)!
+            swings[layer.id] = deviceBy(deviceIn(as), shapeOf(swings[layer.id]!) as Side)
+          }
           if (kit.screenshots && artifact.screen && as.frame !== 'plain' && shapeOf(deviceIn(as)) !== artifact.screen)
             others.add(deviceIn(as))
           if (as !== layer) job.scene = { ...job.scene, layers: job.scene.layers.map((l) => (l === layer ? as : l)) }
@@ -445,7 +512,7 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
           }
         }
       }
-      return { job, frames, captions }
+      return { job, frames, captions, ...(folds ? { hinges, behind } : {}) }
     })
     for (const issue of [...validateCount(artifact, ready), ...misfits(on)])
       issues.push({ ...issue, artifactId: artifact.id })

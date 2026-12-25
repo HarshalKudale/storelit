@@ -4,7 +4,7 @@ import type { Artifact, Kit } from '@storelit/kits'
 import { type Asset, DEVICES, type Product } from '@storelit/schema'
 import { withLogo } from './assets'
 import { mayBeOn, type Standing3d } from './devices'
-import { inFilm } from './film'
+import { onScreen } from './film'
 import { allowedOn, emptyDocument, withAsset, withScreen } from './index'
 
 /** A place that a file can be dropped on. */
@@ -23,7 +23,7 @@ export type Target =
   /** The product's logo, wherever it is shown. */
   | { on: 'logo' }
   /** One screen of a film or a realistic mockup. */
-  | { on: 'film'; film: Pick<Film, 'id' | 'kit'>; slot: string; place?: Standing3d }
+  | { on: 'film'; film: Film; slot: string; place?: Standing3d }
 
 /** Why a file cannot be shown there. */
 function against(product: Product, target: Target, asset: Asset): string | undefined {
@@ -60,7 +60,7 @@ function shownAt(product: Product, target: Target, asset: Asset): Product {
       cinematics: {
         ...cinematics,
         filmId: film.kit ? cinematics.filmId : cinematics.filmId || film.id,
-        slots: { ...cinematics.slots, [inFilm(film, slot)]: asset.id },
+        slots: { ...cinematics.slots, [onScreen(film, slot)]: asset.id },
       },
     }
   }

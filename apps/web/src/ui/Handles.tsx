@@ -1,7 +1,8 @@
 /** What a hand takes hold of on the picture of a realistic mockup: its devices, and a ring and a knob on the one selected. */
-import type { Stand } from '@storelit/core'
+import type { Hinge, Stand } from '@storelit/core'
 import { calledIn, canLean, type Film } from '@storelit/films'
 import type { Mark, Marks } from '@storelit/render/film'
+import { sideAt } from '@storelit/schema'
 import { type CSSProperties, type HTMLAttributes, type PointerEvent, useEffect, useId, useRef, useState } from 'react'
 import { newGesture } from '../store'
 import { Icon } from './Icon'
@@ -22,6 +23,10 @@ const [STEP, STEPS] = [0.05, 0.5]
  * counts as if it were at least this part of its way across.
  */
 const FLAT = 0.3
+/** How far a hand goes at least to open a phone from shut to flat, as a part of the picture's width. */
+const SWING = 0.2
+/** Pixels that the knob of a hinge is beside the edge that it moves. */
+const BESIDE = 16
 const rad = Math.PI / 180
 
 const clamp = (n: number, least: number, most: number) => Math.min(most, Math.max(least, n))
@@ -35,6 +40,26 @@ const said = {
   turn: ({ turn }: Stand) => `Turn ${degrees(turn)}`,
   lean: ({ lean }: Stand) => `Lean ${degrees(lean ?? 0)}`,
   move: ({ right, near }: Stand) => `${cm(right, 'right', 'left')}, ${cm(near, 'forward', 'back')}`,
+  fold: (_: Stand, hinge?: Hinge) => (hinge ? opened(hinge) : ''),
+}
+const SCREENS = { cover: 'outer', inner: 'inner' } as const
+/** How far a phone is open and which of its screens that turns on, or why it goes no further. */
+function opened({ now, least, most, lacks }: Hinge) {
+  const isAtEnd = lacks && now === (least || most)
+  const screen = SCREENS[sideAt(now)]
+  return `Opened ${degrees(now)}, ${isAtEnd ? `the ${screen === 'outer' ? 'inner' : 'outer'} screen has no capture yet` : `${screen} screen on`}`
+}
+/**
+ * Degrees that a phone opens for a hand's way across the picture. Its free edge swings in an arc, which can go to and fro
+ * in the picture. So the way from where that edge is when shut to where it is when flat counts, evenly.
+ */
+function openedBy({ hinge }: Mark, [dx, dy]: Point) {
+  const [[ax, ay], [bx, by]] = hinge!.ends
+  const [wide, high] = [bx - ax, by - ay]
+  const long = Math.hypot(wide, high)
+  // Seen along its glass the edge only comes nearer. Then it opens to the left, as from the front.
+  const [x, y] = long < SWING / 10 ? [-1, 0] : [wide / long, high / long]
+  return ((dx * x + dy * y) / Math.max(long, SWING)) * 180
 }
 
 /** The point of the ring at some angle from the camera's, to the right. */
@@ -76,6 +101,7 @@ interface Hold {
   mark: Mark
   low: boolean
   stand: Stand
+  fold: number
   moved: boolean
 }
 
@@ -86,6 +112,8 @@ export function Handles({
   selected,
   onSelect,
   standing,
+  hinges,
+  onFold,
   onHold,
   unseen,
 }: {
@@ -96,8 +124,11 @@ export function Handles({
   selected: string | undefined
   onSelect(id: string | undefined): void
   standing: Standing
-  /** Hears when a hand takes hold of something, and when it lets go. */
-  onHold(held: boolean): void
+  /** Of its folding phones. */
+  hinges: Record<string, Hinge>
+  onFold(id: string, fold: number, merge?: string): void
+  /** Hears when a hand takes hold of something, and when it lets go. `hinge` is a phone that it opens or shuts. */
+  onHold(held: boolean, hinge?: string): void
   /**
    * While something is dragged over the picture. They stay where they are, as what is let go of over something that was
    * just taken away is lost.
@@ -125,6 +156,12 @@ export function Handles({
   const high = 1 / ratio
   const mark = marks.devices.find((d) => d.device === selected)
   const own = scene.devices.find((d) => d.id === selected)
+  const hinge = selected === undefined ? undefined : hinges[selected]
+  const fold = (id: string, to: number, merge?: string) => {
+    const { now, least, most } = hinges[id]!
+    const next = clamp(to, least, most)
+    if (next !== now) onFold(id, next, merge)
+  }
 
   /** Everything that can be taken hold of hears of the hand like this. */
   const held = (by: Hold['by'], mark: Mark) => ({
@@ -145,6 +182,7 @@ export function Handles({
         mark,
         low: marks.pitch < 30,
         stand: standing.of(mark.device),
+        fold: hinges[mark.device]?.now ?? 0,
         moved: false,
       }
       if (by === 'move') onSelect(mark.device)
@@ -156,10 +194,12 @@ export function Handles({
       if (!h.moved) {
         if (Math.hypot(dx, dy) < STILL) return
         h.moved = true
-        onHold(true)
+        onHold(true, h.by === 'fold' ? h.id : undefined)
       }
       const at: Point = [h.at[0] + dx / h.wide, h.at[1] + dy / h.wide]
       setHand({ by: h.by, at })
+      if (h.by === 'fold')
+        return fold(h.id, stepped(h.fold + openedBy(h.mark, [dx / h.wide, dy / h.wide]), e.shiftKey), h.merge)
       if (h.by === 'lean') return standing.lean(h.id, stepped((h.stand.lean ?? 0) + dy * LEANING, e.shiftKey), h.merge)
       if (h.by === 'turn') {
         const by = angleAt(h.mark, h.low, at) - angleAt(h.mark, h.low, h.at)
@@ -299,6 +339,18 @@ export function Handles({
                   {...held('lean', mark)}
                 />
               )}
+              {mark.hinge && hinge && (
+                <Knob
+                  name={`Open ${called?.toLowerCase()}`}
+                  icon="hinge"
+                  style={{ ...placed(mark.hinge.free), transform: aside(mark.hinge) }}
+                  value={hinge.now}
+                  ends={[hinge.least, hinge.most]}
+                  shown={said.fold(now, hinge)}
+                  onChange={(v) => fold(mark.device, v)}
+                  {...held('fold', mark)}
+                />
+              )}
             </>
           )}
           {hand && now && (
@@ -311,13 +363,21 @@ export function Handles({
                 transform: `translate(${-100 * clamp(hand.at[0], 0, 1)}%, ${hand.at[1] < 0.2 * high ? 28 : -52}px)`,
               }}
             >
-              {said[hand.by](now)}
+              {said[hand.by](now, hinge)}
             </p>
           )}
         </fieldset>
       </div>
     </div>
   )
+}
+
+/** A little away from the hinge, so that the edge itself stays in sight. */
+function aside({ free, at }: NonNullable<Mark['hinge']>) {
+  const [x, y] = [free[0] - at[0], free[1] - at[1]]
+  // Less where the edge comes towards the camera, or it would jump from one side to the other.
+  const by = BESIDE / Math.max(Math.hypot(x, y), 0.03)
+  return `translate(${(x * by).toFixed(1)}px, ${(y * by).toFixed(1)}px)`
 }
 
 /** Seen on any picture: light, on something dark. */
@@ -358,7 +418,7 @@ function Knob({
   ...held
 }: {
   name: string
-  icon: 'turn' | 'lean'
+  icon: 'turn' | 'lean' | 'hinge'
   /** A little higher than the point it belongs to. */
   above?: boolean
   style: CSSProperties

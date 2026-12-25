@@ -1,9 +1,9 @@
 import type { SceneJob } from '@storelit/core'
-import { contrast, type DeviceId, hexToRgb, luminance, type Rgb, stripOf } from '@storelit/schema'
+import { contrast, type DeviceId, hexToRgb, isTurned, luminance, type Rgb, screenOf, stripOf } from '@storelit/schema'
 import type { Layer, Theme } from '@storelit/templates'
 import { FONTS, type FontId, fontId } from '@storelit/templates/fonts'
 import { DROP, paintBlank } from './blank'
-import { faceOf, SPECS } from './devices'
+import { faceOf, frontOf, SPECS } from './devices'
 import { contain, type Rect } from './geometry'
 import type { DrawSolid, Solid } from './solid'
 import { fitText } from './text'
@@ -210,8 +210,21 @@ function shapeOn(layer: ScreenLayer, image?: Size) {
 /** Narrower than this and a capture is no page in a window but a popup or a panel. */
 const NARROW = 1.2
 
-/** Where a layer goes on a frame, before it is turned. */
-export function boxOf(layer: Layer, image: Size | undefined, frame: Rect): Rect {
+/**
+ * Where a layer goes on a frame, before it is turned. A folding phone with its other screen on than its place was `made`
+ * for keeps its middle and its real size.
+ */
+export function boxOf(layer: Layer, image: Size | undefined, frame: Rect, made?: DeviceId): Rect {
+  const now = layer.type === 'screen' ? frameOf(layer) : undefined
+  if (made && now && made !== now && now !== 'phone' && layer.type === 'screen') {
+    const aspect = image && image.width / image.height
+    const own = screenOf(made)
+    const held = aspect !== undefined && isTurned(now, aspect) ? 1 / own : own
+    const was = boxOf({ ...layer, device: made }, { width: held, height: 1 }, frame)
+    const [from, to] = [frontOf(made, held), frontOf(now, aspect)]
+    const [w, h] = [(was.w * to.w) / from.w, (was.h * to.h) / from.h]
+    return { x: was.x + (was.w - w) / 2, y: was.y + (was.h - h) / 2, w, h }
+  }
   const w = layer.w * frame.w
   const x = frame.x + layer.x * frame.w
   const y = frame.y + layer.y * frame.h
@@ -302,7 +315,7 @@ export function renderScene(
     if (job.hidden.includes(layer.id)) continue
     const { rotation } = layer
     const image = layer.type === 'screen' ? images.screens[layer.id] : layer.type === 'logo' ? images.logo : undefined
-    const box = boxOf(layer, image, { x: inset, y: inset, w: fw, h: fh })
+    const box = boxOf(layer, image, { x: inset, y: inset, w: fw, h: fh }, job.swings?.[layer.id])
 
     let text: Pick<LayerBox, 'ink' | 'words' | 'posed'> = {}
     const solid = (thing: Solid, shadow: boolean) => {
@@ -366,6 +379,7 @@ export function renderScene(
             h: local.h,
             pose: layer.pose,
             fold: layer.fold,
+            swings: !!job.swings?.[layer.id],
             radius,
             bezel,
             bar,

@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { applyChange } from '@storelit/core'
 import { films, parseFilm, scenes } from '@storelit/films'
 import { kits, MOCKUPS } from '@storelit/kits'
-import { anglesOf, DEVICE_IDS, foldingCapture, foldingOf, parseProduct, SCHEMA_VERSION } from '@storelit/schema'
+import { anglesOf, DEVICE_IDS, foldingCapture, foldingOf, OPENS, parseProduct, SCHEMA_VERSION } from '@storelit/schema'
 import { templatesFor } from '@storelit/templates'
 import { describe, expect, it } from 'vitest'
 import { version } from '../../../package.json'
@@ -83,6 +83,9 @@ describe('the skill', () => {
       expect(anglesOf(id)).toEqual(foldingOf(id)!.isOpen ? [40, 180] : [0, 150])
     }
     expect(text).toMatch(/the outer screen is on from 0 \(shut\) to 150, the inner one from 40 to\s+180/)
+    // In mockups and films it is one movement.
+    expect(text).toContain(`up to ${OPENS} the outer screen is on, past ${OPENS} the inner one`)
+    expect(text).toMatch(new RegExp(`opens to ${OPENS}, and with inner ones alone it shuts to ${OPENS + 1}\\b`))
   })
   it('holds nothing that an agent would fill in by itself', () => {
     for (const n of readdirSync(folder)) expect(read(n)).not.toMatch(/\$(ARGUMENTS|\d)/)

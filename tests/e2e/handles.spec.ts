@@ -1,3 +1,4 @@
+import { readdirSync } from 'node:fs'
 import { expect, type Page, test } from '@playwright/test'
 import { number, onPicture, path, selectDevice, toArea, toDevice } from './pages'
 
@@ -59,6 +60,9 @@ test('a device is dragged, turned and leaned on the picture, and one undo takes 
   await expect(number(page, 'Turn')).toHaveValue('14')
   await expect(undo(page)).toBeDisabled()
   await expect(path(page)).not.toContainText('changed')
+  const [first] = await knob(page, 'Turn phone')
+  const isBack = () =>
+    expect.poll(async () => Math.abs((await knob(page, 'Turn phone'))[0] - first), drawn).toBeLessThan(2)
 
   // However long the hand rests on the way, it is one drag.
   await drag(
@@ -81,6 +85,8 @@ test('a device is dragged, turned and leaned on the picture, and one undo takes 
   await expect(number(page, 'Sideways')).toHaveValue('0')
   await expect(undo(page)).toBeDisabled()
 
+  await isBack()
+
   // Two are two, however soon the second follows.
   const at = await knob(page, 'Turn phone')
   await drag(page, at, [[50, 0]])
@@ -95,6 +101,8 @@ test('a device is dragged, turned and leaned on the picture, and one undo takes 
   await expect(number(page, 'Turn')).toHaveValue('14')
   await expect(undo(page)).toBeDisabled()
 
+  // The picture comes a little later than the number, and the knob is where the picture has it.
+  await isBack()
   // With Shift it goes in steps, and the value is said beside the hand.
   const [x, y] = await knob(page, 'Turn phone')
   await page.keyboard.down('Shift')
@@ -184,6 +192,67 @@ test('what is close to the camera can be taken hold of too, and films have nothi
   await expect(page.getByRole('region', { name: 'Position' })).toHaveCount(0)
 })
 
+test('a folding phone goes from shut to flat in one drag, or as far as it has something to show', async ({ page }) => {
+  const add = async (which: string, n: number) => {
+    const files = readdirSync('fixtures/folding/loam').filter((f) => f.startsWith(which))
+    await page.getByLabel('Drop everything here').setInputFiles(files.map((f) => `fixtures/folding/loam/${f}`))
+    await expect(page.getByTestId('asset')).toHaveCount(n)
+    return n
+  }
+  const toFold = async () => {
+    await toDevice(page, 'Mockups', 'Samsung Fold Style', 'Night fold')
+    await expect(onPicture(page)).toBeVisible({ timeout: 120_000 })
+    await selectDevice(page, 'Phone')
+  }
+  /** Its free edge follows the hand, to the left as from the front, so three times across is more than enough. */
+  const open = async (to: number, said: string) => {
+    const [x, y] = await knob(page, 'Open phone')
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x - 60, y, { steps: 6 })
+    await expect.poll(() => read(page, 'Opened')).toBeGreaterThan(10)
+    expect(await read(page, 'Opened')).toBeLessThan(90)
+    await page.mouse.move(Math.max(4, x - 700), y, { steps: 20 })
+    await expect(page.getByTestId('value')).toHaveText(`Opened ${to}°, ${said}`)
+    // The hand rests while its picture is drawn. That is still the same drag.
+    await page.waitForTimeout(1200)
+    await page.mouse.up()
+    await expect(number(page, 'Opened')).toHaveValue(String(to))
+    await expect(page.getByTestId('value')).toHaveCount(0)
+  }
+  await page.goto('/#/new')
+  await page.getByLabel('Product name').fill('Hands on a hinge')
+  await page.getByLabel('Android app').check()
+  await page.getByRole('button', { name: 'Create and add assets' }).click()
+  const outer = await add('cover', readdirSync('fixtures/folding/loam').filter((f) => f.startsWith('cover')).length)
+  await toFold()
+  const hinge = page.getByRole('region', { name: 'Hinge' })
+  await open(90, 'the inner screen has no capture yet')
+  await expect(hinge).toContainText('add a capture of 2448 × 1848')
+  await undo(page).click()
+  await expect(number(page, 'Opened')).toHaveValue('0')
+  await expect(undo(page)).toBeDisabled()
+
+  await toArea(page, 'Assets')
+  await add('inner', outer + readdirSync('fixtures/folding/loam').filter((f) => f.startsWith('inner')).length)
+  await toFold()
+  await open(180, 'inner screen on')
+  await expect(hinge).not.toContainText('add a capture')
+  // The knob is where the free edge went, and the keyboard takes it from there.
+  const handle = page.getByRole('slider', { name: 'Open phone', exact: true })
+  await expect(handle).toHaveValue('180')
+  await undo(page).click()
+  await expect(number(page, 'Opened')).toHaveValue('0')
+  await handle.focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(number(page, 'Opened')).toHaveValue('1')
+  for (const n of [15, 30]) {
+    await page.keyboard.press('Shift+ArrowRight')
+    await expect(number(page, 'Opened')).toHaveValue(String(n))
+  }
+  await expect(handle).toBeFocused()
+})
+
 test('three foldables take no more than ten controls, in any light and whatever is selected', async ({ page }) => {
   await page.goto('/#/new')
   await page.getByLabel('Product name').fill('Few controls')
@@ -218,7 +287,7 @@ test('three foldables take no more than ten controls, in any light and whatever 
     // All that there can be: a recording has a start as well.
     await expect(page.getByLabel('Starts at')).toBeVisible()
     await expect(number(page, 'Forward')).toBeVisible()
-    await expect(page.getByRole('slider', { name: 'Opened' })).toHaveCount(1)
+    await expect(number(page, 'Opened')).toHaveCount(1)
     counts[name] = await controls()
   }
   for (const [where, n] of Object.entries(counts)) {

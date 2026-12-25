@@ -31,6 +31,18 @@ export interface Mark {
   along: Point
   /** What its foot can be moved about in, as long as nothing is in the way. */
   area: Point[]
+  /** Of a folding phone. */
+  hinge?: Hinged
+}
+/** Where a folding phone is opened. */
+export interface Hinged {
+  /** How far it is open, in degrees. */
+  fold: number
+  /** The middle of its free edge, and of its hinge. */
+  free: Point
+  at: Point
+  /** Where the free edge is when the phone is shut, and when it is flat. */
+  ends: [Point, Point]
 }
 export interface Marks {
   /** The camera's, in degrees. */
@@ -74,6 +86,14 @@ export function marksOf(film: Film, { set, camera }: Posed, ratio: number, sets:
       return [(at[0] - foot[0]) * 100, (at[1] - foot[1]) * 100]
     }
     const place = movedTo(film, own)
+    const hinged = (): Hinged | undefined => {
+      const { edges, fold } = standing
+      if (!edges || fold === undefined) return undefined
+      const [now, shut, flat] = [fold, 0, 180].map((at) => edges(at, place.pitch))
+      const to = (at: THREE.Vector3) => seen(at.applyMatrix4(group.matrixWorld)) ?? foot
+      return { fold, free: to(now!.free), at: to(now!.hinge), ends: [to(shut!.free), to(flat!.free)] }
+    }
+    const hinge = hinged()
     const [dx, dz] = [x - own.place.x, z - own.place.z]
     const out = Math.max(WIDTH, wide * WIDER)
     return {
@@ -98,6 +118,7 @@ export function marksOf(film: Film, { set, camera }: Posed, ratio: number, sets:
           return at ? [at] : []
         },
       ),
+      ...(hinge ? { hinge } : {}),
       far: group.position.distanceTo(camera.position),
     }
   })

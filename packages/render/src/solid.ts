@@ -3,7 +3,17 @@
  * glass and the screen on them are ours, and so are the Android tablet, the browser window and the tile.
  * Kept apart from the package's index so that only the drawing thread loads three.js.
  */
-import { type DeviceId, foldingOf, foldOf, type Pose, stripOf } from '@storelit/schema'
+import {
+  type DeviceId,
+  foldingOf,
+  foldOf,
+  hingeOf,
+  type Pose,
+  SIDES,
+  type Side,
+  shapeOf,
+  stripOf,
+} from '@storelit/schema'
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -23,6 +33,11 @@ export interface Solid {
   pose: Pose
   /** Of a folding phone: how far it is open, in degrees. Shut or flat when absent. */
   fold?: number
+  /**
+   * It opens in one movement from shut to flat, as in mockups and films, and has both of its screens. Without it only the
+   * screen of its `kind` is there and faces front, as stores want it.
+   */
+  swings?: boolean
   /** It will be opened or closed later on, with `bend`. */
   bends?: boolean
   radius: number
@@ -137,13 +152,37 @@ function deepOf(tone: THREE.Color) {
   return new THREE.Color().setHSL(h, s * 0.9, l * 0.6, THREE.SRGBColorSpace)
 }
 
+/** One of a device's screens. Only a folding phone has two. */
+export interface ScreenOn {
+  side?: Side
+  /** Where it is, and how large. On a folding phone a flat plate in its place, which is never drawn. */
+  plate: THREE.Mesh
+  /** Width / height. */
+  aspect: number
+  /** What is seen of it only while it is on. Below that a folding phone has dark glass. */
+  parts: THREE.Object3D[]
+  /** What is seen in its place while it is off. */
+  dark?: THREE.Object3D[]
+}
+/** Switches the screens of a folding phone. One that is off is in nobody's way. */
+export function switched({ plate, parts, dark = [] }: Pick<ScreenOn, 'plate' | 'parts' | 'dark'>, on: boolean) {
+  for (const part of parts) part.visible = on
+  for (const part of dark) part.visible = !on
+  plate.layers.mask = on ? 1 : 0
+}
 interface Made {
   device: THREE.Group
   made: { dispose(): void }[]
   hull: THREE.Vector3[]
   back: number
-  screen: THREE.Mesh
+  screens: ScreenOn[]
   bend?: (fold: number, pitch: number) => void
+  /** Of a folding phone that is so far open: the middle of its free edge, and of its hinge. */
+  edges?: (fold: number, pitch: number) => Edges
+}
+export interface Edges {
+  free: THREE.Vector3
+  hinge: THREE.Vector3
 }
 /** Turns a built solid the way it is seen in a picture. Tells how far away the eye is, on the z axis. */
 export function turnedTo(s: Pick<Solid, 'w' | 'h' | 'pose'>, device: THREE.Object3D, back: number) {
@@ -155,11 +194,15 @@ export function turnedTo(s: Pick<Solid, 'w' | 'h' | 'pose'>, device: THREE.Objec
 }
 
 /**
- * Builds the thing with its screen facing +z. `hull` finds its edges; `made` is thrown away after drawing. `screen` is
- * where the picture is, on a folding phone a flat plate in its place that is never drawn. `bend` opens such a phone as
- * far as asked for, on its back or not, and changes `hull`.
+ * Builds the thing with its screen facing +z. `hull` finds its edges; `made` is thrown away after drawing. `picture` gives
+ * what is on each screen. Of the two of a folding phone the one of its `kind` is on, until `switched`. `bend` opens such a
+ * phone as far as asked for, on its back or not, and changes `hull`.
  */
-export function buildSolid(s: Solid, light: THREE.Texture, picture: (aspect: number) => THREE.Material): Made {
+export function buildSolid(
+  s: Solid,
+  light: THREE.Texture,
+  picture: (aspect: number, side?: Side) => THREE.Material,
+): Made {
   const device = new THREE.Group()
   const made: { dispose(): void }[] = []
   const hull: THREE.Vector3[] = []
@@ -268,6 +311,19 @@ export function buildSolid(s: Solid, light: THREE.Texture, picture: (aspect: num
       return material
     }
   }
+  /**
+   * Quick light mirrors a lamp far brighter than traced light does. Glass that is limited never sends back more than about
+   * an eighth of white, however bright the reflection.
+   */
+  const limited = (glass: THREE.Material) => {
+    glass.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        'outgoingLight = outgoingLight / (1.0 + outgoingLight / 0.014);\n#include <opaque_fragment>',
+      )
+    }
+    return glass
+  }
   /** Glass over the picture: it adds what it reflects and takes nothing away. */
   const shineOf = () => {
     const glass = new THREE.MeshStandardMaterial({
@@ -280,25 +336,17 @@ export function buildSolid(s: Solid, light: THREE.Texture, picture: (aspect: num
       depthWrite: false,
     })
     glass.name = 'glass'
-    // It is added to finished colours, where a little light is already a lot. However bright the reflection, the
-    // capture stays readable: it never adds more than about an eighth.
-    glass.onBeforeCompile = (shader) => {
-      shader.fragmentShader = shader.fragmentShader.replace(
-        '#include <opaque_fragment>',
-        'outgoingLight = outgoingLight / (1.0 + outgoingLight / 0.014);\n#include <opaque_fragment>',
-      )
-    }
-    return glass
+    // It is added to finished colours, where a little light is already a lot, so the capture stays readable.
+    return limited(glass)
   }
 
   /**
-   * A folding phone. The parts of its model go with one of its halves or with the bar at the hinge. So does the screen
-   * that is on, and between the halves the inner one bends in narrow strips. The other screen is only dark glass.
+   * A folding phone. The parts of its model go with one of its halves or with the bar at the hinge. So do its screens,
+   * and between the halves the inner one bends in narrow strips. A screen that is off is only dark glass.
    */
   function buildFolding({ shut, open }: { shut: DeviceId; open: DeviceId }, turned: boolean, k: number) {
-    const inner = s.kind === open
-    const [own, lying] = [shapeOfModel(s.kind)!, shapeOfModel(open)!]
-    const [w, h] = own.size
+    const lying = shapeOfModel(open)!
+    const main = shapeOf(s.kind as DeviceId) as Side
     const place = placeFor(turned, k)
     type By = (f: Folded) => THREE.Matrix4
     const NONE = new THREE.Matrix4()
@@ -308,7 +356,7 @@ export function buildSolid(s: Solid, light: THREE.Texture, picture: (aspect: num
       hinged.push({ on, by, own })
       device.add(on)
     }
-    const angle = foldOf(s.kind as DeviceId, s.fold)!
+    const angle = (s.swings ? hingeOf : foldOf)(s.kind as DeviceId, s.fold)!
     /** Whether the inner screen is ever anything but flat. */
     const bent = s.bends || angle < 180
 
@@ -327,8 +375,9 @@ export function buildSolid(s: Solid, light: THREE.Texture, picture: (aspect: num
       m: THREE.Material,
       above: number,
       seen = false,
-    ) => {
+    ): THREE.Mesh[] => {
       made.push(m)
+      const all: THREE.Mesh[] = []
       const add = (g: THREE.BufferGeometry, by: By, own: THREE.Matrix4) => {
         const p = g.getAttribute('position')
         const uv = new Float32Array(p.count * 2)
@@ -338,7 +387,9 @@ export function buildSolid(s: Solid, light: THREE.Texture, picture: (aspect: num
         }
         g.setAttribute('uv', new THREE.BufferAttribute(uv, 2))
         made.push(g)
-        put(new THREE.Mesh(g, m), by, own)
+        const mesh = new THREE.Mesh(g, m)
+        all.push(mesh)
+        put(mesh, by, own)
         if (seen)
           rooms.push({
             points: Array.from({ length: p.count }, (_, i) => new THREE.Vector3().fromBufferAttribute(p, i)),
@@ -346,14 +397,15 @@ export function buildSolid(s: Solid, light: THREE.Texture, picture: (aspect: num
             own,
           })
       }
-      if (!onInner)
-        return add(
-          new THREE.ShapeGeometry(rounded(wide, high, [far, near, near, far]), 24),
-          half[1]!,
-          outside.clone().multiply(layer(above)),
-        )
-      if (!bent)
-        return add(new THREE.ShapeGeometry(rounded(wide, high, [far, far, far, far]), 24), half[0]!, layer(above))
+      if (!onInner) {
+        const shape = rounded(wide, high, [far, near, near, far])
+        add(new THREE.ShapeGeometry(shape, 24), half[1]!, outside.clone().multiply(layer(above)))
+        return all
+      }
+      if (!bent) {
+        add(new THREE.ShapeGeometry(rounded(wide, high, [far, far, far, far]), 24), half[0]!, layer(above))
+        return all
+      }
       // A hair wider than they are, or light shows between them.
       const hair = 0.05
       const long = wide / 2 - BENDS + hair
@@ -367,41 +419,56 @@ export function buildSolid(s: Solid, light: THREE.Texture, picture: (aspect: num
         g.translate(stripAt(n), 0, 0)
         add(g, (f) => f.strips[n]!, layer(above))
       }
+      return all
     }
 
-    const [side, above, below] = own.edge
-    const far = own.round?.[0] ?? Math.max(0, own.corner! - side)
-    const corners = [far, own.hinge?.[1] ?? far] as const
-    const screen = { w: w - side * 2, h: h - above - below }
-    /** As the picture shows it. */
-    const [sw, sh] = turned ? [screen.h, screen.w] : [screen.w, screen.h]
-    /** In its place and as large, but flat. For measuring only. */
-    const stand = (wide: number, high: number) => {
+    const facesOf = (side: Side) => {
+      const own = side === 'inner' ? lying : shapeOfModel(shut)!
+      const [w, h] = own.size
+      const [edge, above, below] = own.edge
+      const far = own.round?.[0] ?? Math.max(0, own.corner! - edge)
+      const screen = { w: w - edge * 2, h: h - above - below }
+      return {
+        own,
+        screen,
+        corners: [far, own.hinge?.[1] ?? far] as const,
+        /** As the picture shows it. */
+        seen: turned ? ([screen.h, screen.w] as const) : ([screen.w, screen.h] as const),
+      }
+    }
+    /** In a screen's place and as large, but flat. For measuring only. */
+    const stand = (side: Side, wide: number, high: number) => {
       const o = new THREE.Mesh(new THREE.PlaneGeometry(wide * k, high * k), ROOM)
       o.visible = false
       made.push(o.geometry)
       const up = layer(4)
-      put(o, (f) =>
-        f.screen
-          .clone()
-          .multiply(up)
-          .multiply(new THREE.Matrix4().makeScale(f.wide / k, 1 / k, 1 / k)),
-      )
+      const small = new THREE.Matrix4().makeScale(1 / k, 1 / k, 1 / k)
+      if (side === 'cover') put(o, half[1]!, outside.clone().multiply(up).multiply(small))
+      else
+        put(o, (f) =>
+          f.screen
+            .clone()
+            .multiply(up)
+            .multiply(new THREE.Matrix4().makeScale(f.wide / k, 1 / k, 1 / k)),
+        )
       return o
     }
-    let flatScreen: THREE.Mesh
+    const screens: ScreenOn[] = []
 
     if (s.bare) {
       // No device to fill up with bars, so it takes the capture's own shape in the same place.
+      const { corners, seen } = facesOf(main)
+      const [sw, sh] = seen
       const all = { x: 0, y: 0, w: sw, h: sh }
       const fits = s.image ? wholeOn(s.image.width, s.image.height, all) : all
       const { w: cw, h: ch } = Math.min(fits.w / sw, fits.h / sh) < 0.98 ? fits : all
       const [wide, high] = turned ? [ch, cw] : [cw, ch]
       const most = Math.min(cw, ch) * 0.2
-      flatScreen = stand(wide, high)
-      cover(inner, wide, high, [Math.min(corners[0], most), Math.min(corners[1], most)], picture(cw / ch), 4, true)
+      const small = [Math.min(corners[0], most), Math.min(corners[1], most)] as const
+      const plate = stand(main, wide, high)
+      const parts = cover(main === 'inner', wide, high, small, picture(cw / ch, main), 4, true)
+      screens.push({ side: main, plate, aspect: cw / ch, parts })
     } else {
-      flatScreen = stand(screen.w, screen.h)
       const { parts, hulls } = modelOf(shut as ModelId)
       const madeOf = materialsOf()
       const by =
@@ -424,20 +491,34 @@ export function buildSolid(s: Solid, light: THREE.Texture, picture: (aspect: num
       const rim = lying.rim ?? 0
       const round = lying.corner! - rim
       cover(true, lying.size[0] - rim * 2, lying.size[1] - rim * 2, [round, round], flat(spec.glass ?? s.body), 1)
-      cover(inner, screen.w, screen.h, corners, picture(sw / sh), 4)
-      if (s.whole) cover(inner, screen.w, screen.h, corners, shineOf(), 7)
-      // Where the camera is only an upright capture leaves room for it.
-      if (own.cut && spec.cut && !turned) {
-        const [wide, high, down, right = 0] = own.cut
-        const hole = add(face(wide, high, Math.min(wide, high) / 2), flat('#050506'))
-        const at = new THREE.Matrix4().makeTranslation(right, screen.h / 2 - down, (5 * step) / k)
-        put(hole, half[inner ? 0 : 1]!, inner ? at : outside.clone().multiply(at))
+      for (const side of s.swings ? SIDES : [main]) {
+        const { own, screen, corners, seen } = facesOf(side)
+        const inner = side === 'inner'
+        const aspect = seen[0] / seen[1]
+        const plate = stand(side, screen.w, screen.h)
+        const parts: THREE.Object3D[] = cover(inner, screen.w, screen.h, corners, picture(aspect, side), 4)
+        if (s.whole) parts.push(...cover(inner, screen.w, screen.h, corners, shineOf(), 7))
+        // Where the camera is only an upright capture leaves room for it.
+        if (own.cut && SPECS[inner ? open : shut].cut && !turned) {
+          const [wide, high, down, right = 0] = own.cut
+          const hole = add(face(wide, high, Math.min(wide, high) / 2), flat('#050506'))
+          const at = new THREE.Matrix4().makeTranslation(right, screen.h / 2 - down, (5 * step) / k)
+          put(hole, half[inner ? 0 : 1]!, inner ? at : outside.clone().multiply(at))
+          parts.push(hole)
+        }
+        // The fold runs through every direction, so one of its strips always mirrors a lamp.
+        const dark =
+          inner && s.whole
+            ? cover(true, screen.w, screen.h, corners, limited(flat(SPECS[open].glass ?? s.body)), 4)
+            : undefined
+        screens.push({ side, plate, aspect, parts, dark })
       }
     }
+    for (const screen of screens) switched(screen, screen.side === main)
 
     const m = new THREE.Matrix4()
     const bend = (fold: number, pitch: number) => {
-      const now = foldedAt(lying, inner, fold, lyingAt(pitch))
+      const now = foldedAt(lying, fold, lyingAt(pitch), s.swings ? undefined : main)
       for (const { on, by, own } of hinged) {
         m.copy(place).multiply(by(now)).multiply(own).decompose(on.position, on.quaternion, on.scale)
         on.updateMatrix()
@@ -449,7 +530,13 @@ export function buildSolid(s: Solid, light: THREE.Texture, picture: (aspect: num
       }
     }
     bend(angle, s.pose.pitch)
-    return { device, made, hull, back: -depth / 2, screen: flatScreen, bend }
+    const edges = (fold: number, pitch: number): Edges => {
+      // The half with the outer screen, which swings.
+      m.copy(place).multiply(foldedAt(lying, fold, lyingAt(pitch), s.swings ? undefined : main).pieces[1])
+      const at = (x: number) => new THREE.Vector3(x, 0, -lying.size[2] / 2).applyMatrix4(m)
+      return { free: at(-lying.size[0] / 2), hinge: at(0) }
+    }
+    return { device, made, hull, back: -depth / 2, screens, bend, edges }
   }
 
   /** The screen's middle and size, and the radius of its corners. */
@@ -548,7 +635,7 @@ export function buildSolid(s: Solid, light: THREE.Texture, picture: (aspect: num
       // Down to where the camera leaves room for it.
       if (ch < h) o.position.y += h / 2 - own.y - ch / 2
     })
-    return { device, made, hull, back: -depth / 2, screen }
+    return { device, made, hull, back: -depth / 2, screens: [{ plate: screen, aspect: cw / ch, parts: [screen] }] }
   }
   const screen = add(plate(w, h, screenAt.radius, screenAt.below), picture(w / h), on(4))
   if (s.whole && s.kind !== 'window') {
@@ -564,7 +651,7 @@ export function buildSolid(s: Solid, light: THREE.Texture, picture: (aspect: num
     add(spec.cut === 'notch' ? chin(wide, high, high * 0.55) : face(wide, high, Math.min(wide, high) / 2), black, place)
   }
   // Seen from the front, the front face lies in the plane of the picture, at its own size.
-  return { device, made, hull, back: -depth / 2, screen }
+  return { device, made, hull, back: -depth / 2, screens: [{ plate: screen, aspect: w / h, parts: [screen] }] }
 }
 
 /** One drawing context, kept between pictures. Drawing returns undefined where the browser has no WebGL. */
@@ -636,7 +723,9 @@ export function solidDrawer(): DrawSolid {
     if (!on) return undefined
     const { renderer, light, canvas } = on
     // The capture's own colours: no light falls on it.
-    const { device, made, hull, back } = buildSolid(s, light, (aspect) => {
+    const { device, made, hull, back } = buildSolid(s, light, (aspect, side) => {
+      // Of a folding phone the other screen is off.
+      if (side && s.kind !== 'tile' && side !== shapeOf(s.kind)) return new THREE.MeshBasicMaterial()
       const image = s.image ?? (s.draft ? blankPicture(aspect, DROP.screenshot) : undefined)
       return image
         ? new THREE.MeshBasicMaterial({

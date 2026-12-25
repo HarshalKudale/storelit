@@ -95,6 +95,7 @@ import {
   foldingOf,
   isHidden,
   LISTED,
+  OPENS,
   type Product,
   publicId,
   shutOf,
@@ -907,7 +908,9 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
                 .filter((other) => other !== id && !isHidden(other))
                 .map(publicId),
               ...(out && in_
-                ? { fold: `outer screen, "fold" ${out[0]} to ${out[1]}; inner screen, "fold" ${in_[0]} to ${in_[1]}` }
+                ? {
+                    fold: `in mockups and films 0 (shut) to 180 (flat), with the inner screen on past ${OPENS}; in store kits outer screen ${out[0]} to ${out[1]}, inner screen ${in_[0]} to ${in_[1]}`,
+                  }
                 : {}),
               before: [id, ...(folding ? [folding.open] : [])].filter((old) => old !== publicId(id)),
             }
@@ -1068,7 +1071,7 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
       typeof v !== 'object' || v === null
         ? String(v ?? 'none')
         : 'now' in v
-          ? `${(v as { now: unknown }).now}${'least' in v ? ` (${(v as { least: number }).least} to ${(v as unknown as { most: number }).most})` : 'can' in v ? ` (of ${(v as { can: string[] }).can.join(', ')})` : ''}`
+          ? `${(v as { now: unknown }).now}${'least' in v ? ` (${(v as { least: number }).least} to ${(v as unknown as { most: number }).most}${'needs' in v ? `, for the rest it ${v.needs}` : ''})` : 'can' in v ? ` (of ${(v as { can: string[] }).can.join(', ')})` : ''}`
           : Array.isArray(v)
             ? v.join(', ') || 'none'
             : Object.entries(v)
@@ -1212,14 +1215,19 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
   }
 }
 
-/** The devices that a mockup or film is for. One for foldables has a layout for each screen. */
+/** The devices that a mockup or film is for. One for foldables has a layout for shut ones and another for open ones. */
 function madeFor(made: Film | Template) {
-  const screen = hasScreen(made, 'inner') ? 'inner' : 'outer'
   return {
     address: slugOf(made),
     for: [...new Set(placesOf(made).flat())].filter((id) => !isHidden(id)).map(publicId),
     ...(devicesOf(made).length ? {} : { several: 'kinds of device, so it is under "sets"' }),
-    ...(made.otherScreen ? { screen: `${screen} screen, the other one is ${made.otherScreen}` } : {}),
+    ...(made.otherScreen
+      ? {
+          layout: hasScreen(made, 'inner')
+            ? `for open phones; with none past ${OPENS} degrees it is ${made.otherScreen}`
+            : `for shut phones; once one is past ${OPENS} degrees it is ${made.otherScreen}`,
+        }
+      : {}),
   }
 }
 

@@ -3,7 +3,7 @@ import { type Asset, type DeviceId, foldingOf, shutOf } from '@storelit/schema'
 import { useEffect, useRef } from 'react'
 import { ACCEPT } from '../files'
 import { label } from './Assets'
-import { capturesFor, nameOfDevice, sizesOf } from './Browse'
+import { capturesFor, nameOfDevice, sizeOf } from './Browse'
 import { dragAsset } from './Drop'
 import { useHere } from './here'
 import { Icon } from './Icon'
@@ -18,6 +18,7 @@ export function Picker({
   device,
   disabled = false,
   automatic,
+  both = false,
   onPick,
 }: {
   assets: Asset[]
@@ -29,6 +30,8 @@ export function Picker({
   disabled?: boolean
   /** Where a screen can fill itself: whether it does, and what lets it. */
   automatic?: { on: boolean; pick(): void }
+  /** The captures of a folding phone's other screen are to be seen as well, so nobody has to be told of them. */
+  both?: boolean
   onPick(id: string): void
 }) {
   const { busy, add } = useImport()
@@ -105,10 +108,10 @@ export function Picker({
           />
         </label>
       </fieldset>
-      {(assets.length === 0 || left.length > 0) && (
+      {(assets.length === 0 || left.length > (both ? onOther : 0)) && (
         <p className="text-[11px] text-dim">
-          {assets.length === 0 && `No captures for ${name} yet. Add some of ${sizesOf(device)}. `}
-          {onOther > 0 && `${onOther} ${onOther === 1 ? 'is' : 'are'} for its other screen. `}
+          {assets.length === 0 && `No captures for ${name} yet. Add some of ${sizeOf(device)}. `}
+          {onOther > 0 && !both && `${onOther} ${onOther === 1 ? 'is' : 'are'} for its other screen. `}
           {others > 0 && `${others} ${others === 1 ? 'is' : 'are'} for other devices.`}
         </p>
       )}

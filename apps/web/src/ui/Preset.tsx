@@ -3,14 +3,14 @@ import {
   type At as Address,
   addressOf,
   applyChangeAt,
+  type Hinge as Hinged,
   isChangedAt,
   laidOut,
   type Made,
   titleOf,
-  twinOf,
 } from '@storelit/core'
 import { CINEMATICS } from '@storelit/films'
-import { type DeviceId, foldingOf } from '@storelit/schema'
+import { OPENS, sideAt } from '@storelit/schema'
 import {
   type HTMLAttributes,
   type ReactNode,
@@ -22,15 +22,14 @@ import {
   useState,
 } from 'react'
 import { useStore } from '../store'
-import { nameOfDevice, pathTo, useCardsAt } from './Browse'
+import { nameOfDevice, pathTo, sizeOf, useCardsAt } from './Browse'
 import { type Card, usePictures } from './Cards'
 import { Cinematics } from './Cinematics'
-import { Folding } from './Devices'
 import { Workspace } from './Editor'
 import { OnDevice, useOwn } from './here'
 import { Icon } from './Icon'
 import { remember } from './opened'
-import { Section, useUndoKeys } from './parts'
+import { capital, NumberField, Section, useUndoKeys } from './parts'
 import { type Drawing, Realistic } from './Realistic'
 import { AREAS, areaPath, Go, Shell } from './Shell'
 
@@ -238,34 +237,47 @@ function CopyAddress({ at }: { at: Address }) {
   )
 }
 
-/** How far each folding phone of a preset is open. Up to 90° its outer screen is on, from there the inner one. */
-export function Hinge({
-  at,
-  made,
-  devices,
-}: {
-  at: Address
-  made: Made
-  devices: readonly { id: string; device: DeviceId; fold?: number | undefined }[]
-}) {
+/** How far each folding phone of a preset is open. Up to 90° its outer screen is on, and past that the inner one. */
+export function Hinge({ at, hinges }: { at: Address; hinges: Record<string, Hinged> }) {
   const onFold = useFolding(at)
-  const folding = devices.filter((d) => foldingOf(d.device))
-  if (!folding.length) return null
+  const all = Object.entries(hinges)
+  if (!all.length) return null
   return (
     <Section title="Hinge">
-      {folding.map(({ id, device, fold }) => {
-        const name = id.replace(/-/g, ' ')
+      {all.map(([id, { now, least, most, lacks }]) => {
+        const on = sideAt(now)
         return (
           <div key={id} className="space-y-1.5 text-[11px] text-dim">
-            {folding.length > 1 && <span className="block capitalize">{name}</span>}
-            <Folding of={name} device={device} fold={fold} whole={!!twinOf(made)} onFold={(to) => onFold(id, to)} />
+            <div className="grid grid-cols-2 items-end gap-2">
+              <NumberField
+                name={all.length > 1 ? capital(id.replace(/-/g, ' ')) : 'Opened'}
+                unit="°"
+                value={now}
+                min={least}
+                max={most}
+                onChange={(v) => {
+                  const to = Math.min(most, Math.max(least, Math.round(v)))
+                  if (to !== now) onFold(id, to)
+                }}
+              />
+              <p className="py-1.5" data-on={on}>
+                {on === 'cover' ? 'Outer' : 'Inner'} screen on
+              </p>
+            </div>
+            {lacks && (
+              <p>
+                {/* One that is saved further open than that stays so. */}
+                {now >= least && now <= most && `${least ? `Shuts to ${least}°` : `Opens to ${OPENS}°`}. `}
+                The {least ? 'outer' : 'inner'} screen has nothing to show yet: add a capture of {sizeOf(lacks)}.
+              </p>
+            )}
           </div>
         )
       })}
     </Section>
   )
 }
-/** Opens one of them. Where that turns on the other screen, the rest go along, as they share a layout. */
+/** Opens one of them. The layout follows from how far all of them are open. */
 export function useFolding(at: Address | undefined) {
   const own = useOwn()
   return (id: string, fold: number, merge = `fold-${id}`) => {

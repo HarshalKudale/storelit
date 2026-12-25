@@ -21,7 +21,7 @@ it.each(DEVICE_IDS)('without its frame, what %s shows stays where it is', (kind)
     const { h: tall, bezel, bar, chin } = faceOf(kind, width / height)
     const w = 1000
     const place = (bare: boolean) => {
-      const { screen } = buildSolid(
+      const { screens, device } = buildSolid(
         {
           kind,
           w,
@@ -39,8 +39,8 @@ it.each(DEVICE_IDS)('without its frame, what %s shows stays where it is', (kind)
         nothing,
         () => new THREE.MeshBasicMaterial(),
       )
-      screen.updateMatrixWorld()
-      return new THREE.Box3().setFromObject(screen)
+      device.updateMatrixWorld(true)
+      return new THREE.Box3().setFromObject(screens[0]!.plate)
     }
     const [on, off] = [place(false), place(true)]
     // Where the picture is painted on the whole screen, measured from its upper left corner.
