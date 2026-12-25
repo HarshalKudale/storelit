@@ -277,6 +277,7 @@ const api = {
     return inTurn(async () => {
       await lettersOf(job)
       let [told, seen] = [0, 0]
+      let small: OffscreenCanvas | undefined
       const bytes = await makeFilm(
         drawer,
         job,
@@ -285,8 +286,12 @@ const api = {
           const now = performance.now()
           if (shown && (now - seen > SHOWN || done === all)) {
             seen = told = now
-            const small = { resizeWidth: shown, resizeHeight: Math.round((shown * frame.height) / frame.width) }
-            const bitmap = await createImageBitmap(frame, { ...small, resizeQuality: 'medium' })
+            // On a canvas of its own. Taken from the film's by itself, it would make every later frame a quarter slower.
+            small ??= new OffscreenCanvas(shown, Math.round((shown * frame.height) / frame.width))
+            const over = small.getContext('2d')!
+            over.imageSmoothingQuality = 'medium'
+            over.drawImage(frame, 0, 0, small.width, small.height)
+            const bitmap = small.transferToImageBitmap()
             step(done, transfer(bitmap, [bitmap]))
           } else if (light === 'traced' || now - told > TOLD || done === all) {
             // Quick frames would spend more time telling than drawing.
