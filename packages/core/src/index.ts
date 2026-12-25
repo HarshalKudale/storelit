@@ -58,6 +58,7 @@ export * from './scenes'
 export * from './state'
 export * from './story'
 export * from './studio'
+export * from './timeline'
 export * from './words'
 
 export interface SceneJob {

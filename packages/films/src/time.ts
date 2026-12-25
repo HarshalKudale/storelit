@@ -1,4 +1,5 @@
 /** What a film looks like at one moment. Only arithmetic: the same time always gives the same answer. */
+import { aloneIn, bothBy } from './hinge'
 import type { Ease, Film, FilmDevice, Moved, Offset, Place, Shot, View, Words } from './schema'
 
 export const FPS = 30
@@ -45,6 +46,19 @@ export function startsOf(film: Pick<Film, 'shots'>): number[] {
     start += s.seconds
     return own
   })
+}
+/**
+ * Second of the film at which a slot's recording starts: with the film, or with its own scene in a story, and where it was
+ * chosen for that scene.
+ */
+export function beginsAt(film: Film, slot: string): number {
+  if (!film.story && !aloneIn(slot)) return 0
+  // A scene names one screen of a folding phone, and may show both.
+  const both = bothBy(slot)
+  const nth = film.shots.findIndex((s) =>
+    film.devices.some((d) => !s.hide.includes(d.id) && both.includes(s.slots[d.id] ?? d.slot)),
+  )
+  return startsOf(film)[nth] ?? 0
 }
 /** Frame that shows best what a film is like: of one that tells a story, its first scene with a device in it. */
 export function coverOf(film: Film, fps = FPS) {

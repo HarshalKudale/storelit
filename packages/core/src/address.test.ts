@@ -527,7 +527,7 @@ describe('a change at an address', () => {
     expect(no(scene, { laptop: { turn: 1 } })).toThrow(/no "laptop" at mockups\/iphone\/leaf-shade.*phone, look, theme/)
     expect(no(clip, { phone: { turn: 5 } })).toThrow(/cannot be moved in a film yet/)
     expect(no(clip, { keys: {} })).toThrow(/Keyframes cannot be set yet/)
-    expect(no(clip, { phone: { screen: { first: 'a.png' } } })).toThrow(/one capture for the whole film yet/)
+    expect(no(clip, { phone: { screen: { first: 'a.png' } } })).toThrow(/screens.*turn\.phone/)
     expect(no(clip, { phone: { fold: 90 } })).toThrow(/"iphone" does not fold.*apple-duo, samsung-fold/)
     expect(no(plain, { phone: { right: 3 } })).toThrow(/"layers" moves it/)
     expect(no(scene, { phone: { wobble: 1 } })).toThrow(/no "wobble" here.*turn, lean/)

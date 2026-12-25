@@ -91,8 +91,6 @@ import {
   filmOf,
   type Hinge,
   inFilm,
-  isVideo,
-  onScreen,
   type PlannedFilm,
   placeOfSlot,
   planFilm,
@@ -113,6 +111,7 @@ import {
   templatesOf,
   withScreen,
 } from './index'
+import { describeScenes, withScreens } from './perscene'
 import { changedQuality, kindOf, PRESET_IDS, qualityInWords, RESOLUTION_IDS, SAMPLES, SPEEDS } from './quality'
 import { isClose, slotIn } from './story'
 import { LEANS, type Looked, sceneOf, studioDocument, turnsOf, withStudioDocument } from './studio'
@@ -186,9 +185,9 @@ const Staged = {
   formats: z.array(z.enum(FORMAT_IDS)).min(1).optional(),
   use: Devices.optional(),
   fold: Fold.optional(),
-  /** Slot to a file name. */
+  /** Slot to a file name. In a film also `scene.device` for one scene, and `device` for all of them. */
   screens: z.record(z.string(), Choice).optional(),
-  /** Slot to the second its recording starts at. */
+  /** The same to the second its recording starts at. */
   starts: z.record(z.string(), z.number().nonnegative()).optional(),
   devices: z
     .record(z.string(), only({ device: Device.optional(), body: Color.optional(), fold: Fold.optional() }))
@@ -272,7 +271,7 @@ export const problemsOf = (e: z.ZodError, at: string[] = []) =>
     .map(({ path, message }) => (at.length + path.length ? `${[...at, ...path].join('.')}: ${message}` : message))
     .join('\n')
 
-const stop = (message: string): never => {
+export const stop = (message: string): never => {
   throw new Error(message)
 }
 /** The thing called `id`, or an error that says what there is. */
@@ -339,7 +338,7 @@ const kindOfPlace = (kit: Kit): What => (kit.id === MOCKUPS.id ? 'mockup' : 'kit
 const called = (id: DeviceId) =>
   `"${publicId(id)}"${foldingOf(id) ? ` (${foldingOf(id)!.isOpen ? 'inner' : 'outer'} screen)` : ''}`
 /** Refuses a capture that is for another device than the one it is asked on. */
-function suitsDevice(product: Product, asset: Asset, place: Standing3d, at: string) {
+export function suitsDevice(product: Product, asset: Asset, place: Standing3d, at: string) {
   if (mayBeOn(product, asset, place)) return
   stop(
     `${at}: "${asset.name}" is for ${called(asset.device!)}, not for ${called(place.chosen ?? place.own)}. Bring one of that device, or say in "captures" which device it is for.`,
@@ -373,7 +372,7 @@ function foldable(device: DeviceId, fold: number, at: string, what: What = 'kit'
 }
 
 /** The screen of a folding phone that a capture is from. */
-function screenFor(product: Product, asset: Asset | undefined): Side | undefined {
+export function screenFor(product: Product, asset: Asset | undefined): Side | undefined {
   const shape = asset && shapeOfAsset(product, asset)
   return shape === 'cover' || shape === 'inner' ? shape : undefined
 }
@@ -778,25 +777,8 @@ function changeStaged(
     if (Object.keys(edit).length)
       doc.devices = { ...doc.devices, [inFilm(film, id)]: { ...doc.devices[inFilm(film, id)], ...edit } }
   }
-  const slots = screensOf(film)
-  for (const [slot, name] of Object.entries(change.screens ?? {})) {
-    known(`screen in ${film.id}`, slot, slots, (s) => s)
-    const key = onScreen(film, slot)
-    const { [key]: _, ...rest } = doc.slots
-    const asset = name === null || name === 'auto' ? undefined : assetNamed(product, name)
-    if (asset) suitsDevice(product, asset, placeOfSlot(film, doc, slot), slot)
-    doc.slots = name === 'auto' ? rest : { ...rest, [key]: asset?.id ?? null }
-  }
-  for (const [slot, at] of Object.entries(change.starts ?? {})) {
-    known(`screen in ${film.id}`, slot, slots, (s) => s)
-    const { media, behind } = planFilm(product, film, doc)
-    const asset = media[slot] ?? behind[slot]
-    if (!asset || !isVideo(asset)) return stop(`"${slot}" shows no recording, so it has no start.`)
-    doc.starts = { ...doc.starts, [onScreen(film, slot)]: { asset: asset.id, at } }
-  }
-  return doc
+  return withScreens(product, film, doc, change)
 }
-
 /** The product with a change made, or an error that names what is wrong and what would be right. */
 export function applyChange(product: Product, input: unknown, mine: Partial<Own> = {}): Product {
   const read = Change.safeParse(input)
@@ -880,7 +862,11 @@ export function applyChangeAt(product: Product, asked: At, input: unknown, mine:
       if (value && typeof value === 'object')
         for (const [part, reason] of Object.entries(NOT_AT)) if (part in value) stop(`${key}.${part}: ${reason}`)
       if (value && typeof (value as DeviceAt).screen === 'object' && (value as DeviceAt).screen !== null)
-        stop(`${key}.screen: A device has one capture for the whole film yet. Give a file name, null or "auto".`)
+        stop(
+          isScene(at.made) && !at.made.kit
+            ? `${key}.screen: Give a file name, null or "auto". For one scene there is "screens", as in {"screens": {"${at.made.shots[0]!.id}.${key}": "a.png"}}.`
+            : `${key}.screen: Give a file name, null or "auto".`,
+        )
       const read = DeviceAt.safeParse(value)
       devices[key] = read.success ? read.data : stop(problemsOf(read.error, [key]))
     } else if (NOT_AT[key]) stop(`${key}: ${NOT_AT[key]}`)
@@ -961,6 +947,12 @@ function stagedAt(
       ...(moved !== undefined ? { moved } : asks.length ? { moved: to } : {}),
     }
     if (Object.keys(edit).length) devices![id] = edit
+    // In a film without words that is every scene it is seen in.
+    if (!film.kit && !film.story) {
+      if (screen !== undefined) (screens as Record<string, unknown>)[id] = screen
+      if (start !== undefined) (starts as Record<string, unknown>)[id] = start
+      continue
+    }
     // A capture goes on the screen that it is from, and everything else on the one that is on.
     const asset = typeof screen === 'string' && screen !== 'auto' ? assetNamed(product, screen) : undefined
     const now = fold ?? hinges[id]?.now
@@ -1143,6 +1135,7 @@ export function describeAt(product: Product, asked: At, room?: Looked['room']) {
       }),
     ),
     screens,
+    ...(made.kit ? {} : { scenes: describeScenes(made, doc, planned) }),
     fits: inFilms,
     folder: `exports/${planned.folder}`,
   }
