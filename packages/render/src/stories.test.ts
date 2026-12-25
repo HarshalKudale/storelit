@@ -1,10 +1,20 @@
 /** What every film that tells about a product must hold, whatever the product has. */
-import { type FilmChanges, inFilm, isClose, planFilm, slotsOf } from '@storelit/core'
-import { type Film, FORMAT_IDS, FORMATS, startsOf, stories, wordsFor } from '@storelit/films'
-import { type Asset, DEVICES, type DeviceId, isFolding, parseProduct, type Shape, shapeOf } from '@storelit/schema'
+import { type FilmChanges, inFilm, isClose, planFilm } from '@storelit/core'
+import { type Film, FORMAT_IDS, FORMATS, slotsNamed, startsOf, stories, wordsFor } from '@storelit/films'
+import {
+  type Asset,
+  DEVICES,
+  type DeviceId,
+  deviceBy,
+  isFolding,
+  parseProduct,
+  type Shape,
+  shapeOf,
+} from '@storelit/schema'
 import { describe, expect, it, vi } from 'vitest'
 import { modelsFromDisk } from '../../../scripts/models/read'
 import { clashesOf, outliner } from './clash'
+import { OPEN, SHUT } from './hinges.casts'
 import { layOut, sheetOf } from './words'
 
 vi.mock('./surfaces', async (original) => {
@@ -70,6 +80,9 @@ function planned(film: Film, given: Given = {}) {
     ...(line(n) ? { subline: line(n) } : {}),
   })
   const logo: Asset = { ...picture(99), id: 'logo', kind: 'logo', orientation: 'square', width: 512, height: 512 }
+  // What an open phone shows before it opens on camera.
+  const [w, h] = given.device ? screenAs(deviceBy(given.device, 'cover')) : SIZE.cover
+  const outer: Asset = { ...picture(90), orientation: 'portrait', width: w, height: h, screen: 'cover' }
   const product = parseProduct({
     id: 'p',
     schemaVersion: 3,
@@ -78,11 +91,15 @@ function planned(film: Film, given: Given = {}) {
     tagline: given.tagline ?? 'Train for your first half marathon',
     types: [shape === 'desktop' ? 'web' : 'android'],
     brand: { primary: '#ff6a2b', accent: '#b9d36c', ...(given.logo === false ? {} : { logoAssetId: 'logo' }) },
-    assets: [...Array.from({ length: captures }, (_, n) => picture(n + 1)), ...(given.logo === false ? [] : [logo])],
+    assets: [
+      ...Array.from({ length: captures }, (_, n) => picture(n + 1)),
+      ...(shape === 'inner' ? [outer] : []),
+      ...(given.logo === false ? [] : [logo]),
+    ],
     documents: {},
     cinematics: {},
   })
-  const slots = slotsOf(film)
+  const slots = slotsNamed(film)
   const doc: FilmChanges = {
     ...product.cinematics,
     slots: Object.fromEntries((given.without ?? []).map((n) => [inFilm(film, slots[n - 1]!), null])),
@@ -134,14 +151,14 @@ const shapes: Record<Shape, [string, [number, number]][]> = {
   ],
 }
 
-/** Each foldable that can be in it, from one end of what its hinge does to the other, with captures either way up. */
+/** Each foldable that can be in it, as far open as it can be in this layout, with captures either way up. */
 const folded = (film: Film) => {
   const own = shapeOf(film.devices[0]!.device)
   if (!isFolding(own)) return []
   const fits = (Object.keys(DEVICES) as DeviceId[]).filter((id) => shapeOf(id) === own)
   return fits.flatMap((device) => {
     const [width, height] = screenAs(device)
-    return (own === 'inner' ? [180, 120, 40] : [0, 50, 90, 150]).flatMap((fold): [string, Given][] => [
+    return (own === 'inner' ? OPEN : SHUT).flatMap((fold): [string, Given][] => [
       [`${device} at ${fold}°`, { device, fold, size: [width, height] }],
       [`${device} at ${fold}°, turned`, { device, fold, size: [height, width] }],
     ])
@@ -210,7 +227,7 @@ describe.each(stories.map((s) => [s.id, s] as const))('film %s', (_, film) => {
       )
       const there = every
         .filter((n) => n <= ('captures' in g ? g.captures : 5) && !('without' in g && g.without.includes(n)))
-        .map((n) => slotsOf(film)[n - 1])
+        .map((n) => slotsNamed(film)[n - 1])
       // The last one may stay on while the device leaves.
       expect(shown.filter((slot, i) => slot !== shown[i - 1])).toEqual(there)
     }
