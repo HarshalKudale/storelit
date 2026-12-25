@@ -249,13 +249,15 @@ export function wordsFor(words: Words, aspect: number): Words {
   const format = formatOf(aspect)
   return format === 'wide' ? words : { ...words, ...words[format] }
 }
-/** `outline` gives the points of a subject at its place. */
-export function cameraAt(shot: Shot, part: number, aspect: number, outline: (on: string) => readonly Vec[]): Camera {
+/** The camera of a scene at any part of it. `outline` gives the points of a subject at its place, and is asked once. */
+export function cameraIn(shot: Shot, aspect: number, outline: (on: string) => readonly Vec[]) {
   const look = (v: View) => {
     const view = viewFor(v, aspect)
     return cameraFor(view, outline(view.on), aspect)
   }
   const from = look(shot.from)
-  if (!shot.to) return from
-  return between(from, look(shot.to), eased(shot.ease, part))
+  const to = shot.to && look(shot.to)
+  return (part: number): Camera => (to ? between(from, to, eased(shot.ease, part)) : from)
 }
+export const cameraAt = (shot: Shot, part: number, aspect: number, outline: (on: string) => readonly Vec[]) =>
+  cameraIn(shot, aspect, outline)(part)

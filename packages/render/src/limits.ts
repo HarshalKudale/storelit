@@ -7,7 +7,7 @@
 import { CAMERA, type Fitted, type Held, type Meeting } from '@storelit/core'
 import {
   axes,
-  cameraAt,
+  cameraIn,
   type Film,
   FORMATS,
   floorAxes,
@@ -235,24 +235,24 @@ export function createLimits() {
   }
   const hasBack = ({ stage }: Film) => stage.look !== 'flat' || !!stage.wall
 
-  /** Where the camera stands at a part of a scene, in each picture format, and how near things may come to it. */
-  const eyesIn = (shot: Shot, part: number, set: Built) =>
-    ASPECTS.map((aspect) => {
-      const { yaw, pitch, target, distance } = cameraAt(
-        shot,
-        part,
-        aspect,
-        (on) => set.outlines.get(on) ?? set.outlines.get('all')!,
-      )
-      const { back } = axes(yaw, pitch)
-      return {
-        yaw,
-        pitch,
-        distance,
-        at: new THREE.Vector3(...target).add(new THREE.Vector3(...back).multiplyScalar(distance)),
-      }
-    })
-  type Eye = ReturnType<typeof eyesIn>[number]
+  /** Where the camera stands at any part of a scene, in each picture format, and how near things may come to it. */
+  const eyesOf = (shot: Shot, set: Built) => {
+    const cameras = ASPECTS.map((aspect) =>
+      cameraIn(shot, aspect, (on) => set.outlines.get(on) ?? set.outlines.get('all')!),
+    )
+    return (part: number) =>
+      cameras.map((camera) => {
+        const { yaw, pitch, target, distance } = camera(part)
+        const { back } = axes(yaw, pitch)
+        return {
+          yaw,
+          pitch,
+          distance,
+          at: new THREE.Vector3(...target).add(new THREE.Vector3(...back).multiplyScalar(distance)),
+        }
+      })
+  }
+  type Eye = ReturnType<ReturnType<typeof eyesOf>>[number]
 
   /**
    * Everything that one of `whom` goes into in a scene, and how deep. `slack` is how much deeper than usual that may be.
@@ -283,8 +283,9 @@ export function createLimits() {
         const way = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z)
         return way + (turned + Math.abs(b.fold - a.fold)) * rad * long.get(id)! > STEP
       })
+    const eyesAt = eyesOf(shot, set)
     const away = (from: number, to: number) => {
-      const [a, b] = [eyesIn(shot, from, set), eyesIn(shot, to, set)]
+      const [a, b] = [eyesAt(from), eyesAt(to)]
       return a.some((eye, i) => {
         const next = b[i]!
         const turned = (Math.abs(next.yaw - eye.yaw) + Math.abs(next.pitch - eye.pitch)) * rad
@@ -303,6 +304,9 @@ export function createLimits() {
     set.scene.updateMatrixWorld(true)
     const props = measure.props(film, set)
     const between = new Map<string, Between>()
+    const made = depthsAsMade(base, aspects)
+    /** Where two are in each other as the film is made, it is enough to know that they are no deeper now. */
+    const enough = (what: string, other: string) => NONE + slack + ((!free && made.get(`${nth} ${what} ${other}`)) || 0)
     const note = (what: string, other: string, deep: number) => {
       if (deep <= NONE + slack) return
       const key = `${what} ${other}`
@@ -343,12 +347,12 @@ export function createLimits() {
             const pair = `${id} ${other.id} ${i}`
             const plane = between.get(pair) ?? {}
             between.set(pair, plane)
-            note(id, other.id, depthOf(a, b, ways, NONE + slack, plane))
+            note(id, other.id, depthOf(a, b, ways, enough(id, other.id), plane))
           }
         }
         if (first && found.size) return found
       }
-      const eyes = eyesIn(shot, part, set)
+      const eyes = eyesAt(part)
       const near = [...bodies.values(), ...props]
       for (const eye of eyes) {
         if (filming) {
@@ -377,18 +381,23 @@ export function createLimits() {
     }
     return Math.max(...body.blocks.map((b) => depthOf(eye, b, b.axes, NONE + slack)))
   }
+  /** What is known of how deep things are in each other in the film as it was made, by scene and pair. */
+  function depthsAsMade(base: Film, aspects: Aspects) {
+    const key = JSON.stringify([base, aspects])
+    if (usual.key !== key) usual = { key, depths: new Map() }
+    return usual.depths
+  }
   /** How deep two things are in each other in a scene of the film as it was made. */
   function depthAsMade({ base }: Changed, aspects: Aspects, nth: number, what: string, other: string): number {
     const { hide } = base.shots[nth]!
     if (hide.includes(what) || hide.includes(other)) return 0
-    const key = JSON.stringify([base, aspects])
-    if (usual.key !== key) usual = { key, depths: new Map() }
+    const depths = depthsAsMade(base, aspects)
     const pair = `${nth} ${what} ${other}`
-    const known = usual.depths.get(pair)
+    const known = depths.get(pair)
     if (known !== undefined) return known
     const all = meetings({ film: base, base }, aspects, nth, [what], 0, false, true)
     const deep = all.get(`${what} ${other}`)?.deep ?? all.get(`${other} ${what}`)?.deep ?? 0
-    usual.depths.set(pair, deep)
+    depths.set(pair, deep)
     return deep
   }
 
