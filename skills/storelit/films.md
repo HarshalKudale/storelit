@@ -62,7 +62,7 @@ For a "promo", "launch video", "trailer", "ad" or "explainer". Everything in it 
    without a headline is a phone beside an empty place, so write one or leave the capture out.
 3. `storelit check Loam cinematics --film story` lists every scene and every word under the name it is changed by, and says what is missing.
 4. `storelit preview Loam cinematics --film story --format wide`, then `tall`: open them. Each scene is there twice, as it begins and as it stands.
-5. `storelit export Loam cinematics --film story --quality quick` makes all three sizes, in about twenty seconds each with a graphics card.
+5. `storelit export Loam cinematics --film story --quality quick` makes all three sizes, in less than a minute each with a graphics card.
    A film begins on an empty ground: for a cover picture add `--still` with a second at which its words stand. `poster` is always quick. Real light makes `story` a little softer and takes many minutes: only if the user asks for the best quality.
 
 What can be changed for one film alone, with `storelit set Loam cinematics/iphone-pro/story`:
