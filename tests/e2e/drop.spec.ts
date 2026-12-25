@@ -262,10 +262,8 @@ test('a recording dropped on a film plays in it, and the film waits meanwhile', 
   await files.over(['recordings/phone.mp4'], at, () =>
     expect(note(page)).toHaveText('Drop to show it on the phone in “Rest”', { timeout: 1 }),
   )
-  await expect(page.getByRole('slider', { name: 'Time' })).toBeDisabled()
   await files.drop(['recordings/phone.mp4'], at)
   await expect(use(page, 'phone.mp4')).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.getByRole('slider', { name: 'Time' })).toBeEnabled()
   // The same film as before, though others lack nothing now either.
   await expect(film).toHaveAttribute('aria-label', name!)
   // It is what that scene shows now, and the panel is about it.
@@ -273,6 +271,19 @@ test('a recording dropped on a film plays in it, and the film waits meanwhile', 
   await expect(cell(page, 'Phone', 'Turn')).toHaveAccessibleName(/phone\.mp4$/)
   await expect(page.getByLabel('Starts at')).toBeVisible()
   await expect(page.getByText(/^This film needs/)).toHaveCount(0)
+
+  // While files are held over it a film that plays stands still, so that one can aim.
+  const time = page.getByRole('slider', { name: 'Time' })
+  const rest = await time.inputValue()
+  await page.getByRole('button', { name: 'Play', exact: true }).click()
+  await expect(time).not.toHaveValue(rest)
+  const aim = () => expect(note(page)).toContainText('Drop to', { timeout: 1 })
+  await files.over(['phone-2.png'], at, aim)
+  await page.waitForTimeout(150)
+  await files.over(['phone-2.png'], at, aim)
+  const stood = await time.inputValue()
+  await page.waitForTimeout(300)
+  expect(await time.inputValue()).toBe(stood)
 })
 
 test('a capture of the tray is dragged onto a slide', async ({ page }) => {

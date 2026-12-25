@@ -154,8 +154,8 @@ The files are in `<project folder>/exports/<kit>/`, those of mockups and films i
 - What was made, how many files, and the full path of the folder. Show one or two of the pictures if you can.
 - What they still have to decide or do, such as a store rule or a larger logo.
 - If the product already has a store icon of its own, that they should upload that one and not `icon-512.png`.
-- That typing `storelit` opens the project in their browser, where they can change everything by hand. That command keeps
-  running until it is stopped: if they want you to open it, run it in the background.
+- That typing `storelit` opens the project in their browser, where they can change everything by hand and see every file that was
+  made, under **Exports**. That command keeps running until it is stopped: if they want you to open it, run it in the background.
 - One idea for a next request.
 
 Do not upload or publish anything anywhere, and do not copy the files into their repository unless they ask.
@@ -163,7 +163,7 @@ Do not upload or publish anything anywhere, and do not copy the files into their
 ## Apple-style devices
 
 App Store pictures start with iPhone and iPad styles, Mac App Store pictures with Macs, and iOS captures get them in
-launch kits, mockups and films too. They are 3D models by artists, without logos. Apple's marketing guidelines ask for
+launch kits, mockups and films too. They are Storelit's own drawings, without logos. Apple's marketing guidelines ask for
 Apple's own device pictures and object to drawn or 3D ones, so `check` prints a note: pass it on to the user. If they would
 rather not use one, set `"devices": false` for the kit, and leave out mockups and films on those devices.
 

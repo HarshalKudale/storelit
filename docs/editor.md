@@ -26,7 +26,7 @@ second product to try something on.
 
 A project opens on its **Overview**: what you worked on last, and at the beginning a few things that are ready to look at.
 Name, description and kind are under **Details** there. The areas are on the left: **Overview**, **Assets**, **Store
-Kits**, **Mockups** and **Cinematics**. The path at the top says where you are and leads back.
+Kits**, **Mockups**, **Cinematics** and **Exports**. The path at the top says where you are and leads back.
 
 **Mockups and cinematics begin with the device.** Choose one, and its page shows its screenshots and recordings, and only
 the presets made for it. Open a preset, and the others for the same device are beside it. Nothing in there changes the
@@ -38,8 +38,10 @@ Laptops, tablets and phones that stand together in one picture are under **Devic
 **⋯** at the top right keeps what is open as a preset of your own, renames or deletes it, and takes back your changes. It
 also copies the address, such as `mockups/samsung-fold/under-leaves`. Your agent and the command line know the preset by it.
 
-**Store Kits** shows how far each kit is and when it was exported, and **Export all kits** writes every one that has its
-screenshots.
+**Store Kits** shows how far each kit is and when it was exported.
+
+A mockup and a film come in three shapes, called canvases: **Wide**, **Square** and **Portrait**, or **Tall** for a film.
+Which one is on show is chosen above the picture. Which ones are written is asked when you [export](#exporting).
 
 ## Your screenshots
 
@@ -130,16 +132,14 @@ the product. Your own templates can be updated, renamed and deleted in the same 
 
 ## Mockups
 
-**Mockups** puts your screenshots on devices for a website, a post or a press kit. It needs no store kit. Choose a device, open
-a preset and press **Export mockup**: it is written in three sizes to the folder of its device in `exports/mockups/`,
-beside the mockups you exported before. A preset that you have no screenshots for says what it needs.
+**Mockups** puts your screenshots on devices for a website, a post or a press kit. It needs no store kit. Choose a device and open
+a preset. One that you have no screenshots for says what it needs.
 
 **Photographed** ones, which your agent calls realistic, look real: devices among concrete, stone, wood or marble, with real light, shadows and focus.
 They show at once in a simpler light, and a few seconds later in the light they are exported with. You can change the
 light, the colours, where the devices stand and what each screen shows. They are written as PNG in 3840×2160, 2880×2880 and
-2400×3000, and each takes 10 to 25 seconds on a fast graphics card. **Export mockup** first asks how good they should be, as for
-films: see [Quality](#quality). Real light needs WebGPU; without it pictures are made with the simpler light, and the editor
-says so. Without WebGL there are only the flat ones.
+2400×3000, and each takes 10 to 25 seconds on a fast graphics card. Real light needs WebGPU; without it pictures are made with
+the simpler light, and the editor says so. Without WebGL there are only the flat ones.
 
 **Take hold of a device** in a photographed one to move it: left, right, back and to the front. Click it, and a ring lies on the
 ground around it. Drag the ring to turn the device, and pull the knob above it down to lean it back. Camera and light stay where
@@ -155,7 +155,7 @@ and its position in numbers. Yellow lines say when a screen is hidden, cut off b
 which sizes. "Reset this device" gives back everything it came with.
 
 **Flat colour** ones are drawn at once, on flat shapes and colours, in 2400×1350, 2000×2000 and 1600×2000. Angles, colours
-and positions are changed on the canvas like in any kit.
+and positions are changed on the canvas like in any kit, on one shape at a time: each has positions of its own.
 
 "Save as new mockup" keeps either kind for every product, under "My mockups". The files are in
 `~/Storelit/_templates/mockups/`, and in `~/Storelit/_templates/studio/` for photographed ones. You or an agent can also write
@@ -175,8 +175,8 @@ changes a line in this film alone, and "Automatic" goes back to the project's ow
 Open a film and press **Play**; recordings go on the screens first, then screenshots. You can change the light, the
 colours, what is on each screen and where a recording starts. The preview shows every picture and waits for each, so on a slower
 computer it plays slower than the film, never with gaps. It is small while it moves and full size once it rests; the
-exported film always runs at full speed. **Save Frame**, beside the time, keeps the picture on show as a PNG,
-twice the size.
+exported film always runs at full speed. **Save Frame**, beside the time, keeps the picture on show as a PNG, twice the size, in
+**Exports**.
 
 **Below the picture are the rows of the film.** All of them line up with the time, and the line that runs through them is the
 moment on show. **Scenes** names the parts of the film: click one to go to it. **Screens** has a cell for each device in each scene,
@@ -211,21 +211,24 @@ a device out of one scene. A filled keyframe is one that you changed, and **Rese
 
 Click the **words** of a scene in their row to write them.
 
-**Export film** writes MP4 files (H.264, no sound), wide, square and tall, to the folder of the device in
-`exports/cinematics/`, beside the films you exported before.
-
 "Save as new film" keeps a film with your light, colours and devices for every product, in
 `~/Storelit/_templates/cinematics/`. The file also holds the camera moves, so you or an agent can write new ones: see
 `skills/storelit/films.md`.
 
-They are for YouTube, which Play and Chrome Web Store listings link to, and for websites and posts. They are not App
-Store previews: Apple wants only footage of the app itself there. A GIF does not move in a film.
+Films are MP4 files (H.264, no sound) for YouTube, which Play and Chrome Web Store listings link to, and for websites and
+posts. They are not App Store previews: Apple wants only footage of the app itself there. A GIF does not move in a film.
 
-## Quality
+## Exporting
 
-**Export film**, and **Export mockup** for a photographed one, open a window that asks how good the files should be:
+**Export kit**, **Export mockup** and **Export film** are at the top right of what is open. They open one window, which says what will be
+written, how long that takes on your computer and which folder it goes to. **Export all kits**, on the page Store Kits, and **Export all mockups** or
+**Export all films**, on the page of a device, take everything that is ready, and you can leave some out there. What lacks a screenshot
+says so and is left out by itself.
 
-| Preset   | A film                                  | A photographed mockup   |
+For a kit there is nothing to choose, as the stores set the sizes. For mockups and films you choose the **canvases** and how good
+the files should be:
+
+| Quality  | A film                                  | A photographed mockup   |
 | -------- | --------------------------------------- | ----------------------- |
 | Quick    | Full HD in simple light, in seconds     | Simple light            |
 | Standard | Full HD, 64 samples                     | 128 samples             |
@@ -234,15 +237,26 @@ Store previews: Apple wants only footage of the app itself there. A GIF does not
 | Custom   | Your own light, size, samples and speed | Light, size and samples |
 
 Samples are the paths of light followed for each pixel. More of them make a film calmer, above all small text and thin
-edges, and take longer in proportion. 4K has four times the pixels of Full HD, and takes four times as long.
+edges, and take longer in proportion. 4K has four times the pixels of Full HD, and takes four times as long. For scale: on an RTX
+4080 SUPER one frame of a film takes 1 to 2 seconds in Standard, 2 to 4 in High and 8 to 15 in Best, and a film of seven seconds has
+210 frames for each canvas. Both choices are kept with the product.
 
-**Preview this frame** draws one frame exactly as the export will. Click it to see every pixel. The line at the bottom then says how
-long the whole export takes on your computer, also when you choose something else. For scale: on an RTX 4080 SUPER one frame of
-a film takes 1 to 2 seconds in Standard, 2 to 4 in High and 8 to 15 in Best, and a film of seven seconds has 210 frames for each
-shape. A single frame cannot show how calm a film is: for that, export one shape first.
+**Preview this frame**, or **Preview** for a mockup, draws one picture exactly as the export will. Click it to see every pixel. A single frame
+cannot show how calm a film is: for that, export one canvas first.
 
-While it exports you see the frames as they are made, how many are done and the time left. **Cancel** stops at once; files that were
-finished before stay. The choice is kept with the product.
+**An export goes on while you work elsewhere**, in this project or another one. It draws everything as it was when you started it, so
+what you change meanwhile is for the next one. Its progress is at the foot of the sidebar. Films and photographed mockups are made one after the
+other; kits and flat mockups do not wait for them. Closing the window ends what is running, and the browser asks first. For a film that
+should go on without a window, use the command: `storelit export Loam cinematics/iphone-pro/hero`.
+
+**Exports**, in the sidebar, has everything that runs and every file that was written, by you or by your agent. **Stop** ends an export at once; files that were
+finished before stay. Below are the files by folder, the last written first, and what is new is marked. Click one to see it
+large or play it. **Copy path** is for a file dialog or your agent, and **Save a copy** puts the file anywhere else. What a store wants you to
+check yourself stands above its files.
+
+Exporting something again takes the place of its files. The other mockups and films in the same folder stay.
+
+## The program
 
 `STORELIT_HOME` changes where new projects go, and `STORELIT_PORT` changes the port. "Remove from list" never
 deletes a folder. A backup from the first version can be brought in with "Import old backup".

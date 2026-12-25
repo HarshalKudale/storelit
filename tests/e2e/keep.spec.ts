@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
-import { projectNamed } from './pages'
+import { projectNamed, saving as status } from './pages'
 
 /** Work is kept, whatever else happens to the project or the server. */
 const app = resolve('test-results-app')
@@ -29,7 +29,6 @@ const open = async (page: Page) => {
   await page.getByRole('link', { name: 'Open Play Store kit' }).click()
 }
 const size = (page: Page) => page.getByRole('slider', { name: 'Text size' })
-const status = (page: Page) => page.getByRole('status')
 
 test('an open editor takes in what the command line changes, and both keep their work', async ({ page }) => {
   await create(page, 'Together')

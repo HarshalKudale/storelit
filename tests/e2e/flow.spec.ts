@@ -39,16 +39,16 @@ const openKit = async (page: Page, name: string) => {
   await page.getByRole('link', { name: `Open ${name} kit` }).click()
 }
 /** Exports what is open, looks at what is said about it, and goes back there. */
-async function exported(page: Page, name: string) {
+async function exported(page: Page, name?: string) {
   await exportNow(page)
-  const files = await openExports(page, name)
+  const files = await openExports(page, name ?? (await path(page).locator('[aria-current=page]').innerText()))
   await expect(files.locator('.text-bad')).toHaveCount(0)
   const folder = (await files.getByTitle(/\/exports\//).getAttribute('title'))!
   await page.goBack()
   await expect(page.getByRole('button', { name: /^Export/ })).toBeVisible()
   return folder
 }
-const exportKit = async (page: Page) => exported(page, await path(page).locator('[aria-current=page]').innerText())
+const exportKit = (page: Page) => exported(page)
 /** Width, height and colour type straight from the bytes on disk. */
 async function headers(folder: string) {
   const out: Record<string, number[]> = {}
@@ -339,6 +339,11 @@ test('devices are drawn in 3D and can be swapped, turned, kept and exported', as
   const files = await headers(await exportKit(page))
   expect(files['phone-01.png']).toEqual([1080, 1920, 2])
 
+  await slide.click()
+  await page
+    .getByRole('button', { name: /^Screenshot/ })
+    .first()
+    .click()
   await device.selectOption('flat')
   await expect(angle).toHaveCount(0)
   await remove(page)

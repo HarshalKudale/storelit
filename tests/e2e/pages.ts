@@ -4,9 +4,9 @@ import { expect, type Locator, type Page } from '@playwright/test'
 export const sections = (page: Page) => page.getByRole('navigation', { name: 'Sections' })
 export const toArea = (page: Page, name: 'Overview' | 'Assets' | 'Store Kits' | 'Mockups' | 'Cinematics') =>
   sections(page).getByRole('link', { name, exact: true }).click()
-/** What was changed last is on disk. */
-export const saved = (page: Page) =>
-  expect(page.getByRole('status').filter({ hasText: /^(Saved|Not saved|Saving…)$/ })).toHaveText('Saved')
+/** Whether what was changed last is on disk. */
+export const saving = (page: Page) => page.getByRole('status').filter({ hasText: /^(Saved|Not saved|Saving…)$/ })
+export const saved = (page: Page) => expect(saving(page)).toHaveText('Saved')
 /** Where one is, and what is to know about it. */
 export const path = (page: Page) => page.getByRole('navigation', { name: 'Path' })
 /** The project that is open, as the side of the window names it. */

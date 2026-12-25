@@ -141,7 +141,7 @@ Making pictures and films
         mockups/samsung-fold/under-leaves. Files go to the folder of that device. "preview" also takes an address
         without a preset, and then shows all of them on that device. "sets" stands for several kinds of device.
   --template <id>                   Another template or mockup for this run only.
-  For mockups: --format wide|square|tall, and for realistic ones --quality, --resolution and --samples
+  For mockups: --format wide|square|portrait, and for realistic ones --quality, --resolution and --samples
   For cinematics: --film <id>, --format wide|square|tall, --quality, --resolution, --samples, --fps,
                   --still <second> for one picture
 

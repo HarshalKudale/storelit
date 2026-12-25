@@ -34,11 +34,11 @@ test('an export is what the project was when it began, whatever is done meanwhil
   await exportNow(page, await asLittle(page, 'mockup'))
   const file = join(home, 'Before/exports/mockups/google-pixel/leaf-shade-square.png')
   const usual = readFileSync(file)
-  rmSync(file)
   // Whoever looks there has seen it.
   await openExports(page, 'Google Pixel Style Mockups')
   await expect(toExports(page)).toHaveText('Exports')
   await page.goBack()
+  rmSync(file)
 
   await startExport(await askExport(page))
   await page.getByRole('combobox', { name: 'Light' }).selectOption('glow')
