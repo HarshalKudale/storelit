@@ -1067,6 +1067,7 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
       : undefined
     const found = { ...describeAt(product, { kit, device, made }, room), link: `${link}/${addressOf(at)}` }
     const { devices, link: _, address: __, name, ...others } = found as typeof found & Record<string, unknown>
+    const parts = ('scenes' in found && found.scenes) || []
     const words = (v: unknown): string =>
       typeof v !== 'object' || v === null
         ? String(v ?? 'none')
@@ -1082,7 +1083,19 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
       [
         `${addressOf(at)}  ${name}`,
         ...Object.entries(devices).map(([id, d]) => `  ${id}: ${words(d)}`),
-        ...Object.entries(others).map(([k, v]) => `  ${k}: ${words(v)}`),
+        ...Object.entries(others).flatMap(([k, v]) => (k === 'scenes' ? [] : [`  ${k}: ${words(v)}`])),
+        ...(parts.length ? ['  scenes, with what each screen shows:'] : []),
+        ...parts.map(({ id, screens, starts, own, ...when }) => {
+          const time =
+            'at' in when
+              ? `${when.at} to ${Math.round((when.at + when.seconds) * 100) / 100} s`
+              : 'left out, as it has no capture'
+          const shown = Object.entries(screens).map(([device, file]) => {
+            const from = starts?.[device] ? ` from second ${starts[device]}` : ''
+            return `${device} ${file ?? 'nothing'}${from}${own?.includes(device) ? ' for this scene alone' : ''}`
+          })
+          return `    ${id} (${time}): ${shown.join(', ')}`
+        }),
         `  ${found.link}`,
       ].join('\n'),
     )

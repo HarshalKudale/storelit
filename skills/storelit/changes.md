@@ -58,11 +58,30 @@ editor. The change takes the same names:
   centimetres from where the preset has it. In a simple one `turn` and `lean`.
 - Beside the devices: `look`, `theme`, `screens`, `quality`, `resolution`, `samples`, `formats`, and in films `words`, `font`, `taps`, `fps`. A simple mockup takes
   `theme`, `screens`, `layers` and `off`.
+- In a film `show` also lists the `scenes`, with their time and what each screen shows in them. `screens` and `starts` take those names,
+  as in `"screens": { "close.phone": "chat.png" }`: see "One scene of a film".
 - Devices of a film cannot be moved yet, and keyframes cannot be set. Such a change is refused with the reason.
 - Presets with several kinds of device, such as a laptop and a phone, are under `sets`: `mockups/sets/white-desk`.
 
 An address never changes which mockup or film the project itself has chosen. Changes without an address, as above, go to that one, on the
 device that is in it. Changes from before devices had their own count for every device until the first change on it.
+
+## One scene of a film
+
+```
+storelit set Loam cinematics/samsung-ultra/hero '{ "screens": { "close.phone": "chat.mp4" }, "starts": { "close.phone": 2 } }'
+```
+
+- `<scene>.<device>` is what a device shows in that scene alone. The other scenes keep theirs.
+- `<device>` is what it shows in every scene, and `null` leaves it empty. In a promo film, where each scene is about a capture of its own, name the scene.
+- `"auto"` gives a scene back to the film.
+- A folding phone that opens in a scene shows both of its screens. A capture goes on the one that it is from;
+  `<scene>.phone.outer` and `<scene>.phone.inner` name them.
+- A recording chosen for a scene starts with that scene, and runs on where the next one shows it too. `starts` says from which second of it.
+- `phone.1`, as `check` names it, still means that screen in the whole film. A choice for one scene lies over it.
+- A promo film leaves out the scenes that have no capture. `show` lists them as `leftOut`: give one a capture and it comes in, with its words.
+
+Use this to tell something: another screen after each cut, and none twice.
 
 ## Every part
 

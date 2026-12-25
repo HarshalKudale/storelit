@@ -188,7 +188,7 @@ export const tools = (): Tool[] => [
       name: 'set',
       title: 'Change a project',
       description:
-        'Changes a project: words, colours, templates, devices, layers, mockups, films. With an address it takes what "show" gives there, as in {"phone": {"turn": -12, "fold": 130}, "look": "sun"}. Give only what should change. A name that does not exist is refused and the right ones are listed. The guide changes.md explains every part.',
+        'Changes a project: words, colours, templates, devices, layers, mockups, films. With an address it takes what "show" gives there, as in {"phone": {"turn": -12, "fold": 130}, "look": "sun"}, and for one scene of a film {"screens": {"close.phone": "chat.png"}}. Give only what should change. A name that does not exist is refused and the right ones are listed. The guide changes.md explains every part.',
       replaces: true,
       command: ({ project, address, change }) => [
         'set',

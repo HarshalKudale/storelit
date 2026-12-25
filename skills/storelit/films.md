@@ -42,7 +42,9 @@ Files go to `exports/cinematics/<device>/`. Without a device, `cinematics --film
 - Films have no sound. They suit websites, posts and YouTube. They cannot be App Store previews: Apple
   wants plain footage of the app there.
 - A device in a film shows only captures that are for it: see `changes.md`. `list films` says `for` which devices a film is.
-- You can change a film's colours, look, words and screens for each device: `storelit set Loam cinematics/iphone-pro/hero '{ "look": "dark" }'`. For camera moves of your own, write a film (below).
+- You can change a film's colours, look, words and screens for each device: `storelit set Loam cinematics/iphone-pro/hero '{ "look": "dark" }'`.
+- **Every screen of every scene can have its own capture**: `'{ "screens": { "turn.phone": "home.png", "close.phone": "chat.mp4" } }'`. `show` lists the
+  scenes of a film with their times and what is on each screen: see "One scene of a film" in `changes.md`. For camera moves of your own, write a film (below).
 
 ## A promo film
 
@@ -77,7 +79,8 @@ What can be changed for one film alone, with `storelit set Loam cinematics/iphon
 Without an address the same stands in `"cinematics": { "film": "story", … }`.
 
 - `words`: `title.<scene>` and `line.<scene>`. `""` leaves one out, `null` goes back to the project's own.
-- `screens`: another capture for a scene, or `null` to leave its scene out. The film gets shorter by it.
+- `screens`: another capture for a scene, or `null` to leave its scene out. The film gets shorter by it. `"two.phone": "budget.png"`
+  names the scene, `phone.2` the second capture: here they are the same.
 - `taps`: where a finger taps on the screen in that scene, from its upper left corner (`[0, 0]`) to the lower right (`[1, 1]`). Only on
   what is a button there. `null` takes it out.
 - `look`: `story` can stand in any light. `poster` is made of plain colours and has no other.

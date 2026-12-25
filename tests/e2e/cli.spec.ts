@@ -119,6 +119,26 @@ test('one mockup on two devices keeps two sets of changes and writes two files',
   expect(devices.phone).toMatchObject({ is: 'google-pixel', screen: 'phone-2-plants.png' })
 })
 
+test('an agent gives one scene of a film a capture of its own, and reads what every scene shows', async () => {
+  await json('create', 'Scenes', '--type', 'android')
+  await json(
+    'add',
+    'Scenes',
+    'fixtures/samples/loam/phone-1-today.png',
+    'fixtures/samples/loam/phone-2-plants.png',
+    '--device',
+    'samsung-ultra',
+  )
+  const hero = 'cinematics/samsung-ultra/hero'
+  await json('set', 'Scenes', hero, '{"screens":{"close.phone":"phone-2-plants.png"}}')
+  const { out } = await storelit(['show', 'Scenes', hero])
+  expect(out).toContain('    turn (0 to 3.2 s): phone phone-1-today.png\n')
+  expect(out).toMatch(/ {4}close \(3\.2 to [\d.]+ s\): phone phone-2-plants\.png for this scene alone\n/)
+  const wrong = await storelit(['set', 'Scenes', hero, '{"screens":{"end.phone":null}}'])
+  expect(wrong.code).not.toBe(0)
+  expect(wrong.err).toContain('close.phone')
+})
+
 test('an agent writes a film with camera moves of its own', async () => {
   await json('create', 'Agent', '--type', 'android')
   await json('add', 'Agent', 'fixtures/samples/loam/phone-1-today.png')
