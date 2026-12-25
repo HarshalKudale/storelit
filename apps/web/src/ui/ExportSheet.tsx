@@ -28,11 +28,11 @@ import type { Template } from '@storelit/templates'
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { folderIn, start, useExports, waitingIn } from '../exports'
 import { useStore } from '../store'
-import { canStage, canTrace } from '../worker/film'
+import { canStage, canTrace, filmWorker } from '../worker/film'
 import { nameOfDevice } from './Browse'
 import { tryPicture } from './exportFilm'
-import { isLit, type Line, lineAt, lineOfKit, useTiming } from './exporting'
-import { issuesIn, picturesIn } from './exportKit'
+import { isLit, type Line, lineAt, lineOfKit, notesOf, useTiming } from './exporting'
+import { picturesIn } from './exportKit'
 import { Picture } from './Frame'
 import { Issues, Path } from './parts'
 import { usePreviews } from './usePreviews'
@@ -113,11 +113,10 @@ export function ExportSheet({
         : n,
     0,
   )
-  const issues = !only
-    ? []
-    : 'planned' in only.what
-      ? only.what.planned.issues.map((i) => ({ ...i, where: only.name }))
-      : issuesIn(only.what.plan)
+  // Of several only what counts for each of them, whatever they show. The rest is said beside each one's picture.
+  const issues = only
+    ? notesOf(only)
+    : wanted.flatMap((l) => notesOf(l).flatMap((i) => (i.rule === 'apple-style' ? { ...i, where: l.name } : [])))
   const folders = [...new Set(wanted.map((l) => folderIn(l.what)))]
 
   const said = () => {
@@ -429,9 +428,11 @@ function Trial({
     gone.current = false
     return () => {
       gone.current = true
+      // The editor needs that thread again, and a picture in the best light takes long.
+      if (trying.current) void filmWorker().halt()
       for (const url of urls.current) URL.revokeObjectURL(url)
     }
-  }, [])
+  }, [trying])
   const file = files.find((f) => f.format === format) ?? files[0]
   const key = JSON.stringify([file?.format, isFilm ? frame : 0, quality])
   const own = tried.get(key)
@@ -442,7 +443,7 @@ function Trial({
     setBusy(true)
     setProblem('')
     onTry()
-    const work = tryPicture(product, planned, file.format, isFilm ? frame / FPS : 0)
+    const work = tryPicture(product, planned, file.format, isFilm ? frame / FPS : 0, () => gone.current)
     trying.current = work.catch(() => {})
     try {
       const made = await work

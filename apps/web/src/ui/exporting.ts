@@ -25,7 +25,7 @@ import { borrow, useExports, type What, waitingIn } from '../exports'
 import { useStore } from '../store'
 import { canStage } from '../worker/film'
 import { timeOf } from './exportFilm'
-import { picturesIn, timeOfKit, wholeTimeOfKit } from './exportKit'
+import { type Exported, issuesIn, picturesIn, timeOfKit, wholeTimeOfKit } from './exportKit'
 
 /** One thing that can be exported by itself: a preset on a device, or a kit. */
 export interface Line {
@@ -69,6 +69,9 @@ export function lineOfKit(product: Product, kit: Kit, mine: readonly Template[])
     ...(picturesIn(planned) ? {} : { missing: 'has no picture that is ready' }),
   }
 }
+/** What is known about it before it is drawn. */
+export const notesOf = ({ name, what }: Line): Exported['issues'] =>
+  'planned' in what ? what.planned.issues.map((i) => ({ ...i, where: name })) : issuesIn(what.plan)
 /** Whether it stands in light that can be followed. */
 export const isLit = ({ what }: Line) => 'planned' in what && what.planned.job.film.stage.look !== 'flat'
 
@@ -144,14 +147,17 @@ export function useTiming(lines: Line[], held: RefObject<Promise<unknown> | unde
     if (running.current) return
     running.current = true
     void (async () => {
-      for (let line = next(); line && !gone.current; line = next()) {
+      for (;;) {
+        // Much can change while someone waits for a picture, so what comes next is looked up after that.
         await held.current
+        const line = gone.current ? undefined : next()
+        if (!line) break
         const key = keyOf(line)
         const product = useStore.getState().product!
         try {
           if ('planned' in line.what) {
             timing.current = true
-            const rate = await timeOf(product, line.what.planned, thread.current?.studio)
+            const rate = await timeOf(product, line.what.planned, thread.current?.studio, () => !timing.current)
             const wasEnded = !timing.current
             timing.current = false
             if (rate) rates.set(key, rate)
@@ -171,11 +177,14 @@ export function useTiming(lines: Line[], held: RefObject<Promise<unknown> | unde
       running.current = false
     })()
   })
-  const known = lines.flatMap((l) => secondsOf(l) ?? [])
+  const known = lines.every((l) => secondsOf(l) !== undefined)
+  const sum = (some: Line[]) => some.reduce((n, l) => n + secondsOf(l)!, 0)
+  const isFilm = (l: Line) => 'planned' in l.what
   return {
     of: secondsOf,
-    /** Of all of them, once each is known. */
-    seconds: known.length === lines.length && known.length ? known.reduce((n, s) => n + s, 0) : undefined,
+    /** Of all of them, once each is known. The two queues run beside each other. */
+    seconds:
+      known && lines.length ? Math.max(sum(lines.filter(isFilm)), sum(lines.filter((l) => !isFilm(l)))) : undefined,
     /** It is being found out, and not put off or given up. */
     isComing: !isBusy && !lines.some((l) => failed.has(keyOf(l))),
     isBusy,

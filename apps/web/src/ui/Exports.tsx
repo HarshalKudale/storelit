@@ -1,5 +1,5 @@
 /** Everything that is being exported, and every file that was. */
-import { leftOf, readAddress, roughly } from '@storelit/core'
+import { appleNote, filmDocument, leftOf, presetsAt, readAddress, roughly, SETS, stemOf } from '@storelit/core'
 import { kitById } from '@storelit/kits'
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { api, type ExportedFile } from '../api'
@@ -7,6 +7,8 @@ import { folderIn, isOpen, type Job, seen, stop, useExports, watch } from '../ex
 import { useStore } from '../store'
 import { nameOfDevice, pathTo } from './Browse'
 import { Bar, files, percent } from './ExportsNow'
+import { type Line, lineAt, lineOfKit, notesOf } from './exporting'
+import type { Exported } from './exportKit'
 import { useOwn } from './here'
 import { Icon } from './Icon'
 import { Issues, Path, useUndoKeys, when } from './parts'
@@ -184,19 +186,36 @@ function Folder({
   /** The export that wrote there last, since the app was opened. */
   job: Job | undefined
 }) {
-  const { id } = useStore((s) => s.product)!
+  const product = useStore((s) => s.product)!
+  const { id } = product
   const own = useOwn()
-  const { name, href } = useMemo(() => {
+  const { name, href, apple } = useMemo((): { name: string; href?: string; apple: Exported['issues'] } => {
     const kit = kitById(path)
-    if (kit) return { name: kit.name, href: `#/p/${id}/kit/${path}` }
+    const shows = (line?: Line) => (line ? notesOf(line).filter((i) => i.rule === 'apple-style') : [])
+    if (kit)
+      return { name: kit.name, href: `#/p/${id}/kit/${path}`, apple: shows(lineOfKit(product, kit, own.templates)) }
     try {
       const { kit, device } = readAddress(path, own)
-      if (device) return { name: `${nameOfDevice(device)} ${AREAS[kit]}`, href: pathTo(id, { kit, device }) }
+      if (device) {
+        const name = `${nameOfDevice(device)} ${AREAS[kit]}`
+        const there = () =>
+          presetsAt(kit, SETS, own, product).filter((m) => list.some((f) => f.name.startsWith(`${stemOf(m)}-`)))
+        const apple =
+          device === SETS
+            ? there().flatMap((made) =>
+                shows(lineAt(product, { kit, device, made }, [], filmDocument(product).export!)),
+              )
+            : appleNote([device], 'these files').map((i) => ({ ...i, where: name }))
+        return { name, href: pathTo(id, { kit, device }), apple }
+      }
     } catch {
       // Written by an older version, whose devices had other names.
     }
-    return { name: path }
-  }, [path, id, own])
+    return { name: path, apple: [] }
+  }, [path, product, id, own, list])
+  // What an export said is known until the app is closed. That a file shows an Apple device is said for as long as it is there.
+  const said = job?.made?.issues ?? []
+  const issues = said.some((i) => i.rule === 'apple-style') ? said : [...said, ...apple]
   const [open, setOpen] = useState<ExportedFile>()
   const isFresh = ({ name }: ExportedFile) => fresh.has(`${path}/${name}`)
   const pictures = list
@@ -224,11 +243,11 @@ function Folder({
           </a>
         )}
       </p>
-      {job && job.made!.issues.length > 0 && (
-        <details open={job.made!.issues.some((i) => i.level !== 'reminder')} className="card p-3 text-xs">
+      {issues.length > 0 && (
+        <details open={issues.some((i) => i.level !== 'reminder')} className="card p-3 text-xs">
           <summary className="cursor-pointer font-semibold">To know before you publish</summary>
           <div className="mt-2">
-            <Issues issues={job.made!.issues} />
+            <Issues issues={issues} />
           </div>
         </details>
       )}

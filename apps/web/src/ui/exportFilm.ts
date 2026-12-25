@@ -78,34 +78,41 @@ export async function exportFilm(
   }
 }
 
-/** One picture exactly as an export will have it, and the seconds it took. Null when it was stopped. */
+/**
+ * One picture exactly as an export will have it, and the seconds it took. Null when it was stopped: `halt` ends what is
+ * being drawn, and `isOver` says so to what has not begun yet.
+ */
 export async function tryPicture(
   product: Product,
   planned: PlannedFilm,
   format: FormatId,
   time: number,
+  isOver: () => boolean = () => false,
 ): Promise<{ file: Blob; seconds: number; light: Light } | null> {
   const { draw, supply } = shown()
   await supply(product, planned)
   const { width, height } = planned.files.find((f) => f.format === format) ?? planned.files[0]!
   const light = await lightOf(planned)
+  if (isOver()) return null
   const made = await draw.trial(planned.job, time, { width, height, light, samples: planned.quality.samples })
   return made && { file: new Blob([made.bytes], { type: 'image/png' }), seconds: made.seconds, light }
 }
 
 /** Seconds that are spent on each pass of finding out how long an export takes. */
 const TIMING = 3
-/** What pictures of an export take here, by timing a few of them. Undefined when it was stopped. */
+/** What pictures of an export take here, by timing a few of them. Undefined when it was stopped, as `tryPicture` is. */
 export async function timeOf(
   product: Product,
   planned: PlannedFilm,
   { draw, supply }: Studio = shown(),
+  isOver: () => boolean = () => false,
 ): Promise<Rate | undefined> {
   const light = await lightOf(planned)
   const as = light === planned.quality.light ? planned : { ...planned, quality: { ...planned.quality, light } }
   const probe = probeOf(as)
   if (!probe || planned.missing) return undefined
   await supply(product, planned)
+  if (isOver()) return undefined
   const took = await draw.timing(planned.job, probe, { light, fps: planned.quality.fps }, TIMING)
   return took ? rateOf(as, probe, took) : undefined
 }

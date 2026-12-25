@@ -58,7 +58,11 @@ const Kits = z
 const forRun = {
   template: z.string().optional().describe('Another template or mockup for this run, with one kit'),
   film: z.string().optional().describe('Another film for this run only'),
-  format: z.array(z.enum(FORMAT_IDS)).min(1).optional().describe('Shapes of a mockup or film'),
+  format: z
+    .array(z.enum([...FORMAT_IDS, 'portrait']))
+    .min(1)
+    .optional()
+    .describe('Shapes of a mockup or film. "portrait" is the "tall" of a mockup'),
 }
 /** How a film or realistic mockup is exported, for one run only. */
 const quality = {

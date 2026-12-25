@@ -1,5 +1,5 @@
 /** The way to a preset: first the devices, then what can be made with one of them. */
-import { type At, capturesOf, planPortrait, presetsAt, SETS, type StageId } from '@storelit/core'
+import { type At, appleNote, capturesOf, planPortrait, presetsAt, SETS, type StageId } from '@storelit/core'
 import {
   type Asset,
   DEVICE_GROUPS,
@@ -21,7 +21,7 @@ import { ExportSheet } from './ExportSheet'
 import { useOwn } from './here'
 import { Icon } from './Icon'
 import { ExportButton } from './Preset'
-import { useUndoKeys } from './parts'
+import { Issues, useUndoKeys } from './parts'
 import { AREAS, areaPath, Group, Page, Shell } from './Shell'
 import { Thumb } from './Thumb'
 import { useImport } from './useImport'
@@ -205,6 +205,7 @@ export function DevicePage({ kit, device }: { kit: StageId; device: At['device']
   const portrait = usePortraits(own)
   const name = nameOfDevice(device)
   const shots = single ? capturesFor(product, single) : []
+  const notes = single ? appleNote([single], 'them') : []
   return (
     <Shell
       area={kit}
@@ -266,6 +267,7 @@ export function DevicePage({ kit, device }: { kit: StageId; device: At['device']
             </div>
           </section>
         )}
+        {notes.length > 0 && <Issues issues={notes.map((i) => ({ ...i, where: name }))} />}
         {!canStage() && (
           <p className="text-sm text-dim">
             {kit === 'mockups' ? 'Photographed mockups' : 'Films'} need WebGL, which this browser does not offer on this

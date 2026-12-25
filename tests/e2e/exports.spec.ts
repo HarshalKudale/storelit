@@ -127,3 +127,41 @@ test('all presets of a device are exported at once, without those that are taken
   await expect(page.getByRole('button', { name: 'Portrait 1' })).toBeVisible()
   expect(existsSync(join(home, 'Whole/exports/mockups/google-pixel/solo-tall.png'))).toBe(false)
 })
+
+test('a sheet that is left in the middle of a preview leaves nothing behind', async ({ page }) => {
+  await create(page, 'Hasty')
+  await toDevice(page, 'Cinematics', 'Google Pixel Style', 'Turntable')
+  const film = page.locator('[data-testid=film][data-frame]')
+  await expect(film).toBeVisible(long)
+  const sheet = await asLittle(page, 'film')
+  await sheet.getByRole('button', { name: 'Preview this frame' }).click()
+  await startExport(sheet)
+  // The editor draws again at once, and the export is made beside it.
+  const at = await film.getAttribute('data-frame')
+  await page.getByRole('slider', { name: 'Time' }).press('Home')
+  await expect(film).not.toHaveAttribute('data-frame', at!, long)
+  await expect(toExports(page)).toContainText('1 new', long)
+  // What was found out in the sheet is still right, or found out now.
+  const again = await askExport(page)
+  await expect(again.getByRole('status', { name: 'Export time' })).toContainText(/bout |ess than /, long)
+})
+
+test('files that show an Apple device say so for as long as they are there', async ({ page }) => {
+  const words = /marketing guidelines/
+  await create(page, 'Orchard', ['logo.png'])
+  await toDevice(page, 'Mockups', 'iPhone Pro Model')
+  await page.getByLabel('Add captures for iPhone Pro Model').setInputFiles('fixtures/phone-1.png')
+  await expect(page.getByRole('main').getByText(words)).toBeVisible()
+  const all = await askExport(page)
+  await expect(all.getByText('Seeing what light')).toHaveCount(0, long)
+  await all.getByRole('checkbox', { name: /^All that are ready/ }).uncheck()
+  await expect(all.getByText(words)).toHaveCount(0)
+  await all.getByRole('checkbox', { name: /^Solo/ }).check()
+  await expect(all.getByRole('region', { name: 'Before you export' })).toContainText(words)
+  await exportNow(page, all)
+  await expect(await openExports(page, 'iPhone Pro Model Mockups')).toContainText(words)
+  await page.reload()
+  const files = page.getByRole('region', { name: 'iPhone Pro Model Mockups', exact: true })
+  await expect(files.getByRole('listitem').filter({ hasText: 'solo-wide.png' })).toBeVisible()
+  await expect(files.getByText(words)).toBeVisible()
+})
