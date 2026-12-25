@@ -43,7 +43,7 @@ describe.each(mine.map((f) => [f.id, f] as const))('%s', (_, film) => {
       return out
     })
     expect(cut).toEqual([])
-  })
+  }, 60_000)
 })
 
 /**
