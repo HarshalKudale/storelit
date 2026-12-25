@@ -10,11 +10,15 @@ export const groundOf = (film: Film, shot?: Pick<Shot, 'sky'>) =>
 
 /** Ids that say where a device stands and not what it is. */
 const PLACES = /^(left|right|middle|front|back|first|second|third|low|high)$/
+/** Ids that say what the film was made with, where another kind of device can be too: a tablet in Hero. */
+const KINDS = /^(phone|tablet|laptop)$/
 /** A device of a film as people call it: "phone", "left phone". */
 export function calledIn({ id, device }: Pick<FilmDevice, 'id' | 'device'>): string {
   const shape = shapeOf(device)
   const kind = shape === 'tablet' ? 'tablet' : shape === 'desktop' ? 'computer' : 'phone'
-  return PLACES.test(id) ? `${id} ${kind}` : id.replace(/-/g, ' ')
+  if (PLACES.test(id)) return `${id} ${kind}`
+  if (KINDS.test(id)) return device === 'imac' || device === 'monitor' ? 'display' : kind === 'computer' ? id : kind
+  return id.replace(/-/g, ' ')
 }
 /** Lights whose lamps have some of the accent colour in them. */
 export const TINTED: readonly LookId[] = ['dark', 'glow']

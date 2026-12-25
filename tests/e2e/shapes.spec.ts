@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { encodePng } from '../../packages/export/src/png'
-import { toDevice } from './pages'
+import { cell, toDevice } from './pages'
 
 /** A capture that no phone could have made. A square one would be taken for a logo. */
 const almostSquare = (name: string, blue: number) => {
@@ -29,10 +29,10 @@ test('a capture of the wrong shape leaves the device as it is, and the panel say
   await toDevice(page, 'Cinematics', 'Google Pixel Style', 'Trio')
   await expect(odd).toHaveCount(0)
   for (const [place, name] of [
-    [1, 'odd-1.png'],
-    [2, 'odd-2.png'],
-  ]) {
-    await page.getByRole('button', { name: `Change Phone ${place}` }).click()
+    ['First phone', 'odd-1.png'],
+    ['Second phone', 'odd-2.png'],
+  ] as const) {
+    await cell(page, place, 'Group').click()
     await page.getByRole('button', { name: `Use ${name}` }).click()
   }
   await expect(odd).toHaveCount(2)

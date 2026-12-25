@@ -5,6 +5,7 @@ import {
   comesAs,
   type FilmChanges,
   isOwn,
+  isVideo,
   type Looked,
   mayBeOn,
   onScreen,
@@ -270,7 +271,12 @@ function OneScreen({
         automatic={{ on: !(key in doc.slots), pick: () => assign(undefined) }}
         onPick={assign}
       />
-      {isOn && <StartsAt film={scene} planned={planned} slot={slot} change={change} />}
+      {isOn && asset && isVideo(asset) && (
+        <StartsAt
+          second={planned.job.starts[slot] ?? 0}
+          onChange={(at) => change((d) => ({ ...d, starts: { ...d.starts, [key]: { asset: asset.id, at } } }), key)}
+        />
+      )}
     </section>
   )
 }

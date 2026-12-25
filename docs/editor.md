@@ -45,8 +45,8 @@ screenshots.
 
 In a store kit your screenshots are along the bottom. Select a picture or a device, then click the one to show there; the
 one in use has a blue frame. In a mockup or film they are on the right, and only those of the device that is selected: in a
-photographed mockup click it on the picture, in a film choose its screen under **Screens**. **Auto** there lets a screen take
-the first one that no other screen has. "Add assets…" and the plus take more files without leaving. To put them in order, write their headlines or replace a
+photographed mockup click it on the picture, in a film its screen in the scene that you mean, in the row **Screens** below the
+picture. **Auto** there lets a screen take the first one that no other screen has. "Add assets…" and the plus take more files without leaving. To put them in order, write their headlines or replace a
 file, open **Assets**.
 
 You can also **drag files from your computer onto the editor**, anywhere and at any time. They join the assets of the
@@ -170,14 +170,48 @@ and begins with the device.
 
 Those **with words** are promo films. They tell about your product: your tagline, your screens one after another with
 their headlines, and your logo and name at the end. They are ready as soon as there are captures. **Words** on the right
-changes a line in this film alone, and "Automatic" goes back to the project's own. "Leave out" takes a capture and its scene
-away. The colours follow your brand until you choose others. The films **without words** show the device alone.
+changes a line in this film alone, and "Automatic" goes back to the project's own. The colours follow your brand until you choose others. The films **without words** show the device alone.
 
 Open a film and press **Play**; recordings go on the screens first, then screenshots. You can change the light, the
 colours, what is on each screen and where a recording starts. The preview shows every picture and waits for each, so on a slower
 computer it plays slower than the film, never with gaps. It is small while it moves and full size once it rests; the
-exported film always runs at full speed. **Save this moment as PNG** keeps the picture on show as a
-still, twice the size. **Export film** writes MP4 files (H.264, no sound), wide, square and tall, to the folder of the device in
+exported film always runs at full speed. **Save Frame**, beside the time, keeps the picture on show as a PNG,
+twice the size.
+
+**Below the picture are the rows of the film.** All of them line up with the time, and the line that runs through them is the
+moment on show. **Scenes** names the parts of the film: click one to go to it. **Screens** has a cell for each device in each scene,
+with what it shows there. Click a cell to give that scene a capture of its own; the other scenes keep theirs. On the right:
+
+- **Auto** gives the cell back to the film.
+- **Starts at** is the second at which a recording begins. A recording chosen for a scene starts with that scene, and runs on
+  if the next one shows it too.
+- **Use in All Scenes** puts the capture on that device in the whole film. A film with words has no such button, as each of its scenes is
+  about another capture.
+
+A folding phone that opens in a scene has two cells there, one for each screen. In a film with words, scenes that have no capture stand at the end of
+the row, under "Left out". Give one a capture and it comes in; **Leave This Scene Out** takes it away again. A file dragged onto a
+cell goes to that scene. Escape goes back to the film.
+
+**What moves has a row of its own**: the camera, each device, and the words. A bar is a movement and says what it does, such as "Turn, Lift". The two
+signs at its ends are its keyframes: how it starts and how it ends. A thin line is something that stands still in that scene, with one keyframe
+for all of it, and a "+" brings a device into a scene that it is not in. Click a keyframe to go to its moment, or a device on
+the picture. What you change then is that keyframe alone:
+
+- **On the picture**, a device has the ring and the knobs that it has in a [mockup](#mockups), and you drag it where it should be. For the
+  camera drag the picture itself, and scroll to come closer. It changes in wide, square and tall together, each from how
+  it is framed.
+- **On the right**, under Movement, are the same in numbers, with Spin and Up for what is in the air. **Pace** says how it gets from one end to the
+  other: steady, faster and faster, slower and slower, smooth, or there early and then settling.
+- **In time**, drag a keyframe along its row, or move it with the arrow keys. The camera always takes its whole scene.
+
+Something that stands still can be moved for the whole scene, and **Add Movement** gives it a start and an end. What stands on a block or the floor
+keeps its foot there. Nothing goes through anything else, at any moment of the scene: it stops where it would, and the panel says why.
+Where a film goes on without a cut, the end of one scene is the start of the next, so changing one changes both. **Take Out of This Scene** leaves
+a device out of one scene. A filled keyframe is one that you changed, and **Reset** gives it back.
+
+Click the **words** of a scene in their row to write them.
+
+**Export film** writes MP4 files (H.264, no sound), wide, square and tall, to the folder of the device in
 `exports/cinematics/`, beside the films you exported before.
 
 "Save as new film" keeps a film with your light, colours and devices for every product, in

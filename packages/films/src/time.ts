@@ -1,4 +1,5 @@
 /** What a film looks like at one moment. Only arithmetic: the same time always gives the same answer. */
+import { aloneIn, bothBy } from './hinge'
 import type { Ease, Film, FilmDevice, Moved, Offset, Place, Shot, View, Words } from './schema'
 
 export const FPS = 30
@@ -24,6 +25,19 @@ export function shotAt(film: Film, time: number): { shot: Shot; index: number; p
   }
   throw new Error('A film needs a shot.')
 }
+/** What a view shows in each picture format. */
+const seenIn = (view: View) =>
+  JSON.stringify(
+    [16 / 9, 1, 9 / 16].map((aspect) => {
+      const { square: _, tall: __, ...own } = viewFor(view, aspect)
+      return Object.entries(own).sort(([a], [b]) => (a < b ? -1 : 1))
+    }),
+  )
+/** Whether a shot goes on from the one before without a cut: the camera is where it was, so nothing may jump there. */
+export function runsOn({ shots }: Pick<Film, 'shots'>, nth: number): boolean {
+  const [last, shot] = [shots[nth - 1], shots[nth]]
+  return !!last && !!shot && (!!shot.follows || seenIn(last.to ?? last.from) === seenIn(shot.from))
+}
 /** Second at which each shot starts. */
 export function startsOf(film: Pick<Film, 'shots'>): number[] {
   let start = 0
@@ -32,6 +46,26 @@ export function startsOf(film: Pick<Film, 'shots'>): number[] {
     start += s.seconds
     return own
   })
+}
+/** The frame of a film that shows a part of one of its shots, which is never one of the shot before or after. */
+export function frameIn(film: Pick<Film, 'shots'>, nth: number, part: number, fps = FPS): number {
+  const [at, { seconds }] = [startsOf(film)[nth]!, film.shots[nth]!]
+  // Sums of tenths are not exact.
+  const [first, next] = [at, at + seconds].map((s) => Math.ceil(s * fps - 1e-4))
+  return Math.max(first!, Math.min(next! - 1, Math.round((at + part * seconds) * fps)))
+}
+/**
+ * Second of the film at which a slot's recording starts: with the film, or with its own scene in a story, and where it was
+ * chosen for that scene.
+ */
+export function beginsAt(film: Film, slot: string): number {
+  if (!film.story && !aloneIn(slot)) return 0
+  // A scene names one screen of a folding phone, and may show both.
+  const both = bothBy(slot)
+  const nth = film.shots.findIndex((s) =>
+    film.devices.some((d) => !s.hide.includes(d.id) && both.includes(s.slots[d.id] ?? d.slot)),
+  )
+  return startsOf(film)[nth] ?? 0
 }
 /** Frame that shows best what a film is like: of one that tells a story, its first scene with a device in it. */
 export function coverOf(film: Film, fps = FPS) {
@@ -57,19 +91,22 @@ export function drawnFrames(film: Film, fps = FPS): boolean[] {
     return drawn
   })
 }
-type Offsets = Required<Offset>
-const REST: Offsets = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, spin: 0, fold: 0 }
+type Offsets = Required<Offset> & {
+  /** Degrees of `pitch` that it leans with its foot kept where it stands. */
+  stood: number
+}
+const REST: Offsets = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, spin: 0, fold: 0, stood: 0 }
 /** How far each device is from its place. */
 export function offsetAt(shot: Shot, device: string, part: number): Offsets {
   const move = shot.moves[device]
   if (!move) return REST
-  const { start, end } = move
+  const { start, end, stood = [0, 0] } = move
   const [from, to] = [
-    { ...REST, ...move.from },
-    { ...REST, ...move.to },
+    { ...REST, ...move.from, stood: stood[0] },
+    { ...REST, ...move.to, stood: stood[1] },
   ]
   const t = eased(move.ease, end > start ? (part - start) / (end - start) : part >= end ? 1 : 0)
-  const at = (k: keyof Offset) => from[k] + (to[k] - from[k]) * t
+  const at = (k: keyof Offsets) => from[k] + (to[k] - from[k]) * t
   return {
     x: at('x'),
     y: at('y'),
@@ -78,6 +115,7 @@ export function offsetAt(shot: Shot, device: string, part: number): Offsets {
     pitch: at('pitch'),
     spin: at('spin'),
     fold: at('fold'),
+    stood: at('stood'),
   }
 }
 export const plus = (a: Place, b: Offset): Place => ({
@@ -89,11 +127,13 @@ export const plus = (a: Place, b: Offset): Place => ({
   spin: a.spin + b.spin,
 })
 
-/** Along the floor, as x and z: to the right in the picture of a scene, and towards its camera. */
-export function floorAxes(film: Pick<Film, 'shots'>) {
-  const { right, back } = axes(film.shots[0]!.from.yaw, 0)
+/** Along the floor, as x and z: to the right of a camera that looks from some angle, and towards it. */
+export function floorWays(yaw: number) {
+  const { right, back } = axes(yaw, 0)
   return { right: [right[0], right[2]], near: [back[0], back[2]] } as const
 }
+/** The same in the picture of a scene. */
+export const floorAxes = (film: Pick<Film, 'shots'>) => floorWays(film.shots[0]!.from.yaw)
 /** Where a device was moved to, before what it stands on has a say. */
 export function movedTo(film: Pick<Film, 'shots'>, { place, moved }: Pick<FilmDevice, 'place' | 'moved'>): Place {
   if (!moved) return place
@@ -209,13 +249,15 @@ export function wordsFor(words: Words, aspect: number): Words {
   const format = formatOf(aspect)
   return format === 'wide' ? words : { ...words, ...words[format] }
 }
-/** `outline` gives the points of a subject at its place. */
-export function cameraAt(shot: Shot, part: number, aspect: number, outline: (on: string) => readonly Vec[]): Camera {
+/** The camera of a scene at any part of it. `outline` gives the points of a subject at its place, and is asked once. */
+export function cameraIn(shot: Shot, aspect: number, outline: (on: string) => readonly Vec[]) {
   const look = (v: View) => {
     const view = viewFor(v, aspect)
     return cameraFor(view, outline(view.on), aspect)
   }
   const from = look(shot.from)
-  if (!shot.to) return from
-  return between(from, look(shot.to), eased(shot.ease, part))
+  const to = shot.to && look(shot.to)
+  return (part: number): Camera => (to ? between(from, to, eased(shot.ease, part)) : from)
 }
+export const cameraAt = (shot: Shot, part: number, aspect: number, outline: (on: string) => readonly Vec[]) =>
+  cameraIn(shot, aspect, outline)(part)

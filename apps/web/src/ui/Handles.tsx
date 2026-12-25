@@ -1,6 +1,9 @@
-/** What a hand takes hold of on the picture of a realistic mockup: its devices, and a ring and a knob on the one selected. */
+/**
+ * What a hand takes hold of on the picture of a realistic mockup, or on a film that stands still: its devices, and a ring
+ * and a knob on the one selected.
+ */
 import type { Hinge, Stand } from '@storelit/core'
-import { calledIn, canLean, type Film } from '@storelit/films'
+import { calledIn, type Film } from '@storelit/films'
 import type { Mark, Marks } from '@storelit/render/film'
 import { sideAt } from '@storelit/schema'
 import { type CSSProperties, type HTMLAttributes, type PointerEvent, useEffect, useId, useRef, useState } from 'react'
@@ -86,6 +89,14 @@ function onFloor({ across, along }: Mark, [dx, dy]: Point) {
   return { right: (dx * rx + dy * ry) / wide, near: (dy * rx - dx * ry) / deep }
 }
 
+/** The same way along the floor, told by someone who sees it from `degrees` further round. */
+function seenFrom(degrees: number, { right, near }: { right: number; near: number }) {
+  const [sin, cos] = [Math.sin(degrees * rad), Math.cos(degrees * rad)]
+  return { right: right * cos + near * sin, near: near * cos - right * sin }
+}
+/** Within half a turn either way. */
+const wrapped = (n: number) => ((((n + 180) % 360) + 360) % 360) - 180
+
 interface Hold {
   by: keyof typeof said
   /** What the hand is on. */
@@ -103,6 +114,9 @@ interface Hold {
   stand: Stand
   fold: number
   moved: boolean
+  /** Where on the ring the hand was last, and how far it has gone round. */
+  angle: number
+  round: number
 }
 
 export function Handles({
@@ -116,7 +130,11 @@ export function Handles({
   onFold,
   onHold,
   unseen,
+  round = 0,
+  chosenFirst = false,
+  moment = scene.id,
 }: {
+  /** What its devices are taken from, and are called in. */
   scene: Film
   marks: Marks
   /** Width of the picture by its height. */
@@ -134,6 +152,12 @@ export function Handles({
    * just taken away is lost.
    */
   unseen: boolean
+  /** Degrees that the camera has gone round since it saw the devices as `standing` tells their places. */
+  round?: number
+  /** Whether a device is only moved once it is selected, as that may first show another moment. */
+  chosenFirst?: boolean
+  /** What is changed here, where that is not the scene as a whole. */
+  moment?: string
 }) {
   const box = useRef<HTMLFieldSetElement>(null)
   const hold = useRef<Hold>(undefined)
@@ -166,7 +190,7 @@ export function Handles({
   /** Everything that can be taken hold of hears of the hand like this. */
   const held = (by: Hold['by'], mark: Mark) => ({
     onPointerDown(e: PointerEvent<Element>) {
-      if (e.button || hold.current) return
+      if (e.button || hold.current || (chosenFirst && mark.device !== selected)) return
       const { left, top, width } = box.current!.getBoundingClientRect()
       const at: Point = [(e.clientX - left) / width, (e.clientY - top) / width]
       e.currentTarget.setPointerCapture(e.pointerId)
@@ -184,6 +208,8 @@ export function Handles({
         stand: standing.of(mark.device),
         fold: hinges[mark.device]?.now ?? 0,
         moved: false,
+        angle: angleAt(mark, marks.pitch < 30, at),
+        round: 0,
       }
       if (by === 'move') onSelect(mark.device)
     },
@@ -202,14 +228,16 @@ export function Handles({
         return fold(h.id, stepped(h.fold + openedBy(h.mark, [dx / h.wide, dy / h.wide]), e.shiftKey), h.merge)
       if (h.by === 'lean') return standing.lean(h.id, stepped((h.stand.lean ?? 0) + dy * LEANING, e.shiftKey), h.merge)
       if (h.by === 'turn') {
-        const by = angleAt(h.mark, h.low, at) - angleAt(h.mark, h.low, h.at)
-        const to = stepped(h.stand.turn + ((((by + 180) % 360) + 360) % 360) - 180, e.shiftKey)
-        // What lies can be turned on and on.
-        const round = h.stand.turns[1] - h.stand.turns[0] >= 360
-        return standing.turn(h.id, round ? ((((to + 180) % 360) + 360) % 360) - 180 : to, h.merge)
+        const angle = angleAt(h.mark, h.low, at)
+        h.round += wrapped(angle - h.angle)
+        h.angle = angle
+        const to = stepped(h.stand.turn + h.round, e.shiftKey)
+        // What lies can be turned on and on. In a film every round counts, as it goes that way.
+        const isWhole = h.stand.turns[1] - h.stand.turns[0] === 360
+        return standing.turn(h.id, isWhole ? wrapped(to) : clamp(to, ...h.stand.turns), h.merge)
       }
       const past = (n: number) => (Math.abs(n) < STRAIGHT ? 0 : (n - Math.sign(n) * STRAIGHT) / h.wide)
-      const by = onFloor(h.mark, [past(dx), past(dy)])
+      const by = seenFrom(round, onFloor(h.mark, [past(dx), past(dy)]))
       standing.go(h.id, { right: h.stand.right + by.right, near: h.stand.near + by.near }, true, h.merge)
     },
     onLostPointerCapture: letGo,
@@ -269,8 +297,10 @@ export function Handles({
                   if (!way) return
                   e.preventDefault()
                   onSelect(d.id)
+                  if (chosenFirst && d.id !== selected) return
                   const by = e.shiftKey ? STEPS : STEP
-                  standing.nudge(d.id, { right: way[0]! * by, near: way[1]! * by }, `move-${scene.id}-${d.id}`)
+                  const to = seenFrom(round, { right: way[0]! * by, near: way[1]! * by })
+                  standing.nudge(d.id, to, `move-${moment}-${d.id}`)
                 }}
                 {...held('move', m)}
               />
@@ -323,19 +353,19 @@ export function Handles({
                 value={now.turn}
                 ends={now.turns}
                 shown={said.turn(now)}
-                onChange={(v) => standing.turn(mark.device, v, `turn-${scene.id}-${mark.device}`)}
+                onChange={(v) => standing.turn(mark.device, v, `turn-${moment}-${mark.device}`)}
                 {...held('turn', mark)}
               />
-              {canLean(own) && (
+              {now.lean !== undefined && (
                 <Knob
                   name={`Lean ${called?.toLowerCase()}`}
                   icon="lean"
                   above
                   style={placed(mark.top)}
-                  value={now.lean ?? 0}
+                  value={now.lean}
                   ends={now.leans}
                   shown={said.lean(now)}
-                  onChange={(v) => standing.lean(mark.device, v, `lean-${scene.id}-${mark.device}`)}
+                  onChange={(v) => standing.lean(mark.device, v, `lean-${moment}-${mark.device}`)}
                   {...held('lean', mark)}
                 />
               )}

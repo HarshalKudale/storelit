@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
 import { encodePng } from '../../packages/export/src/png'
-import { path, toArea, toDevice, uses } from './pages'
+import { cell, path, toArea, toDevice, uses } from './pages'
 
 /** Every device has captures of its own. Mockups and films are the project's, whatever kits it has. */
 const capture = (name: string, [width, height]: [number, number], blue: number) => {
@@ -60,6 +60,7 @@ test('mockups and films need no kit, and each device shows only captures of its 
   await expect(page.getByRole('region', { name: 'With words' })).toHaveCount(0)
   await page.getByRole('link', { name: 'Hero', exact: true }).click()
   await expect(page.getByRole('region', { name: 'Screens' })).toContainText('pad.png')
+  await cell(page, 'Tablet', 'Turn').click()
   await expect(offered).toHaveCount(1)
   await expect(path(page)).toHaveText(/Cinematics.*Apple iPad Style.*Hero/)
   await toArea(page, 'Store Kits')

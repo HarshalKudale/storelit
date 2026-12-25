@@ -52,6 +52,8 @@ export const LARGEST = 2048
 /** Lights that make up the main one. */
 const LAMPS = 7
 const BLANK = '#c9cad0'
+/** Angles of one device that are remembered. */
+const MANY = 4000
 const rad = Math.PI / 180
 
 export interface Lit extends ScreenOn {
@@ -169,8 +171,10 @@ export interface Posed {
 }
 /** Angles between which a folding phone stays in one layout, for all that it can reach there. */
 const REACHES = { cover: [0, 45, OPENS], inner: [OPENS + 1, 135, 180] } as const
-/** `room` gives what shiny things see in a look, or in none. */
-export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: number) {
+/** Whether a folding phone opens or shuts in a scene. */
+const opensIn = (film: Film, id: string) => film.shots.some(({ moves: { [id]: m } }) => m?.from?.fold || m?.to?.fold)
+/** `room` gives what shiny things see in a look, or in none. With `whole` every folding phone can be opened in any film. */
+export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: number, whole = false) {
   let built: { key: string; set: Built } | undefined
   const dot = new OffscreenCanvas(4, 4).getContext('2d', { willReadFrequently: true })!
   dot.imageSmoothingQuality = 'high'
@@ -230,7 +234,7 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
           whole: !!look,
           fold: spec.fold,
           swings: true,
-          bends: held === spec.id || film.shots.some(({ moves: { [spec.id]: m } }) => m?.from?.fold || m?.to?.fold),
+          bends: whole || held === spec.id || opensIn(film, spec.id),
         },
         light,
         () => {
@@ -576,6 +580,8 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
     rests.set(d, known)
     const key = `${place.yaw}/${place.pitch}/${place.spin}/${d.bent}`
     const found = known.get(key) ?? lowest(d.group, d.hull, place)
+    // One that leans or opens in a film has another for each frame.
+    if (known.size > MANY) known.clear()
     known.set(key, found)
     return found
   }
@@ -654,7 +660,12 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
     pose(film: Film, aspects: Aspects, time: number, aspect: number, screens: Screens, held?: string): Posed {
       const { shots, name: _, devices: all, ...standing } = film
       // How far a device was moved is no part of the set.
-      const kept = all.map(({ moved, fold, ...d }) => [d, d.id === held ? 'held' : fold, aspects[d.id]!.toFixed(4)])
+      const kept = all.map(({ moved, fold, ...d }) => [
+        d,
+        d.id === held ? 'held' : fold,
+        aspects[d.id]!.toFixed(4),
+        !whole && opensIn(film, d.id),
+      ])
       const key = JSON.stringify([standing, kept])
       if (built?.key !== key) {
         clear()
@@ -679,8 +690,8 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
         const offset = offsetAt(shot, id, part)
         const now = plus(place, offset)
         bendAs(d, now, offset.fold)
-        // Rests as it stands, so a device that turns does not bob.
-        put(d.group, now, restOf(d, place))
+        // Rests as it stands, so a device that turns does not bob. One that someone leans keeps its foot down.
+        put(d.group, now, restOf(d, offset.stood ? { ...place, pitch: place.pitch + offset.stood } : place))
         const pictures = d.screens.map((s) => screens[screenOn(id, s.side)])
         // One that has nothing to give way to stays as bright as it is. A hand can open or shut it all the way.
         const ends = !pictures.every(Boolean) ? undefined : id === held ? ([0, 180] as const) : hingeIn(shot, d.spec)

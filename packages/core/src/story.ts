@@ -13,6 +13,7 @@ import {
   shapeOf,
   withLightness,
 } from '@storelit/schema'
+import { goesAlong } from './scenes'
 
 /** What a shot says, in the product's words. */
 export interface Said {
@@ -110,11 +111,11 @@ const shownIn = (film: Film, shot: Shot) => film.devices.filter((d) => !shot.hid
  * out one in the middle would tear the camera away. A scene's name, and the words someone wrote for it, go along with
  * its capture.
  */
-function packed(film: Film, has: (slot: string) => boolean): Shot[] {
+function packed(film: Film, has: (slot: string) => boolean): { shot: Shot; place: string }[] {
   const about = (s: Shot) => {
     const [only, ...more] = shownIn(film, s)
-    // One that goes on with the capture before it has none of its own.
-    if (!only || more.length || (s.follows && !s.slots[only.id])) return undefined
+    // One that goes on with the capture before it is about none, also when someone gave it another.
+    if (!only || more.length || goesAlong(s, only)) return undefined
     return { shape: shapeOf(only.device), slot: slotIn(film, s)! }
   }
   const left = film.shots.filter((s) => {
@@ -123,12 +124,13 @@ function packed(film: Film, has: (slot: string) => boolean): Shot[] {
   })
   return film.shots.flatMap((scene) => {
     const own = about(scene)
-    if (!own) return [scene]
+    const place = scene.id
+    if (!own) return [{ shot: scene, place }]
     const next = left.findIndex((s) => about(s)!.shape === own.shape)
     if (next < 0) return []
     const [taken] = left.splice(next, 1)
     const device = shownIn(film, scene)[0]!.id
-    return [{ ...scene, id: taken!.id, slots: { ...scene.slots, [device]: slotIn(film, taken!)! } }]
+    return [{ shot: { ...scene, id: taken!.id, slots: { ...scene.slots, [device]: slotIn(film, taken!)! } }, place }]
   })
 }
 
@@ -158,18 +160,25 @@ export function toldFor(
   media: Record<string, Asset | undefined>,
   words: (key: string) => string | undefined,
   tap: (shot: string) => { x: number; y: number } | undefined,
-): { film: Film; say: Record<string, Said>; issues: Issue[] } {
+): {
+  film: Film
+  /** Which scene of the film as it was made each shot stands in the place of. */
+  places: string[]
+  say: Record<string, Said>
+  issues: Issue[]
+} {
   const say: Record<string, Said> = {}
   const issues: Issue[] = []
   const note = (rule: string, message: string) => issues.push({ level: 'warning', rule, message })
   const hasLogo = product.assets.some((a) => a.id === product.brand.logoAssetId)
   const shots: Shot[] = []
+  const places: string[] = []
   const wordless: string[] = []
   const alone = new Set<string>()
   /** Whether any capture has words. The name and the logo at the end stand by themselves. */
   let silent = true
   const scenes = packed(film, (slot) => !!media[slot])
-  for (const own of scenes) {
+  for (const { shot: own, place } of scenes) {
     const last = shots.at(-1)
     const shot: Shot =
       own.follows && last ? { ...own, from: last.to ?? last.from, slots: { ...last.slots, ...own.slots } } : own
@@ -204,6 +213,7 @@ export function toldFor(
     // Behind a sweep the camera starts anew, so such a scene can be framed by itself.
     if (shown.length && !next.words && next.enter?.by === 'sweep') alone.add(next.id)
     shots.push(next)
+    places.push(place)
   }
   if (wordless.length)
     note(
@@ -216,7 +226,7 @@ export function toldFor(
     note('faint-words', 'The colour “ink” is hard to read in this film, so some of its words are set in another one.')
   // Without a shot of a device there is no film yet, and `shots` may not be empty.
   const first = (id: string) => shots.find((s) => !s.hide.includes(id))?.slots[id]
-  if (!shots.some((s) => slotIn(film, s))) return { film, say, issues }
+  if (!shots.some((s) => slotIn(film, s))) return { film, places: film.shots.map((s) => s.id), say, issues }
   return {
     film: {
       ...film,
@@ -225,6 +235,7 @@ export function toldFor(
       // A device has the shape of its own capture, so that is the first one it shows.
       devices: film.devices.map((d) => ({ ...d, slot: first(d.id) ?? d.slot })),
     },
+    places,
     say,
     issues,
   }

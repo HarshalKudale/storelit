@@ -1,9 +1,10 @@
 /** Draws and writes films. The interface, scripts and later the command line all come through here. */
 
-import type { Faults, Looked, Said } from '@storelit/core'
+import { type Faults, type Fitted, heldInWords, type Looked, type Said } from '@storelit/core'
 import { encodePng } from '@storelit/export'
 import { openRecording, type Recording, writeFilm } from '@storelit/export/video'
 import {
+  beginsAt,
   eased,
   type Film,
   FORMATS,
@@ -23,6 +24,7 @@ import { blankPicture, DROP } from './blank'
 import { clashesOf, outliner } from './clash'
 import { createExaminer, type Examiner, faultsOf, type Spot } from './faults'
 import type { Point } from './geometry'
+import { createLimits } from './limits'
 import type { Mark, Marks } from './marks'
 import { type ScreenPicture, type Screens, screenOn } from './sets'
 import { createStage } from './stage'
@@ -37,6 +39,8 @@ export const openMedia = async (file: Blob): Promise<Media> =>
 
 export interface FilmJob {
   film: Film
+  /** The film before anyone moved anything in it, where someone did. What does not fit goes back towards it. */
+  base?: Film
   /** Slot to the key of its media. */
   slots: Record<string, string>
   /** Slot to the second its recording starts at. */
@@ -73,15 +77,6 @@ function touched(ctx: OffscreenCanvasRenderingContext2D, x: number, y: number, u
   ctx.arc(x, y, unit * (0.06 + 0.13 * eased('out', part)), 0, Math.PI * 2)
   ctx.stroke()
 }
-/** Second of the film at which a slot's recording starts: with the film, or in a story with its own scene. */
-const begins = (film: Film, slot: string) => {
-  if (!film.story) return 0
-  const nth = film.shots.findIndex((s) =>
-    film.devices.some((d) => !s.hide.includes(d.id) && (s.slots[d.id] ?? d.slot) === slot),
-  )
-  return startsOf(film)[nth] ?? 0
-}
-
 /** `traced` follows real light: about a second a frame, and only with WebGPU. `quick` is for the screen. */
 export type Light = 'quick' | 'traced'
 export interface FrameSize {
@@ -104,10 +99,15 @@ export function filmDrawer(media: (key: string) => Media | undefined, tracing?: 
   let stage: ReturnType<typeof createStage> | undefined
   let tracer: Tracer | undefined
   let examiner: Examiner | undefined
+  let limits: ReturnType<typeof createLimits> | undefined
+  /** Films as they were made to fit, the last ones used at the end. */
+  const fitted = new Map<string, Fitted>()
   let sheet: OffscreenCanvas | undefined
   /** The picture with everything that lies over it, and the one below where that rests. */
   let over: OffscreenCanvas | undefined
   let resting: { key: string; canvas: OffscreenCanvas } | undefined
+  /** The moment that was drawn last shows words and no device. */
+  let bare = false
   /** One device's capture at a moment. In a film with words it may slide in over the one before, and show a tap. */
   function moving(
     { film }: FilmJob,
@@ -155,7 +155,7 @@ export function filmDrawer(media: (key: string) => Media | undefined, tracing?: 
     const find = (slot: string) => {
       const key = slots[slot]
       const found = key === undefined ? undefined : media(key)
-      return key !== undefined && found ? { key, found, start: (starts[slot] ?? 0) - begins(film, slot) } : undefined
+      return key !== undefined && found ? { key, found, start: (starts[slot] ?? 0) - beginsAt(film, slot) } : undefined
     }
     const shownBy = async ({ found, key, start }: NonNullable<ReturnType<typeof find>>): Promise<ScreenPicture> => {
       if ('image' in found) {
@@ -260,10 +260,39 @@ export function filmDrawer(media: (key: string) => Media | undefined, tracing?: 
     }
     return aspects
   }
+  /** A film as it is drawn: what someone moved goes no further than there is room. */
+  function fit(job: FilmJob): Fitted {
+    const { film, base } = job
+    if (!base) return { film, held: [], stuck: [] }
+    const aspects = aspectsOf(job)
+    const key = JSON.stringify([film, base, aspects])
+    const known = fitted.get(key)
+    limits ??= createLimits()
+    const now = known ?? limits.settle({ film, base }, aspects)
+    fitted.delete(key)
+    fitted.set(key, now)
+    if (fitted.size > 6) fitted.delete(fitted.keys().next().value!)
+    return now
+  }
+  const inPlace = (job: FilmJob): FilmJob => (job.base ? { ...job, film: fit(job).film } : job)
   return {
+    /** The film as it is drawn, and what had to go back for that. */
+    fit,
+    /**
+     * One movement on its way from how it is to how someone wants it, as far as it gets. With `slide` it goes on along
+     * what is in the way. A film that is laid out for another screen by that is not on the way: there it is made to fit.
+     */
+    reach(from: FilmJob, to: FilmJob, what: string, slide: boolean): Film {
+      const base = to.base ?? from.base
+      const [now, next] = [fit(from).film, to.film]
+      const isAlike = now.id === next.id && now.devices.every((d, i) => d.fold === next.devices[i]?.fold)
+      if (!base || !isAlike) return fit(to).film
+      limits ??= createLimits()
+      return limits.reach(now, next, base, aspectsOf(to), what, slide)
+    },
     /** Where every screen's device is in a picture of this width / height, the nearest first. See `outliner`. */
-    outlines(job: FilmJob, time: number, ratio: number): { slot: string; outline: Point[] }[] {
-      const { film } = job
+    outlines(job: FilmJob, time: number, ratio: number): { device: string; slot: string; outline: Point[] }[] {
+      const { film } = inPlace(job)
       const { shot } = shotAt(film, time)
       const devices = outliner(film, aspectsOf(job))
       try {
@@ -273,7 +302,7 @@ export function filmDrawer(media: (key: string) => Media | undefined, tracing?: 
           .map(({ device, fold, outline }) => {
             const slot = shot.slots[device] ?? film.devices.find((d) => d.id === device)!.slot
             // Of a folding phone the screen that is on at that moment.
-            return { slot: fold === undefined ? slot : slotBy(slot, sideAt(fold)), outline }
+            return { device, slot: fold === undefined ? slot : slotBy(slot, sideAt(fold)), outline }
           })
       } finally {
         devices.clear()
@@ -281,15 +310,22 @@ export function filmDrawer(media: (key: string) => Media | undefined, tracing?: 
     },
     /** What is wrong with a studio picture in these shapes, or where words of a film meet a device. */
     faults(job: FilmJob, formats: readonly FormatId[]): Faults {
-      const { film } = job
+      const { film, held } = fit(job)
       const aspects = aspectsOf(job)
       if (!film.kit)
         return {
           seen: [],
-          problems: clashesOf(film, aspects, formats).map(
-            ({ format, shot, device, at }) =>
-              `${format}: "${device}" comes into the words of shot "${shot}" at ${at.toFixed(1)} s. Move one of them, or let the words come later.`,
-          ),
+          problems: [
+            ...heldInWords(
+              film.shots.map((s) => s.id),
+              held,
+            ),
+            // Only films with words have something to come into.
+            ...(isWorded(film) ? clashesOf(film, aspects, formats) : []).map(
+              ({ format, shot, device, at }) =>
+                `${format}: "${device}" comes into the words of shot "${shot}" at ${at.toFixed(1)} s. Move one of them, or let the words come later.`,
+            ),
+          ],
         }
       return faultsOf(
         film,
@@ -312,11 +348,13 @@ export function filmDrawer(media: (key: string) => Media | undefined, tracing?: 
       examiner ??= createExaminer()
       return examiner.go(job.film, aspectsOf(job), device, to, slide)
     },
-    /** Where the devices are in the studio picture that was drawn last in quick light, and where to take hold of them. */
-    marks: () => stage?.marks(),
+    /** Where the devices are in the picture that was drawn last in quick light, and where to take hold of them. */
+    marks: () => (bare ? { yaw: 0, pitch: 0, devices: [] } : stage?.marks()),
     /** The canvas is reused by the next call. */
-    async draw(job: FilmJob, time: number, size: FrameSize): Promise<OffscreenCanvas> {
+    async draw(wanted: FilmJob, time: number, size: FrameSize): Promise<OffscreenCanvas> {
+      const job = inPlace(wanted)
       const { film, say = {}, logo } = job
+      bare = !!restingShot(film, time)
       if (!isWorded(film)) return picture(job, time, size)
       const { shot } = shotAt(film, time)
       // Letters have smooth edges by themselves, so they are drawn in the size asked for, on the finer picture made smaller.
@@ -351,6 +389,8 @@ export function filmDrawer(media: (key: string) => Media | undefined, tracing?: 
       tracer = undefined
       examiner?.clear()
       examiner = undefined
+      limits?.clear()
+      limits = undefined
     },
   }
 }

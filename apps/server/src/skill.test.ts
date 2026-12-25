@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs'
-import { applyChange } from '@storelit/core'
+import { type At, applyChange, applyChangeAt, describeAt, readAddress } from '@storelit/core'
 import { films, parseFilm, scenes } from '@storelit/films'
 import { kits, MOCKUPS } from '@storelit/kits'
 import { anglesOf, DEVICE_IDS, foldingCapture, foldingOf, OPENS, parseProduct, SCHEMA_VERSION } from '@storelit/schema'
@@ -55,6 +55,31 @@ describe('the skill', () => {
       cinematics: {},
     })
     expect(applyChange(product, JSON.parse(change!)).brand.primary).toBe('#2f6b4a')
+  })
+  it('shows movements of a film that the app takes', () => {
+    const [, address, change] =
+      read('changes.md').match(/storelit set Loam (cinematics\S+) '(\{ "keys": \{\n[\s\S]+?\n\} \})'/) ?? []
+    const product = parseProduct({
+      id: 'p',
+      schemaVersion: SCHEMA_VERSION,
+      revision: 0,
+      name: 'Loam',
+      tagline: '',
+      types: ['android'],
+      brand: { primary: '#112233', accent: '#445566' },
+      assets: [],
+      documents: {},
+      cinematics: {},
+    })
+    const at = readAddress(address!) as At
+    const { keys } = describeAt(applyChangeAt(product, at, JSON.parse(change!)), at) as {
+      keys: Record<string, Record<string, object>>
+    }
+    expect(keys['close.start']!.camera).toMatchObject({ orbit: -30, zoom: 140 })
+    expect(keys['close.end']).toMatchObject({
+      camera: { orbit: 10, zoom: 80, ease: 'settle' },
+      phone: { turn: 20, at: 1.5 },
+    })
   })
   it('gives sizes for folding phones that are recognised', () => {
     const text = read('capture.md')

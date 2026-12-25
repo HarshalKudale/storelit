@@ -61,9 +61,46 @@ export async function selectDevice(page: Page, name: string) {
 /** What the selected device shows, and the captures that it could. A folding phone has two of them. */
 export const screenOf = (page: Page, which: 'Screen' | 'Outer screen' | 'Inner screen' = 'Screen') =>
   page.getByRole('region', { name: which, exact: true })
+/** The row of screens below a film, and one device in one of its scenes. */
+export const screensRow = (page: Page) => page.getByRole('region', { name: 'Screens' })
+export const cell = (page: Page, device: string, scene: string) =>
+  screensRow(page).getByRole('button', { name: new RegExp(`^${device} in ${scene}:`) })
+/** The row of what the camera or a device of a film does, and the keyframe at one end of that in a scene. */
+export const movesRow = (page: Page, what: string) =>
+  page.getByRole('region', { name: `${what} movements`, exact: true })
+export const keyframe = (page: Page, what: string, scene: string, end?: 'start' | 'end') =>
+  movesRow(page, what).getByRole('button', { name: new RegExp(`^${what} in ${scene}${end ? `, ${end}` : ''}:`) })
 /** One of the numbers of where the selected device stands, or how far it is open. */
-export const number = (page: Page, name: 'Turn' | 'Lean back' | 'Sideways' | 'Forward' | 'Opened') =>
-  page.getByRole('spinbutton', { name, exact: true })
+export const number = (
+  page: Page,
+  name:
+    | 'Turn'
+    | 'Lean back'
+    | 'Spin'
+    | 'Sideways'
+    | 'Forward'
+    | 'Up'
+    | 'Opened'
+    | 'Orbit'
+    | 'Height'
+    | 'Zoom'
+    | 'Ends at',
+) => page.getByRole('spinbutton', { name, exact: true })
+/** The middle of what is seen of a device on the picture, where nothing else can be meant. */
+export const middleOf = (page: Page, name: string) =>
+  onPicture(page)
+    .getByRole('button', { name, exact: true })
+    .evaluate((e): [number, number] => {
+      const { left, top, width, height } = e.getBoundingClientRect()
+      const all = getComputedStyle(e)
+        .clipPath.match(/-?[\d.]+(?=%)/g)!
+        .map((n) => Math.min(100, Math.max(0, Number(n))) / 100)
+      const mean = (from: number) => {
+        const its = all.filter((_, i) => i % 2 === from)
+        return its.reduce((a, b) => a + b, 0) / its.length
+      }
+      return [left + width * mean(0), top + height * mean(1)]
+    })
 export async function setTo(field: Locator, n: number) {
   await field.fill(String(n))
   await field.press('Enter')

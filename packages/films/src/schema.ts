@@ -210,6 +210,11 @@ export const Shot = z.strictObject({
         /** The part of the shot it moves in. */
         start: z.number().min(0).max(1).default(0),
         end: z.number().min(0).max(1).default(1),
+        /**
+         * Degrees of its `pitch` at both ends that it leans with its foot kept where it stands. What leans otherwise turns
+         * about its middle.
+         */
+        stood: z.tuple([z.number(), z.number()]).optional(),
       }),
     )
     .default({}),

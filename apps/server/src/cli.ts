@@ -20,9 +20,11 @@ import {
   devicesOf,
   emptyDocument,
   type Faults,
+  type Fitted,
   filmDocument,
   filmOf,
   hasScreen,
+  heldInWords,
   inForce,
   inside,
   isAddress,
@@ -55,6 +57,7 @@ import {
   sceneOf,
   shapeOfAsset,
   slugOf,
+  stuckInWords,
   templateOf,
   templatesOf,
   textsOf,
@@ -123,6 +126,7 @@ Projects
   copy <project>                    A second project beside it, with the same files and settings.
   show <project> [address]          What is in it and what it can make. With an address, what is there: the presets for
                                    a device, or everything that can be changed in one of them, with its limits.
+                                   --scene <id> adds how far everything in one scene of a film can go.
   set <project> [address] <change>  Change its data. <change> is JSON, a JSON file, or - for standard input. With an
                                    address it is about that preset on that device, and no other.
 
@@ -177,6 +181,7 @@ const OPTIONS = {
   samples: { type: 'string' },
   still: { type: 'string' },
   picture: { type: 'string' },
+  scene: { type: 'string' },
   to: { type: 'string' },
 } as const
 
@@ -419,6 +424,17 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
   /** What is wrong with a scene, or with a film that has words, seen by the page that draws it. */
   const faultsIn = async (product: Product, planned: PlannedFilm) =>
     (await browser()).ask<Faults>({ do: 'faults', product, planned, formats: planned.files.map((f) => f.format) })
+  /** A film as it is drawn, where someone moved something in it: less far than asked for, if something is in the way. */
+  const fitted = async (product: Product, planned: PlannedFilm) =>
+    planned.job.base ? (await browser()).ask<Fitted>({ do: 'fit', product, planned }) : undefined
+  /** The same at an address, with the plan it is about. */
+  const fittedAt = async (product: Product, asked: At) => {
+    const at = laidOut(product, asked)
+    if (!('shots' in at.made) || at.made.kit) return undefined
+    const there = inside(product, at)
+    const planned = planFilm(there, at.made, filmDocument(there))
+    return { planned, fitted: await fitted(there, planned) }
+  }
   /** Whether a film or realistic mockup can be made here. */
   function ready(planned: PlannedFilm, page: Hidden) {
     const { film } = planned.job
@@ -636,13 +652,24 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
         'The change',
       )
       const own = await mine()
-      const product = await change(id, (p) =>
-        address ? applyChangeAt(p, wholeAddress(address, own, p), input, own) : applyChange(p, input, own),
-      )
+      const make = (p: Product) =>
+        address ? applyChangeAt(p, wholeAddress(address, own, p), input, own) : applyChange(p, input, own)
+      const moves = typeof input === 'object' && input && ('keys' in input || 'seen' in input)
+      if (address && moves) {
+        const next = make((await store.open(id)).product)
+        const { planned, fitted: seen } = (await fittedAt(next, wholeAddress(address, own, next))) ?? {}
+        if (planned && seen?.stuck.length) stop(stuckInWords(planned.places, seen.stuck).join('\n'))
+      }
+      const product = await change(id, make)
       const s = summary(product, folder)
       if (address) {
         const at = wholeAddress(address, own, product)
-        give({ saved: true, now: describeAt(product, at) }, `Saved for ${addressOf(at)}.`)
+        const now = moves ? await fittedAt(product, at) : undefined
+        const held = now?.fitted ? heldInWords(now.planned.places, now.fitted.held) : []
+        give(
+          { saved: true, now: describeAt(product, at, { fitted: now?.fitted }) },
+          [`Saved for ${addressOf(at)}.`, ...held].join('\n'),
+        )
       } else give({ saved: true, project: s }, 'Saved.')
       return 0
     }
@@ -661,7 +688,7 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
           const run = filmRun(product, own)
           const film = describeFilm(run)
           bad ||= !!film.problem
-          const faults = run.job.say && !film.problem ? (await faultsIn(product, run)).problems : []
+          const faults = (run.job.say || run.job.base) && !film.problem ? (await faultsIn(product, run)).problems : []
           return { kit: id, ...film, faults }
         }
         const { kit, template, doc, planned: kitPlan } = kitRun(product, id, own)
@@ -1065,8 +1092,15 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
       ? (await page.ask<Looked>({ do: 'look', product: there, planned, formats: planned!.files.map((f) => f.format) }))
           .room
       : undefined
-    const found = { ...describeAt(product, { kit, device, made }, room), link: `${link}/${addressOf(at)}` }
+    const isFilm = 'shots' in at.made && !at.made.kit
+    if (o.scene && !isFilm) stop(`--scene goes with films only, and ${addressOf(at)} is a mockup.`)
+    const { fitted: drawn } = (await fittedAt(product, at)) ?? {}
+    const found = {
+      ...describeAt(product, { kit, device, made }, { room, fitted: drawn, scene: o.scene }),
+      link: `${link}/${addressOf(at)}`,
+    }
     const { devices, link: _, address: __, name, ...others } = found as typeof found & Record<string, unknown>
+    const parts = ('scenes' in found && found.scenes) || []
     const words = (v: unknown): string =>
       typeof v !== 'object' || v === null
         ? String(v ?? 'none')
@@ -1082,7 +1116,43 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
       [
         `${addressOf(at)}  ${name}`,
         ...Object.entries(devices).map(([id, d]) => `  ${id}: ${words(d)}`),
-        ...Object.entries(others).map(([k, v]) => `  ${k}: ${words(v)}`),
+        ...Object.entries(others).flatMap(([k, v]) =>
+          ['scenes', 'keys', 'limits', 'held'].includes(k) ? [] : [`  ${k}: ${words(v)}`],
+        ),
+        ...(parts.length ? ['  scenes, with what each screen shows:'] : []),
+        ...parts.map(({ id, screens, starts, own, ...when }) => {
+          const time =
+            'at' in when
+              ? `${when.at} to ${Math.round((when.at + when.seconds) * 100) / 100} s`
+              : 'left out, as it has no capture'
+          const shown = Object.entries(screens).map(([device, file]) => {
+            const from = starts?.[device] ? ` from second ${starts[device]}` : ''
+            return `${device} ${file ?? 'nothing'}${from}${own?.includes(device) ? ' for this scene alone' : ''}`
+          })
+          return `    ${id} (${time}): ${shown.join(', ')}`
+        }),
+        ...('keys' in found
+          ? [
+              '  keys, with where everything is at them:',
+              ...Object.entries(found.keys ?? {}).flatMap(([name, all]) =>
+                Object.entries(all).map(([what, values]) => `    ${name}: ${what} ${words(values)}`),
+              ),
+            ]
+          : []),
+        ...('limits' in found && found.limits
+          ? [
+              `  how far it goes in ${o.scene}:`,
+              ...Object.entries(found.limits).flatMap(([name, all]) =>
+                Object.entries(all).map(
+                  ([what, parts]) =>
+                    `    ${name}: ${what} ${Object.entries(parts)
+                      .map(([part, [least, most]]) => `${part} ${least} to ${most}`)
+                      .join(', ')}`,
+                ),
+              ),
+            ]
+          : []),
+        ...('held' in found && found.held ? found.held.map((h) => `  LOOK: ${h}`) : []),
         `  ${found.link}`,
       ].join('\n'),
     )

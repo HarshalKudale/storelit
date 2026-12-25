@@ -1,6 +1,6 @@
 import { resolve } from 'node:path'
 import { expect, type Locator, type Page, test } from '@playwright/test'
-import { screenOf, selectDevice, toArea, toDevice, uses } from './pages'
+import { cell, screenOf, selectDevice, toArea, toDevice, uses } from './pages'
 
 /** Files dragged in from outside, as the browser tells of them when a file manager does it. */
 async function fromOutside(page: Page) {
@@ -261,7 +261,7 @@ test('a recording dropped on a film plays in it, and the film waits meanwhile', 
   const name = await film.getAttribute('aria-label')
   const at = await point(film, 0.02, 0.02)
   await files.over(['recordings/phone.mp4'], at, () =>
-    expect(note(page)).toHaveText('Drop to show it on Phone 1', { timeout: 1 }),
+    expect(note(page)).toHaveText('Drop to show it on the phone in “Rest”', { timeout: 1 }),
   )
   await expect(page.getByRole('slider', { name: 'Time' })).toBeDisabled()
   await files.drop(['recordings/phone.mp4'], at)
@@ -269,7 +269,10 @@ test('a recording dropped on a film plays in it, and the film waits meanwhile', 
   await expect(page.getByRole('slider', { name: 'Time' })).toBeEnabled()
   // The same film as before, though others lack nothing now either.
   await expect(film).toHaveAttribute('aria-label', name!)
-  await expect(page.getByRole('region', { name: 'Screens' })).toContainText('Starts at')
+  // It is what that scene shows now, and the panel is about it.
+  await expect(cell(page, 'Phone', 'Rest')).toHaveAccessibleName(/phone\.mp4, chosen for this scene/)
+  await expect(cell(page, 'Phone', 'Turn')).toHaveAccessibleName(/phone\.mp4$/)
+  await expect(page.getByLabel('Starts at')).toBeVisible()
   await expect(page.getByText(/^This film needs/)).toHaveCount(0)
 })
 

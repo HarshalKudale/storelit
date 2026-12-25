@@ -1,33 +1,25 @@
 /** What the editors of films and of realistic mockups share. */
+import { type FilmChanges, type PlannedFilm, placeOfSlot, WORD_RULES } from '@storelit/core'
 import {
-  type At,
-  type FilmChanges,
-  isVideo,
-  mayBeOn,
-  onScreen,
-  type PlannedFilm,
-  placeOfSlot,
-  WORD_RULES,
-} from '@storelit/core'
-import { bothBy, calledIn, coloursOf, type Film, FPS, LOOK_NAMES, looksOf, sideOf } from '@storelit/films'
-import { type DeviceId, deviceBy, type FilmDocument, shapeOf } from '@storelit/schema'
+  aloneIn,
+  bothBy,
+  calledIn,
+  coloursOf,
+  type Film,
+  FPS,
+  LOOK_NAMES,
+  looksOf,
+  shotAt,
+  sideOf,
+  slotAlone,
+} from '@storelit/films'
+import { deviceBy, type FilmDocument } from '@storelit/schema'
 import { useRef, useState } from 'react'
 import { filmWorker } from '../worker/film'
 import type { Aim, Pointed } from './Drop'
 import { useHere } from './here'
-import { Picker } from './Picker'
-import { Hinge } from './Preset'
 import { Section } from './parts'
-import { Thumb } from './Thumb'
-import { toAssets } from './Tray'
-
-/** By the kind of device that is there now, which need not be the one that the slot was named after. */
-const slotName = (slot: string, on?: DeviceId) => {
-  const [made, n] = slot.split('.')
-  const kind = on ? shapeOf(on) : made
-  if (kind === 'cover' || kind === 'inner') return `${kind === 'cover' ? 'Outer' : 'Inner'} screen ${n}`
-  return `${kind![0]!.toUpperCase()}${kind!.slice(1)} ${n}`
-}
+import { sceneName } from './Timeline'
 
 export type Change = (patch: (d: FilmChanges) => FilmChanges, merge?: string) => void
 
@@ -36,6 +28,8 @@ export type Change = (patch: (d: FilmChanges) => FilmChanges, merge?: string) =>
  * A story leaves out scenes, so the slot is looked up in the whole one.
  */
 const placeIn = (film: Film, slot: string) => {
+  const alone = aloneIn(slot)
+  if (alone) return film.devices.find((d) => d.id === alone.device)!
   const both = bothBy(slot)
   return film.devices.find((d) => both.includes(d.slot) || film.shots.some((s) => both.includes(s.slots[d.id] ?? '')))!
 }
@@ -47,19 +41,9 @@ const deviceOf = (film: Film, drawn: Film, slot: string) => {
   return side ? deviceBy(device, side) : device
 }
 
-/** Which slot is being changed, and what puts another capture on it. */
-export function useScreens(film: Film, slots: string[], change: Change) {
-  const [picked, setPicked] = useState('')
-  const slot = slots.includes(picked) ? picked : slots[0]!
-  /** null leaves the screen empty, undefined fills it automatically. */
-  const assign = (id: string | null | undefined) =>
-    change((d) => {
-      const key = onScreen(film, slot)
-      const { [key]: _, ...rest } = d.slots
-      return { ...d, slots: id === undefined ? rest : { ...rest, [key]: id } }
-    })
-  return { slot, setPicked, assign }
-}
+/** What people call a screen of a film: "phone in “Close”". */
+export const screenName = (film: Film, slot: string) =>
+  `the ${calledIn(placeIn(film, slot))} in “${sceneName(aloneIn(slot)!.scene)}”`
 
 type Outlines = Awaited<ReturnType<ReturnType<typeof filmWorker>['outlines']>>
 /** Whether a point lies in a shape without dents. */
@@ -73,11 +57,11 @@ const inside = (shape: Outlines[number]['outline'], x: number, y: number) =>
 const slotAt = (list: Outlines, x: number, y: number) => list.find(({ outline }) => inside(outline, x, y))?.slot
 
 /**
- * What a drop on the picture is for: the device under the pointer, or the screen whose row in the settings is, else the one
- * that is selected. The picture is found by its `data-stage`, and says in `data-frame` which moment of the film it is.
+ * What a drop on the picture is for: the device under the pointer, or the screen that is there in a row or in the settings, else
+ * the one that is selected. The picture is found by its `data-stage`, and says in `data-frame` which moment of the film it is.
  * Where its devices are takes a moment to be known, longer than some people need to drop a file.
  */
-export function useStageAim(film: Film, { job }: PlannedFilm, slot: string, doc: FilmDocument) {
+export function useStageAim(film: Film, { job }: PlannedFilm, selected: () => string, doc: FilmDocument) {
   const [seen, setSeen] = useState<{ key: string; list: Outlines }>({ key: '', list: [] })
   const asked = useRef<{ key: string; list: Promise<Outlines> }>({ key: '', list: Promise.resolve([]) })
   /** Measured when something is dragged, and again only once the picture is another one. */
@@ -87,7 +71,14 @@ export function useStageAim(film: Film, { job }: PlannedFilm, slot: string, doc:
     const key = JSON.stringify([job, time, (width / height).toFixed(3)])
     if (asked.current.key !== key) {
       // Without them a drop is for the selected screen.
-      const list = Promise.resolve(filmWorker().outlines(job, time, width / height)).catch((): Outlines => [])
+      const list = Promise.resolve(filmWorker().outlines(job, time, width / height))
+        // In a film a drop is for the scene on show, and for no other.
+        .then((all) =>
+          film.kit
+            ? all
+            : all.map((o) => ({ ...o, slot: slotAlone(o.slot, shotAt(job.film, time).shot.id, o.device) })),
+        )
+        .catch((): Outlines => [])
       asked.current = { key, list }
       void list.then((list) => asked.current.key === key && setSeen({ key, list }))
     }
@@ -108,10 +99,10 @@ export function useStageAim(film: Film, { job }: PlannedFilm, slot: string, doc:
     const y = (clientY - top - (height - (wide * stage.height) / stage.width) / 2) / wide
     return list instanceof Promise ? list.then((l) => slotAt(l, x, y)) : slotAt(list, x, y)
   }
-  const made = (on = slot): Aim & { slot: string } => ({
+  const made = (on = selected()): Aim & { slot: string } => ({
     key: on,
     slot: on,
-    name: film.kit ? `the ${calledIn(placeIn(film, on))}` : slotName(on, deviceOf(film, job.film, on)),
+    name: film.kit ? `the ${calledIn(placeIn(film, on))}` : screenName(job.film, on),
     target: {
       on: 'film',
       film,
@@ -217,20 +208,7 @@ export function Look({
 }
 
 /** Second at which the recording on a screen starts. */
-export function StartsAt({
-  film,
-  planned,
-  slot,
-  change,
-}: {
-  film: Film
-  planned: PlannedFilm
-  slot: string
-  change: Change
-}) {
-  const asset = planned.media[slot]
-  const key = onScreen(film, slot)
-  if (!asset || !isVideo(asset)) return null
+export function StartsAt({ second, onChange }: { second: number; onChange(second: number): void }) {
   return (
     <label className="flex items-center gap-1 text-[11px] text-dim">
       Starts at
@@ -239,11 +217,8 @@ export function StartsAt({
         min={0}
         step={0.5}
         className="w-14 rounded border border-line bg-app px-1"
-        value={planned.job.starts[slot] ?? 0}
-        onChange={(e) => {
-          const start = { asset: asset.id, at: Math.max(0, Number(e.target.value) || 0) }
-          change((d) => ({ ...d, starts: { ...d.starts, [key]: start } }), key)
-        }}
+        value={second}
+        onChange={(e) => onChange(Math.max(0, Number(e.target.value) || 0))}
       />
       s
     </label>
@@ -262,96 +237,5 @@ export function Notes({ planned }: { planned: PlannedFilm }) {
         </p>
       ))}
     </Section>
-  )
-}
-
-/** The settings of a film: light, colours, screens and hinges. */
-export function Settings({
-  at,
-  film,
-  planned,
-  doc,
-  slots,
-  slot,
-  change,
-  pick,
-  assign,
-}: {
-  at: At
-  film: Film
-  planned: PlannedFilm
-  doc: FilmDocument
-  slots: string[]
-  slot: string
-  change: Change
-  /** Chooses the slot whose captures are offered. */
-  pick(slot: string): void
-  assign(id: string): void
-}) {
-  const { product } = useHere()
-  const captures = product.assets.filter((a) => a.kind !== 'logo')
-  return (
-    <>
-      <Look film={film} planned={planned} doc={doc} change={change} />
-      <Section title="Screens">
-        {slots.map((s) => {
-          const asset = planned.media[s]
-          const key = onScreen(film, s)
-          const device = deviceOf(film, planned.job.film, s)
-          const name = slotName(s, device)
-          const place = placeOfSlot(film, doc, s)
-          const usable = s === slot ? captures.filter((a) => mayBeOn(product, a, place)) : []
-          return (
-            <div key={s} data-slot={s} className="space-y-1.5">
-              <div className={`flex gap-2 rounded-lg p-1.5 text-[11px] ${s === slot ? 'bg-picked' : 'bg-head'}`}>
-                <button
-                  type="button"
-                  aria-label={`Change ${name}`}
-                  aria-pressed={s === slot}
-                  className="shrink-0 cursor-pointer rounded bg-sunk"
-                  onClick={() => {
-                    pick(s)
-                    toAssets()
-                  }}
-                >
-                  {asset ? <Thumb asset={asset} className="h-14 w-14" /> : <span className="block h-14 w-14" />}
-                </button>
-                <div className="min-w-0 grow space-y-1">
-                  <b className="block">{name}</b>
-                  <span className="block truncate text-dim">{asset?.name ?? (film.story ? 'Left out' : 'Empty')}</span>
-                  <StartsAt film={film} planned={planned} slot={s} change={change} />
-                  {key in doc.slots && (
-                    <button
-                      type="button"
-                      className="cursor-pointer underline"
-                      onClick={() =>
-                        change((d) => {
-                          const { [key]: _, ...rest } = d.slots
-                          return { ...d, slots: rest }
-                        })
-                      }
-                    >
-                      Automatic
-                    </button>
-                  )}
-                  {film.story && asset && (
-                    <button
-                      type="button"
-                      className="ml-2 cursor-pointer underline first-of-type:ml-0"
-                      onClick={() => change((d) => ({ ...d, slots: { ...d.slots, [key]: null } }))}
-                    >
-                      Leave out
-                    </button>
-                  )}
-                </div>
-              </div>
-              {s === slot && <Picker assets={usable} all={captures} used={asset?.id} device={device} onPick={assign} />}
-            </div>
-          )
-        })}
-      </Section>
-      <Hinge at={at} hinges={planned.hinges} />
-      <Notes planned={planned} />
-    </>
   )
 }

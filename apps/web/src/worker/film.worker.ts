@@ -104,10 +104,13 @@ const api = {
   /** For the screen: a quarter of the work of an exported frame, with slightly plainer edges. */
   frame: (job: FilmJob, time: number, width: number, height: number) =>
     inTurn(() => preview(drawer, job, time, { width, height })),
-  /** A realistic mockup to work on: with it comes where its devices are in it, and where to take hold of them. */
-  staged: (job: FilmJob, width: number, height: number) =>
+  /**
+   * A realistic mockup to work on, or a moment of a film: with it comes where its devices are in it, and where to take
+   * hold of them.
+   */
+  staged: (job: FilmJob, width: number, height: number, time = 0) =>
     inTurn(async () => {
-      const bitmap = await bitmapOf(drawer, job, 0, { width, height })
+      const bitmap = await bitmapOf(drawer, job, time, { width, height })
       return transfer({ bitmap, marks: drawer.marks() }, [bitmap])
     }),
   /** The same for the list of films, once nothing else is asked for. */
@@ -126,6 +129,16 @@ const api = {
   go: async (job: FilmJob, device: string, to: Spot, slide: boolean) => {
     await modelsReady()
     return drawer.go(job, device, to, slide)
+  },
+  /** A film as it is drawn, and what had to go back for that. Nor is this, for the same reason. */
+  fit: async (job: FilmJob) => {
+    await modelsReady()
+    return drawer.fit(job)
+  },
+  /** One movement of a film on its way to where a hand wants it, as far as it gets. */
+  reach: async (from: FilmJob, to: FilmJob, what: string, slide: boolean) => {
+    await modelsReady()
+    return drawer.reach(from, to, what, slide)
   },
   faults: (job: FilmJob, formats: FormatId[]) => inTurn(async () => drawer.faults(job, formats)),
   /** What is wrong with a realistic mockup, and how far its devices can be moved. */

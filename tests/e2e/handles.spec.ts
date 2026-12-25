@@ -1,6 +1,6 @@
 import { readdirSync } from 'node:fs'
 import { expect, type Page, test } from '@playwright/test'
-import { number, onPicture, path, selectDevice, toArea, toDevice } from './pages'
+import { middleOf, number, onPicture, path, selectDevice, toArea, toDevice } from './pages'
 
 /** Taking hold of the devices of a realistic mockup, by mouse, finger and keyboard. */
 
@@ -18,21 +18,6 @@ async function open(page: Page, device: string, preset: string) {
   await toDevice(page, 'Mockups', device, preset)
   await expect(onPicture(page)).toBeVisible({ timeout: 120_000 })
 }
-/** The middle of what is seen of a device, where nothing else can be meant. */
-const middleOf = (page: Page, name: string) =>
-  onPicture(page)
-    .getByRole('button', { name, exact: true })
-    .evaluate((e): Point => {
-      const { left, top, width, height } = e.getBoundingClientRect()
-      const all = getComputedStyle(e)
-        .clipPath.match(/-?[\d.]+(?=%)/g)!
-        .map((n) => Math.min(100, Math.max(0, Number(n))) / 100)
-      const mean = (from: number) => {
-        const its = all.filter((_, i) => i % 2 === from)
-        return its.reduce((a, b) => a + b, 0) / its.length
-      }
-      return [left + width * mean(0), top + height * mean(1)]
-    })
 const knob = async (page: Page, name: string): Promise<Point> => {
   const { x, y, width, height } = (await page.getByRole('slider', { name, exact: true }).boundingBox())!
   return [x + width / 2, y + height / 2]
@@ -167,7 +152,9 @@ test('a device is selected, moved, turned and left with the keyboard alone', asy
   await expect(back(page)).toHaveCount(0)
 })
 
-test('what is close to the camera can be taken hold of too, and films have nothing of it', async ({ page }) => {
+test('what is close to the camera can be taken hold of too, and in a film nothing is taken hold of by itself', async ({
+  page,
+}) => {
   await page.goto('/#/new')
   await page.getByLabel('Product name').fill('Close')
   await page.getByLabel('Web app').check()
@@ -188,7 +175,8 @@ test('what is close to the camera can be taken hold of too, and films have nothi
   await toArea(page, 'Cinematics')
   await toDevice(page, 'Cinematics', 'Dell XPS Style', 'Desk')
   await expect(page.locator('[data-testid=film][data-frame]')).toBeVisible({ timeout: 60_000 })
-  await expect(onPicture(page)).toHaveCount(0)
+  await expect(onPicture(page)).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByRole('button', { name: 'Turn laptop' })).toHaveCount(0)
   await expect(page.getByRole('region', { name: 'Position' })).toHaveCount(0)
 })
 

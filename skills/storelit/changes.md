@@ -58,11 +58,60 @@ editor. The change takes the same names:
   centimetres from where the preset has it. In a simple one `turn` and `lean`.
 - Beside the devices: `look`, `theme`, `screens`, `quality`, `resolution`, `samples`, `formats`, and in films `words`, `font`, `taps`, `fps`. A simple mockup takes
   `theme`, `screens`, `layers` and `off`.
-- Devices of a film cannot be moved yet, and keyframes cannot be set. Such a change is refused with the reason.
+- In a film `show` also lists the `scenes`, with their time and what each screen shows in them. `screens` and `starts` take those names,
+  as in `"screens": { "close.phone": "chat.png" }`: see "One scene of a film".
+- In a film devices and the camera move along the scenes. `show` lists where everything is under `keys`, and `keys` changes it: see "Movements of a film".
 - Presets with several kinds of device, such as a laptop and a phone, are under `sets`: `mockups/sets/white-desk`.
 
 An address never changes which mockup or film the project itself has chosen. Changes without an address, as above, go to that one, on the
 device that is in it. Changes from before devices had their own count for every device until the first change on it.
+
+## One scene of a film
+
+```
+storelit set Loam cinematics/samsung-ultra/hero '{ "screens": { "close.phone": "chat.mp4" }, "starts": { "close.phone": 2 } }'
+```
+
+- `<scene>.<device>` is what a device shows in that scene alone. The other scenes keep theirs.
+- `<device>` is what it shows in every scene, and `null` leaves it empty. In a promo film, where each scene is about a capture of its own, name the scene.
+- `"auto"` gives a scene back to the film.
+- A folding phone that opens in a scene shows both of its screens. A capture goes on the one that it is from;
+  `<scene>.phone.outer` and `<scene>.phone.inner` name them.
+- A recording chosen for a scene starts with that scene, and runs on where the next one shows it too. `starts` says from which second of it.
+- `phone.1` still means that screen in the whole film, and a choice for one scene lies over it. In a promo film the two are the same, and the later choice counts.
+- A promo film leaves out the scenes that have no capture. `show` lists them as `leftOut`: give one a capture and it comes in, with its words.
+
+Use this to tell something: another screen after each cut, and none twice.
+
+## Movements of a film
+
+A film has scenes, and in each one the camera and every device goes from a start to an end. `show` gives all of it under `keys`, in the shape in
+which `keys` takes it back:
+
+```
+storelit show Loam cinematics/samsung-ultra/hero --scene close
+storelit set Loam cinematics/samsung-ultra/hero '{ "keys": {
+  "close.start": { "camera": { "orbit": -30, "zoom": 140 } },
+  "close.end": { "camera": { "orbit": 10, "zoom": 80, "ease": "settle" }, "phone": { "turn": 20, "at": 1.5 } }
+} }'
+```
+
+- `<scene>.start` and `<scene>.end` are the two ends, and `<scene>` alone means both: for something that stands still in it, that is all there is.
+  Say only what changes. `null` puts one thing, one end or, as `"keys": null`, the whole film back to how it was.
+- **Something that stands still starts to move once you say where it ends.** `null` for that end lets it stand still again.
+- The camera: `orbit` in degrees round what it looks at (0 is in front, positive from the right), `height` in degrees above it, `zoom` in percent of the
+  picture that it takes up (over 100 is closer than all of it), `roll`. They are those of the wide picture. The square and the tall one change along.
+- A device: `turn`, `lean` and `spin` in degrees, `right`, `near` (towards the camera) and `up` in centimetres from its place, `fold` for a folding phone. What
+  stands on something keeps its foot there, so it has no `up` and `spin`, and a laptop no `lean`. In the air all of them count.
+- `at` is the second of the scene at which a device starts or ends its movement. `ease` is how: `linear` steady, `in` speeds up, `out` slows down, `inOut` both,
+  `settle` is there early and drifts on.
+- **Where a film goes on without a cut, the end of one scene is the start of the next.** `show` lists it once, as the end. A device stays as it was left until the next cut.
+- **Nothing goes through anything.** What does not fit goes as far as there is room, and the answer says what was in the way and where it came to stand.
+  `--scene` with `show` says how far each number can go by itself.
+- `"seen": { "close.laptop": true }` puts a device into a scene that leaves it out, `false` takes one away, `null` leaves it to the film.
+
+A good film has few movements, and one at a time that matters: the camera comes closer while a phone turns to it, or stands still while a phone opens. Small numbers look
+expensive: 10 to 30 degrees in a scene. After a cut start from another side. Look at it with `preview`, and at single moments with `--still`.
 
 ## Every part
 

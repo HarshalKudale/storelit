@@ -7,14 +7,14 @@ import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js'
 import { type Look, surroundings } from './looks'
-import { type Marks, marksOf } from './marks'
+import { type Marks, marksAt, marksOf } from './marks'
 import { pixelReader } from './pixels'
 import { type Aspects, createSets, type Posed, type Screens } from './sets'
 
 export interface Stage {
   /** Draws one moment. The canvas is reused, so read it before the next call. */
   draw(film: Film, aspects: Aspects, time: number, size: StageSize, screens: Screens, held?: string): OffscreenCanvas
-  /** Where the devices of the studio picture that was drawn last are in it. */
+  /** Where the devices of the picture that was drawn last are in it. */
   marks(): Marks | undefined
   /** The card has given up on this stage. What it drew last may be anything: make a new one. */
   lost(): boolean
@@ -45,15 +45,19 @@ export function createStage(): Stage {
   const read = pixelReader()
   let mirrored: THREE.WebGLRenderTarget | undefined
   let target: THREE.WebGLRenderTarget | undefined
-  let last: { film: Film; posed: Posed; ratio: number } | undefined
+  let last: { film: Film; time: number; posed: Posed; ratio: number } | undefined
 
   return {
-    marks: () => (last?.film.kit ? marksOf(last.film, last.posed, last.ratio, sets) : undefined),
+    marks: () =>
+      last &&
+      (last.film.kit
+        ? marksOf(last.film, last.posed, last.ratio, sets)
+        : marksAt(last.film, last.time, last.posed, last.ratio, sets)),
     lost: () => renderer.getContext().isContextLost(),
     draw(film, aspects, time, size, screens, held) {
       const { width, height, fine = 2 } = size
       const posed = sets.pose(film, aspects, time, width / height, screens, held)
-      last = { film, posed, ratio: width / height }
+      last = { film, time, posed, ratio: width / height }
       const { set, camera } = posed
       const { scene, look, mirror, ground, shadows } = set
       renderer.shadowMap.type = look ? THREE.PCFShadowMap : THREE.VSMShadowMap
