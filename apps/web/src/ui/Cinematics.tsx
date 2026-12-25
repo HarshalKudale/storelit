@@ -15,31 +15,21 @@ import {
   type Span,
   scenesIn,
   stuckInWords,
+  titleOf,
   withFilmDocument,
   withoutTracing,
   withSeen,
   withTime,
 } from '@storelit/core'
-import {
-  aloneIn,
-  calledIn,
-  type Film,
-  FORMAT_IDS,
-  FORMATS,
-  type FormatId,
-  FPS,
-  frameIn,
-  framesOf,
-  shotAt,
-} from '@storelit/films'
+import { aloneIn, calledIn, type Film, FORMATS, FPS, frameIn, framesOf, shotAt } from '@storelit/films'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { note } from '../exports'
 import { useStore } from '../store'
 import { canStage, canTrace, filmWorker, supplyFilm } from '../worker/film'
+import { nameOfDevice } from './Browse'
 import { CameraHold } from './CameraHold'
 import { useDrops } from './Drop'
-import { ExportDialog } from './ExportDialog'
 import { exportStill } from './exportFilm'
-import type { Exported } from './exportKit'
 import { FilmScreen } from './FilmScreen'
 import { FilmThing, type Tab } from './FilmThing'
 import { FilmWords } from './FilmWords'
@@ -50,7 +40,7 @@ import { type Key, standingOf, useFitted, useHands } from './keyframes'
 import { LEAST, Movement } from './Movement'
 import { type OnShow, Player } from './Player'
 import { Editing, Hinge, Missing, type Open, useKeeping } from './Preset'
-import { capital, ExportResult } from './parts'
+import { capital } from './parts'
 import { Aimed, Look, Notes, useStageAim } from './Staged'
 import type { Standing } from './standing'
 import { Movements, railOf, sceneName, Timeline } from './Timeline'
@@ -70,7 +60,7 @@ const NOTHING: Standing = {
 
 /** One film on one device: seen, changed and exported. */
 export function Cinematics({ film, ...open }: Open & { film: Film }) {
-  const { at, listDrawn, onBusy } = open
+  const { at, listDrawn, onBusy, format, asking } = open
   const { product, update } = useHere()
   const { fail } = useStore.getState()
   const mine = useOwn()
@@ -88,15 +78,12 @@ export function Cinematics({ film, ...open }: Open & { film: Film }) {
   const planned = planFilm(product, film, doc)
   const fitted = useFitted(planned)
   const rows = rowsOf(film, doc, planned, fitted.film)
-  const [format, setFormat] = useState<FormatId>('wide')
   const scenes = scenesIn(film, doc, planned)
-  /** From the settings to the last file. Nothing else can be done meanwhile, as they need the graphics card. */
-  const [exporting, setExporting] = useState(false)
-  const [result, setResult] = useState<Exported | null>(null)
   const [drawing, setDrawing] = useState(false)
   const frame = useRef(0)
   const jump = useRef<(second: number) => void>(() => {})
-  const [saving, setSaving] = useState(false)
+  /** One frame that is being saved, or that just was. */
+  const [saving, setSaving] = useState<'now' | 'done'>()
   const change = (patch: (d: FilmChanges) => FilmChanges, merge?: string, saved?: Film) =>
     update((p) => withFilmDocument(p, patch({ ...filmDocument(p), filmId: film.id })), merge, saved)
   const address = addressOf(at)
@@ -198,7 +185,6 @@ export function Cinematics({ film, ...open }: Open & { film: Film }) {
   const { aim, shapesOf } = useStageAim(film, planned, nearest, doc)
   const drops = useDrops({
     aim,
-    held: exporting,
     onDrop: (on) => {
       const place = aloneIn(on.slot)
       setPicked(place && { ...place, end: 'start', tab: 'screen' })
@@ -217,7 +203,7 @@ export function Cinematics({ film, ...open }: Open & { film: Film }) {
   }
   // The list also waits for a drag, or the device under the pointer would be found seconds later.
   const busy = drops.over || holding ? 'quick' : drawing ? 'traced' : undefined
-  useEffect(() => onBusy({ drawing: busy, exporting }), [onBusy, busy, exporting])
+  useEffect(() => onBusy(busy), [onBusy, busy])
 
   /** The words of each scene that has a place for some. */
   const told = planned.places.flatMap((place, nth) => {
@@ -237,20 +223,28 @@ export function Cinematics({ film, ...open }: Open & { film: Film }) {
   })
 
   async function saveStill() {
-    setSaving(true)
+    setSaving('now')
     try {
       const now = Math.min(frame.current, framesOf(planned.job.film) - 1)
-      setResult(await exportStill(product, planned, format, now, useStore.getState().folder))
+      const made = await exportStill(product, planned, format, now, useStore.getState().folder)
+      const about = `${nameOfDevice(at.device)} · Frame at ${(now / FPS).toFixed(1)} s`
+      note({ name: titleOf(film), about, href: `#/p/${product.id}/${address}`, what: { planned } }, made)
+      setSaving('done')
     } catch (e) {
+      setSaving(undefined)
       fail(e)
     }
-    setSaving(false)
   }
+  useEffect(() => {
+    if (saving !== 'done') return
+    const t = setTimeout(() => setSaving(undefined), 2500)
+    return () => clearTimeout(t)
+  }, [saving])
 
   const ratio = FORMATS[format].width / FORMATS[format].height
   /** What lies over a picture that stands still: where one takes hold of what is in it. */
   const handlesOn = ({ frame, playing, seen }: OnShow) => {
-    if (exporting || playing || !seen) return null
+    if (asking || playing || !seen) return null
     const now = shotAt(planned.job.film, frame / FPS).index
     const isOn = !!selected && !!span?.isThere && tab === 'movement' && endAt(planned.job.film, span, frame, end)
     if (isOn && hands && span.what === CAMERA)
@@ -286,7 +280,8 @@ export function Cinematics({ film, ...open }: Open & { film: Film }) {
     <Editing
       open={open}
       made={film}
-      busy={exporting}
+      can={canStage()}
+      moment={frame}
       menu={
         <KeepFilm
           film={film}
@@ -301,39 +296,8 @@ export function Cinematics({ film, ...open }: Open & { film: Film }) {
           {...keeping}
         />
       }
-      middle={
-        <fieldset className="seg" aria-label="Canvas">
-          {FORMAT_IDS.map((f) => (
-            <button
-              key={f}
-              type="button"
-              aria-pressed={f === format}
-              disabled={exporting}
-              title={`${FORMATS[f].width} × ${FORMATS[f].height}`}
-              onClick={() => setFormat(f)}
-            >
-              <i
-                aria-hidden="true"
-                className="h-3 rounded-[2.5px] border-[1.5px] border-current"
-                style={{ aspectRatio: `${FORMATS[f].width}/${FORMATS[f].height}` }}
-              />
-              {FORMATS[f].name}
-            </button>
-          ))}
-        </fieldset>
-      }
-      action={
-        <button
-          type="button"
-          className="btn btn-go ml-1.5 h-9 px-4 text-sm"
-          disabled={exporting || !canStage()}
-          onClick={() => setExporting(true)}
-        >
-          Export<span className="max-md:sr-only">&nbsp;film</span>
-        </button>
-      }
       panel={
-        <fieldset disabled={exporting} className="min-w-0">
+        <>
           {selected && scene && tab ? (
             <FilmThing
               name={nameOf(selected.device)}
@@ -386,28 +350,9 @@ export function Cinematics({ film, ...open }: Open & { film: Film }) {
             </>
           )}
           <Notes planned={planned} />
-        </fieldset>
-      }
-      over={
-        <>
-          {drops.note}
-          {exporting && (
-            <ExportDialog
-              planned={planned}
-              doc={doc}
-              able={able}
-              format={format}
-              at={frame.current}
-              change={change}
-              onDone={(made) => {
-                setExporting(false)
-                setResult(made ?? null)
-              }}
-            />
-          )}
-          {result && <ExportResult result={result} onClose={() => setResult(null)} />}
         </>
       }
+      over={drops.note}
       {...drops.spread}
     >
       {planned.missing && <Missing>This film {planned.missing}.</Missing>}
@@ -416,12 +361,12 @@ export function Cinematics({ film, ...open }: Open & { film: Film }) {
           planned={planned}
           format={format}
           // A film that ran on would carry the device away from under the file.
-          held={exporting || !!drops.over}
+          held={asking || !!drops.over}
           moving={holding}
           mark={(now) => (
             <>
               {handlesOn(now)}
-              {drops.over && !exporting && <Aimed shapes={shapesOf(drops.over.slot)} ratio={ratio} />}
+              {drops.over && <Aimed shapes={shapesOf(drops.over.slot)} ratio={ratio} />}
             </>
           )}
           onBusy={setDrawing}
@@ -434,7 +379,6 @@ export function Cinematics({ film, ...open }: Open & { film: Film }) {
               <Timeline
                 scenes={scenes}
                 selected={selected}
-                held={exporting}
                 nameOf={({ device, side }) =>
                   `${nameOf(device)}${side ? `, ${side === 'cover' ? 'outer' : 'inner'} screen,` : ''}`
                 }
@@ -446,7 +390,6 @@ export function Cinematics({ film, ...open }: Open & { film: Film }) {
                 told={told}
                 all={framesOf(planned.job.film) / FPS}
                 picked={selected && { ...selected, end }}
-                held={exporting}
                 nameOf={nameOf}
                 onPick={take}
                 onTime={(span, end, second, merge) => {
@@ -469,11 +412,11 @@ export function Cinematics({ film, ...open }: Open & { film: Film }) {
             <button
               type="button"
               className="btn"
-              disabled={!!planned.missing || saving || exporting}
-              title="Save this moment as a PNG"
+              disabled={!!planned.missing || saving === 'now'}
+              title="Save this moment as a PNG. It is on the page Exports then."
               onClick={() => void saveStill()}
             >
-              {saving ? 'Saving…' : 'Save Frame'}
+              {saving === 'now' ? 'Saving…' : saving ? 'Saved' : 'Save Frame'}
             </button>
           }
         />

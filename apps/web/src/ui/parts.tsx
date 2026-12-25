@@ -1,5 +1,5 @@
 /** Parts that the kit editor and the cinematics share. */
-import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 import { useStore } from '../store'
 import type { Exported } from './exportKit'
 
@@ -159,38 +159,5 @@ export function Issues({ issues }: { issues: Exported['issues'] }) {
         </li>
       ))}
     </ul>
-  )
-}
-
-/** What came of an export. It lies over everything, takes the keyboard, and goes with Escape too. */
-export function ResultDialog({ onClose, children }: { onClose(): void; children: ReactNode }) {
-  const dialog = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    if (!dialog.current?.open) dialog.current?.showModal()
-  }, [])
-  return (
-    <dialog
-      ref={dialog}
-      aria-label="Export result"
-      className="card m-auto max-h-[80vh] w-[34rem] max-w-[94vw] space-y-3 overflow-auto text-text backdrop:bg-black/60"
-      onClose={onClose}
-    >
-      {children}
-      <button type="button" className="btn btn-go" onClick={onClose}>
-        Close
-      </button>
-    </dialog>
-  )
-}
-
-export function ExportResult({ result, onClose }: { result: Exported; onClose(): void }) {
-  return (
-    <ResultDialog onClose={onClose}>
-      <h2 className="font-bold">
-        {result.files.length} {result.files.length === 1 ? 'file' : 'files'} written
-      </h2>
-      <p className="text-xs break-all text-dim">{result.folder}</p>
-      <Issues issues={result.issues} />
-    </ResultDialog>
   )
 }

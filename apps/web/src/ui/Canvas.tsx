@@ -35,6 +35,8 @@ export interface Selected {
 export type Spot = (at: { clientX: number; clientY: number }, types: Layer['type'][]) => Selected | undefined
 interface Props {
   artifacts: PlannedArtifact[]
+  /** One picture by itself. What it is called and how large it is stands above the canvas already. */
+  alone?: boolean
   drawn: Record<string, Drawn>
   /** Whether a slide has no picture yet but will get one. */
   waits(key: string): boolean
@@ -197,7 +199,7 @@ export function Canvas(props: Props) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: the handlers read `now`, which is always current
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
-      if (typing(e.target) || document.querySelector('[role=dialog]')) return
+      if (typing(e.target) || document.querySelector('dialog[open]')) return
       const { props: p, item: on, layer: l, bounds: all } = now.current
       const ctrl = e.ctrlKey || e.metaKey
       const free = e.target === document.body || area.current!.contains(e.target as Node)
@@ -444,8 +446,8 @@ export function Canvas(props: Props) {
       >
         {props.options ?? (
           <span className="text-dim">
-            Drag things on a slide to edit them. Double-click words to type. Ctrl + scroll zooms, scroll or Space + drag
-            moves around.
+            Drag things on {props.alone ? 'the picture' : 'a slide'} to edit them. Double-click words to type. Ctrl +
+            scroll zooms, scroll or Space + drag moves around.
           </span>
         )}
       </div>
@@ -480,10 +482,12 @@ export function Canvas(props: Props) {
           >
             {groups.map(({ artifact, scenes, y }) => (
               <section key={artifact.id} aria-label={artifact.label}>
-                <h3 className="absolute whitespace-nowrap text-dim" style={{ top: y, fontSize: label }}>
-                  {artifact.label} · {artifact.size.width}×{artifact.size.height} ·{' '}
-                  {scenes.flatMap((s) => s.frames).filter((f) => f.file).length} to export
-                </h3>
+                {!props.alone && (
+                  <h3 className="absolute whitespace-nowrap text-dim" style={{ top: y, fontSize: label }}>
+                    {artifact.label} · {artifact.size.width}×{artifact.size.height} ·{' '}
+                    {scenes.flatMap((s) => s.frames).filter((f) => f.file).length} to export
+                  </h3>
+                )}
                 {items
                   .filter((i) => i.artifact === artifact)
                   .map((i) => {
@@ -618,15 +622,17 @@ export function Canvas(props: Props) {
           <button type="button" className="btn px-2" title="Show everything (1)" onClick={() => show(bounds)}>
             Fit all
           </button>
-          <button
-            type="button"
-            className="btn px-2"
-            title="Zoom to the selected slide (2)"
-            disabled={!item}
-            onClick={() => item && show(item)}
-          >
-            Fit slide
-          </button>
+          {!props.alone && (
+            <button
+              type="button"
+              className="btn px-2"
+              title="Zoom to the selected slide (2)"
+              disabled={!item}
+              onClick={() => item && show(item)}
+            >
+              Fit slide
+            </button>
+          )}
         </div>
       </div>
     </main>

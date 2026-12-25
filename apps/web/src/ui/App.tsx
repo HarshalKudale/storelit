@@ -6,6 +6,7 @@ import { Assets } from './Assets'
 import { DevicePage, DevicesPage } from './Browse'
 import { Editor } from './Editor'
 import { ErrorBar } from './ErrorBar'
+import { Exports } from './Exports'
 import { Home, NewProduct, ProjectPage } from './Home'
 import { useOwn } from './here'
 import { Kits } from './Kits'
@@ -59,6 +60,7 @@ function Project({ area = 'overview', rest }: { area?: string | undefined; rest:
   if (area === 'kit' && rest[0]) return <Editor kitId={rest[0]} />
   if (area === 'kits') return <Kits />
   if (area === 'assets') return <Assets />
+  if (area === 'exports') return <Exports />
   if (area === 'project') return <ProjectPage />
   return <Overview />
 }

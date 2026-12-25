@@ -17,11 +17,13 @@ import {
   listScenes,
   mergedProduct,
   movedOn,
+  plan,
   planScene,
   readFilm,
   type Standing,
   savedFilm,
   sceneOf,
+  skippedIn,
   standOf,
   studioDocument,
   templateOf,
@@ -32,6 +34,7 @@ import {
   withMoved,
   withoutAngles,
   withoutFilmChanges,
+  withSkipped,
   withStudioDocument,
 } from './index'
 
@@ -335,5 +338,29 @@ describe('a device that is turned, leaned or moved by hand', () => {
     expect(standOf(marble, flat!, NOT_MOVED)).toMatchObject({ turn: -18, turns: [-180, 180] })
     expect(standOf(marble, flat!, NOT_MOVED).lean).toBeUndefined()
     expect(movedOn(marble, flat!, NOT_MOVED, { lean: 20 }).lean).toBe(0)
+  })
+})
+
+describe('the canvases that are left out', () => {
+  const shot = file(1, 'a.png')
+  it('are one choice for all mockups, in whatever light they stand', () => {
+    const before = withStudioDocument(product([shot]), { ...studioDocument(product([shot])), filmId: 'leaf-shade' })
+    const after = withSkipped(before, 'mockups', ['square', 'tall'])
+    expect([skippedIn(after, 'mockups'), skippedIn(after, 'mockups', true)]).toEqual([
+      ['square', 'tall'],
+      ['square', 'tall'],
+    ])
+    expect(skippedIn(after, 'cinematics')).toEqual([])
+    expect(planScene(after, scenes.find((f) => f.id === 'leaf-shade')!).files.map((f) => f.format)).toEqual(['wide'])
+    const solo = templatesFor('mockups').find((t) => t.id === 'solo')!
+    const { artifacts } = plan(after, MOCKUPS, solo, { ...after.documents.mockups!, templateId: 'solo' })
+    expect(artifacts.map((a) => a.scenes[0]!.frames[0]!.enabled)).toEqual([true, false, false])
+    // The mockup on show stays the same.
+    expect(sceneOf(after)?.id).toBe('leaf-shade')
+    expect(skippedIn(withSkipped(after, 'mockups', []), 'mockups', true)).toEqual([])
+  })
+  it('of films are kept apart from those of mockups', () => {
+    const after = withSkipped(product([shot]), 'cinematics', ['wide'])
+    expect([skippedIn(after, 'cinematics'), skippedIn(after, 'mockups')]).toEqual([['wide'], []])
   })
 })

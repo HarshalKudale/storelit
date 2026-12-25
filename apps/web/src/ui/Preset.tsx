@@ -9,11 +9,12 @@ import {
   type Made,
   titleOf,
 } from '@storelit/core'
-import { CINEMATICS } from '@storelit/films'
+import { CINEMATICS, FORMAT_IDS, FORMATS, type FormatId, PICTURES } from '@storelit/films'
 import { OPENS, sideAt } from '@storelit/schema'
 import {
   type HTMLAttributes,
   type ReactNode,
+  type RefObject,
   useDeferredValue,
   useEffect,
   useId,
@@ -26,12 +27,13 @@ import { nameOfDevice, pathTo, sizeOf, useCardsAt } from './Browse'
 import { type Card, usePictures } from './Cards'
 import { Cinematics } from './Cinematics'
 import { Workspace } from './Editor'
+import { ExportSheet } from './ExportSheet'
 import { OnDevice, useOwn } from './here'
 import { Icon } from './Icon'
 import { remember } from './opened'
 import { capital, NumberField, Section, useUndoKeys } from './parts'
 import { type Drawing, Realistic } from './Realistic'
-import { AREAS, areaPath, Go, Shell } from './Shell'
+import { AREAS, areaPath, Shell } from './Shell'
 
 /** What each of the three editors is given. */
 export interface Open {
@@ -40,8 +42,14 @@ export interface Open {
   picks: ReactNode
   /** The light on one picture takes longer than all of theirs, so it comes after. */
   listDrawn: boolean
-  /** Hears what is being drawn or exported here, so that lesser work can wait. */
-  onBusy(busy: { drawing: Drawing; exporting: boolean }): void
+  /** Hears what is being drawn here, so that lesser work can wait. */
+  onBusy(drawing: Drawing): void
+  /** The canvas on show. It stays while one looks at other presets. */
+  format: FormatId
+  onFormat(format: FormatId): void
+  /** The export sheet lies over it. What it tries and times needs the graphics card, so nothing is drawn below it. */
+  asking: boolean
+  onAsk(asking: boolean): void
 }
 
 export function PresetPage({ at }: { at: Address }) {
@@ -49,16 +57,22 @@ export function PresetPage({ at }: { at: Address }) {
   const address = addressOf(at)
   useUndoKeys(address)
   useEffect(() => remember(product.id, address), [product.id, address])
-  const [busy, setBusy] = useState<Parameters<Open['onBusy']>[0]>({ drawing: undefined, exporting: false })
+  const [drawing, setDrawing] = useState<Drawing>()
+  const [format, setFormat] = useState<FormatId>('wide')
+  const [asking, setAsking] = useState(false)
   // While a slider is dragged, the others can wait.
   const cards = useCardsAt(at.kit, at.device, useDeferredValue(product))
-  const { pictureOf, drawn } = usePictures(cards, busy.exporting || busy.drawing === 'quick', !!busy.drawing)
+  const { pictureOf, drawn } = usePictures(cards, asking || drawing === 'quick', !!drawing)
   const made = useMemo(() => laidOut(product, at).made, [product, at])
   const open: Open = {
     at,
-    picks: <Picks at={at} cards={cards} pictureOf={pictureOf} held={busy.exporting} />,
+    picks: <Picks at={at} cards={cards} pictureOf={pictureOf} />,
     listDrawn: drawn,
-    onBusy: setBusy,
+    onBusy: setDrawing,
+    format,
+    onFormat: setFormat,
+    asking,
+    onAsk: setAsking,
   }
   return (
     <OnDevice at={at}>
@@ -73,17 +87,7 @@ export function PresetPage({ at }: { at: Address }) {
   )
 }
 
-function Picks({
-  at,
-  cards,
-  pictureOf,
-  held,
-}: {
-  at: Address
-  cards: Card[]
-  pictureOf(card: Card): ReactNode
-  held: boolean
-}) {
+function Picks({ at, cards, pictureOf }: { at: Address; cards: Card[]; pictureOf(card: Card): ReactNode }) {
   const id = useStore((s) => s.product!.id)
   const address = addressOf(at)
   const all = useRef<HTMLElement>(null)
@@ -99,16 +103,15 @@ function Picks({
       className="picks"
     >
       {cards.map((card) => (
-        <Go
+        <a
           key={card.address}
-          to={`#/p/${id}/${card.address}`}
-          held={held}
+          href={`#/p/${id}/${card.address}`}
           aria-current={card.address === address ? 'page' : undefined}
           title={card.missing ? `${card.name}: ${card.missing}` : undefined}
         >
           {pictureOf(card)}
           <span>{card.name}</span>
-        </Go>
+        </a>
       ))}
     </nav>
   )
@@ -116,13 +119,12 @@ function Picks({
 
 /** Path, picture and panel, the same around each of the three. */
 export function Editing({
-  open: { at, picks },
+  open: { at, picks, format, onFormat, asking, onAsk },
   made,
   menu,
   note,
-  middle,
-  action,
-  busy,
+  can,
+  moment,
   panel,
   over,
   children,
@@ -133,10 +135,10 @@ export function Editing({
   /** What can be done with the preset as a whole. */
   menu: ReactNode
   note?: ReactNode
-  middle?: ReactNode
-  /** The export button. */
-  action: ReactNode
-  busy: boolean
+  /** Whether this browser can export it. */
+  can: boolean
+  /** The frame of a film that is on show. */
+  moment?: RefObject<number>
   panel: ReactNode
   /** Lies above everything. */
   over?: ReactNode
@@ -145,28 +147,33 @@ export function Editing({
   const product = useStore((s) => s.product)!
   const changed = useMemo(() => isChangedAt(product, at), [product, at])
   const name = titleOf(made)
+  const subject = useMemo(() => ({ ats: [at] }), [at])
   return (
     <Shell
       area={at.kit}
-      busy={busy}
       path={[
         { name: AREAS[at.kit], href: areaPath(product.id, at.kit) },
         { name: nameOfDevice(at.device), href: pathTo(product.id, at) },
         { name, note: changed ? 'changed' : made.id.startsWith('my-') ? 'yours' : '' },
       ]}
-      middle={middle}
+      middle={<Canvases of={at.kit === CINEMATICS ? FORMATS : PICTURES} now={format} onChange={onFormat} />}
       note={note}
       tools={
         <>
-          <More of="preset" busy={busy} below={<CopyAddress at={at} />}>
+          <More of="preset" below={<CopyAddress at={at} />}>
             {menu}
           </More>
-          {action}
+          <ExportButton disabled={!can} onClick={() => onAsk(true)}>
+            &nbsp;{at.kit === CINEMATICS ? 'film' : 'mockup'}
+          </ExportButton>
         </>
       }
       {...rest}
     >
       {over}
+      {asking && (
+        <ExportSheet of={subject} title={name} format={format} at={moment?.current ?? 0} onClose={() => onAsk(false)} />
+      )}
       <div className="edit">
         {picks}
         <div className="flex min-h-0 min-w-0 flex-col">{children}</div>
@@ -178,19 +185,55 @@ export function Editing({
   )
 }
 
-/** What can be done with what is open as a whole: keep it, name it, go back to how it came. */
-export function More({
+/** The canvas on show, chosen above the picture and nowhere else. */
+const Canvases = ({
   of,
-  busy,
-  below,
+  now,
+  onChange,
+}: {
+  of: Record<FormatId, { name: string; width: number; height: number }>
+  now: FormatId
+  onChange(format: FormatId): void
+}) => (
+  <fieldset className="seg" aria-label="Canvas">
+    {FORMAT_IDS.map((f) => {
+      const { name, width, height } = of[f]
+      return (
+        <button
+          key={f}
+          type="button"
+          aria-pressed={f === now}
+          title={`${width} × ${height}`}
+          onClick={() => onChange(f)}
+        >
+          <i
+            aria-hidden="true"
+            className="h-3 rounded-[2.5px] border-[1.5px] border-current"
+            style={{ aspectRatio: `${width}/${height}` }}
+          />
+          {name}
+        </button>
+      )
+    })}
+  </fieldset>
+)
+/** Opens the export sheet. What it is about is left out where there is no room for it. */
+export const ExportButton = ({
+  disabled = false,
+  onClick,
   children,
 }: {
-  of: string
-  busy: boolean
-  /** What stays of use while exporting. */
-  below?: ReactNode
-  children: ReactNode
-}) {
+  disabled?: boolean
+  onClick(): void
+  children?: ReactNode
+}) => (
+  <button type="button" className="btn btn-go ml-1.5 h-9 px-4 text-sm" disabled={disabled} onClick={onClick}>
+    Export<span className="max-md:sr-only">{children}</span>
+  </button>
+)
+
+/** What can be done with what is open as a whole: keep it, name it, go back to how it came. */
+export function More({ of, below, children }: { of: string; below?: ReactNode; children: ReactNode }) {
   const id = useId()
   const label = `More for this ${of}`
   return (
@@ -203,9 +246,7 @@ export function More({
         popover="auto"
         className="fixed top-14 right-3.5 bottom-auto left-auto m-0 w-76 rounded-xl border border-edge bg-panel p-1 text-text shadow-2xl"
       >
-        <fieldset disabled={busy} className="min-w-0">
-          {children}
-        </fieldset>
+        {children}
         {below}
       </div>
     </>

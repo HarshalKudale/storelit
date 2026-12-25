@@ -35,14 +35,11 @@ export type Pointed = Pick<DragEvent, 'clientX' | 'clientY' | 'target'>
  */
 export function useDrops<T extends Aim>({
   aim,
-  held,
   platform,
   device,
   onDrop,
 }: {
   aim(at: Pointed, own: boolean): Unsure<T>
-  /** While exporting, files are only added. */
-  held: boolean
   /** What new files are taken to come from, where the place says it. */
   platform?: AssetPlatform
   /** The device they are for, unless their size is that of another. */
@@ -69,7 +66,7 @@ export function useDrops<T extends Aim>({
       const kind = kindOf(e)
       if (!kind) return
       const on = aim(e, kind === 'own')
-      const usable = kind === 'files' || (!!on.target && !held)
+      const usable = kind === 'files' || !!on.target
       e.preventDefault()
       e.dataTransfer.dropEffect = usable ? 'copy' : 'none'
       const next = { on, own: kind === 'own', many: e.dataTransfer.items.length > 1 }
@@ -94,7 +91,7 @@ export function useDrops<T extends Aim>({
         if (found.target) onDrop(found)
         return found.target
       }
-      const target = held ? undefined : on.sure ? on.sure().then(place) : place(on)
+      const target = on.sure ? on.sure().then(place) : place(on)
       if (kind === 'files') return void add(e.dataTransfer, platform, target, device)
       const { product } = here
       const id = e.dataTransfer.getData(OWN)
@@ -114,7 +111,6 @@ export function useDrops<T extends Aim>({
   const words = () => {
     if (!over) return 'Adding…'
     const { on, own, many } = over
-    if (held) return own ? 'Wait until the export is done' : 'Drop to add to the assets'
     if (!on.target) return own ? `${on.name} has no place for it` : 'Drop to add to the assets'
     if (on.target.on === 'logo') return 'Drop to make it the logo'
     const there = on.sure ? 'here' : `on ${on.name}`

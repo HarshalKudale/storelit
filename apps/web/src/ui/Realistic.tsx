@@ -10,18 +10,15 @@ import {
   withoutTracing,
   withStudioDocument,
 } from '@storelit/core'
-import { bothBy, type Film, FORMAT_IDS, type FormatId, PICTURES } from '@storelit/films'
+import { bothBy, type Film, type FormatId, PICTURES } from '@storelit/films'
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { canStage, canTrace, filmWorker, supplyFilm } from '../worker/film'
 import { useDrops } from './Drop'
-import { ExportDialog } from './ExportDialog'
-import type { Exported } from './exportKit'
 import { Handles } from './Handles'
 import { useHere, useOwn } from './here'
 import { KeepFilm } from './Keep'
 import { Editing, Missing, type Open, useFolding, useKeeping } from './Preset'
-import { ExportResult } from './parts'
 import { ScenePanel } from './ScenePanel'
 import { Aimed, useStageAim } from './Staged'
 import { type Seen, useStanding } from './standing'
@@ -185,7 +182,7 @@ function Sight({
 }
 
 export function Realistic({ scene, ...open }: Open & { scene: Film }) {
-  const { at, listDrawn, onBusy } = open
+  const { at, listDrawn, onBusy, format, asking } = open
   const { product, update } = useHere()
   const own = useOwn().scenes.includes(scene)
   const keeping = useKeeping(at)
@@ -199,11 +196,7 @@ export function Realistic({ scene, ...open }: Open & { scene: Film }) {
     return able === false ? { ...own, export: withoutTracing('mockup', own.export!) } : own
   }, [product, able])
   const planned = planFilm(product, scene, doc)
-  const [format, setFormat] = useState<FormatId>('wide')
   const [looked, setLooked] = useState<{ job: PlannedFilm['job']; found: Looked }>()
-  /** From the settings to the last file. Nothing else can be done meanwhile, as they need the graphics card. */
-  const [exporting, setExporting] = useState(false)
-  const [result, setResult] = useState<Exported | null>(null)
   const [drawing, setDrawing] = useState<Drawing>()
   const change = (patch: (d: FilmChanges) => FilmChanges, merge?: string, saved?: Film) =>
     update((p) => withStudioDocument(p, patch({ ...studioDocument(p), filmId: scene.id })), merge, saved)
@@ -233,86 +226,33 @@ export function Realistic({ scene, ...open }: Open & { scene: Film }) {
   const { aim, shapesOf } = useStageAim(scene, planned, () => slot, doc)
   const drops = useDrops({
     aim,
-    held: exporting,
     onDrop: (on) => setSelected(devices.find((d) => bothBy(d.slot).includes(on.slot))?.id),
   })
   // The list also waits for a drag, or the device under the pointer would be found seconds later, and for a hand.
   const busy = drops.over || hand.on ? 'quick' : drawing
-  useEffect(() => onBusy({ drawing: busy, exporting }), [onBusy, busy, exporting])
+  useEffect(() => onBusy(busy), [onBusy, busy])
 
   const ratio = PICTURES[format].width / PICTURES[format].height
   return (
     <Editing
       open={open}
       made={scene}
-      busy={exporting}
+      can={canStage()}
       menu={<KeepFilm film={scene} doc={doc} own={own} change={change} {...keeping} />}
-      middle={
-        <fieldset className="seg" aria-label="Canvas">
-          {FORMAT_IDS.map((f) => (
-            <button
-              key={f}
-              type="button"
-              aria-pressed={f === format}
-              disabled={exporting}
-              title={`${PICTURES[f].width} × ${PICTURES[f].height}`}
-              onClick={() => setFormat(f)}
-            >
-              <i
-                aria-hidden="true"
-                className="h-3 rounded-[2.5px] border-[1.5px] border-current"
-                style={{ aspectRatio: `${PICTURES[f].width}/${PICTURES[f].height}` }}
-              />
-              {PICTURES[f].name}
-            </button>
-          ))}
-        </fieldset>
-      }
-      action={
-        <button
-          type="button"
-          className="btn btn-go ml-1.5 h-9 px-4 text-sm"
-          disabled={exporting || !canStage()}
-          onClick={() => setExporting(true)}
-        >
-          Export<span className="max-md:sr-only">&nbsp;mockup</span>
-        </button>
-      }
       panel={
-        <fieldset disabled={exporting} className="min-w-0">
-          <ScenePanel
-            at={at}
-            scene={scene}
-            planned={planned}
-            doc={doc}
-            selected={selected}
-            standing={canStage() ? standing : undefined}
-            looked={JSON.stringify(looked?.job) === JSON.stringify(planned.job) ? looked?.found : undefined}
-            change={change}
-            onSelect={setSelected}
-          />
-        </fieldset>
+        <ScenePanel
+          at={at}
+          scene={scene}
+          planned={planned}
+          doc={doc}
+          selected={selected}
+          standing={canStage() ? standing : undefined}
+          looked={JSON.stringify(looked?.job) === JSON.stringify(planned.job) ? looked?.found : undefined}
+          change={change}
+          onSelect={setSelected}
+        />
       }
-      over={
-        <>
-          {drops.note}
-          {exporting && (
-            <ExportDialog
-              planned={planned}
-              doc={doc}
-              able={able}
-              format={format}
-              at={0}
-              change={change}
-              onDone={(made) => {
-                setExporting(false)
-                setResult(made ?? null)
-              }}
-            />
-          )}
-          {result && <ExportResult result={result} onClose={() => setResult(null)} />}
-        </>
-      }
+      over={drops.note}
       {...drops.spread}
     >
       {planned.missing && <Missing>This mockup {planned.missing}.</Missing>}
@@ -320,13 +260,13 @@ export function Realistic({ scene, ...open }: Open & { scene: Film }) {
         <Sight
           planned={withHeld(planned, hand.hinge)}
           format={format}
-          held={exporting}
+          held={asking}
           moving={hand.on}
           traced={!!able && listDrawn}
           onLook={(found, job) => setLooked({ job, found })}
           onSeen={setSeen}
           mark={
-            exporting ? null : (
+            asking ? null : (
               <>
                 {/* Also while the other layout is on its way: a hand that opens a phone holds something in here. */}
                 {seen && [scene.id, scene.otherScreen].includes(seen.job.film.id) && seen.format === format && (

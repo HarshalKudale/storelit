@@ -1,6 +1,8 @@
 import { timingSafeEqual } from 'node:crypto'
+import { createReadStream } from 'node:fs'
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { Fail, type Store } from './store'
+import { pipeline } from 'node:stream/promises'
+import { Fail, type FileAt, type Store } from './store'
 
 const LIMIT = 500 * 1024 * 1024
 
@@ -37,6 +39,11 @@ export interface Agent {
   /** Hears how far it is. */
   step(progress: unknown): void
   done(answer: { result?: unknown; error?: string }): void
+}
+
+/** An answer that is a file on the disk. */
+class Sent {
+  constructor(readonly file: FileAt) {}
 }
 
 export function createApi(store: Store, token: string, agent?: Agent) {
@@ -87,27 +94,31 @@ export function createApi(store: Store, token: string, agent?: Agent) {
       const file = path.length > 1 ? path.pop() : undefined
       if (method === 'POST') return store.finishExport(project, b, (await json(req)).files)
       if (method === 'PUT' && file) return store.writeExport(project, path.join('/'), file, req)
+      if (method === 'GET' && file) return new Sent(await store.exportedFile(project, path.join('/'), file))
     }
     throw new Fail(404, 'Not found.')
   }
 
   return async function handle(req: IncomingMessage, res: ServerResponse, port: number) {
-    const send = (status: number, value: unknown) => {
-      const raw = Buffer.isBuffer(value)
+    const send = async (status: number, value: unknown) => {
+      const raw = Buffer.isBuffer(value) || value instanceof Sent
       res.writeHead(status, {
         'content-type': raw ? 'application/octet-stream' : 'application/json',
+        ...(value instanceof Sent ? { 'content-length': value.file.size } : {}),
         'cache-control': 'no-store',
         'x-content-type-options': 'nosniff',
       })
-      res.end(raw ? value : JSON.stringify(value ?? {}))
+      // Whoever asked may leave in the middle of it, which is no failure.
+      if (value instanceof Sent) await pipeline(createReadStream(value.file.path), res).catch(() => res.destroy())
+      else res.end(raw ? value : JSON.stringify(value ?? {}))
     }
     try {
       if (!guard(req, port)) throw new Fail(403, 'Refused.')
-      send(200, await route(req, new URL(req.url ?? '/', 'http://127.0.0.1')))
+      await send(200, await route(req, new URL(req.url ?? '/', 'http://127.0.0.1')))
     } catch (e) {
       const status = e instanceof Fail ? e.status : e instanceof SyntaxError ? 400 : 500
       if (status === 500) console.error(e)
-      send(status, { error: e instanceof Error ? e.message : String(e) })
+      await send(status, { error: e instanceof Error ? e.message : String(e) })
     }
   }
 }

@@ -1,3 +1,4 @@
+import type { Probe } from '@storelit/core'
 import type { FormatId } from '@storelit/films'
 import {
   type FilmJob,
@@ -191,6 +192,50 @@ const api = {
           ? makePicture(watched, job, { width, height }, { light, samples, stop })
           : makeFrame(watched, job, time, { width, height }, { light, samples, stop }))
         return transfer({ bytes, seconds }, [bytes.buffer])
+      } catch (e) {
+        if (e instanceof Stopped) return null
+        throw e
+      }
+    })
+  },
+  /**
+   * Seconds that some pictures of an export take, for each pass, made as the export makes them. Once a pass has gone on
+   * for `most` seconds it leaves the rest out. Null when `halt` came first.
+   */
+  timing: (
+    job: FilmJob,
+    { format, width, height, frames, passes }: Probe,
+    { light, fps }: Pick<Making, 'light'> & { fps: number },
+    most: number,
+  ) => {
+    const mine = halts
+    const stop = () => halts !== mine
+    return inTurn(async () => {
+      await lettersOf(job)
+      const all: number[][] = []
+      try {
+        // Loading and getting ready are no part of any picture.
+        await drawer.draw(job, frames[0]! / fps, { width, height, light, samples: 1, stop })
+        for (const samples of passes) {
+          const took: number[] = []
+          const began = performance.now()
+          let since = began
+          const goesOn = () => {
+            const now = performance.now()
+            took.push((now - since) / 1000)
+            since = now
+            return !stop() && now - began < most * 1000
+          }
+          if (job.film.kit)
+            for (const _ of frames) {
+              await makePicture(drawer, job, { width, height }, { light, samples, stop })
+              if (!goesOn()) break
+            }
+          else await makeFilm(drawer, job, format, goesOn, { width, light, samples, fps, stop, only: frames })
+          if (stop()) return null
+          all.push(took)
+        }
+        return all
       } catch (e) {
         if (e instanceof Stopped) return null
         throw e

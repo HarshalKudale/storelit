@@ -1,6 +1,7 @@
 /** How far an export is and how long it still takes. Only arithmetic: whoever asks brings the times. */
-import { drawnFrames, type FormatId } from '@storelit/films'
+import { drawnFrames, type FormatId, framesOf } from '@storelit/films'
 import type { PlannedFilm } from './film'
+import { sizeOf } from './quality'
 
 /** One picture of an export. */
 export interface Step {
@@ -15,7 +16,10 @@ export function stepsOf({ job, files, quality, kind }: PlannedFilm): Step[] {
   return files.flatMap(({ width, height }) => drawn.map((d) => ({ size: width * height, drawn: d })))
 }
 
-/** What a picture that is used again counts beside one that is drawn, in how far an export is. */
+/**
+ * What a picture that is used again counts beside one that is drawn, in how far an export is. In seconds it is also
+ * what one takes that was not timed.
+ */
 const AGAIN = 0.02
 /** Part of an export that its first picture must be before its time says anything: it holds the loading as well. */
 const TELLING = 0.05
@@ -120,25 +124,95 @@ export function follow(planned: PlannedFilm) {
   }
 }
 
-/** Work that a traced picture takes beside its samples, such as taking the noise out, as if it were so many more. */
-const BESIDE = 8
-/** One traced picture that was timed. */
-export interface Trial {
-  /** Its pixels. */
-  size: number
-  samples: number
-  seconds: number
+/** Pictures of one moment that are timed one after another, and how many of the first are left out: they jump there. */
+const [RUN, JUMP] = [7, 2]
+/** Where in a film, in the order in which they are timed. The first run only gets everything going. */
+const PLACES = [0.5, 0.1, 0.9, 0.3, 0.7]
+/** Paths of light in the two passes: what they differ by is what one costs. */
+const PASSES = [8, 24] as const
+
+/** Some pictures of an export, to find out by them how long all of it takes. */
+export interface Probe {
+  format: FormatId
+  width: number
+  height: number
+  /** Frames of a film by number. For a mockup one for each time that it is drawn. */
+  frames: number[]
+  /** Each is timed once with every one of these numbers of samples. */
+  passes: number[]
 }
-/** Seconds that a whole export with traced light takes, going by one picture of it. The settings may be others by now. */
-export function wholeTime(planned: PlannedFilm, { size, samples, seconds }: Trial): number {
-  const each = (seconds / size / (samples + BESIDE)) * (planned.quality.samples + BESIDE)
-  return stepsOf(planned).reduce((n, s) => n + (s.drawn ? s.size * each : 0), 0)
+/** Tells apart what takes a different time for each pixel. */
+export const probeKey = ({ job, quality: { light, resolution, fps } }: PlannedFilm) =>
+  JSON.stringify([job, light, light === 'quick' && resolution, fps])
+
+export function probeOf({ job: { film }, files, quality, kind }: PlannedFilm): Probe | undefined {
+  // The largest one says most.
+  const [file] = [...files].sort((a, b) => b.width * b.height - a.width * a.height)
+  if (!file) return undefined
+  const { format } = file
+  const last = framesOf(film, quality.fps) - 1
+  if (quality.light === 'quick') {
+    // Of a mockup most of the time goes into the file, which goes by its pixels.
+    if (kind === 'mockup')
+      return { format, ...sizeOf(kind, format, '1080p'), frames: [0, 0], passes: [quality.samples] }
+    const size = { format, width: file.width, height: file.height }
+    const runs = PLACES.map((part) => Math.max(0, Math.min(last - RUN + 1, Math.round(part * last))))
+    return {
+      ...size,
+      frames: runs.flatMap((from) => Array.from({ length: Math.min(RUN, last + 1) }, (_, i) => from + i)),
+      passes: [quality.samples],
+    }
+  }
+  // Light takes as long for each pixel in any size, so a small picture will do. Half the size of a mockup, as it has fewer.
+  const size = { format, ...sizeOf(kind, format, kind === 'mockup' ? '1080p' : '720p') }
+  return { ...size, frames: kind === 'mockup' ? [0, 0] : PLACES.map((p) => Math.round(p * last)), passes: [...PASSES] }
 }
 
-/** Seconds as people say them. */
-export function lasting(seconds: number): string {
-  if (seconds < 90) return `${Math.max(1, Math.ceil(seconds / 5)) * 5} s`
-  const minutes = Math.round(seconds / 60)
-  if (minutes < 60) return `${minutes} min`
-  return `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60} min` : ''}`
+/** Seconds for a million pixels: of a picture that is drawn, of each sample in it, and of one that is used again. */
+export interface Rate {
+  drawn: number
+  sample: number
+  again: number
 }
+const mean = (all: readonly number[]) => all.reduce((n, x) => n + x, 0) / all.length
+/** `took` has the seconds of each picture for each pass. The last ones may be missing where a computer is slow. */
+export function rateOf(
+  { job: { film }, quality, kind }: PlannedFilm,
+  { width, height, frames, passes }: Probe,
+  took: readonly (readonly number[])[],
+): Rate | undefined {
+  const size = (width * height) / 1e6
+  const [few, more] = took
+  if (!few?.length) return undefined
+  if (passes.length > 1) {
+    // The same moments in both, as some are much more work than others.
+    const n = Math.min(few.length, more?.length ?? 0)
+    if (!n) return undefined
+    const [a, b] = [mean(few.slice(0, n)), mean(more!.slice(0, n))]
+    const sample = Math.max(0, (b - a) / (passes[1]! - passes[0]!))
+    return { drawn: Math.max(0, a - sample * passes[0]!) / size, sample: sample / size, again: AGAIN / size }
+  }
+  if (kind === 'mockup') return { drawn: mean(few.slice(few.length > 1 ? 1 : 0)) / size, sample: 0, again: 0 }
+  const isDrawn = drawnFrames(film, quality.fps)
+  const all = few.map((seconds, i) => ({ seconds, i, drawn: isDrawn[frames[i]!] }))
+  const settled = all.filter(({ i }) => i >= RUN && i % RUN >= JUMP)
+  const some = settled.length ? settled : all.slice(-Math.ceil(all.length / 2))
+  const of = (drawn: boolean) => some.filter((s) => s.drawn === drawn).map((s) => s.seconds)
+  const [d, a] = [of(true), of(false)]
+  return { drawn: mean(d.length ? d : a) / size, sample: 0, again: (a.length ? mean(a) : AGAIN) / size }
+}
+/** Seconds of a whole export at that rate, in whatever size, canvases and number of samples. */
+export function wholeTime(planned: PlannedFilm, { drawn, sample, again }: Rate): number {
+  const each = drawn + sample * (planned.quality.light === 'traced' ? planned.quality.samples : 0)
+  return stepsOf(planned).reduce((n, s) => n + (s.size / 1e6) * (s.drawn ? each : again), 0)
+}
+
+/** Seconds as people say them, no more than a tenth away from what they are. */
+export function lasting(seconds: number): string {
+  const to = (step: number) => Math.round(seconds / step) * step
+  const near = seconds < 28 ? to(1) : seconds < 58 ? to(5) : seconds < 145 ? to(10) : seconds < 585 ? to(30) : to(60)
+  const [h, min, s] = [Math.floor(near / 3600), Math.floor((near % 3600) / 60), near % 60]
+  return [h && `${h} h`, min && `${min} min`, (s || !near) && `${s} s`].filter(Boolean).join(' ')
+}
+/** The same for a time that was worked out. A few seconds are not worth a number. */
+export const roughly = (seconds: number) => (seconds < 10 ? 'less than 10 s' : `about ${lasting(seconds)}`)
