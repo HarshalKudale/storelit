@@ -1,5 +1,5 @@
 /** Everything that is being exported, and every file that was. */
-import { readAddress, roughly } from '@storelit/core'
+import { leftOf, readAddress, roughly } from '@storelit/core'
 import { kitById } from '@storelit/kits'
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { api, type ExportedFile } from '../api'
@@ -98,7 +98,7 @@ export function Exports() {
 function Row({ job, elsewhere }: { job: Job; elsewhere: boolean }) {
   const { id, name, about, href, state, far, guess, problem, made } = job
   const runs = state === 'running'
-  const left = far?.left ?? (guess === undefined ? undefined : Math.max(0, guess - (far?.gone ?? 0)))
+  const left = leftOf(far ?? { part: 0 }, guess)
   return (
     <li aria-label={name} className="card flex items-center gap-4 p-3">
       <Live job={job} />

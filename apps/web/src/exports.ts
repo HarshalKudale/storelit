@@ -30,7 +30,6 @@ export interface Wish {
 export interface Far {
   /** 0 to 1. */
   part: number
-  gone: number
   left?: number | undefined
   /** Which picture of how many. */
   at: string
@@ -99,12 +98,12 @@ const farOf = ({ kind }: PlannedFilm, p: Progress): Far => {
   const canvas = (kind === 'film' ? FORMATS : PICTURES)[p.format].name
   const which = p.files > 1 ? `, ${kind === 'film' ? 'film' : 'picture'} ${p.file} of ${p.files}` : ''
   return {
-    ...{ part: p.part, gone: p.gone, left: p.left },
+    ...{ part: p.part, left: p.left },
     at: kind === 'film' ? `Frame ${p.frame} of ${p.frames} · ${canvas}${which}` : `${canvas}${which}`,
   }
 }
-const farOfKit = ({ part, gone, left, done, all }: KitProgress): Far => ({
-  ...{ part, gone, left },
+const farOfKit = ({ part, left, done, all }: KitProgress): Far => ({
+  ...{ part, left },
   at: `Picture ${Math.min(all, done + 1)} of ${all}`,
 })
 

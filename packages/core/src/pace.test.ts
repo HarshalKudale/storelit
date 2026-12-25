@@ -6,6 +6,7 @@ import {
   filmDocument,
   follow,
   lasting,
+  leftOf,
   type PlannedFilm,
   paceOf,
   planFilm,
@@ -217,4 +218,13 @@ it('says times as people do, and never more than a tenth off', () => {
     expect(Math.abs((n('h') * 3600 + n('min') * 60 + n('s')) / s - 1), lasting(s)).toBeLessThan(0.1)
   }
   expect([4, 14, 700].map(roughly)).toEqual(['less than 10 s', 'about 14 s', 'about 12 min'])
+})
+
+it('counts what was found out before for more until a fifth is done', () => {
+  // The first pictures took long, as something was loaded: by them alone it would be 80 seconds.
+  expect(leftOf({ part: 0.05, left: 80 }, 40)).toBeCloseTo(48.5)
+  expect(leftOf({ part: 0.5, left: 21 }, 40)).toBe(21)
+  expect(leftOf({ part: 0 }, 40)).toBe(40)
+  expect(leftOf({ part: 0.1 })).toBeUndefined()
+  expect(leftOf({ part: 0.1, left: 30 })).toBe(30)
 })

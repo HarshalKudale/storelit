@@ -124,6 +124,20 @@ export function follow(planned: PlannedFilm) {
   }
 }
 
+/** Part of an export after which its own pictures say more about the rest than what was found out before it. */
+const SURE = 0.2
+/**
+ * Seconds to go, where the time of the whole was found out before. The first pictures hold the loading, so they count
+ * little until some more are done.
+ */
+export function leftOf({ part, left }: { part: number; left?: number | undefined }, whole?: number) {
+  if (whole === undefined) return left
+  const before = whole * (1 - part)
+  if (left === undefined) return before
+  const own = Math.min(1, part / SURE)
+  return before * (1 - own) + left * own
+}
+
 /** Pictures of one moment that are timed one after another, and how many of the first are left out: they jump there. */
 const [RUN, JUMP] = [7, 2]
 /** Where in a film, in the order in which they are timed. The first run only gets everything going. */

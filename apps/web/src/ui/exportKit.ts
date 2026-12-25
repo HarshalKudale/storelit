@@ -16,7 +16,6 @@ export interface KitProgress {
   all: number
   /** 0 to 1. */
   part: number
-  gone: number
   left?: number
 }
 
@@ -96,10 +95,9 @@ export async function exportKit(
   const began = performance.now()
   let done = 0
   const tell = (scenes: number) => {
-    const gone = (performance.now() - began) / 1000
-    pace.tell(scenes, gone)
+    pace.tell(scenes, (performance.now() - began) / 1000)
     const left = pace.left()
-    step?.({ done, all, part: pace.part(), gone, ...(left === undefined ? {} : { left }) })
+    step?.({ done, all, part: pace.part(), ...(left === undefined ? {} : { left }) })
   }
   tell(0)
   for (const [n, { artifact, job, frames }] of drawn.entries()) {
