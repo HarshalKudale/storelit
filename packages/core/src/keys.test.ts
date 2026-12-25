@@ -1,5 +1,5 @@
 /** Keyframes that someone changed: what they do to a film, and what they leave alone. */
-import { allFilms, type Film, offsetAt, runsOn, type Shot } from '@storelit/films'
+import { allFilms, canLean, type Film, offsetAt, runsOn, type Shot } from '@storelit/films'
 import { type Asset, type Product, parseProduct, SCHEMA_VERSION } from '@storelit/schema'
 import { describe, expect, it } from 'vitest'
 import {
@@ -9,6 +9,7 @@ import {
   type End,
   filmDocument,
   framingIn,
+  groundOf,
   hasMove,
   heldBy,
   inside,
@@ -19,8 +20,10 @@ import {
   keysIn,
   laidOut,
   planFilm,
+  type Stance,
   savedFilm,
   stanceIn,
+  stanceRanges,
   whereIs,
   withFilmDocument,
   withKeys,
@@ -172,19 +175,69 @@ describe('keyframes', () => {
             expect(now[part], said).toBeCloseTo(to[part], 1)
           continue
         }
-        const to = { turn: -12, lean: 6, spin: 3, right: 4, near: -5, up: 2 }
+        // What stands on something can only be moved about there.
+        const parts = Object.keys(stanceRanges(film, held.nth, what, held.end)) as (keyof Stance)[]
+        expect(parts.length, said).toBeGreaterThan(2)
+        const all: Omit<Stance, 'fold'> = { turn: -12, lean: 6, spin: 3, right: 4, near: -5, up: 2 }
+        const to: Partial<Stance> = Object.fromEntries(Object.entries(all).filter(([p]) => parts.includes(p as 'turn')))
         const kept = keptStance(film, held.nth, what, held.end, {}, to)
         const next = withKeys(film, read({ [key]: kept }, film))
         // Right and near are those of the scene that the keyframe is in.
         const now = stanceIn(next, film, held.nth, what, held.end)
-        for (const part of ['turn', 'lean', 'spin', 'right', 'near', 'up'] as const)
-          expect(now[part], `${said} ${part}`).toBeCloseTo(to[part], 1)
+        for (const part of parts) expect(now[part], `${said} ${part}`).toBeCloseTo(to[part]!, 1)
         // Back where it was, nothing is kept.
         const back = stanceIn(film, film, held.nth, what, held.end)
         const { fold: _, ...rest } = back
         for (const n of Object.values(keptStance(film, held.nth, what, held.end, kept, rest)))
           expect(Math.abs(n as number)).toBeLessThan(0.002)
       }
+  })
+  it('keep the foot down of what stands on something, and leave free what is in the air', () => {
+    const seen = { stands: 0, floats: 0 }
+    for (const film of told)
+      for (const { nth, what, end } of all(film)) {
+        if (what === CAMERA) continue
+        const held = heldBy(film, read({}, film), place(film), nth, what, end)
+        const own = film.devices.find((d) => d.id === what)!
+        const ground = groundOf(film, held.nth, what, held.end)
+        const ranges = stanceRanges(film, held.nth, what, held.end)
+        const usual = stanceIn(film, film, held.nth, what, held.end)
+        for (const [part, [least, most]] of Object.entries(ranges)) {
+          expect(usual[part as 'turn']).toBeGreaterThanOrEqual(least)
+          expect(usual[part as 'turn']).toBeLessThanOrEqual(most)
+        }
+        seen[ground ? 'stands' : 'floats'] += 1
+        expect(Object.keys(ranges).sort()).toEqual(
+          (ground
+            ? ['turn', 'right', 'near', ...(canLean(own) ? ['lean'] : [])]
+            : ['turn', 'lean', 'spin', 'right', 'near', 'up']
+          ).sort(),
+        )
+        const key = keyOf(film, film.shots[held.nth]!.id, what, held.end)
+        const next = withKeys(film, read({ [key]: { y: 1, spin: 20, pitch: 10 } }, film)).shots[held.nth]!
+        const [now, was] = [next, film.shots[held.nth]!].map((s) => offsetAt(s, what, held.end === 'end' ? 1 : 0))
+        const by = (part: 'y' | 'spin' | 'pitch' | 'stood') => now![part] - was![part]
+        const said = `${film.id} ${key}`
+        expect(by('y'), said).toBeCloseTo(ground ? 0 : 1)
+        expect(by('spin'), said).toBeCloseTo(ground ? 0 : 20)
+        expect(by('pitch'), said).toBeCloseTo(ground && !canLean(own) ? 0 : 10)
+        expect(by('stood'), said).toBeCloseTo(ground && canLean(own) ? 10 : 0)
+      }
+    expect(seen.stands).toBeGreaterThan(50)
+    expect(seen.floats).toBeGreaterThan(50)
+  })
+  it('bring along how the film was made, once something was moved or switched on', () => {
+    const film = allFilms.find((f) => f.devices.length > 1 && f.shots.some((s) => s.hide.length))!
+    const nth = film.shots.findIndex((s) => s.hide.length)
+    const shot = film.shots[nth]!
+    const planOf = (keys: Record<string, Kept>) =>
+      planFilm(withKept(full, keys), film, filmDocument(withKept(full, keys)))
+    const plain = planOf({})
+    expect(plain.job.base).toBeUndefined()
+    const there = film.devices.find((d) => !shot.hide.includes(d.id))!.id
+    expect(planOf({ [keyOf(film, shot.id, there, 'start')]: { yaw: 5 } }).job.base).toEqual(plain.job.film)
+    expect(planOf({ [keyOf(film, shot.id, shot.hide[0]!)]: { off: 0 } }).job.base).toEqual(plain.job.film)
+    expect(planOf({ [keyOf(film, shot.id, there)]: { off: 1 } }).job.base).toBeUndefined()
   })
   it('are in the film that is drawn, also under the names that a story gives its scenes', () => {
     const story = allFilms.find((f) => f.story && f.shots.length > 4)!

@@ -168,6 +168,9 @@ const limitsFor = ({ foot, body, over, share }: Footing, { corners, back }: Foot
   }),
   ...body.map(({ way, most }) => ({ way, most: most + back })),
 ]
+/** How far a device sticks out over what it stands on when its middle is there, beyond what it does in its scene. */
+export const stickOut = (footing: Footing, foot: Foot, at: Point) =>
+  Math.max(0, ...limitsFor(footing, foot, 0).map(({ way, most }) => dot(way, at) - most))
 /** Where a device can be, by its middle. It is never empty: a foot that is too large at this angle sticks out as little as it can. */
 export function areaFor(film: Film, footing: Footing, home: Place, foot: Foot): Area {
   const { right, near } = floorAxes(film)

@@ -24,6 +24,7 @@ import { blankPicture, DROP } from './blank'
 import { clashesOf, outliner } from './clash'
 import { createExaminer, type Examiner, faultsOf, type Spot } from './faults'
 import type { Point } from './geometry'
+import { createLimits, type Fitted, type Held } from './limits'
 import type { Mark, Marks } from './marks'
 import { type ScreenPicture, type Screens, screenOn } from './sets'
 import { createStage } from './stage'
@@ -38,6 +39,8 @@ export const openMedia = async (file: Blob): Promise<Media> =>
 
 export interface FilmJob {
   film: Film
+  /** The film before anyone moved anything in it, where someone did. What does not fit goes back towards it. */
+  base?: Film
   /** Slot to the key of its media. */
   slots: Record<string, string>
   /** Slot to the second its recording starts at. */
@@ -89,13 +92,16 @@ export interface FrameSize {
   /** Asked while light is traced, with the part of it that was followed, 0 to 1. True ends the drawing with `Stopped`. */
   stop?: (part: number) => boolean
 }
-export { type Mark, type Marks, type Spot, Stopped }
+export { type Fitted, type Held, type Mark, type Marks, type Spot, Stopped }
 
 /** `tracing` fetches what traced light needs. Without it every film is drawn the quick way. */
 export function filmDrawer(media: (key: string) => Media | undefined, tracing?: () => Promise<TracerOptions>) {
   let stage: ReturnType<typeof createStage> | undefined
   let tracer: Tracer | undefined
   let examiner: Examiner | undefined
+  let limits: ReturnType<typeof createLimits> | undefined
+  /** Films as they were made to fit, the last ones used at the end. */
+  const fitted = new Map<string, Fitted>()
   let sheet: OffscreenCanvas | undefined
   /** The picture with everything that lies over it, and the one below where that rests. */
   let over: OffscreenCanvas | undefined
@@ -252,10 +258,39 @@ export function filmDrawer(media: (key: string) => Media | undefined, tracing?: 
     }
     return aspects
   }
+  /** A film as it is drawn: what someone moved goes no further than there is room. */
+  function fit(job: FilmJob): Fitted {
+    const { film, base } = job
+    if (!base) return { film, held: [], stuck: [] }
+    const aspects = aspectsOf(job)
+    const key = JSON.stringify([film, base, aspects])
+    const known = fitted.get(key)
+    limits ??= createLimits()
+    const now = known ?? limits.settle({ film, base }, aspects)
+    fitted.delete(key)
+    fitted.set(key, now)
+    if (fitted.size > 6) fitted.delete(fitted.keys().next().value!)
+    return now
+  }
+  const inPlace = (job: FilmJob): FilmJob => (job.base ? { ...job, film: fit(job).film } : job)
   return {
+    /** The film as it is drawn, and what had to go back for that. */
+    fit,
+    /**
+     * One movement on its way from how it is to how someone wants it, as far as it gets. With `slide` it goes on along
+     * what is in the way. A film that is laid out for another screen by that is not on the way: there it is made to fit.
+     */
+    reach(from: FilmJob, to: FilmJob, what: string, slide: boolean): Film {
+      const base = to.base ?? from.base
+      const [now, next] = [fit(from).film, to.film]
+      const isAlike = now.id === next.id && now.devices.every((d, i) => d.fold === next.devices[i]?.fold)
+      if (!base || !isAlike) return fit(to).film
+      limits ??= createLimits()
+      return limits.reach(now, next, base, aspectsOf(to), what, slide)
+    },
     /** Where every screen's device is in a picture of this width / height, the nearest first. See `outliner`. */
     outlines(job: FilmJob, time: number, ratio: number): { device: string; slot: string; outline: Point[] }[] {
-      const { film } = job
+      const { film } = inPlace(job)
       const { shot } = shotAt(film, time)
       const devices = outliner(film, aspectsOf(job))
       try {
@@ -273,7 +308,7 @@ export function filmDrawer(media: (key: string) => Media | undefined, tracing?: 
     },
     /** What is wrong with a studio picture in these shapes, or where words of a film meet a device. */
     faults(job: FilmJob, formats: readonly FormatId[]): Faults {
-      const { film } = job
+      const { film } = inPlace(job)
       const aspects = aspectsOf(job)
       if (!film.kit)
         return {
@@ -307,7 +342,8 @@ export function filmDrawer(media: (key: string) => Media | undefined, tracing?: 
     /** Where the devices are in the studio picture that was drawn last in quick light, and where to take hold of them. */
     marks: () => stage?.marks(),
     /** The canvas is reused by the next call. */
-    async draw(job: FilmJob, time: number, size: FrameSize): Promise<OffscreenCanvas> {
+    async draw(wanted: FilmJob, time: number, size: FrameSize): Promise<OffscreenCanvas> {
+      const job = inPlace(wanted)
       const { film, say = {}, logo } = job
       if (!isWorded(film)) return picture(job, time, size)
       const { shot } = shotAt(film, time)
@@ -343,6 +379,8 @@ export function filmDrawer(media: (key: string) => Media | undefined, tracing?: 
       tracer = undefined
       examiner?.clear()
       examiner = undefined
+      limits?.clear()
+      limits = undefined
     },
   }
 }

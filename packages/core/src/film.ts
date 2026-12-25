@@ -166,6 +166,8 @@ export interface PlannedFilm {
   /** Everything the renderer needs. Slots hold asset hashes. */
   job: {
     film: Film
+    /** The same film before anyone moved anything in it. Only where someone did: what does not fit goes back towards it. */
+    base?: Film
     slots: Record<string, string>
     starts: Record<string, number>
     /** What its shots say, by their id. Only in a film with words. */
@@ -502,13 +504,13 @@ const stagedFilm = (product: Product, film: Film, doc: FilmChanges) =>
   withOwnScreens(film, atRest(dressedFilm(film, doc, film)), doc, (slot) => mediaFor(product, film, doc, slot)?.id)
 /**
  * The film with every phone that rests shut and opens in some scene framed as an open one, or it would reach past the
- * picture there. It goes on doing what it did, only counted from flat.
+ * picture there. It goes on doing what it did, only counted from flat. `moved` is the film that says which phones open.
  */
-function framedOpen(film: Film): Film {
-  const opens = film.devices.filter((d) => {
+function framedOpen(film: Film, moved = film): Film {
+  const opens = moved.devices.filter((d) => {
     const rest = hingeOf(d.device, d.fold)
     if (rest === undefined || rest > OPENS) return false
-    return film.shots.some((s) => !s.hide.includes(d.id) && hingeIn(s, d)![1] > OPENS)
+    return moved.shots.some((s) => !s.hide.includes(d.id) && hingeIn(s, d)![1] > OPENS)
   })
   if (!opens.length) return film
   const shots = film.shots.map((shot) => {
@@ -521,7 +523,8 @@ function framedOpen(film: Film): Film {
     }
     return { ...shot, moves }
   })
-  return atRest({ ...film, shots, devices: film.devices.map((d) => (opens.includes(d) ? { ...d, fold: 180 } : d)) })
+  const isOpen = (id: string) => opens.some((d) => d.id === id)
+  return atRest({ ...film, shots, devices: film.devices.map((d) => (isOpen(d.id) ? { ...d, fold: 180 } : d)) })
 }
 const STILL: Offset = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, spin: 0 }
 /** How far a folding phone can go in one shot of a planned film, by what there is for its screens there. */
@@ -558,6 +561,20 @@ export function withHeld(planned: PlannedFilm, device: string | undefined): Plan
     media: { ...media, [other]: asset },
   }
 }
+/** Whether a device was switched on in a scene that the preset leaves it out of. */
+const isSwitchedOn = (film: Film, doc: FilmChanges, scene: string, device: string) =>
+  keysIn(film, doc)(scene, device)?.off === 0 && !!film.shots.find((s) => s.id === scene)?.hide.includes(device)
+const hasSwitchedOn = (film: Film, doc: FilmChanges) =>
+  !film.kit && film.shots.some((s) => s.hide.some((d) => isSwitchedOn(film, doc, s.id, d)))
+/** The film as it is made, without the devices that someone switched on. */
+const withoutSwitches = (made: Film, film: Film, doc: FilmChanges, places: readonly string[]): Film => ({
+  ...made,
+  shots: made.shots.map((s, nth) => {
+    const isOn = (id: string) => !s.hide.includes(id) && isSwitchedOn(film, doc, places[nth]!, id)
+    const hidden = made.devices.map((d) => d.id).filter((id) => s.hide.includes(id) || isOn(id))
+    return hidden.length > s.hide.length ? { ...s, hide: hidden } : s
+  }),
+})
 export function planFilm(product: Product, film: Film, doc: FilmChanges): PlannedFilm {
   const media: PlannedFilm['media'] = {}
   const slots: Record<string, string> = {}
@@ -589,6 +606,7 @@ export function planFilm(product: Product, film: Film, doc: FilmChanges): Planne
   // Only now, as a story frames its scenes by what there is to say.
   const moved = withKeys(asMade, keysIn(film, doc), places)
   const { made, hinges, behind, stops } = hinged(product, film, doc, moved, media)
+  const before = moved === asMade && !hasSwitchedOn(film, doc) ? undefined : withoutSwitches(asMade, film, doc, places)
   // A phone that opens on camera shows its other screen as well.
   for (const slot of slotsOf(moved)) if (!(slot in media)) show(slot, behind[slot])
   const logo = Object.values(told?.say ?? {}).some((s) => s.logo)
@@ -606,6 +624,7 @@ export function planFilm(product: Product, film: Film, doc: FilmChanges): Planne
   return {
     job: {
       film: doc.keys ? framedOpen(made) : made,
+      ...(before ? { base: framedOpen(hinged(product, film, doc, before, media).made, made) } : {}),
       slots,
       starts,
       ...(told ? { say: told.say } : {}),

@@ -7,10 +7,12 @@
  * ends with, and a device stays as it was left until the next cut or its own next keyframe.
  */
 import {
+  canLean,
   type Ease,
   type Film,
   type FilmDevice,
   floorAxes,
+  groundAt,
   type Offset,
   runsOn,
   type Shot,
@@ -47,6 +49,21 @@ const numberOf = (kept: Kept | undefined, name: string) => {
 const EASES: readonly Ease[] = ['linear', 'in', 'out', 'inOut', 'settle']
 const easeOf = (kept: Kept | undefined) => EASES.find((e) => e === kept?.ease)
 
+/**
+ * What a device stands on at one end of a scene, as the film is made: a prop by its id, or `floor`. There it can be moved,
+ * turned and leaned with its foot down, and what sits flat not leaned. In the air it is free.
+ */
+export function groundOf(made: Film, nth: number, device: string, end: End): string | undefined {
+  const { place } = made.devices.find((d) => d.id === device)!
+  const { x = 0, y = 0, z = 0 } = offsetOf(made.shots[nth]!, device, end) ?? {}
+  return groundAt(made, { x: place.x + x, y: place.y + y, z: place.z + z })
+}
+/** The parts of a change that count for a device there. */
+const countsFor = (made: Film, nth: number, d: FilmDevice, end: End, by: Kept): Kept => {
+  if (!groundOf(made, nth, d.id, end)) return by
+  const { y: _, spin: __, pitch, ...rest } = by
+  return pitch !== undefined && canLean(d) ? { ...rest, pitch } : rest
+}
 /** One end of a device's movement with what was changed. `rest` is how far a folding phone is open where it rests. */
 function offsetWith(at: Offset | undefined, by: Kept, rest: number | undefined): Offset | undefined {
   const next: Record<string, number> = { ...at }
@@ -118,14 +135,17 @@ export function withKeys(made: Film, keys: Keys, places: readonly string[] = mad
       const own = (end?: End) => keys(place, d.id, end)
       const carried = comesFrom(made, nth, d.id) ? (left.get(d.id) ?? {}) : undefined
       const move = shot.moves[d.id]
-      const start = carried ?? own('start') ?? {}
-      const end = { ...(carried || !move ? start : {}), ...own('end') }
+      const start = countsFor(made, nth, d, 'start', carried ?? own('start') ?? {})
+      const end = countsFor(made, nth, d, 'end', { ...(carried || !move ? start : {}), ...own('end') })
       now.set(d.id, end)
       const rest = hingeOf(d.device, d.fold)
+      // What leans with its foot down does so about that, and not about its middle.
+      const leans = ENDS.map((at, i) => (groundOf(made, nth, d.id, at) && numberOf([start, end][i], 'pitch')) || 0)
+      const stood = leans.some(Boolean) ? { stood: leans as [number, number] } : {}
       if (!move && !own('end')) {
         // It stands still, somewhere else.
         const at = offsetWith(undefined, start, rest)
-        if (at) moves[d.id] = { from: at, to: at, ease: 'linear', start: 0, end: 1 }
+        if (at) moves[d.id] = { from: at, to: at, ease: 'linear', start: 0, end: 1, ...stood }
         continue
       }
       const usual = { ease: 'inOut' as const, start: 0, end: 1 }
@@ -136,6 +156,7 @@ export function withKeys(made: Film, keys: Keys, places: readonly string[] = mad
         ease: easeOf(own()) ?? how.ease,
         start: numberOf(own('start'), 'at') ?? how.start,
         end: numberOf(own('end'), 'at') ?? how.end,
+        ...stood,
       }
     }
     left = now
@@ -199,6 +220,59 @@ export const STANCE = [
   'fold',
 ] as const satisfies readonly (keyof Stance)[]
 export const FRAMING = ['orbit', 'height', 'zoom', 'roll'] as const satisfies readonly (keyof Framing)[]
+
+type Range = readonly [number, number]
+/** How far something can be moved by hand: standing on something, in the air, and the camera round what it looks at. */
+const FAR = {
+  stands: { turn: [-720, 720], lean: [0, 60], right: [-30, 30], near: [-30, 30] },
+  floats: {
+    turn: [-720, 720],
+    lean: [-180, 180],
+    spin: [-360, 360],
+    right: [-100, 100],
+    near: [-100, 100],
+    up: [-100, 100],
+  },
+} as const satisfies Record<string, Partial<Record<keyof Stance, Range>>>
+const wide = ([least, most]: Range, now: number): Range => [Math.min(least, now), Math.max(most, now)]
+/**
+ * What can be changed of a device at one end of a scene, and how far. `usual` is how it is there in the preset, which is
+ * always within, and `hinge` how far a folding phone can go in that scene.
+ */
+export function stanceRanges(
+  made: Film,
+  nth: number,
+  device: string,
+  end: End,
+  hinge?: { least: number; most: number },
+): Partial<Record<keyof Stance, Range>> {
+  const own = made.devices.find((d) => d.id === device)!
+  const usual = stanceIn(made, made, nth, device, end)
+  const { lean, ...others } = groundOf(made, nth, device, end) ? FAR.stands : FAR.floats
+  const all: Partial<Record<keyof Stance, Range>> = {
+    ...others,
+    ...(!groundOf(made, nth, device, end) || canLean(own) ? { lean } : {}),
+  }
+  const ranges = Object.fromEntries(
+    STANCE.flatMap((part) => (all[part] && part !== 'fold' ? [[part, wide(all[part], usual[part])]] : [])),
+  )
+  return { ...ranges, ...(hinge ? { fold: [hinge.least, hinge.most] as const } : {}) }
+}
+/** The same of the camera in one picture format. It goes once round what it looks at, and from the floor to above it. */
+export function framingRanges(
+  made: Film,
+  nth: number,
+  end: End,
+  format?: 'square' | 'tall',
+): Record<keyof Framing, Range> {
+  const usual = framingIn(made, nth, end, format)
+  return {
+    orbit: [usual.orbit - 180, usual.orbit + 180],
+    height: wide([-30, 90], usual.height),
+    zoom: [FURTHEST * 100, CLOSEST * 100],
+    roll: wide([-45, 45], usual.roll),
+  }
+}
 
 const viewAt = (shot: Shot, end: End) => (end === 'end' ? (shot.to ?? shot.from) : shot.from)
 const offsetOf = (shot: Shot, device: string, end: End) => shot.moves[device]?.[end === 'end' ? 'to' : 'from']
