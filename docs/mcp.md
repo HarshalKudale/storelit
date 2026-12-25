@@ -39,7 +39,8 @@ terminal cannot take screenshots of your app, so tell it where they are.
 | `job`                            | Waits for work that takes long, such as a film in real light, or stops it |
 | `doctor`                         | Which browser draws, and what it can do                                   |
 
-They are the commands of `storelit help` and take the same options. You can have the project open in the editor at the same time: it shows
+They are the commands of `storelit help` and take the same options. `show`, `set`, `check`, `preview` and `export` also take the
+address of one mockup or film on one device, such as `mockups/samsung-fold/under-leaves`: what is changed there changes on no other device. You can have the project open in the editor at the same time: it shows
 what the agent changes, and keeps what you change.
 
 ## Good to know

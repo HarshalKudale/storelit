@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
 import { encodePng } from '../../packages/export/src/png'
+import { path, toArea, toDevice, uses } from './pages'
 
 /** Every device has captures of its own. Mockups and films are the project's, whatever kits it has. */
 const capture = (name: string, [width, height]: [number, number], blue: number) => {
@@ -29,52 +30,42 @@ test('mockups and films need no kit, and each device shows only captures of its 
 
   // Straight from the assets, with no kit opened.
   await page.getByRole('link', { name: 'Make mockups' }).click()
-  const list = page.locator('aside').first()
-  const picker = list.getByRole('combobox', { name: 'Made for', exact: true })
-  const uses = page.getByRole('region', { name: 'Assets' }).getByRole('button', { name: /^Use / })
-  await expect(picker).toHaveValue('')
-  const all = await list.getByRole('button', { pressed: false }).count()
-  await picker.selectOption('iphone')
-  await expect(list).toContainText('1 capture')
-  await list.getByRole('button', { name: /^Solo/ }).click()
-  await expect(uses).toHaveCount(1)
-  await expect(uses).toHaveAccessibleName('Use small.png')
-  expect(await list.getByRole('button', { pressed: false }).count()).toBeLessThan(all)
+  const device = (name: string) => page.getByRole('main').getByRole('link', { name, exact: true })
+  await expect(device('iPhone Base Model')).toContainText('1 capture')
+  await expect(device('Samsung Fold Style')).toContainText('no captures')
+  // Those that are no longer offered are not there.
+  for (const name of ['iPhone Notch Style', 'Plain Phone']) await expect(device(name)).toHaveCount(0)
+  await device('iPhone Base Model').click()
+  await page.getByRole('main').getByRole('link', { name: 'Solo', exact: true }).click()
+  const offered = uses(page)
+  await expect(offered).toHaveCount(1)
+  await expect(offered).toHaveAccessibleName('Use small.png')
 
-  await picker.selectOption('ipad')
-  await expect(list.getByRole('button', { name: /^Solo/ })).toHaveCount(0)
-  // One that has none says what to bring.
-  await picker.selectOption('iphone-notch')
-  await expect(list).toContainText('no captures yet. Add some of 1170 × 2532.')
-
-  await picker.selectOption('iphone')
-  await list.getByRole('button', { name: /^Solo/ }).click()
   await page.getByRole('button', { name: 'Export mockup' }).click()
   const dialog = page.getByRole('dialog', { name: 'Export result' })
   await expect(dialog).toContainText('3 files written', { timeout: 90_000 })
   await dialog.getByRole('button', { name: 'Close' }).click()
   const at = 'test-results-app/home/Own/exports'
   expect(readdirSync(at)).toEqual(['mockups'])
-  expect(readdirSync(join(at, 'mockups')).filter((f) => f.endsWith('.png'))).toHaveLength(3)
+  expect(readdirSync(join(at, 'mockups'))).toEqual(['iphone'])
+  expect(readdirSync(join(at, 'mockups/iphone')).sort()).toEqual(['solo-square.png', 'solo-tall.png', 'solo-wide.png'])
 
-  // The device stays chosen among the films, which tablets have too.
-  const rail = page.getByRole('navigation', { name: 'Sections' })
-  await rail.getByRole('button', { name: 'cinematics', exact: true }).click()
-  await expect(picker).toHaveValue('iphone')
-  // The film on show is as it was, until it is clicked on this list.
-  await list.getByRole('button', { name: /^Turntable/ }).click()
-  await expect(page.getByRole('combobox', { name: 'Device phone' })).toHaveValue('iphone')
-  await expect(uses).toHaveCount(1)
-  await picker.selectOption('ipad')
-  await expect(page.getByRole('combobox', { name: 'Device phone' })).toHaveValue('ipad')
-  await expect(list.getByText('Promo films')).toHaveCount(0)
-  await list.getByRole('button', { name: /^Hero/ }).click()
-  await expect(page.getByRole('combobox', { name: 'Device phone' })).toHaveValue('ipad')
+  // A tablet has presets of its own. One that has no captures says what to bring.
+  await toDevice(page, 'Mockups', 'Apple iPad Style')
+  await expect(page.getByRole('link', { name: 'Solo', exact: true })).toHaveCount(0)
+  await toDevice(page, 'Mockups', 'Samsung Tab Style')
+  await expect(page.getByRole('main')).toContainText('No captures yet. Add some of 1752 × 2800')
+
+  await toDevice(page, 'Cinematics', 'Apple iPad Style')
+  await expect(page.getByRole('region', { name: 'With words' })).toHaveCount(0)
+  await page.getByRole('link', { name: 'Hero', exact: true }).click()
   await expect(page.getByRole('region', { name: 'Screens' })).toContainText('pad.png')
-  await expect(uses).toHaveCount(1)
+  await expect(offered).toHaveCount(1)
+  await expect(path(page)).toHaveText(/Cinematics.*Apple iPad Style.*Hero/)
+  await toArea(page, 'Store Kits')
+  await expect(page.getByRole('link', { name: 'Open App Store kit' })).toBeVisible()
+  // Looking changes nothing.
   await expect(page.getByRole('status').filter({ hasText: /^Saved$/ })).toBeVisible()
   const saved = JSON.parse(readFileSync('test-results-app/home/Own/project.json', 'utf8'))
-  expect(Object.keys(saved.documents)).toEqual(['mockups'])
-  await rail.getByRole('button', { name: 'kits', exact: true }).click()
-  await expect(page.getByRole('link', { name: 'Open App Store kit' })).toBeVisible()
+  expect(Object.keys(saved.documents)).toEqual([])
 })

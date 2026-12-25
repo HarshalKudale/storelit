@@ -95,6 +95,30 @@ test('the command line makes a project, changes it and exports, with no window',
   expect(profiles()).toEqual([])
 })
 
+test('one mockup on two devices keeps two sets of changes and writes two files', async () => {
+  await json('create', 'Pair', '--type', 'android')
+  await json('add', 'Pair', 'fixtures/samples/loam/phone-1-today.png', '--device', 'samsung-ultra')
+  await json('add', 'Pair', 'fixtures/samples/loam/phone-2-plants.png', '--device', 'google-pixel')
+  const [ultra, pixel] = ['mockups/samsung-ultra/solo', 'mockups/google-pixel/solo'] as const
+  await json('set', 'Pair', ultra, '{ "theme": { "ground": "#aa2211" } }')
+  await json('set', 'Pair', pixel, '{ "theme": { "ground": "#1122aa" } }')
+  const { exports } = await json('export', 'Pair', ultra, pixel)
+  const corner = (file: string) => [...decodePng(readFileSync(file)).data.slice(0, 3)]
+  const files: string[][] = exports.map((e: { files: string[] }) => e.files)
+  expect(files.map(([first]) => first!.split('exports/')[1])).toEqual([
+    'mockups/samsung-ultra/solo-wide.png',
+    'mockups/google-pixel/solo-wide.png',
+  ])
+  expect(files.map(([first]) => corner(first!))).toEqual([
+    [0xaa, 0x22, 0x11],
+    [0x11, 0x22, 0xaa],
+  ])
+  // Room to move is measured by what draws the picture.
+  const { devices } = await json('show', 'Pair', 'mockups/google-pixel/leaf-shade')
+  expect(devices.phone.right.least).toBeLessThan(0)
+  expect(devices.phone).toMatchObject({ is: 'google-pixel', screen: 'phone-2-plants.png' })
+})
+
 test('an agent writes a film with camera moves of its own', async () => {
   await json('create', 'Agent', '--type', 'android')
   await json('add', 'Agent', 'fixtures/samples/loam/phone-1-today.png')

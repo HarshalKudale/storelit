@@ -10,6 +10,7 @@ import {
   makePicture,
   makeStill,
   openMedia,
+  type Spot,
   Stopped,
 } from '@storelit/render/film'
 import weights from '@storelit/render/weights/rt_hdr_alb_nrm.tza?url'
@@ -67,11 +68,14 @@ export interface Making {
   light: Light
   samples: number
 }
-async function preview(from: typeof drawer, job: FilmJob, time: number, size: FrameSize) {
+async function bitmapOf(from: typeof drawer, job: FilmJob, time: number, size: FrameSize) {
   const { width, height } = size
   await lettersOf(job)
   const drawn = await from.draw(job, time, { fine: 1, placeholders: true, ...size })
-  const bitmap = await createImageBitmap(drawn, { resizeWidth: width, resizeHeight: height, resizeQuality: 'high' })
+  return createImageBitmap(drawn, { resizeWidth: width, resizeHeight: height, resizeQuality: 'high' })
+}
+async function preview(...what: Parameters<typeof bitmapOf>) {
+  const bitmap = await bitmapOf(...what)
   return transfer(bitmap, [bitmap])
 }
 
@@ -100,6 +104,12 @@ const api = {
   /** For the screen: a quarter of the work of an exported frame, with slightly plainer edges. */
   frame: (job: FilmJob, time: number, width: number, height: number) =>
     inTurn(() => preview(drawer, job, time, { width, height })),
+  /** A realistic mockup to work on: with it comes where its devices are in it, and where to take hold of them. */
+  staged: (job: FilmJob, width: number, height: number) =>
+    inTurn(async () => {
+      const bitmap = await bitmapOf(drawer, job, 0, { width, height })
+      return transfer({ bitmap, marks: drawer.marks() }, [bitmap])
+    }),
   /** The same for the list of films, once nothing else is asked for. */
   card: (job: FilmJob, time: number, width: number, height: number) =>
     inTurn(() => preview(cards, job, time, { width, height }), true),
@@ -111,6 +121,11 @@ const api = {
     // The file may be dropped before anything was drawn.
     await modelsReady()
     return drawer.outlines(job, time, ratio)
+  },
+  /** Where a device comes to stand that is moved to some place. Not in turn either, as a hand waits for it. */
+  go: async (job: FilmJob, device: string, to: Spot, slide: boolean) => {
+    await modelsReady()
+    return drawer.go(job, device, to, slide)
   },
   faults: (job: FilmJob, formats: FormatId[]) => inTurn(async () => drawer.faults(job, formats)),
   /** What is wrong with a realistic mockup, and how far its devices can be moved. */

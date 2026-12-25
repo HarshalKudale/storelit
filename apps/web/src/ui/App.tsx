@@ -1,12 +1,17 @@
+import { type At, readAddress } from '@storelit/core'
 import { APP_NAME } from '@storelit/schema'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useStore } from '../store'
 import { Assets } from './Assets'
-import { Cinematics } from './Cinematics'
-import { Editor, Mockups } from './Editor'
+import { DevicePage, DevicesPage } from './Browse'
+import { Editor } from './Editor'
+import { ErrorBar } from './ErrorBar'
 import { Home, NewProduct, ProjectPage } from './Home'
+import { useOwn } from './here'
 import { Kits } from './Kits'
-import { UndoButtons } from './parts'
+import { Overview } from './Overview'
+import { PresetPage } from './Preset'
+import { AREAS, areaPath, Page, Shell } from './Shell'
 
 function useRoute() {
   const [hash, setHash] = useState(location.hash)
@@ -18,45 +23,49 @@ function useRoute() {
   return hash.replace(/^#\/?/, '').split('/')
 }
 
-export function ErrorBar() {
-  const { error, notice, unsaved, retry } = useStore()
-  const name = useStore((s) => s.product?.name)
+/** What can be made with a device, as far as the address says which one and which preset. */
+function Stage({ address }: { address: string }) {
+  const product = useStore((s) => s.product)!
+  const own = useOwn()
+  const { kit, device, made, wrong } = useMemo((): Partial<At> & { wrong?: string } => {
+    try {
+      return readAddress(address, own, product)
+    } catch (e) {
+      return { wrong: e instanceof Error ? e.message : String(e) }
+    }
+  }, [address, own, product])
+  // The same one for as long as it is about the same preset, however much is changed in it.
+  const at = useMemo(() => kit && device && made && { kit, device, made }, [kit, device, made])
+  if (at) return <PresetPage at={at} />
+  if (kit && device) return <DevicePage key={device} kit={kit} device={device} />
+  if (kit) return <DevicesPage key={kit} kit={kit} />
+  const area = address.startsWith('cinematics') ? 'cinematics' : 'mockups'
   return (
-    <>
-      {unsaved && (
-        <p role="alert" className="flex gap-3 border-b border-bad bg-panel px-4 py-2 text-sm text-bad">
-          <span className="grow">
-            The last changes to “{name}” are not on disk yet. {unsaved} They are kept here and tried again every few
-            seconds.
-          </span>
-          <button type="button" className="btn" onClick={retry}>
-            Try now
-          </button>
-        </p>
-      )}
-      {error && (
-        <p role="alert" className="flex gap-3 border-b border-bad bg-panel px-4 py-2 text-sm text-bad">
-          <span className="grow">{error}</span>
-          <button type="button" className="btn" onClick={() => useStore.setState({ error: '' })}>
-            Dismiss
-          </button>
-        </p>
-      )}
-      {notice && (
-        <p className="flex gap-3 border-b border-warn bg-panel px-4 py-2 text-sm text-warn">
-          <span className="grow">{notice}</span>
-          <button type="button" className="btn" onClick={() => useStore.setState({ notice: '' })}>
-            Dismiss
-          </button>
-        </p>
-      )}
-    </>
+    <Shell area={area} path={[{ name: AREAS[area], href: areaPath(product.id, area) }, { name: 'Not found' }]}>
+      <Page>
+        <div className="max-w-xl space-y-3 text-sm">
+          <p>{wrong}</p>
+          <a className="btn" href={areaPath(product.id, area)}>
+            Show all devices
+          </a>
+        </div>
+      </Page>
+    </Shell>
   )
 }
 
+function Project({ area = 'overview', rest }: { area?: string | undefined; rest: string[] }) {
+  if (area === 'mockups' || area === 'cinematics') return <Stage address={[area, ...rest.filter(Boolean)].join('/')} />
+  if (area === 'kit' && rest[0]) return <Editor kitId={rest[0]} />
+  if (area === 'kits') return <Kits />
+  if (area === 'assets') return <Assets />
+  if (area === 'project') return <ProjectPage />
+  return <Overview />
+}
+
 export function App() {
-  const [first, id, screen = 'assets', kit] = useRoute()
-  const { product, pending, unsaved, open, drop, mine, loadTemplates } = useStore()
+  const [first, id, area, ...rest] = useRoute()
+  const { product, unsaved, open, drop, mine, loadTemplates } = useStore()
   useEffect(() => void loadTemplates(), [loadTemplates])
   // A file dropped beside its box would open in place of the app.
   useEffect(() => {
@@ -75,53 +84,31 @@ export function App() {
   const projectId = first === 'p' ? id : undefined
   /** Another project is wanted while this one has work that could not be saved. */
   const stuck = !!unsaved && !!product && product.id !== projectId
+  /** The project that was read since the address leads to it. What is left from the last visit may be out of date. */
+  const [read, setRead] = useState<string>()
   useEffect(() => {
-    if (projectId && !stuck) void open(projectId)
+    if (!projectId || stuck) return
+    let left = false
+    void open(projectId).then(() => left || setRead(projectId))
+    return () => {
+      left = true
+      setRead(undefined)
+    }
   }, [projectId, stuck, open])
 
-  const ready = product && product.id === projectId ? product : null
-  if (ready && mine && screen === 'kit' && kit) return <Editor kitId={kit} />
-  if (ready && mine && screen === 'mockups') return <Mockups />
-  if (ready && mine && screen === 'cinematics') return <Cinematics />
+  // Without the user's own presets something would be shown, and exported, with another one.
+  if (product && product.id === projectId && read === projectId && mine)
+    return <Project area={area || undefined} rest={rest} />
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <header className="flex h-14 items-center gap-4 border-b border-edge bg-panel px-6">
+    <div className="flex min-h-dvh flex-col">
+      <header className="flex h-14 shrink-0 items-center border-b border-edge px-6 max-md:px-3.5">
         <a href="#/" className="font-bold">
           {APP_NAME}
         </a>
-        {ready && (
-          <>
-            <span className="text-sm text-dim">{ready.name}</span>
-            <span role="status" className="text-xs text-dim">
-              {pending ? 'Saving…' : unsaved ? 'Not saved' : 'Saved'}
-            </span>
-            <div className="ml-auto flex gap-1.5">
-              <UndoButtons />
-            </div>
-            <nav className="flex gap-1">
-              {[
-                ['assets', 'Assets'],
-                ['kits', 'Kits'],
-                ['mockups', 'Mockups'],
-                ['cinematics', 'Cinematics'],
-                ['project', 'Project'],
-              ].map(([key, label]) => (
-                <a
-                  key={key}
-                  href={`#/p/${ready.id}/${key}`}
-                  aria-current={screen === key ? 'page' : undefined}
-                  className="rounded-full px-4 py-1.5 text-sm font-semibold text-dim aria-[current=page]:bg-text aria-[current=page]:text-app"
-                >
-                  {label}
-                </a>
-              ))}
-            </nav>
-          </>
-        )}
       </header>
       <ErrorBar />
-      <main className="mx-auto w-full max-w-6xl grow px-6 py-8">
+      <main className="mx-auto w-full max-w-6xl grow px-6 py-8 max-md:px-3.5 max-md:py-5">
         {first === 'new' ? (
           <NewProduct />
         ) : !projectId ? (
@@ -133,15 +120,8 @@ export function App() {
               Give up those changes
             </button>
           </div>
-        ) : !ready || (['kits', 'kit', 'mockups', 'cinematics'].includes(screen) && !mine) ? (
-          // Without the user's own templates a kit would be shown, and exported, with another one.
-          <p className="text-dim">Opening…</p>
-        ) : screen === 'kits' ? (
-          <Kits />
-        ) : screen === 'project' ? (
-          <ProjectPage />
         ) : (
-          <Assets />
+          <p className="text-dim">Opening…</p>
         )}
       </main>
     </div>

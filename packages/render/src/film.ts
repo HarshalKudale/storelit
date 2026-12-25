@@ -19,8 +19,9 @@ import {
 import { type DeviceId, foldingOf, screenOf } from '@storelit/schema'
 import { blankPicture, DROP } from './blank'
 import { clashesOf, outliner } from './clash'
-import { createExaminer, type Examiner, faultsOf } from './faults'
+import { createExaminer, type Examiner, faultsOf, type Spot } from './faults'
 import type { Point } from './geometry'
+import type { Mark, Marks } from './marks'
 import type { ScreenPicture } from './sets'
 import { createStage } from './stage'
 import { Stopped } from './stopped'
@@ -92,7 +93,7 @@ export interface FrameSize {
   /** Asked while light is traced, with the part of it that was followed, 0 to 1. True ends the drawing with `Stopped`. */
   stop?: (part: number) => boolean
 }
-export { Stopped }
+export { type Mark, type Marks, type Spot, Stopped }
 
 /** `tracing` fetches what traced light needs. Without it every film is drawn the quick way. */
 export function filmDrawer(media: (key: string) => Media | undefined, tracing?: () => Promise<TracerOptions>) {
@@ -291,6 +292,13 @@ export function filmDrawer(media: (key: string) => Media | undefined, tracing?: 
         found: sizes.length ? examiner.look(job.film, aspects, sizes).found : [],
       }
     },
+    /** Where a device of a studio scene comes to stand that is moved to some place. See `createExaminer`. */
+    go(job: FilmJob, device: string, to: Spot, slide: boolean): Spot {
+      examiner ??= createExaminer()
+      return examiner.go(job.film, aspectsOf(job), device, to, slide)
+    },
+    /** Where the devices are in the studio picture that was drawn last in quick light, and where to take hold of them. */
+    marks: () => stage?.marks(),
     /** The canvas is reused by the next call. */
     async draw(job: FilmJob, time: number, size: FrameSize): Promise<OffscreenCanvas> {
       const { film, say = {}, logo } = job

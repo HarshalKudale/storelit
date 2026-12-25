@@ -1,27 +1,35 @@
-import { allFilms, type Film, scenes } from '@storelit/films'
+import { allFilms, bothMoved, type Film, NOT_MOVED, scenes } from '@storelit/films'
 import { MOCKUPS } from '@storelit/kits'
 import { type Asset, type Product, parseProduct, SCHEMA_VERSION } from '@storelit/schema'
 import { templatesFor } from '@storelit/templates'
 import { describe, expect, it } from 'vitest'
 import {
   applyChange,
+  asItCame,
   describeScene,
   emptyDocument,
   type Fault,
   filmOf,
+  inFilm,
   isFilmChanged,
+  isOwn,
   listFilms,
   listScenes,
   mergedProduct,
+  movedOn,
   planScene,
   readFilm,
+  type Standing,
   savedFilm,
   sceneOf,
+  standOf,
   studioDocument,
   templateOf,
   toldToAgent,
   toldToPeople,
+  twinOf,
   withFilmKept,
+  withMoved,
   withoutFilmChanges,
   withStudioDocument,
 } from './index'
@@ -65,7 +73,7 @@ describe('a studio picture', () => {
     ])
   })
   it('says what is missing, and comes after those that miss nothing', () => {
-    expect(planScene(phones, byId('plinth')).missing).toBe('needs a screenshot for “Laptop, silver”, 2880 × 1800')
+    expect(planScene(phones, byId('plinth')).missing).toBe('needs a screenshot for “Dell XPS Style”, 2880 × 1800')
     const missing = listScenes(phones).map((s) => !!s.missing)
     expect(missing).toEqual([...missing].sort())
     // A product is shown a simple one until someone chooses.
@@ -90,7 +98,7 @@ describe('changing it', () => {
     expect(filmOf(after).id).toBe('hero')
     expect(after.cinematics).toMatchObject({ filmId: 'hero', resolution: '4k', skip: before.cinematics.skip })
     const planned = planScene(after, sceneOf(after)!)
-    expect(planned.files.map((f) => f.name)).toEqual(['night-edge-square.png'])
+    expect(planned.files.map((f) => f.name)).toEqual(['edge-of-night-square.png'])
     expect(planned.job.film.stage.look).toBe('dark')
     expect(planned.job.film.theme.ground).toBe('#101014')
     // It is still a project that can be read, also by an app that knows only the simple ones.
@@ -113,7 +121,7 @@ describe('changing it', () => {
     expect(mockup({ look: 'flat' })).toThrow(/clean/)
     expect(mockup({ look: 'nice' })).toThrow(/^kits\.mockups\.look: .*clean/)
     expect(mockup({ devices: { phone: { device: 'brick' } } })).toThrow(
-      /^kits\.mockups\.devices\.phone\.device: .*android/,
+      /^kits\.mockups\.devices\.phone\.device: .*samsung/,
     )
     expect(no({ cinematics: { film: 'hero', look: 'clean' } })).toThrow(/soft/)
     // Each kind takes its own changes, and says which.
@@ -252,5 +260,74 @@ describe('a scene of one’s own', () => {
     const next = withStudioDocument(changed, withFilmKept(doc, scene, saved))
     expect(sceneOf(next, [saved])!.id).toBe('my-red')
     expect(isFilmChanged(scene, studioDocument(next))).toBe(false)
+  })
+})
+
+describe('a device that is turned, leaned or moved by hand', () => {
+  const scene = scenes.find((s) => s.id === 'leaf-shade')!
+  const [phone] = scene.devices
+  const own = { ...phone!, moved: { right: 0.2, near: 0, turn: -4, lean: 9 } }
+  const mine = { ...scene, devices: [own] }
+  const doc = studioDocument(phones)
+  const key = inFilm(mine, 'phone')
+  /** Where it is asked to stand, as a planned film has it. */
+  const asked = (d: typeof doc) => bothMoved(own.moved, d.moved?.[key] ?? NOT_MOVED)
+  const step = (d: typeof doc, to: Standing) => withMoved(d, mine, own, movedOn(mine, own, asked(d), to))
+
+  it('is told as it stands, and only what is further than the scene has it is kept', () => {
+    expect(standOf(mine, own, asked(doc))).toEqual({
+      turn: 10,
+      turns: [-84, 76],
+      lean: 9,
+      leans: [0, 60],
+      right: 0.2,
+      near: 0,
+    })
+    const turned = step(doc, { turn: 30 })
+    expect(turned.moved![key]).toEqual({ right: 0, near: 0, turn: 20, lean: 0 })
+    const moved = step(turned, { right: 0.35, near: -0.1 })
+    expect(moved.moved![key]).toEqual({ right: 0.15, near: -0.1, turn: 20, lean: 0 })
+    expect(standOf(mine, own, asked(moved))).toMatchObject({ turn: 30, right: 0.35, near: -0.1 })
+    // Back where the scene has it, nothing is left of it.
+    const back = step(step(moved, { turn: 10 }), { right: 0.2, near: 0 })
+    expect(back.moved![key]).toEqual(NOT_MOVED)
+    expect(withStudioDocument(phones, { ...back, filmId: scene.id }).documents.studio?.layers).toEqual({})
+  })
+  it('is given back as it came in both layouts of a foldable, and the others keep theirs', () => {
+    const shut = byId('fold-clay')
+    const layouts = [shut, twinOf(shut) as Film]
+    const [one, other] = shut.devices
+    const turned = { ...NOT_MOVED, turn: 20 }
+    const all = { ...doc, devices: {}, moved: {}, slots: {}, starts: {} } as typeof doc
+    expect(isOwn(all, layouts, one!.id)).toBe(false)
+    const own = {
+      ...all,
+      devices: { [inFilm(shut, one!.id)]: { fold: 30, body: 'ink' }, [inFilm(shut, other!.id)]: { fold: 40 } },
+      moved: Object.fromEntries(layouts.flatMap((f) => [one, other].map((d) => [inFilm(f, d!.id), turned]))),
+      slots: Object.fromEntries(layouts.map((f) => [inFilm(f, f.devices.find((d) => d.id === one!.id)!.slot), 'a2'])),
+    } as typeof doc
+    // Also when only the layout that is not on show was changed.
+    expect(isOwn({ ...all, moved: { [inFilm(layouts[1]!, one!.id)]: turned } }, layouts, one!.id)).toBe(true)
+    const back = asItCame(own, layouts, one!.id)
+    expect(isOwn(back, layouts, one!.id)).toBe(false)
+    expect(back.slots).toEqual({})
+    expect(back.devices).toEqual({ [inFilm(shut, one!.id)]: { body: 'ink' }, [inFilm(shut, other!.id)]: { fold: 40 } })
+    expect(Object.keys(back.moved!)).toEqual(layouts.map((f) => inFilm(f, other!.id)))
+  })
+  it('goes no further than it may, and comes back to where it was after a turn that pushed it', () => {
+    expect(standOf(mine, own, asked(step(doc, { turn: 300 }))).turn).toBe(76)
+    expect(standOf(mine, own, asked(step(doc, { lean: 300 }))).lean).toBe(60)
+    expect(standOf(mine, own, asked(step(doc, { lean: -5 }))).lean).toBe(0)
+    // What it stands on holds it at 1.1. The next turn starts from what was asked for, a push from where it is.
+    const far = step(doc, { right: 2, near: 0 })
+    expect(standOf(mine, own, asked(far), { right: 1.1, near: 0 }).right).toBe(1.1)
+    expect(asked(step(far, { turn: 0 })).right).toBe(2)
+  })
+  it('leans only where it does not lie or stand on a base', () => {
+    const [flat] = scenes.find((s) => s.id === 'marble')!.devices
+    const marble = scenes.find((s) => s.id === 'marble')!
+    expect(standOf(marble, flat!, NOT_MOVED)).toMatchObject({ turn: -18, turns: [-180, 180] })
+    expect(standOf(marble, flat!, NOT_MOVED).lean).toBeUndefined()
+    expect(movedOn(marble, flat!, NOT_MOVED, { lean: 20 }).lean).toBe(0)
   })
 })

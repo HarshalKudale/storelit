@@ -3,6 +3,7 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFile
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { chromium, expect, test } from '@playwright/test'
+import { projectNamed } from './pages'
 
 /** An agent's program that has only `storelit mcp`. */
 const app = resolve('test-results-app')
@@ -234,7 +235,7 @@ test('an open editor shows what an agent changes', async ({ page }) => {
     project: 'Watched',
     change: { name: 'Seen', kits: { 'play-store': { theme: { textScale: 1.3 } } } },
   })
-  await expect(page.getByRole('banner')).toContainText('Seen')
+  await expect(projectNamed(page, 'Seen')).toBeVisible()
   await expect(page.getByRole('slider', { name: 'Text size' })).toHaveValue('1.3')
   await end()
 })

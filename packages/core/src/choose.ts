@@ -102,7 +102,8 @@ export function onePerPair<T>(
     return j < 0 || rank(t) < rank(list[j]!) || (rank(t) === rank(list[j]!) && i < j)
   })
 }
-const otherOf = (id: DeviceId) => {
+/** The same phone with its other screen on, or the device itself. */
+export const otherOf = (id: DeviceId) => {
   const folding = foldingOf(id)
   return folding ? (folding.isOpen ? folding.shut : folding.open) : id
 }

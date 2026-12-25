@@ -1,5 +1,6 @@
 import { readdir } from 'node:fs/promises'
 import { expect, type Locator, type Page, test } from '@playwright/test'
+import { toArea, toDevice } from './pages'
 
 /** One template makes the pack with devices and the pack without. */
 const phones = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `fixtures/phone-${n}.png`)
@@ -75,10 +76,10 @@ test('device frames switch off for a whole kit, and mockups keep theirs', async 
   await page.getByRole('button', { name: /^Isometric 3D/ }).click()
   await expect(frames).not.toBeChecked()
 
-  await page.getByRole('button', { name: 'mockups', exact: true }).click()
+  await toDevice(page, 'Mockups', 'Google Pixel Style', 'Solo')
   await expect(page.getByTestId('frame').first()).toBeVisible()
   await expect(frames).toHaveCount(0)
-  await page.getByRole('button', { name: 'kits', exact: true }).click()
+  await toArea(page, 'Store Kits')
   await page.getByRole('link', { name: 'Open Play Store kit' }).click()
   await page.getByRole('button', { name: DAYLIGHT }).click()
   await frames.check()

@@ -133,9 +133,18 @@ describe('what is chosen', () => {
     expect(qualityOf(p, 'film').id).toBe('high')
     const planned = planScene(p, plinth)
     expect(planned.quality).toMatchObject({ id: 'custom', samples: 300, resolution: '1080p' })
-    expect(planned.files[0]).toEqual({ format: 'wide', name: 'plinth-wide-1080p.png', width: 1920, height: 1080 })
+    expect(planned.files[0]).toEqual({
+      format: 'wide',
+      name: 'concrete-plinth-wide-1080p.png',
+      width: 1920,
+      height: 1080,
+    })
     const back = withStudioDocument(p, { ...studioDocument(p), export: presetOf('mockup', 'standard') })
-    expect(planScene(back, plinth).files[1]).toMatchObject({ name: 'plinth-square.png', width: 2880, height: 2880 })
+    expect(planScene(back, plinth).files[1]).toMatchObject({
+      name: 'concrete-plinth-square.png',
+      width: 2880,
+      height: 2880,
+    })
     expect(qualityOf(back, 'film').id).toBe('high')
   })
   it('names files by size and speed, and as before where both are usual', () => {

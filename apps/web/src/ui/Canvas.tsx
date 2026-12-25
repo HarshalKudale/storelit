@@ -436,7 +436,7 @@ export function Canvas(props: Props) {
   const at = (p: Point) => ({ left: p.x * z + view.x, top: p.y * z + view.y })
 
   return (
-    <main className="flex min-w-0 grow flex-col" aria-label="Canvas">
+    <main className="flex min-h-0 min-w-0 grow flex-col" aria-label="Canvas">
       <div
         role="toolbar"
         aria-label="Layer options"
@@ -458,7 +458,7 @@ export function Canvas(props: Props) {
           aria-busy={props.busy}
           className={`absolute inset-0 touch-none overflow-clip outline-none select-none ${grabbing ? 'cursor-grabbing' : space ? 'cursor-grab' : ''}`}
           style={{
-            backgroundImage: 'radial-gradient(#3a3a3a 1px, transparent 1px)',
+            backgroundImage: 'radial-gradient(var(--color-edge) 1px, transparent 1px)',
             backgroundSize: '24px 24px',
             backgroundPosition: `${view.x}px ${view.y}px`,
           }}
@@ -493,7 +493,9 @@ export function Canvas(props: Props) {
                       <div key={i.key} className="absolute" style={{ left: i.x, top: i.y, width: i.w, height: i.h }}>
                         <div
                           className="absolute inset-0"
-                          style={{ outline: `${(active ? 2 : 1) / z}px solid ${active ? '#4c9df3' : '#1a1a1a'}` }}
+                          style={{
+                            outline: `${(active ? 2 : 1) / z}px solid ${active ? '#4c9df3' : 'var(--color-line)'}`,
+                          }}
                         />
                         {i.scene.frames.map((frame) => {
                           const status = !frame.enabled

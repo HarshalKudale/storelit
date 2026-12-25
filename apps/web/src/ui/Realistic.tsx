@@ -1,9 +1,10 @@
 /** A mockup in real light: a scene that is seen, changed and exported whole. */
 import {
+  addressOf,
+  type FilmChanges,
   type Looked,
   type PlannedFilm,
   planFilm,
-  slotsOf,
   studioDocument,
   withoutTracing,
   withStudioDocument,
@@ -12,15 +13,17 @@ import { type Film, FORMAT_IDS, type FormatId, PICTURES } from '@storelit/films'
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { canStage, canTrace, filmWorker, supplyFilm } from '../worker/film'
-import { ErrorBar } from './App'
 import { useDrops } from './Drop'
 import { ExportDialog } from './ExportDialog'
 import type { Exported } from './exportKit'
+import { Handles } from './Handles'
+import { useHere, useOwn } from './here'
 import { KeepFilm } from './Keep'
-import { Position } from './Position'
-import { ExportResult, Rail, TopBar } from './parts'
-import { Aimed, Captures, type Change, Settings, useScreens, useStageAim } from './Staged'
-import { toAssets } from './Tray'
+import { Editing, Missing, type Open, useKeeping } from './Preset'
+import { ExportResult } from './parts'
+import { ScenePanel } from './ScenePanel'
+import { Aimed, useStageAim } from './Staged'
+import { type Seen, useStanding } from './standing'
 
 /** What is being drawn: the picture in quick light, or its real light, which can wait for more. */
 export type Drawing = 'quick' | 'traced' | undefined
@@ -33,17 +36,23 @@ function Sight({
   planned,
   format,
   held,
+  moving,
   traced,
   onLook,
+  onSeen,
   mark,
   onBusy,
 }: {
   planned: PlannedFilm
   format: FormatId
   held: boolean
+  /** A hand moves something in it. Then only the picture itself counts, as often as it can be drawn. */
+  moving: boolean
   traced: boolean
   /** Hears what is wrong with it, once it is on show. */
   onLook(looked: Looked, job: PlannedFilm['job']): void
+  /** Hears where its devices are, with every picture that is drawn. */
+  onSeen(seen: Seen): void
   /** Lies over the picture. */
   mark: ReactNode
   /** Hears what it draws, so that lesser work can wait. */
@@ -52,8 +61,8 @@ function Sight({
   const canvas = useRef<HTMLCanvasElement>(null)
   const [doing, setDoing] = useState('')
   const key = JSON.stringify([planned.job, format])
-  const wish = useRef({ planned, format, held, traced, key })
-  wish.current = { planned, format, held, traced, key }
+  const wish = useRef({ planned, format, held, moving, traced, key })
+  wish.current = { planned, format, held, moving, traced, key }
   const running = useRef(false)
   const gone = useRef(false)
   /** What is on screen, and in which light. Outlives a run, or a resting picture would be drawn again and again. */
@@ -91,9 +100,10 @@ function Sight({
         const { job, files } = now.planned
         const keys = { quick: now.key, look: JSON.stringify([job, files]), traced: now.key }
         const [width, height] = [PICTURES[now.format].width * SHOWN, PICTURES[now.format].height * SHOWN]
-        const next = (['quick', 'look', ...(now.traced ? (['traced'] as const) : [])] as const).find(
-          (step) => shown.current[step] !== keys[step],
-        )
+        const steps = ['quick', 'look', 'traced'] as const
+        const next = steps
+          .slice(0, now.moving ? 1 : now.traced ? 3 : 2)
+          .find((step) => shown.current[step] !== keys[step])
         if (!next) break
         if (next === 'look') {
           // Once nothing newer waits to be drawn, and before the light, which takes longer.
@@ -115,12 +125,17 @@ function Sight({
         const light = next
         onBusy(light)
         // Said only when there is something to wait for.
-        const late = setTimeout(() => setDoing(light === 'quick' ? 'Loading…' : 'Adding light…'), 200)
+        const late = setTimeout(
+          () => wish.current.moving || setDoing(light === 'quick' ? 'Loading…' : 'Adding light…'),
+          200,
+        )
         let ended = false
         try {
           if (light === 'quick') {
             await supplyFilm(useStore.getState().product!, now.planned)
-            show(await filmWorker().frame(job, 0, width, height), light)
+            const { bitmap, marks } = await filmWorker().staged(job, width, height)
+            show(bitmap, light)
+            if (marks && !gone.current) onSeen({ job, format: now.format, marks })
           } else {
             tracing.current = now.key
             const bitmap = await filmWorker().traced(job, 0, width, height)
@@ -168,24 +183,11 @@ function Sight({
   )
 }
 
-export function Realistic({
-  scene,
-  own,
-  list,
-  listDrawn,
-  onBusy,
-}: {
-  scene: Film
-  /** Whether the user made it. */
-  own: boolean
-  /** Every mockup, to choose from. */
-  list: ReactNode
-  /** The light on one picture takes longer than the whole list, so it comes after. */
-  listDrawn: boolean
-  onBusy(busy: { drawing: Drawing; exporting: boolean }): void
-}) {
-  const product = useStore((s) => s.product)!
-  const { update } = useStore.getState()
+export function Realistic({ scene, ...open }: Open & { scene: Film }) {
+  const { at, listDrawn, onBusy } = open
+  const { product, update } = useHere()
+  const own = useOwn().scenes.includes(scene)
+  const keeping = useKeeping(at)
   /** undefined until the browser has said. */
   const [able, setAble] = useState<boolean>()
   useEffect(() => {
@@ -202,122 +204,151 @@ export function Realistic({
   const [exporting, setExporting] = useState(false)
   const [result, setResult] = useState<Exported | null>(null)
   const [drawing, setDrawing] = useState<Drawing>()
-  const change: Change = (patch, merge) =>
-    update((p) => withStudioDocument(p, patch({ ...studioDocument(p), filmId: scene.id })), merge)
-  const slots = slotsOf(scene)
-  const { slot, setPicked, assign } = useScreens(scene, slots, change)
+  const change = (patch: (d: FilmChanges) => FilmChanges, merge?: string, saved?: Film) =>
+    update((p) => withStudioDocument(p, patch({ ...studioDocument(p), filmId: scene.id })), merge, saved)
+  const [seen, setSeen] = useState<Seen>()
+  /** A hand is on a device. */
+  const [moving, setMoving] = useState(false)
+  const standing = useStanding(scene, planned, seen, change)
+  // Of this preset only: others have devices that are called the same. Its two layouts have the same devices.
+  const address = addressOf(at)
+  const [chosen, select] = useState({ address, id: undefined as string | undefined })
+  const selected = chosen.address === address ? scene.devices.find((d) => d.id === chosen.id)?.id : undefined
+  const setSelected = (id: string | undefined) => select({ address, id })
+  useEffect(() => {
+    if (!selected) return
+    const onKey = (e: KeyboardEvent) => {
+      // First it closes what lies over the page.
+      if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector(':popover-open, dialog[open]')) return
+      select({ address, id: undefined })
+    }
+    addEventListener('keydown', onKey)
+    return () => removeEventListener('keydown', onKey)
+  }, [address, selected])
+  const { slot } = scene.devices.find((d) => d.id === selected) ?? scene.devices[0]!
   const { aim, shapesOf } = useStageAim(scene, planned, slot, doc)
-  const drops = useDrops({ aim, held: exporting, onDrop: (on) => setPicked(on.slot) })
+  const drops = useDrops({
+    aim,
+    held: exporting,
+    onDrop: (on) => setSelected(scene.devices.find((d) => d.slot === on.slot)?.id),
+  })
   // The list also waits for a drag, or the device under the pointer would be found seconds later.
   const busy = drops.over ? 'quick' : drawing
   useEffect(() => onBusy({ drawing: busy, exporting }), [onBusy, busy, exporting])
 
+  const ratio = PICTURES[format].width / PICTURES[format].height
   return (
-    <div className="flex h-screen flex-col bg-back" {...drops.spread}>
-      {drops.note}
-      <TopBar title="Mockups" place="mockups">
+    <Editing
+      open={open}
+      made={scene}
+      busy={exporting}
+      menu={<KeepFilm film={scene} doc={doc} own={own} change={change} {...keeping} />}
+      middle={
+        <fieldset className="seg" aria-label="Canvas">
+          {FORMAT_IDS.map((f) => (
+            <button
+              key={f}
+              type="button"
+              aria-pressed={f === format}
+              disabled={exporting}
+              title={`${PICTURES[f].width} × ${PICTURES[f].height}`}
+              onClick={() => setFormat(f)}
+            >
+              <i
+                aria-hidden="true"
+                className="h-3 rounded-[2.5px] border-[1.5px] border-current"
+                style={{ aspectRatio: `${PICTURES[f].width}/${PICTURES[f].height}` }}
+              />
+              {PICTURES[f].name}
+            </button>
+          ))}
+        </fieldset>
+      }
+      action={
         <button
           type="button"
-          className="btn btn-go"
+          className="btn btn-go ml-1.5 h-9 px-4 text-sm"
           disabled={exporting || !canStage()}
           onClick={() => setExporting(true)}
         >
-          Export mockup
+          Export<span className="max-md:sr-only">&nbsp;mockup</span>
         </button>
-      </TopBar>
-      <ErrorBar />
-      <div className="flex min-h-0 grow">
-        <Rail place="mockups" busy={exporting} />
-        <aside className="w-60 shrink-0 overflow-auto border-r border-edge bg-panel">
-          <fieldset disabled={exporting} className="min-w-0">
-            <KeepFilm film={scene} doc={doc} own={own} change={change} />
-          </fieldset>
-          {list}
-        </aside>
-        <div className="flex min-w-0 grow flex-col">
-          <div className="flex h-9 shrink-0 items-center gap-1.5 border-b border-edge bg-panel px-3 text-xs">
-            {FORMAT_IDS.map((f) => (
-              <button
-                key={f}
-                type="button"
-                className="btn aria-pressed:border-pick"
-                aria-pressed={f === format}
-                disabled={exporting}
-                onClick={() => setFormat(f)}
-              >
-                {PICTURES[f].name}
-              </button>
-            ))}
-            <span className="ml-2 text-dim">
-              {PICTURES[format].width} × {PICTURES[format].height}
-            </span>
-            {planned.missing && <span className="ml-auto text-warn">This mockup {planned.missing}.</span>}
-          </div>
-          {canStage() ? (
-            <Sight
-              planned={planned}
-              format={format}
-              held={exporting}
-              traced={!!able && listDrawn}
-              onLook={(found, job) => setLooked({ job, found })}
-              mark={
-                drops.over &&
-                !exporting && (
-                  <Aimed shapes={shapesOf(drops.over.slot)} ratio={PICTURES[format].width / PICTURES[format].height} />
-                )
-              }
-              onBusy={setDrawing}
-            />
-          ) : (
-            <p className="m-auto max-w-md p-6 text-center text-sm text-dim">
-              This is a realistic mockup, which needs WebGL. This browser does not offer that on this computer. Choose a
-              simple one from the list, or open the project in another browser.
-            </p>
-          )}
-        </div>
-        <aside className="w-68 shrink-0 overflow-auto border-l border-edge bg-panel">
-          <fieldset disabled={exporting} className="min-w-0">
-            <Settings
-              film={scene}
+      }
+      panel={
+        <fieldset disabled={exporting} className="min-w-0">
+          <ScenePanel
+            at={at}
+            scene={scene}
+            planned={planned}
+            doc={doc}
+            selected={selected}
+            standing={canStage() ? standing : undefined}
+            looked={JSON.stringify(looked?.job) === JSON.stringify(planned.job) ? looked?.found : undefined}
+            change={change}
+            onSelect={setSelected}
+          />
+        </fieldset>
+      }
+      over={
+        <>
+          {drops.note}
+          {exporting && (
+            <ExportDialog
               planned={planned}
               doc={doc}
-              slots={slots}
-              slot={slot}
+              able={able}
+              format={format}
+              at={0}
               change={change}
-              choose={(s) => {
-                setPicked(s)
-                toAssets()
+              onDone={(made) => {
+                setExporting(false)
+                setResult(made ?? null)
               }}
             />
-            {canStage() && (
-              <Position
-                scene={scene}
-                planned={planned}
-                doc={doc}
-                looked={looked?.job.film.id === scene.id ? looked.found : undefined}
-                current={JSON.stringify(looked?.job) === JSON.stringify(planned.job)}
-                change={change}
-              />
-            )}
-          </fieldset>
-        </aside>
-      </div>
-      <Captures film={scene} doc={doc} planned={planned} slot={slot} disabled={exporting} assign={assign} />
-      {exporting && (
-        <ExportDialog
+          )}
+          {result && <ExportResult result={result} onClose={() => setResult(null)} />}
+        </>
+      }
+      {...drops.spread}
+    >
+      {planned.missing && <Missing>This mockup {planned.missing}.</Missing>}
+      {canStage() ? (
+        <Sight
           planned={planned}
-          doc={doc}
-          able={able}
           format={format}
-          at={0}
-          change={change}
-          onDone={(made) => {
-            setExporting(false)
-            setResult(made ?? null)
-          }}
+          held={exporting}
+          moving={moving}
+          traced={!!able && listDrawn}
+          onLook={(found, job) => setLooked({ job, found })}
+          onSeen={setSeen}
+          mark={
+            exporting ? null : (
+              <>
+                {seen?.job.film.id === scene.id && seen.format === format && (
+                  <Handles
+                    key={address}
+                    scene={scene}
+                    marks={seen.marks}
+                    ratio={ratio}
+                    selected={selected}
+                    onSelect={setSelected}
+                    standing={standing}
+                    onHold={setMoving}
+                    unseen={!!drops.over}
+                  />
+                )}
+                {drops.over && <Aimed shapes={shapesOf(drops.over.slot)} ratio={ratio} />}
+              </>
+            )
+          }
+          onBusy={setDrawing}
         />
+      ) : (
+        <p className="m-auto max-w-md p-6 text-center text-sm text-dim">
+          This mockup needs WebGL. This browser does not offer that on this computer. Choose one in flat colour from the
+          list, or open the project in another browser.
+        </p>
       )}
-      {result && <ExportResult result={result} onClose={() => setResult(null)} />}
-    </div>
+    </Editing>
   )
 }

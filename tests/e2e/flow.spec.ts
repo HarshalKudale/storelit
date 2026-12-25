@@ -2,6 +2,7 @@ import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, type Locator, type Page, test } from '@playwright/test'
 import { BufferSource, Input, MP4 } from 'mediabunny'
+import { captures, path, pick, remove, saveAs, screenOf, sections, selectDevice, toArea, toDevice, uses } from './pages'
 
 const phones = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `fixtures/phone-${n}.png`)
 const desktops = [1, 2, 3, 4, 5].map((n) => `fixtures/desktop-${n}.png`)
@@ -82,7 +83,6 @@ test('assets, undo and template changes keep the user’s choices', async ({ pag
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect(page.getByText(/needs a screenshot/)).toHaveCount(5)
   await page.getByRole('button', { name: 'Redo' }).click()
-  await page.getByRole('button', { name: 'kits', exact: true }).click()
   await page.getByRole('button', { name: 'Night Run' }).click()
   await expect(page.getByText(/needs a screenshot/)).toHaveCount(4)
 })
@@ -150,7 +150,7 @@ test('the canvas zooms, pans and edits, and the layout can be kept as a template
   const slide = page.getByRole('button', { name: 'Phone screenshots 1' })
   const grips = page.getByTestId('grips')
   const box = async (l: typeof slide) => (await l.boundingBox())!
-  await expect(page.getByTestId('redraw')).toHaveText(/redraw/)
+  await expect(page.getByTestId('redraw')).toHaveText(/redraw/, { timeout: 30_000 })
 
   // Zoom keeps the point under the pointer; the wheel alone moves the canvas.
   const before = await box(slide)
@@ -196,21 +196,18 @@ test('the canvas zooms, pans and edits, and the layout can be kept as a template
   const row = page.getByRole('listitem').filter({ hasText: 'Screenshot' })
   await row.dragTo(page.getByRole('listitem').last())
   await expect(page.getByRole('listitem').last()).toContainText('Screenshot')
-  await expect(page.getByRole('region', { name: 'Current template' })).toContainText('changed')
-  await page.getByRole('button', { name: 'Save as new template…' }).click()
-  await page.getByRole('textbox', { name: 'Template name' }).fill('My layout')
-  await page.getByRole('button', { name: 'Save template' }).click()
+  await expect(path(page)).toContainText('changed')
+  await saveAs(page, 'template', 'My layout')
   await expect(page.getByRole('region', { name: 'My templates' })).toContainText('My layout')
-  await expect(page.getByRole('region', { name: 'Current template' })).toContainText('My layout · yours')
+  await expect(path(page)).toContainText('My layout, yours')
   await expect.poll(async () => (await box(grips)).x).toBeCloseTo(small.x, 0)
   await expect(page.getByRole('status')).toHaveText('Saved')
   await page.reload()
-  await expect(page.getByRole('region', { name: 'Current template' })).toContainText('My layout · yours')
+  await expect(path(page)).toContainText('My layout, yours')
   expect(Object.keys(await headers(await exportKit(page)))).toHaveLength(10)
 
   // It is offered to other products too, and can be deleted.
-  await page.getByRole('button', { name: 'Delete', exact: true }).click()
-  await page.getByRole('button', { name: 'Delete for good?' }).click()
+  await remove(page)
   // Other tests keep templates of their own meanwhile.
   await expect(page.getByRole('button', { name: 'My layout' })).toHaveCount(0)
 })
@@ -250,12 +247,10 @@ test('a covered layer picked in Layers is the one that moves, and extreme change
   const corner = (await page.locator('[data-grip="1,1"]').boundingBox())!
   await drag({ x: corner.x + 5, y: corner.y + 5 }, -300, -300)
   await expect(page.getByRole('status')).toHaveText('Saved')
-  await page.getByRole('button', { name: 'Save as new template…' }).click()
-  await page.getByRole('button', { name: 'Save template' }).click()
+  await saveAs(page, 'template', 'Groove copy')
   await expect(page.getByRole('region', { name: 'My templates' })).toContainText('Groove copy')
   await expect(page.getByRole('status')).toHaveText('Saved')
-  await page.getByRole('button', { name: 'Delete', exact: true }).click()
-  await page.getByRole('button', { name: 'Delete for good?' }).click()
+  await remove(page)
 })
 
 test('devices are drawn in 3D and can be swapped, turned, kept and exported', async ({ page }) => {
@@ -308,8 +303,7 @@ test('devices are drawn in 3D and can be swapped, turned, kept and exported', as
   await page.getByRole('button', { name: 'Redo' }).click()
   await expect(angle).toHaveValue('own')
 
-  await page.getByRole('button', { name: 'Save as new template…' }).click()
-  await page.getByRole('button', { name: 'Save template' }).click()
+  await saveAs(page, 'template', 'Daylight 3D copy')
   await expect(page.getByRole('region', { name: 'My templates' })).toContainText('Daylight 3D copy')
   await expect(page.getByRole('status')).toHaveText('Saved')
   await page.reload()
@@ -325,11 +319,10 @@ test('devices are drawn in 3D and can be swapped, turned, kept and exported', as
 
   await device.selectOption('flat')
   await expect(angle).toHaveCount(0)
-  await page.getByRole('button', { name: 'Delete', exact: true }).click()
-  await page.getByRole('button', { name: 'Delete for good?' }).click()
+  await remove(page)
 
   // An App Store picture offers iPhones and iPads and nothing else, and says what Apple asks for.
-  await page.getByRole('link', { name: '← Kits' }).click()
+  await toArea(page, 'Store Kits')
   await page.getByRole('link', { name: 'Open App Store kit' }).click()
   await page
     .getByRole('button', { name: /^iPhone.* 1$/ })
@@ -342,9 +335,8 @@ test('devices are drawn in 3D and can be swapped, turned, kept and exported', as
   await expect(page.getByRole('toolbar', { name: 'Layer options' })).toContainText('Change…')
   await expect(device).toHaveValue('iphone-pro')
   expect(await device.locator('option:not([value="flat"])').allTextContents()).toEqual([
-    'iPhone Pro style',
-    'iPhone style',
-    'iPhone style, notch',
+    'iPhone Pro Model',
+    'iPhone Base Model',
   ])
   await expect(page.getByText('Its marketing guidelines do not permit drawn or 3D Apple devices')).toBeVisible()
 })
@@ -379,48 +371,46 @@ test('changing the screenshot of one device leaves the same screenshot on other 
   await expect(use(3)).toHaveAttribute('aria-pressed', 'true')
 })
 
-test('mockups fill themselves, take another device and are exported beside each other', async ({ page }) => {
+test('mockups fill themselves, say what they lack, and are exported beside each other', async ({ page }) => {
   await create(page, 'Shown', ['Android app'])
   await page.getByLabel('Drop everything here').setInputFiles(['fixtures/logo.png', ...phones])
   await expect(page.getByTestId('asset')).toHaveCount(9)
   await openKit(page, 'Play Store')
-  const rail = page.getByRole('navigation', { name: 'Sections' })
-  const section = (name: string) => rail.getByRole('button', { name, exact: true })
   const kitFolder = await exportKit(page)
   const kitFiles = await headers(kitFolder)
 
-  await section('mockups').click()
-  await page.getByRole('button', { name: 'Solo', exact: true }).click()
-  // On the canvas. The list says it of mockups that this product has no captures for.
-  const lacking = page.getByText(/needs a/).and(page.locator(':not(aside *)'))
+  await toDevice(page, 'Mockups', 'Google Pixel Style', 'Solo')
+  const lacking = page.getByRole('main', { name: 'Canvas' }).getByText(/needs a/)
   await expect(page.getByTestId('frame')).toHaveCount(3)
   await expect(lacking).toHaveCount(0)
+  await expect(page.getByText(/marketing guidelines/)).toHaveCount(0)
 
-  // A laptop's mockup wants a desktop capture, which this product does not have.
-  await page.getByRole('button', { name: /^Laptop(?! and)/ }).click()
-  await expect(lacking.first()).toHaveText('needs a screenshot for “Laptop, silver”, 2880 × 1800')
-  await page.getByRole('button', { name: 'Solo', exact: true }).click()
-  await expect(lacking).toHaveCount(0)
+  // A laptop's mockup wants a desktop capture, which this product does not have. The list says so already.
+  await toDevice(page, 'Mockups', 'Dell XPS Style')
+  const laptop = page.getByRole('link', { name: 'Laptop', exact: true })
+  await expect(laptop).toContainText('needs a screenshot for “Dell XPS Style”, 2880 × 1800')
+  await laptop.click()
+  await expect(lacking.first()).toHaveText('needs a screenshot for “Dell XPS Style”, 2880 × 1800')
+  // Another phone has captures of its own. The warning about Apple's rules comes with its styles.
+  await toDevice(page, 'Mockups', 'Samsung Ultra Style', 'Solo')
+  await expect(lacking.first()).toHaveText('needs a screenshot for “Samsung Ultra Style”, 1440 × 3120')
+  await toDevice(page, 'Mockups', 'iPhone Pro Model', 'Solo')
+  await expect(page.getByText(/marketing guidelines/)).toBeVisible()
 
-  // Any phone may be chosen here, and nothing else. The warning about Apple's rules comes with its styles.
+  // The device was chosen on the way here. Only how it stands is left to choose.
+  await toDevice(page, 'Mockups', 'Google Pixel Style', 'Solo')
   await page.getByRole('button', { name: 'Wide 1' }).click()
   await page
     .getByRole('button', { name: /^Screenshot/ })
     .first()
     .click()
-  const device = page.getByRole('combobox', { name: 'Device', exact: true })
-  await expect(page.getByText(/marketing guidelines/)).toHaveCount(0)
-  await device.selectOption('iphone-pro')
-  await expect(page.getByText(/marketing guidelines/)).toBeVisible()
-  await expect(device.getByRole('option', { name: /laptop|tablet|fold/i })).toHaveCount(0)
-  await device.selectOption('android-square')
-  await expect(lacking).toHaveText('needs a screenshot for “Android phone, square corners”, 1440 × 3120')
-  await device.selectOption('android-round')
-  await expect(lacking).toHaveCount(0)
+  const bar = page.getByRole('toolbar', { name: 'Layer options' })
+  await expect(bar.getByRole('combobox', { name: 'Angle' })).toBeVisible()
+  await expect(page.getByRole('combobox', { name: /device/i })).toHaveCount(0)
 
-  // Choosing a screenshot stays with the mockup. The button leads to the one that is there now.
-  await page.getByRole('button', { name: 'Change…' }).click()
-  await expect(page.getByRole('region', { name: 'Assets' }).locator('[aria-pressed=true]')).toBeFocused()
+  // The button leads to the capture that is there now.
+  await bar.getByRole('button', { name: 'Change…' }).click()
+  await expect(captures(page).locator('[aria-pressed=true]')).toBeFocused()
   await page.getByRole('button', { name: 'Use phone-5.png' }).click()
   await expect(page.getByRole('button', { name: 'Use phone-5.png' })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByRole('button', { name: 'Wide 1' })).toBeVisible()
@@ -441,53 +431,60 @@ test('mockups fill themselves, take another device and are exported beside each 
   })
   const folder = await exportMockup()
   expect(await headers(folder)).toEqual(sizes('solo'))
-  await section('mockups').click()
-  await page.getByRole('button', { name: 'Duo', exact: true }).click()
+  await pick(page, 'Duo')
   await exportMockup()
   expect(await headers(folder)).toEqual({ ...sizes('solo'), ...sizes('duo') })
 
   // Without a desktop screenshot this one cannot be made, and says why.
-  await page.getByRole('button', { name: 'Laptop', exact: true }).click()
+  await toDevice(page, 'Mockups', 'Dell XPS Style', 'Laptop')
   await page.getByRole('button', { name: 'Export mockup' }).click()
   const refused = page.getByRole('dialog', { name: 'Export result' })
   await expect(refused).toContainText('0 files written')
   // Said once, with the three pictures it is about.
   const remark = refused
     .getByRole('listitem')
-    .filter({ hasText: 'Not exported: needs a screenshot for “Laptop, silver”' })
+    .filter({ hasText: 'Not exported: needs a screenshot for “Dell XPS Style”' })
   await expect(remark).toHaveCount(1)
   await expect(remark.locator('span')).toHaveText(/^[^,]+, [^,]+, [^,]+$/)
   await refused.getByRole('button', { name: 'Close' }).click()
-  await page.getByRole('button', { name: 'Duo', exact: true }).click()
 
   // The kit is as it was.
-  await section('kits').click()
+  await toArea(page, 'Store Kits')
   await page.getByRole('link', { name: 'Open Play Store kit' }).click()
   await expect(page.getByTestId('frame')).toHaveCount(10)
   expect(await headers(kitFolder)).toEqual(kitFiles)
   await expect(page.getByRole('status')).toHaveText('Saved')
   await page.reload()
-  await section('mockups').click()
-  await expect(page.getByRole('region', { name: 'Current mockup' })).toContainText('Duo')
+  // What was open last is where a project opens.
+  await toArea(page, 'Overview')
+  const last = page.getByRole('region', { name: 'Mockups' })
+  await expect(last).toContainText('Last opened')
+  await expect(last.locator('[data-address]')).toHaveText([/^Laptop/, /^Duo/, /^Solo/])
 })
 
-test('the assets are in sight in every place, beside what is made from them', async ({ page }) => {
+test('the captures are in sight in every place, beside what is made from them', async ({ page }) => {
   await create(page, 'In sight', ['Android app'])
   await page
     .getByLabel('Drop everything here')
-    .setInputFiles(['fixtures/logo.png', 'fixtures/recordings/phone.mp4', ...phones])
-  await expect(page.getByTestId('asset')).toHaveCount(10)
+    .setInputFiles(['fixtures/logo.png', 'fixtures/recordings/phone.mp4', ...phones.slice(0, 7)])
+  await expect(page.getByTestId('asset')).toHaveCount(9)
   await openKit(page, 'Play Store')
-  const rail = page.getByRole('navigation', { name: 'Sections' })
-  await expect(rail.getByRole('button')).toHaveText(['kits', 'mockups', 'cinematics'])
+  await expect(sections(page).getByRole('link')).toHaveText([
+    'Overview',
+    'Assets',
+    'Store Kits',
+    'Mockups',
+    'Cinematics',
+  ])
   const tray = page.getByRole('region', { name: 'Assets' })
-  const use = (name: string) => tray.getByRole('button', { name: `Use ${name}`, exact: true })
-  const uses = tray.getByRole('button', { name: /^Use / })
-  const list = page.locator('aside').first()
+  const use = (name: string) => page.getByRole('button', { name: `Use ${name}`, exact: true })
+  const offered = page.getByRole('button', { name: /^Use .*\.(png|mp4)$/ })
 
   // A kit takes no recordings. A picture without a place for a capture says so.
-  await expect(uses).toHaveCount(8)
-  await expect(list.getByRole('button', { name: /^Night Run/ })).toBeVisible()
+  await expect(offered).toHaveCount(7)
+  await expect(
+    page.getByRole('complementary', { name: 'Templates' }).getByRole('button', { name: /^Night Run/ }),
+  ).toBeVisible()
   await expect(use('phone-1.png')).toBeInViewport({ ratio: 1 })
   await page.getByRole('button', { name: 'Phone screenshots 2', exact: true }).click()
   await expect(tray).toContainText('put it in Phone screenshots 2.')
@@ -497,22 +494,21 @@ test('the assets are in sight in every place, beside what is made from them', as
   await expect(tray).toContainText('has no place for a screenshot')
   await expect(use('phone-1.png')).toBeDisabled()
 
-  await rail.getByRole('button', { name: 'mockups', exact: true }).click()
-  await expect(list.getByRole('button', { name: /^Solo/ })).toBeVisible()
-  await expect(use('phone-1.png')).toBeInViewport({ ratio: 1 })
-  await list.getByRole('button', { name: /^Edge of night/ }).click()
+  // A mockup or film has only those of its device, in its settings.
+  await toDevice(page, 'Mockups', 'Google Pixel Style', 'Edge of night')
   await expect(page.getByTestId('scene')).toBeVisible()
-  await expect(uses).toHaveCount(9)
-  await expect(tray).toContainText('show it on Phone 1.')
+  await expect(tray).toHaveCount(0)
+  await expect(uses(page)).toHaveCount(0)
+  await selectDevice(page, 'Phone')
+  await expect(uses(page)).toHaveCount(8)
   await use('phone-3.png').click()
-  await expect(page.getByRole('region', { name: 'Screens' })).toContainText('phone-3.png')
+  await expect(screenOf(page)).toContainText('Shows phone-3.png')
 
-  await rail.getByRole('button', { name: 'cinematics', exact: true }).click()
-  await expect(list.getByRole('button', { name: /^Story, phone/ })).toBeVisible()
-  await expect(use('phone-1.png')).toBeInViewport({ ratio: 1 })
+  await toDevice(page, 'Cinematics', 'Google Pixel Style', 'Story')
+  await expect(uses(page)).toHaveCount(8)
   // More can be added without leaving.
-  await tray.getByLabel('Add assets…').setInputFiles(['fixtures/desktop-1.png'])
-  await expect(use('desktop-1.png')).toBeAttached()
+  await captures(page).getByLabel('Add captures for Google Pixel Style').setInputFiles([phones[7]!])
+  await expect(use('phone-8.png')).toBeAttached()
 })
 
 test('without any assets the tray says so, and is where they are added', async ({ page }) => {
@@ -532,25 +528,24 @@ test('without any assets the tray says so, and is where they are added', async (
   await expect(tray.locator('[aria-pressed=true]')).toHaveAccessibleName('Use phone-1.png')
 })
 
-test('cinematics play a recording, and changes to a film are kept', async ({ page }) => {
+test('cinematics play a recording, and changes to a film are kept for its device alone', async ({ page }) => {
   await create(page, 'Moving', ['Android app'])
   await page
     .getByLabel('Drop everything here')
     .setInputFiles(['fixtures/logo.png', 'fixtures/recordings/phone.mp4', phones[0]!])
   await expect(page.getByTestId('asset')).toHaveCount(3)
-  await openKit(page, 'Play Store')
-  const section = (name: string) =>
-    page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name, exact: true })
-  await section('cinematics').click()
   // Films without a capture for every screen say so.
-  await expect(page.getByRole('button', { name: /^Desk/ })).toContainText(
-    'needs a recording or screenshot for “Laptop, silver”',
+  await toDevice(page, 'Cinematics', 'Dell XPS Style')
+  await expect(page.getByRole('link', { name: 'Desk', exact: true })).toContainText(
+    'needs a recording or screenshot for “Dell XPS Style”',
   )
 
-  await page.getByRole('button', { name: /^Hero/ }).click()
+  await toDevice(page, 'Cinematics', 'Google Pixel Style', 'Hero')
   const film = page.getByTestId('film')
+  // It rests where there is something to see, and begins at its beginning.
+  await expect.poll(async () => Number(await film.getAttribute('data-frame')), { timeout: 60_000 }).toBeGreaterThan(20)
   // However slowly it draws, it shows every picture in its turn.
-  const seen = await film.evaluate(
+  const watched = film.evaluate(
     (canvas) =>
       new Promise<number[]>((done) => {
         const list: number[] = []
@@ -560,34 +555,41 @@ test('cinematics play a recording, and changes to a film are kept', async ({ pag
         }).observe(canvas, { attributes: true, attributeFilter: ['data-frame'] })
       }),
   )
+  await page.getByRole('button', { name: 'Play', exact: true }).click()
+  const seen = await watched
+  expect(seen[0]).toBeLessThan(5)
   expect(seen.at(-1)).toBeGreaterThan(5)
   for (const [i, n] of seen.entries()) if (i) expect(n - seen[i - 1]!, seen.join()).toBeLessThanOrEqual(1)
   await page.getByRole('button', { name: 'Pause' }).click()
   await page.getByRole('slider', { name: 'Time' }).fill('30')
-  await expect(film).toHaveAttribute('data-frame', '30')
+  await expect(film).toHaveAttribute('data-frame', '30', { timeout: 30_000 })
 
   // The recording is used on its own; anything else can be chosen.
   const screens = page.getByRole('region', { name: 'Screens' })
+  const light = page.getByRole('combobox', { name: 'Light' })
   await expect(screens).toContainText('phone.mp4')
   await page.getByLabel('Starts at').fill('2')
-  await page.getByRole('combobox', { name: 'Light' }).selectOption('glow')
+  const usual = await light.inputValue()
+  await light.selectOption('glow')
   await page.getByRole('button', { name: 'Change Phone 1' }).click()
   await page.getByRole('button', { name: 'Use phone-1.png' }).click()
   await expect(screens).toContainText('phone-1.png')
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect(screens).toContainText('phone.mp4')
   await expect(page.getByLabel('Starts at')).toHaveValue('2')
-  // Another phone has captures of its own, and there are none yet.
-  await page.getByRole('combobox', { name: 'Device phone' }).selectOption('android-square')
-  await expect(page.getByText(/^This film needs a recording or screenshot for “Android phone, square/)).toBeVisible()
-  await expect(page.getByRole('region', { name: 'Assets' })).toContainText('2 are for other devices.')
-
   await expect(page.getByRole('status').filter({ hasText: /^Saved$/ })).toBeVisible()
+
+  // Another phone has captures of its own, and there are none yet. Its film is as it came.
+  await toDevice(page, 'Cinematics', 'Samsung Ultra Style', 'Hero')
+  await expect(page.getByText(/^This film needs a recording or screenshot for “Samsung Ultra/)).toBeVisible()
+  await expect(screens).toContainText('2 are for other devices.')
+  await expect(light).toHaveValue(usual)
+
+  await toDevice(page, 'Cinematics', 'Google Pixel Style', 'Hero')
   await page.reload()
-  await section('cinematics').click()
-  await expect(page.getByRole('button', { name: /^Hero/ })).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.getByRole('combobox', { name: 'Device phone' })).toHaveValue('android-square')
-  await expect(page.getByRole('combobox', { name: 'Light' })).toHaveValue('glow')
+  await expect(path(page)).toContainText('Hero')
+  await expect(light).toHaveValue('glow')
+  await expect(page.getByLabel('Starts at')).toHaveValue('2')
 })
 
 /** The short film that was added for the tests as a data file only, in one format. In plain light: soft light takes minutes without a graphics card. */
@@ -597,19 +599,13 @@ async function dummyFilm(page: Page, name: string) {
     .getByLabel('Drop everything here')
     .setInputFiles(['fixtures/logo.png', 'fixtures/recordings/phone.mp4', phones[0]!])
   await expect(page.getByTestId('asset')).toHaveCount(3)
-  await openKit(page, 'Play Store')
-  const cinematics = page
-    .getByRole('navigation', { name: 'Sections' })
-    .getByRole('button', { name: 'cinematics', exact: true })
-  await cinematics.click()
-  await page.getByRole('button', { name: /^Dummy film/ }).click()
+  await toDevice(page, 'Cinematics', 'Google Pixel Style', 'Dummy film')
   const popup = await exportPopup(page)
   for (const format of ['Wide', 'Tall']) await popup.getByRole('checkbox', { name: format }).uncheck()
   await popup.getByRole('radio', { name: /^Custom/ }).check()
   await popup.getByRole('combobox', { name: 'Speed' }).selectOption('60')
   await popup.getByRole('button', { name: 'Close' }).click()
   await expect(popup).toHaveCount(0)
-  return cinematics
 }
 async function exportPopup(page: Page) {
   await page.getByRole('button', { name: 'Export film' }).click()
@@ -617,24 +613,23 @@ async function exportPopup(page: Page) {
 }
 /** It can be pressed once the browser has said what light it can draw, which takes long without a graphics card. */
 const start = (popup: Locator) => popup.getByRole('button', { name: 'Export', exact: true }).click({ timeout: 120_000 })
-const exportsOf = (project: string) => join('test-results-app/home', project, 'exports/cinematics')
+const exportsOf = (project: string) => join('test-results-app/home', project, 'exports/cinematics/google-pixel')
 
 test('a moment of a film is saved as a large picture', async ({ page }) => {
-  const cinematics = await dummyFilm(page, 'Still')
+  await dummyFilm(page, 'Still')
   await page.getByRole('button', { name: 'Save this moment as PNG' }).click()
   await expect(page.getByRole('dialog', { name: 'Export result' })).toContainText('1 file written', {
     timeout: 120_000,
   })
   const [still, ...others] = await readdir(exportsOf('Still'))
   expect(others).toEqual([])
-  expect(still).toMatch(/^zz-dummy-wide-\d+\.png$/)
+  expect(still).toMatch(/^dummy-film-wide-\d+\.png$/)
   const png = await readFile(join(exportsOf('Still'), still!))
   expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([3840, 2160])
 
   await expect(page.getByRole('status').filter({ hasText: /^Saved$/ })).toBeVisible()
   await page.reload()
-  await cinematics.click()
-  await expect(page.getByRole('button', { name: /^Dummy film/ })).toHaveAttribute('aria-pressed', 'true')
+  await expect(path(page)).toContainText('Dummy film')
 })
 
 test('an export of a film can be stopped', async ({ page }) => {
@@ -649,14 +644,14 @@ test('an export of a film can be stopped', async ({ page }) => {
 test('a film is exported as video, beside what is there', async ({ page }) => {
   await dummyFilm(page, 'Filmed')
   await mkdir(exportsOf('Filmed'), { recursive: true })
-  await writeFile(join(exportsOf('Filmed'), 'zz-dummy-wide-010.png'), 'an earlier moment')
+  await writeFile(join(exportsOf('Filmed'), 'dummy-film-wide-010.png'), 'an earlier moment')
   await start(await exportPopup(page))
   const dialog = page.getByRole('dialog', { name: 'Export result' })
   await expect(dialog).toBeVisible({ timeout: 240_000 })
   const folder = (await dialog.locator('p').first().innerText()).trim()
-  expect((await readdir(folder)).sort()).toEqual(['zz-dummy-square-60fps.mp4', 'zz-dummy-wide-010.png'])
+  expect((await readdir(folder)).sort()).toEqual(['dummy-film-square-60fps.mp4', 'dummy-film-wide-010.png'])
   const input = new Input({
-    source: new BufferSource(await readFile(join(folder, 'zz-dummy-square-60fps.mp4'))),
+    source: new BufferSource(await readFile(join(folder, 'dummy-film-square-60fps.mp4'))),
     formats: [MP4],
   })
   const track = (await input.getPrimaryVideoTrack())!
@@ -666,7 +661,7 @@ test('a film is exported as video, beside what is there', async ({ page }) => {
 })
 
 test('one frame shows what an export will be, and its settings are kept', async ({ page }) => {
-  const cinematics = await dummyFilm(page, 'Tried')
+  await dummyFilm(page, 'Tried')
   const popup = await exportPopup(page)
   const said = popup.getByRole('status', { name: 'Export time' })
   await expect(popup.getByRole('radio', { name: /^Custom/ })).toBeChecked()
@@ -697,7 +692,7 @@ test('one frame shows what an export will be, and its settings are kept', async 
   await expect(result).toContainText('1 file written', { timeout: 240_000 })
   await result.getByRole('button', { name: 'Close' }).click()
   const [file, ...others] = await readdir(exportsOf('Tried'))
-  expect([file, others]).toEqual(['zz-dummy-square-720p-24fps.mp4', []])
+  expect([file, others]).toEqual(['dummy-film-square-720p-24fps.mp4', []])
   const input = new Input({ source: new BufferSource(await readFile(join(exportsOf('Tried'), file!))), formats: [MP4] })
   const track = (await input.getPrimaryVideoTrack())!
   expect([await track.getDisplayWidth(), await track.getDisplayHeight()]).toEqual([720, 720])
@@ -705,7 +700,6 @@ test('one frame shows what an export will be, and its settings are kept', async 
 
   await expect(page.getByRole('status').filter({ hasText: /^Saved$/ })).toBeVisible()
   await page.reload()
-  await cinematics.click()
   const again = await exportPopup(page)
   await expect(again.getByRole('combobox', { name: 'Size' })).toHaveValue('720p')
   await again.getByRole('radio', { name: /^Quick/ }).check()

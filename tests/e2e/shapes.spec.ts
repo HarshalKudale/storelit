@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { encodePng } from '../../packages/export/src/png'
+import { toDevice } from './pages'
 
 /** A capture that no phone could have made. A square one would be taken for a logo. */
 const almostSquare = (name: string, blue: number) => {
@@ -23,13 +24,9 @@ test('a capture of the wrong shape leaves the device as it is, and the panel say
   // By their size they would be a tablet's, and no phone would show them.
   for (const name of ['odd-1.png', 'odd-2.png'])
     await page.getByLabel(`Device of ${name}`).selectOption('android-round')
-  await page.getByRole('link', { name: 'Show my kits' }).click()
-  await page.getByRole('link', { name: 'Open Play Store kit' }).click()
-  const sections = page.getByRole('navigation', { name: 'Sections' })
   const odd = page.getByText(/“odd-\d\.png” is 1000 × 1250, but the screen of “[^”]+” is \d+ × \d+/)
 
-  await sections.getByRole('button', { name: 'cinematics', exact: true }).click()
-  await page.getByRole('button', { name: /^Trio/ }).click()
+  await toDevice(page, 'Cinematics', 'Google Pixel Style', 'Trio')
   await expect(odd).toHaveCount(0)
   for (const [place, name] of [
     [1, 'odd-1.png'],
@@ -42,8 +39,7 @@ test('a capture of the wrong shape leaves the device as it is, and the panel say
   await expect(page.getByRole('alert')).toHaveCount(0)
 
   // A simple mockup says it once, though each of its sizes shows the capture.
-  await sections.getByRole('button', { name: 'mockups', exact: true }).click()
-  await page.getByRole('button', { name: /^Solo/ }).click()
+  await toDevice(page, 'Mockups', 'Google Pixel Style', 'Solo')
   await expect(page.getByTestId('frame')).toHaveCount(3)
   await expect(odd).toHaveCount(0)
   await page.getByRole('button', { name: 'Wide 1' }).click()

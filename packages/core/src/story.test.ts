@@ -80,9 +80,7 @@ describe('a film that tells about a product', () => {
     expect(bare.job.say).toEqual({ one: {}, two: { title: 'Second' }, end: { title: 'Loam' } })
     expect(bare.issues.map((i) => i.message).join()).toContain('“one” (a.png)')
     expect(bare.logo).toBeUndefined()
-    expect(planned(product([])).missing).toBe(
-      'needs a recording or screenshot for “Android phone, round corners”, 1280 × 2856',
-    )
+    expect(planned(product([])).missing).toBe('needs a recording or screenshot for “Google Pixel Style”, 1280 × 2856')
   })
   it('keeps the words of a capture with it when one before it is left out', () => {
     let p = set(product(three), { words: { 'title.three': 'My own' } })

@@ -26,7 +26,7 @@ exactly which screens you need.
 | Films                      | A recording at least as long as the film, one clear action at a calm pace. Screenshots work too        |
 
 **Each device has captures of its own.** In mockups and films a device shows nothing that was taken for another, so take a set in the size
-of each device they want to see. `storelit list devices` prints the sizes: 1280×2856 for the first Android phone, 2064×2752 for the
+of each device they want to see. `storelit list devices` prints the sizes: 1440×3120 for the Samsung Ultra style, 2064×2752 for the
 iPad. On an emulator `adb shell wm size 1280x2856` sets it; `wm size reset` afterwards. An ordinary capture, such as 1080×2400, goes to the usual phone
 by itself. Where they name another device, add it with `--device <id>`, if its screen has about that shape.
 

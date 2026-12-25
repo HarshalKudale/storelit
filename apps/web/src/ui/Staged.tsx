@@ -1,30 +1,26 @@
-/** What the places for films and for realistic mockups share. */
+/** What the editors of films and of realistic mockups share. */
 import {
-  choicesAt,
+  type At,
   type FilmChanges,
-  filmOnOther,
   inFilm,
   isVideo,
   mayBeOn,
-  onOther,
   type PlannedFilm,
   placeOfSlot,
-  planFilm,
   WORD_RULES,
 } from '@storelit/core'
-import { coverOf, type Film, FORMATS, FPS, films, LOOK_NAMES, looksOf, scenes, stories } from '@storelit/films'
-import { DEVICES, type DeviceId, type FilmDocument, shapeOf } from '@storelit/schema'
-import { type ReactNode, useEffect, useRef, useState } from 'react'
-import { useStore } from '../store'
-import { filmWorker, supplyFilm } from '../worker/film'
-import { DeviceSelect, Folding, ScreenChoice } from './Devices'
+import { calledIn, coloursOf, type Film, FPS, LOOK_NAMES, looksOf } from '@storelit/films'
+import { type DeviceId, type FilmDocument, shapeOf } from '@storelit/schema'
+import { useRef, useState } from 'react'
+import { filmWorker } from '../worker/film'
 import type { Aim, Pointed } from './Drop'
-import { Picture, Spinner } from './Frame'
+import { useHere } from './here'
+import { Picker } from './Picker'
+import { Hinge } from './Preset'
 import { Section } from './parts'
 import { Thumb } from './Thumb'
-import { Tray } from './Tray'
+import { toAssets } from './Tray'
 
-const CARD = 204
 /** By the kind of device that is there now, which need not be the one that the slot was named after. */
 const slotName = (slot: string, on?: DeviceId) => {
   const [made, n] = slot.split('.')
@@ -34,113 +30,6 @@ const slotName = (slot: string, on?: DeviceId) => {
 }
 
 export type Change = (patch: (d: FilmChanges) => FilmChanges, merge?: string) => void
-
-interface Card {
-  signature: string
-  /** Missing when it could not be drawn. */
-  bitmap?: ImageBitmap
-}
-/** Outlives the page, so that coming back shows the list at once. Of one product only. */
-const kept = { product: '', cards: new Map<string, Card>() }
-
-/**
- * The last picture of every film or scene with this product on it, drawn one after another from the top. A film without one
- * does not wait for the player, which may play for as long as it likes. One that only looks different now does.
- */
-export function useCards(list: Film[], document: FilmChanges, held: boolean, playing: boolean) {
-  const product = useStore((s) => s.product)!
-  const [cards, setCards] = useState(() => {
-    if (kept.product !== product.id) kept.cards.clear()
-    kept.product = product.id
-    // What failed is tried again on each visit.
-    for (const [id, card] of kept.cards) if (!card.bitmap) kept.cards.delete(id)
-    return new Map(kept.cards)
-  })
-  const latest = useRef({ product, list, document, held, playing })
-  latest.current = { product, list, document, held, playing }
-  const running = useRef(false)
-  const left = useRef(false)
-  useEffect(() => {
-    left.current = false
-    return () => {
-      left.current = true
-    }
-  }, [])
-  // Runs after every change. While one run is under way it picks changes up by itself.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: read through `latest`
-  useEffect(() => {
-    if (running.current) return
-    running.current = true
-    void (async () => {
-      while (!left.current && !latest.current.held) {
-        const now = latest.current
-        const all = now.list.map((film) => {
-          const planned = planFilm(now.product, film, now.document)
-          return { film, planned, signature: JSON.stringify(planned.job) }
-        })
-        const next =
-          all.find(({ film }) => !kept.cards.has(film.id)) ??
-          (now.playing ? undefined : all.find((f) => kept.cards.get(f.film.id)!.signature !== f.signature))
-        if (!next) break
-        const { film, planned, signature } = next
-        const card: Card = { signature }
-        try {
-          await supplyFilm(now.product, planned)
-          const width = CARD * Math.min(2, Math.ceil(devicePixelRatio))
-          const height = Math.round((width * FORMATS.wide.height) / FORMATS.wide.width)
-          card.bitmap = await filmWorker().card(planned.job, coverOf(planned.job.film) / FPS, width, height)
-        } catch (e) {
-          if (!left.current) useStore.getState().fail(e)
-        }
-        // Another product may have been opened meanwhile.
-        if (kept.product !== now.product.id) break
-        kept.cards.set(film.id, card)
-        setCards(new Map(kept.cards))
-      }
-      running.current = false
-    })()
-  }, [product, list, document, held, playing])
-  return cards
-}
-
-export function FilmCard({
-  film,
-  card,
-  note,
-  missing,
-  chosen,
-  disabled,
-  onClick,
-}: {
-  film: Film
-  card: Card | undefined
-  note?: ReactNode
-  missing: string | undefined
-  chosen: boolean
-  disabled: boolean
-  onClick(): void
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={chosen}
-      disabled={disabled}
-      title={film.about}
-      onClick={onClick}
-      className="block w-full cursor-pointer rounded bg-head p-2 text-left aria-pressed:bg-[#4a4a4a]"
-    >
-      <b className="mb-1.5 flex justify-between text-xs">
-        {film.name}
-        {note && <span className="font-normal text-dim">{note}</span>}
-      </b>
-      <span className="relative block min-h-[105px] rounded-sm bg-control [&>canvas]:h-auto! [&>canvas]:w-full!">
-        {card?.bitmap && <Picture bitmap={card.bitmap} width={CARD} />}
-        {!card && <Spinner />}
-      </span>
-      {missing && <span className="mt-1 block text-[11px] text-dim">{missing}</span>}
-    </button>
-  )
-}
 
 /** The device that a slot is on, as the film is `drawn`. A story leaves out scenes, so the slot is looked up in the whole one. */
 const deviceOf = (film: Film, drawn: Film, slot: string) => {
@@ -212,7 +101,9 @@ export function useStageAim(film: Film, { job }: PlannedFilm, slot: string, doc:
   const made = (on = slot): Aim & { slot: string } => ({
     key: on,
     slot: on,
-    name: slotName(on, deviceOf(film, job.film, on)),
+    name: film.kit
+      ? `the ${calledIn(film.devices.find((d) => d.slot === on)!)}`
+      : slotName(on, deviceOf(film, job.film, on)),
     target: {
       on: 'film',
       film,
@@ -249,71 +140,25 @@ export const Aimed = ({ shapes, ratio }: { shapes: Outlines[number]['outline'][]
   </svg>
 )
 
-/** The captures that can be on the screen that is being changed. */
-export function Captures({
-  film,
-  doc,
-  planned,
-  slot,
-  disabled,
-  assign,
-}: {
-  film: Film
-  doc: FilmDocument
-  planned: PlannedFilm
-  slot: string
-  disabled: boolean
-  assign(id: string): void
-}) {
-  const product = useStore((s) => s.product)!
-  const all = product.assets.filter((a) => a.kind !== 'logo')
-  const listed = useStore((s) => s.device)
-  const place = placeOfSlot(film, doc, slot)
-  const device = deviceOf(film, planned.job.film, slot)
-  // With one device chosen for the list and on show here, only its captures are offered.
-  if (!place.chosen && listed === device) place.chosen = device
-  const assets = all.filter((a) => mayBeOn(product, a, place))
-  const others = all.length - assets.length
-  return (
-    <Tray
-      assets={assets}
-      used={planned.media[slot]?.id}
-      note={`${
-        assets.length === 0
-          ? `No recordings or screenshots for “${DEVICES[device].name}” yet.`
-          : `Click one to show it on ${slotName(slot, device)}.`
-      }${others ? ` ${others} ${others === 1 ? 'is' : 'are'} for other devices.` : ''}`}
-      device={device}
-      disabled={disabled}
-      onPick={assign}
-    />
-  )
-}
-
-/** Light, colours, screens and devices of the film or scene on show. */
-export function Settings({
+/** The light and the colours of the film or scene on show: those that are seen in it, by what they paint. */
+export function Look({
   film,
   planned,
   doc,
-  slots,
-  slot,
   change,
-  choose,
 }: {
   film: Film
   planned: PlannedFilm
   doc: FilmDocument
-  slots: string[]
-  slot: string
   change: Change
-  /** Opens the captures for a slot. */
-  choose(slot: string): void
 }) {
-  const product = useStore((s) => s.product)!
+  const { product } = useHere()
+  const drawn = planned.job.film
+  const own = doc.theme[film.id] ?? {}
   const setColours = (colours: Record<string, string>, merge?: string) =>
     change((d) => ({ ...d, theme: { ...d.theme, [film.id]: colours } }), merge)
   const looks = looksOf(film)
-  const other = onOther(film, [...films, ...stories, ...scenes])
+  const colours = coloursOf(drawn)
   return (
     <>
       {looks.length > 1 && (
@@ -321,7 +166,7 @@ export function Settings({
           <select
             aria-label="Light"
             className="field py-0.5 text-xs"
-            value={planned.job.film.stage.look}
+            value={drawn.stage.look}
             onChange={(e) => change((d) => ({ ...d, looks: { ...d.looks, [film.id]: e.target.value } }))}
           >
             {looks.map((id) => (
@@ -333,141 +178,172 @@ export function Settings({
         </Section>
       )}
       <Section title="Colours">
-        <div className="flex justify-between text-[11px] text-[#c4c4c4]">
-          {(['ground', 'ink', 'accent', 'alt'] as const).map((key) => (
-            <label key={key} className="flex items-center gap-1 capitalize">
-              <input
-                type="color"
-                className="h-5 w-6 border-0 bg-transparent p-0"
-                value={planned.job.film.theme[key]}
-                onChange={(e) => setColours({ ...doc.theme[film.id], [key]: e.target.value }, `film-${key}`)}
-              />
-              {key}
-            </label>
-          ))}
-        </div>
+        {colours.map(({ key, name }) => (
+          <label key={key} className="flex min-h-7 cursor-pointer items-center justify-between gap-2 text-xs">
+            {name}
+            <input
+              type="color"
+              className="h-6 w-9 shrink-0 cursor-pointer border-0 bg-transparent p-0"
+              value={drawn.theme[key]}
+              onChange={(e) => setColours({ ...own, [key]: e.target.value }, `film-${key}`)}
+            />
+          </label>
+        ))}
         <div className="flex gap-1">
-          {!film.story?.colours && (
+          {!film.story?.colours && colours.some(({ key }) => key === 'accent' || key === 'alt') && (
             <button
               type="button"
               className="btn"
-              onClick={() =>
-                setColours({ ...doc.theme[film.id], accent: product.brand.accent, alt: product.brand.primary })
-              }
+              onClick={() => setColours({ ...own, accent: product.brand.accent, alt: product.brand.primary })}
             >
               Use logo colours
             </button>
           )}
-          <button type="button" className="btn" onClick={() => setColours({})}>
+          <button type="button" className="btn" disabled={!Object.keys(own).length} onClick={() => setColours({})}>
             {film.story?.colours ? 'Follow the logo' : 'Reset'}
           </button>
         </div>
       </Section>
+    </>
+  )
+}
+
+/** Second at which the recording on a screen starts. */
+export function StartsAt({
+  film,
+  planned,
+  slot,
+  change,
+}: {
+  film: Film
+  planned: PlannedFilm
+  slot: string
+  change: Change
+}) {
+  const asset = planned.media[slot]
+  const key = inFilm(film, slot)
+  if (!asset || !isVideo(asset)) return null
+  return (
+    <label className="flex items-center gap-1 text-[11px] text-dim">
+      Starts at
+      <input
+        type="number"
+        min={0}
+        step={0.5}
+        className="w-14 rounded border border-line bg-app px-1"
+        value={planned.job.starts[slot] ?? 0}
+        onChange={(e) => {
+          const start = { asset: asset.id, at: Math.max(0, Number(e.target.value) || 0) }
+          change((d) => ({ ...d, starts: { ...d.starts, [key]: start } }), key)
+        }}
+      />
+      s
+    </label>
+  )
+}
+
+/** What is worth knowing about the captures in it. */
+export function Notes({ planned }: { planned: PlannedFilm }) {
+  const notes = planned.issues.filter((i) => !WORD_RULES.includes(i.rule))
+  if (!notes.length) return null
+  return (
+    <Section title="Notes">
+      {notes.map((i) => (
+        <p key={i.message} className="text-[11px] text-warn">
+          {i.message}
+        </p>
+      ))}
+    </Section>
+  )
+}
+
+/** The settings of a film: light, colours, screens and hinges. */
+export function Settings({
+  at,
+  film,
+  planned,
+  doc,
+  slots,
+  slot,
+  change,
+  pick,
+  assign,
+}: {
+  at: At
+  film: Film
+  planned: PlannedFilm
+  doc: FilmDocument
+  slots: string[]
+  slot: string
+  change: Change
+  /** Chooses the slot whose captures are offered. */
+  pick(slot: string): void
+  assign(id: string): void
+}) {
+  const { product } = useHere()
+  const captures = product.assets.filter((a) => a.kind !== 'logo')
+  return (
+    <>
+      <Look film={film} planned={planned} doc={doc} change={change} />
       <Section title="Screens">
         {slots.map((s) => {
           const asset = planned.media[s]
           const key = inFilm(film, s)
+          const device = deviceOf(film, planned.job.film, s)
+          const name = slotName(s, device)
+          const place = placeOfSlot(film, doc, s)
+          const usable = s === slot ? captures.filter((a) => mayBeOn(product, a, place)) : []
           return (
-            <div
-              key={s}
-              data-slot={s}
-              className={`flex gap-2 rounded p-1.5 text-[11px] ${s === slot ? 'bg-[#4a4a4a]' : 'bg-head'}`}
-            >
-              <button
-                type="button"
-                aria-label={`Change ${slotName(s, deviceOf(film, planned.job.film, s))}`}
-                aria-pressed={s === slot}
-                className="shrink-0 cursor-pointer rounded bg-edge"
-                onClick={() => {
-                  choose(s)
-                }}
-              >
-                {asset ? <Thumb asset={asset} className="h-14 w-14" /> : <span className="block h-14 w-14" />}
-              </button>
-              <div className="min-w-0 grow space-y-1">
-                <b className="block">{slotName(s, deviceOf(film, planned.job.film, s))}</b>
-                <span className="block truncate text-dim">{asset?.name ?? (film.story ? 'Left out' : 'Empty')}</span>
-                {asset && isVideo(asset) && (
-                  <label className="flex items-center gap-1 text-dim">
-                    Starts at
-                    <input
-                      type="number"
-                      min={0}
-                      step={0.5}
-                      className="w-14 rounded border border-line bg-edge px-1"
-                      value={planned.job.starts[s] ?? 0}
-                      onChange={(e) => {
-                        const start = { asset: asset.id, at: Math.max(0, Number(e.target.value) || 0) }
-                        change((d) => ({ ...d, starts: { ...d.starts, [key]: start } }), key)
-                      }}
-                    />
-                    s
-                  </label>
-                )}
-                {key in doc.slots && (
-                  <button
-                    type="button"
-                    className="cursor-pointer underline"
-                    onClick={() =>
-                      change((d) => {
-                        const { [key]: _, ...rest } = d.slots
-                        return { ...d, slots: rest }
-                      })
-                    }
-                  >
-                    Automatic
-                  </button>
-                )}
-                {film.story && asset && (
-                  <button
-                    type="button"
-                    className="ml-2 cursor-pointer underline first-of-type:ml-0"
-                    onClick={() => change((d) => ({ ...d, slots: { ...d.slots, [key]: null } }))}
-                  >
-                    Leave out
-                  </button>
-                )}
+            <div key={s} data-slot={s} className="space-y-1.5">
+              <div className={`flex gap-2 rounded-lg p-1.5 text-[11px] ${s === slot ? 'bg-picked' : 'bg-head'}`}>
+                <button
+                  type="button"
+                  aria-label={`Change ${name}`}
+                  aria-pressed={s === slot}
+                  className="shrink-0 cursor-pointer rounded bg-sunk"
+                  onClick={() => {
+                    pick(s)
+                    toAssets()
+                  }}
+                >
+                  {asset ? <Thumb asset={asset} className="h-14 w-14" /> : <span className="block h-14 w-14" />}
+                </button>
+                <div className="min-w-0 grow space-y-1">
+                  <b className="block">{name}</b>
+                  <span className="block truncate text-dim">{asset?.name ?? (film.story ? 'Left out' : 'Empty')}</span>
+                  <StartsAt film={film} planned={planned} slot={s} change={change} />
+                  {key in doc.slots && (
+                    <button
+                      type="button"
+                      className="cursor-pointer underline"
+                      onClick={() =>
+                        change((d) => {
+                          const { [key]: _, ...rest } = d.slots
+                          return { ...d, slots: rest }
+                        })
+                      }
+                    >
+                      Automatic
+                    </button>
+                  )}
+                  {film.story && asset && (
+                    <button
+                      type="button"
+                      className="ml-2 cursor-pointer underline first-of-type:ml-0"
+                      onClick={() => change((d) => ({ ...d, slots: { ...d.slots, [key]: null } }))}
+                    >
+                      Leave out
+                    </button>
+                  )}
+                </div>
               </div>
+              {s === slot && <Picker assets={usable} all={captures} used={asset?.id} device={device} onPick={assign} />}
             </div>
           )
         })}
       </Section>
-      <Section title="Devices">
-        {other && (
-          <ScreenChoice device={film.devices[0]!.device} onOther={() => change((d) => filmOnOther(d, film, other))} />
-        )}
-        {film.devices.map((d) => {
-          const now = planned.job.film.devices.find((x) => x.id === d.id)!
-          const key = inFilm(film, d.id)
-          const name = d.id.replace(/-/g, ' ')
-          const set = (to: { device?: DeviceId; fold?: number }, merge?: string) =>
-            change((c) => {
-              const { fold, ...was } = c.devices[key] ?? {}
-              // How far one phone was open says nothing about the next.
-              const next = to.device ? was : { ...was, fold }
-              return { ...c, devices: { ...c.devices, [key]: { ...next, ...to } } }
-            }, merge)
-          return (
-            <div key={d.id} className="space-y-1.5 text-[11px] text-[#c4c4c4]">
-              <span className="block capitalize">{name}</span>
-              <DeviceSelect
-                label={`Device ${d.id}`}
-                ids={choicesAt(d)}
-                value={now.device}
-                onChange={(id) => set({ device: id as DeviceId })}
-              />
-              <Folding of={name} device={now.device} fold={now.fold} onFold={(fold) => set({ fold }, `fold-${key}`)} />
-            </div>
-          )
-        })}
-        {planned.issues
-          .filter((i) => !WORD_RULES.includes(i.rule))
-          .map((i) => (
-            <p key={i.message} className="text-[11px] text-warn">
-              {i.message}
-            </p>
-          ))}
-      </Section>
+      <Hinge at={at} made={film} devices={planned.job.film.devices} />
+      <Notes planned={planned} />
     </>
   )
 }

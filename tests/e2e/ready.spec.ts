@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
+import { picks, toArea, toDevice } from './pages'
 
 /** What makes a kit ready to upload without writing or placing things twice. */
 async function create(page: Page, name: string, types: string[], files: string[]) {
@@ -124,23 +125,21 @@ test('a wide capture counts as the website until it is said to be from the table
 
 test('film previews come while a film plays, and are still there on coming back', async ({ page }) => {
   await create(page, 'Reel', ['Android app'], ['fixtures/logo.png', 'fixtures/phone-1.png'])
-  await page.getByRole('link', { name: 'Show my kits' }).click()
-  await openKit(page, 'Play Store')
-  const rail = page.getByRole('navigation', { name: 'Sections' })
-  await rail.getByRole('button', { name: 'cinematics', exact: true }).click()
-  const list = page.getByRole('region', { name: 'Cinematics', exact: true })
-  const top = list.getByRole('button').first()
+  await toDevice(page, 'Cinematics', 'Google Pixel Style', 'Hero')
+  await expect(page.getByRole('status').filter({ hasText: /^Saved$/ })).toBeVisible()
+  await page.reload()
+  const top = picks(page).getByRole('link').first()
   await expect(top.getByTestId('loading')).toBeVisible()
   // It starts again at its end, so waiting for it to finish would be waiting for ever.
-  await list.getByRole('button', { name: /^Hero/ }).click()
+  await page.getByRole('button', { name: 'Play', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible()
   await expect(top.locator('canvas')).toBeVisible({ timeout: 60_000 })
   await expect(top.getByTestId('loading')).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible()
 
-  await rail.getByRole('button', { name: 'mockups', exact: true }).click()
-  await expect(page.getByRole('button', { name: 'Export mockup' })).toBeVisible()
-  await rail.getByRole('button', { name: 'cinematics', exact: true }).click()
+  await toArea(page, 'Assets')
+  await expect(page.getByTestId('asset')).toHaveCount(2)
+  await page.goBack()
   await expect(top).toBeVisible()
   expect(await top.locator('canvas').count()).toBe(1)
 })

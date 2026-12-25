@@ -194,6 +194,36 @@ describe('projects on disk', () => {
     expect(Math.abs(Date.now() - Date.parse(data['play-store'].at))).toBeLessThan(60_000)
     expect((await call('GET', `projects/${(await create('Fresh')).product.id}/exports`)).data).toEqual({})
   })
+  it('keeps the files of each device in a folder of its own, and goes no deeper', async () => {
+    const { product, folder } = await create('By device')
+    const at = `projects/${product.id}/exports`
+    for (const where of ['mockups/samsung-ultra', 'mockups/iphone-pro', 'cinematics/iphone-pro'])
+      expect((await call('PUT', `${at}/${where}/leaf-shade-wide.png`, Buffer.from(where))).status).toBe(200)
+    expect(await readFile(join(folder, 'exports/mockups/iphone-pro/leaf-shade-wide.png'), 'utf8')).toBe(
+      'mockups/iphone-pro',
+    )
+    const { data } = await call('GET', at)
+    expect(
+      Object.fromEntries(Object.entries<{ files: number }>(data).map(([where, { files }]) => [where, files])),
+    ).toEqual({
+      mockups: 2,
+      'mockups/samsung-ultra': 1,
+      'mockups/iphone-pro': 1,
+      cinematics: 1,
+      'cinematics/iphone-pro': 1,
+    })
+    for (const where of [
+      'mockups/a/b',
+      'mockups/..',
+      'mockups/%2e%2e',
+      'mockups/..%2f..',
+      'mockups/a%2fb%2fc',
+      'mockups/A%20b',
+    ])
+      expect((await call('PUT', `${at}/${where}/x.png`, Buffer.from('x'))).status, where).toBeGreaterThanOrEqual(400)
+    expect((await readdir(join(folder, 'exports'))).sort()).toEqual(['cinematics', 'mockups'])
+    expect((await readdir(join(folder, 'exports/mockups'))).sort()).toEqual(['iphone-pro', 'samsung-ultra'])
+  })
   it('keeps nothing of an exported file that came only in part', async () => {
     const { product, folder } = await create('Broken off')
     const at = join(folder, 'exports', 'cinematics')

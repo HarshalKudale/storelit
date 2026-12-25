@@ -52,7 +52,7 @@ export async function exportKit(product: Product, kitId: string, plan: Plan, pro
       })
     }
   }
-  const folder = `${projectFolder}/exports/${kitId}`
+  const folder = `${projectFolder}/exports/${plan.folder}`
   if (!output.length) {
     issues.push({
       level: 'warning',
@@ -63,7 +63,7 @@ export async function exportKit(product: Product, kitId: string, plan: Plan, pro
     return { folder, files: [], issues }
   }
   for (const note of plan.notes) output.push({ name: note.file, data: new Blob([note.text]) })
-  for (const f of output) await api.writeExport(product.id, kitId, f.name, f.data)
+  for (const f of output) await api.writeExport(product.id, plan.folder, f.name, f.data)
   const files = output.map((f) => f.name)
   if (kitId !== MOCKUPS.id) await api.finishExport(product.id, kitId, files)
   return { folder, files, issues }

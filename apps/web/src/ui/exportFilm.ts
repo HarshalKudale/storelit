@@ -1,6 +1,5 @@
-import { follow, type PlannedFilm, type Progress } from '@storelit/core'
+import { follow, type PlannedFilm, type Progress, stemOf } from '@storelit/core'
 import { type FormatId, FPS } from '@storelit/films'
-import { MOCKUPS } from '@storelit/kits'
 import type { Light } from '@storelit/render/film'
 import type { Product } from '@storelit/schema'
 import { proxy } from 'comlink'
@@ -28,10 +27,9 @@ export async function exportFilm(
   { step, see, signal }: Waiting = {},
 ): Promise<Exported | null> {
   const { job, files, kind, quality } = planned
-  const kit = kind === 'mockup' ? MOCKUPS.id : 'cinematics'
   const where = job.film.name
   const result: Exported = {
-    folder: `${folder}/exports/${kit}`,
+    folder: `${folder}/exports/${planned.folder}`,
     files: [],
     issues: planned.issues.map((i) => ({ ...i, where })),
   }
@@ -70,7 +68,7 @@ export async function exportFilm(
       if (!bytes) return result.files.length ? result : null
       if (kind === 'mockup') tell(1)
       const type = kind === 'mockup' ? 'image/png' : 'video/mp4'
-      await api.writeExport(product.id, kit, name, new Blob([bytes], { type }))
+      await api.writeExport(product.id, planned.folder, name, new Blob([bytes], { type }))
       result.files.push(name)
     }
     return result
@@ -103,12 +101,12 @@ export async function exportStill(
 ): Promise<Exported> {
   await supplyFilm(product, planned)
   const { film } = planned.job
-  const name = `${film.id}-${format}-${String(frame).padStart(3, '0')}.png`
+  const name = `${stemOf(film)}-${format}-${String(frame).padStart(3, '0')}.png`
   const { samples } = planned.quality
   const bytes = await filmWorker().still(planned.job, format, frame / FPS, { light: await lightOf(planned), samples })
-  await api.writeExport(product.id, 'cinematics', name, new Blob([bytes], { type: 'image/png' }))
+  await api.writeExport(product.id, planned.folder, name, new Blob([bytes], { type: 'image/png' }))
   return {
-    folder: `${folder}/exports/cinematics`,
+    folder: `${folder}/exports/${planned.folder}`,
     files: [name],
     issues: planned.issues.map((i) => ({ ...i, where: film.name })),
   }

@@ -15,6 +15,7 @@ import {
   stands,
 } from '@storelit/schema'
 import { type Scene, type Template, type Theme, templatesFor } from '@storelit/templates'
+import { folderOf, stemOf } from './address'
 import {
   alikeIn3d,
   appleNote,
@@ -33,6 +34,7 @@ import {
 import { editedScene } from './edit'
 import { slotAbout, wordsAbout } from './words'
 
+export * from './address'
 export * from './assets'
 export * from './change'
 export * from './choose'
@@ -95,6 +97,8 @@ export interface Plan {
   artifacts: PlannedArtifact[]
   issues: (Issue & { artifactId: string })[]
   notes: { file: string; text: string }[]
+  /** Where its files go, below `exports`: a mockup's by its device, any other kit's all together. */
+  folder: string
 }
 
 export const emptyDocument = (templateId: string): KitDocument => ({
@@ -435,7 +439,9 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
         if (exported + scene.span <= max) {
           for (const f of frames) {
             exported++
-            f.file = artifact.file.replace('{n}', String(exported).padStart(2, '0')).replace('{template}', template.id)
+            f.file = artifact.file
+              .replace('{n}', String(exported).padStart(2, '0'))
+              .replace('{template}', stemOf(template))
           }
         }
       }
@@ -496,7 +502,12 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
       : appleNote(devices, 'these pictures')
     for (const issue of said) issues.push({ ...issue, artifactId: first.on })
   }
-  return { artifacts, issues, notes }
+  const devices = artifacts.flatMap((a) =>
+    a.scenes.flatMap(({ job }) =>
+      job.scene.layers.flatMap((l) => (l.type === 'screen' && l.frame !== 'plain' ? [deviceIn(l)] : [])),
+    ),
+  )
+  return { artifacts, issues, notes, folder: kit.id === MOCKUPS.id ? folderOf('mockups', devices) : kit.id }
 }
 
 /** A kit's templates in the order they are offered: ours, then the user's own. */

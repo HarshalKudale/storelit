@@ -87,7 +87,7 @@ export function FilmWords({
           })}
         </fieldset>
       ))}
-      <label className="block text-[11px] text-[#c4c4c4]">
+      <label className="block text-[11px] text-dim">
         Font
         <select
           aria-label="Font"

@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
+import { number, path, picks, screenOf, selectDevice, toDevice } from './pages'
 
 /** Folding phones have store pictures, mockups and films made for them. */
 const folder = (of: string) => readdirSync(`fixtures/folding/${of}`).map((f) => `fixtures/folding/${of}/${f}`)
@@ -121,53 +122,120 @@ test('one device goes into all pictures of a kind, opens, and gives way only to 
   await expect(select).toHaveValue('own')
 })
 
-test('foldables have films and mockups of their own, with a layout and captures for each screen', async ({ page }) => {
+test('a foldable is one device, and how far it is open says which screen is on', async ({ page }) => {
   await create(page, 'Reel fold', 'Android app', [
     'fixtures/samples/loam/logo.png',
     ...samples('loam'),
     ...folder('loam'),
   ])
-  await page.getByRole('link', { name: 'Show my kits' }).click()
-  await page.getByRole('link', { name: 'Open Play Store kit' }).click()
-  const rail = page.getByRole('navigation', { name: 'Sections' })
-  await rail.getByRole('button', { name: 'cinematics', exact: true }).click()
-  const films = page.getByRole('region', { name: 'Cinematics', exact: true })
   const screens = page.getByRole('region', { name: 'Screens' })
-  const devices = page.getByRole('region', { name: 'Devices' })
-  await films.getByRole('button', { name: /^Turntable/ }).click()
+  const hinge = page.getByRole('region', { name: 'Hinge' })
+  const opened = hinge.getByRole('slider', { name: 'Opened' })
+  await toDevice(page, 'Cinematics', 'Google Pixel Style', 'Turntable')
   await expect(screens.getByText('phone-1-today.png')).toBeVisible()
-  await expect(devices.getByLabel('Device phone').getByRole('option', { name: /fold/i })).toHaveCount(0)
+  await expect(hinge).toHaveCount(0)
 
-  // One card for both screens of a foldable.
-  await expect(films.getByRole('button', { name: /^Podium/ })).toHaveCount(1)
-  await films.getByRole('button', { name: /^Podium/ }).click()
+  // One card for both screens.
+  await toDevice(page, 'Cinematics', 'Samsung Fold Style', 'Podium')
+  await expect(picks(page).getByRole('link', { name: /^Podium/ })).toHaveCount(1)
   await expect(screens.getByText('cover-1-today.png')).toBeVisible()
-  await devices.getByRole('button', { name: 'Inner screen' }).click()
+  await expect(opened).toHaveValue('0')
+  // The captures of its inner screen are not called those of another device.
+  await expect(screens).toContainText(/\d+ are for its other screen\. \d+ are for other devices\./)
+  for (const [angle, name] of [
+    ['89', 'cover-1-today.png'],
+    ['90', 'inner-1-today.png'],
+    ['110', 'inner-1-today.png'],
+  ] as const) {
+    await opened.fill(angle)
+    await expect(screens.getByText(name)).toBeVisible()
+    await expect(opened).toHaveValue(angle)
+  }
+  await expect(picks(page).getByRole('link', { name: /^Podium/ })).toHaveAttribute('aria-current', 'page')
+  await saved(page)
+  // It is kept for this device, and the film that the project has chosen for whoever names none stays.
+  expect(JSON.stringify(project('Reel fold').cinematics.devices)).toContain('"fold":110')
+  expect(project('Reel fold').cinematics.filmId).toBe('')
+  await page.reload()
+  await expect(opened).toHaveValue('110')
   await expect(screens.getByText('inner-1-today.png')).toBeVisible()
-  await expect(films.getByRole('button', { name: /^Podium/ })).toHaveAttribute('aria-pressed', 'true')
-  await devices.getByRole('slider').fill('110')
-  await saved(page)
-  expect(project('Reel fold').cinematics.filmId).toBe('fold-podium-open')
-  expect(Object.values(project('Reel fold').cinematics.devices)).toEqual([{ fold: 110 }])
-  await devices.getByRole('button', { name: 'Outer screen' }).click()
+  await opened.fill('0')
   await expect(screens.getByText('cover-1-today.png')).toBeVisible()
 
-  await rail.getByRole('button', { name: 'mockups', exact: true }).click()
-  const simple = page.getByRole('region', { name: 'Simple' })
-  await expect(simple.getByRole('button', { name: /^Together/ })).toHaveCount(1)
-  await simple.getByRole('button', { name: /^Together/ }).click()
-  await expect(devices.getByLabel('Device in outer screen pictures')).toBeVisible()
-  await devices.getByRole('button', { name: 'Inner screen' }).click()
-  await expect(devices.getByRole('group', { name: 'Folding of inner screen pictures' })).toBeVisible()
-  await saved(page)
-  expect(project('Reel fold').documents.mockups.templateId).toBe('fold-two-open')
+  // One in flat colour has a hinge for each phone in it. They have the same screen on.
+  await toDevice(page, 'Mockups', 'Samsung Fold Style', 'Together')
+  await expect(opened).toHaveCount(2)
+  await opened.first().fill('120')
+  await expect(opened.last()).not.toHaveValue('0')
+  await expect(page.getByRole('button', { name: 'Use inner-1-today.png' })).toBeVisible()
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(page.getByRole('button', { name: 'Use cover-1-today.png' })).toBeVisible()
+  await expect(opened.first()).toHaveValue('0')
 
   // One in real light, too.
-  await page
-    .getByRole('region', { name: 'Realistic' })
-    .getByRole('button', { name: /^Night fold/ })
-    .click()
-  await devices.getByRole('button', { name: 'Inner screen' }).click()
-  await expect(devices.getByRole('slider')).toHaveValue('140')
-  await expect(screens.getByText('inner-1-today.png')).toBeVisible()
+  await toDevice(page, 'Mockups', 'Samsung Fold Style', 'Night fold')
+  await selectDevice(page, 'Phone')
+  await expect(screenOf(page)).toContainText('Shows cover-1-today.png')
+  await opened.fill('140')
+  await expect(screenOf(page)).toContainText('Shows inner-1-today.png')
+})
+
+test('a foldable with captures of its inner screen alone comes open, and there is nothing to reset', async ({
+  page,
+}) => {
+  await create(
+    page,
+    'Comes open',
+    'Android app',
+    folder('loam').filter((f) => f.includes('/inner')),
+  )
+  await toDevice(page, 'Mockups', 'Samsung Fold Style', 'Night fold')
+  await selectDevice(page, 'Phone')
+  await expect(screenOf(page)).toContainText('Shows inner-1-today.png')
+  await expect(page.getByRole('button', { name: 'Reset this device' })).toBeDisabled()
+})
+
+test('a foldable that is reset is shut, stands and shows as it came, and one undo takes that back', async ({
+  page,
+}) => {
+  await create(page, 'Back shut', 'Android app', folder('loam'))
+  await toDevice(page, 'Mockups', 'Samsung Fold Style', 'Night fold')
+  await selectDevice(page, 'Phone')
+  const opened = page.getByRole('slider', { name: 'Opened' })
+  const turn = number(page, 'Turn')
+  const use = (name: string) => page.getByRole('button', { name: `Use ${name}` })
+  const reset = page.getByRole('button', { name: 'Reset this device' })
+  const turnTo = async (n: number) => {
+    await turn.fill(String(n))
+    await turn.press('Enter')
+    await expect(turn).toHaveValue(String(n))
+  }
+  await expect(turn).toBeVisible({ timeout: 60_000 })
+  await expect(reset).toBeDisabled()
+  const came = await turn.inputValue()
+  // Each of its two layouts is changed.
+  await turnTo(33)
+  await use('cover-2-plants.png').click()
+  await opened.fill('140')
+  await expect(screenOf(page)).toContainText('Shows inner-1-today.png')
+  const cameOpen = await turn.inputValue()
+  await turnTo(-22)
+  await use('inner-2-plants.png').click()
+  await expect(screenOf(page)).toContainText('Shows inner-2-plants.png')
+
+  await reset.click()
+  await expect(opened).toHaveValue('0')
+  await expect(turn).toHaveValue(came)
+  await expect(screenOf(page)).toContainText('Shows cover-1-today.png')
+  await expect(reset).toBeDisabled()
+  await expect(path(page)).not.toContainText('changed')
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(opened).toHaveValue('140')
+  await expect(turn).toHaveValue('-22')
+  await expect(screenOf(page)).toContainText('Shows inner-2-plants.png')
+  await page.getByRole('button', { name: 'Redo' }).click()
+  // Opened again, it is as it came there too.
+  await opened.fill('140')
+  await expect(turn).toHaveValue(cameOpen)
+  await expect(screenOf(page)).toContainText('Shows inner-1-today.png')
 })

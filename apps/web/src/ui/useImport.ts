@@ -5,6 +5,7 @@ import { api } from '../api'
 import { dropped } from '../files'
 import { brandColours, importFile } from '../ingest'
 import { useStore } from '../store'
+import { useHere } from './here'
 
 /** `merge` makes it one step to undo with what came just before. */
 export async function setLogo(assetId: string, merge?: string) {
@@ -19,6 +20,7 @@ export async function setLogo(assetId: string, merge?: string) {
 }
 
 export function useImport() {
+  const here = useHere()
   const [busy, setBusy] = useState(false)
   /**
    * Of files that come with a `target`, the first that can be shown there is. The others are only added. It is one step to
@@ -30,8 +32,8 @@ export function useImport() {
     target?: Target | Promise<Target | undefined>,
     device?: DeviceId,
   ) {
-    const { product, update, fail } = useStore.getState()
-    if (!product) return
+    const { product } = here
+    const { fail } = useStore.getState()
     const reading = Array.isArray(from) ? { files: from, others: 0 } : dropped(from)
     setBusy(true)
     // Another drop right after is a step of its own.
@@ -49,7 +51,7 @@ export function useImport() {
       try {
         const { asset, remark } = await importFile(file, product.id, platform)
         if (remark) remarks.push(`${file.name}: ${remark}`)
-        const now = useStore.getState().product
+        const now = here.now()
         // Another project was opened meanwhile. The file stays in the folder of the one it was meant for.
         if (now?.id !== product.id) break
         const had = now.brand.logoAssetId
@@ -57,7 +59,7 @@ export function useImport() {
           ? withDropped(now, asset, product.assets, open)
           : withAsset(now, asset, product.assets, device)
         if (next.replaced) replaced++
-        update(() => next.product, step)
+        here.update(() => next.product, step)
         if (next.why) why ||= next.why
         else open = undefined
         const logo = next.product.brand.logoAssetId

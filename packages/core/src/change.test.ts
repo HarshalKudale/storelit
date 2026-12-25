@@ -66,7 +66,7 @@ test('a store takes only the devices that belong in it, a mockup takes any', () 
   const put = (p: Product, id: string, key: string, device: string) =>
     applyChange(p, { kits: { [id]: { layers: { [key]: { device } } } } })
   const [play] = at('play-store').find(([, s]) => s.device)!
-  expect(() => put(product, 'play-store', play, 'iphone')).toThrow(/"iphone" does not belong in .*android-round/)
+  expect(() => put(product, 'play-store', play, 'iphone')).toThrow(/"iphone" does not belong in .*google-pixel/)
   const ios: Product = { ...product, types: ['ios'] }
   const [apple] = at('app-store', ios).find(([, s]) => s.device)!
   expect(() => put(ios, 'app-store', apple, 'android-round')).toThrow(/does not belong in .*iphone-pro/)

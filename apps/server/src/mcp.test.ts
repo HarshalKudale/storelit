@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { PassThrough } from 'node:stream'
@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { version } from '../../../package.json'
 import { SKILL } from './cli'
 import { serveMcp } from './mcp'
+import { createStore } from './store'
 import { tools } from './tools'
 
 let home: string
@@ -166,29 +167,80 @@ describe('the tools', () => {
     const mockups = { what: 'templates', kit: 'mockups' }
     expect(await of(mockups, 'solo')).toMatchObject({
       kind: 'simple',
-      for: ['android-round', 'android-square', 'phone', 'iphone-pro', 'iphone', 'iphone-notch'],
+      for: ['google-pixel', 'samsung-ultra', 'iphone-pro', 'iphone'],
     })
-    expect((await of(mockups, 'every-screen')).for).toEqual(expect.arrayContaining(['phone', 'ipad', 'laptop']))
+    expect((await of(mockups, 'every-screen')).for).toEqual(expect.arrayContaining(['iphone', 'ipad', 'dell-xps']))
     expect(await of(mockups, 'fold-night-open')).toMatchObject({
       kind: 'realistic',
-      for: ['iphone-duo-open', 'android-fold-open'],
+      for: ['apple-duo', 'samsung-fold'],
       screen: 'inner screen, the other one is fold-night',
     })
     expect(await of({ what: 'films' }, 'fold-podium')).toMatchObject({
-      for: ['iphone-duo', 'android-fold'],
+      for: ['apple-duo', 'samsung-fold'],
       screen: 'outer screen, the other one is fold-podium-open',
     })
     expect(await of({ what: 'devices' }, 'ipad')).toMatchObject({
       captures: '2064×2752',
-      shares: ['android-tablet'],
+      shares: ['samsung-tab'],
     })
     const { data: made } = await call('create', { name: 'Kinds', type: ['android'] })
     const set = (kits: object) => call('set', { project: made.id, change: { kits } })
     expect((await set({ mockups: { template: 'solo', use: { phone: 'iphone-pro' } } })).wrong).toBeFalsy()
-    for (const device of ['android-fold', 'android-tablet', 'laptop']) {
+    for (const device of ['android-fold', 'android-tablet', 'laptop', 'samsung-fold', 'samsung-tab', 'dell-xps']) {
       const refused = await set({ mockups: { template: 'solo', use: { phone: device } } })
       expect(refused, device).toMatchObject({ wrong: true })
     }
+    await end()
+  })
+  it('changes a mockup or film on one device, and leaves it alone on every other', async () => {
+    const { call, end } = await connect()
+    const { data: made } = await call('create', { name: 'Two', type: ['android'] })
+    // Put in by hand, as "add" would open a browser to read them.
+    const store = createStore(home)
+    const { product } = await store.open(made.id)
+    const assets = await Promise.all(
+      (
+        [
+          ['phone-1-today.png', 'android-square'],
+          ['phone-2-plants.png', 'android-round'],
+        ] as const
+      ).map(async ([name, device]) => {
+        const kept = await store.addAsset(made.id, 'png', await readFile(join('fixtures/samples/loam', name)))
+        const shot = {
+          kind: 'screenshot',
+          orientation: 'portrait',
+          mime: 'image/png',
+          width: 1080,
+          height: 2400,
+        } as const
+        return { ...shot, ...kept, id: name, name, device }
+      }),
+    )
+    await store.save(made.id, { ...product, assets })
+    const on = (device: string) => `mockups/${device}/leaf-shade`
+    const set = (address: string, change: object) => call('set', { project: 'Two', address, change })
+    const { data: before } = await call('show', { project: 'Two' })
+    expect((await set(on('samsung-ultra'), { look: 'dark', phone: { turn: -12 } })).wrong).toBeFalsy()
+    expect((await set(on('google-pixel'), { theme: { ground: '#123456' } })).wrong).toBeFalsy()
+    // Without a change it only says what is there. "show" would open a browser to measure how much room there is.
+    const at = async (address: string) => (await set(address, {})).data.now
+    const [ultra, pixel] = [await at(on('samsung-ultra')), await at(on('google-pixel'))]
+    expect([ultra.look.now, pixel.look.now]).toEqual(['dark', 'sun'])
+    expect([ultra.devices.phone.turn.now, pixel.devices.phone.turn.now]).toEqual([-12, expect.any(Number)])
+    expect(pixel.devices.phone.turn.now).not.toBe(-12)
+    expect(pixel.theme.ground).toBe('#123456')
+    expect(ultra.theme.ground).not.toBe('#123456')
+    expect([ultra.screens['phone.1'], pixel.screens['phone.1']]).toEqual(['phone-1-today.png', 'phone-2-plants.png'])
+    // Both would be written, each into the folder of its device.
+    expect([ultra.folder, pixel.folder]).toEqual(['exports/mockups/samsung-ultra', 'exports/mockups/google-pixel'])
+    expect(ultra.files).toEqual(pixel.files)
+    // The older way chooses for the whole project, which an address never does.
+    expect((await call('show', { project: 'Two' })).data.kits).toEqual(before.kits)
+    // Names that lead nowhere are answered with the right ones.
+    expect((await set('mockups/samsung-ultra/leaf-shadow', {})).text).toContain('leaf-shade')
+    expect((await set('mockups/nokia/leaf-shade', {})).text).toContain('samsung-ultra')
+    const wrong = await set(on('samsung-ultra'), { phone: { turn: 400 } })
+    expect(wrong.text).toContain('phone.turn goes from')
     await end()
   })
   it('keeps every one of many changes made at once', async () => {

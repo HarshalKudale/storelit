@@ -9,17 +9,22 @@ an advert. There are two kinds, in one list:
   1600×2000. For the product's bold colours, for several mockups in one style, or when real light cannot be drawn.
 
 ```
-storelit list templates mockups                           # all of them, their kind, and what a realistic one needs
-storelit preview Loam mockups --all                       # all of them with the real captures
-storelit preview Loam mockups --template leaf-shade       # one, in every size
-storelit export Loam mockups --template leaf-shade        # the files; a realistic one takes 10 to 25 seconds each
-storelit export Loam mockups --template leaf-shade --quality best      # four times as long, for the calmest blur and shadows
+storelit show Loam mockups                                # the devices, and how many captures each has
+storelit show Loam mockups/iphone-pro                     # the mockups for one, their kind, and what is missing
+storelit preview Loam mockups/iphone-pro                  # all of them on it, with its captures
+storelit preview Loam mockups/iphone-pro/leaf-shade       # one, in every size
+storelit export Loam mockups/iphone-pro/leaf-shade        # the files; a realistic one takes 10 to 25 seconds each
+storelit export Loam mockups/iphone-pro/leaf-shade --quality best      # four times as long, for the calmest blur and shadows
+storelit preview Loam mockups --all                       # every mockup there is, on the device that comes first
 ```
+
+Choose the device first: one that the product has captures for. Below, each mockup has its id; its name in an address is under `address` in
+`storelit list templates mockups` and in `storelit show`.
 
 `--quality` is for realistic ones: `quick` (simple light), `standard` (128 samples), `high` (256) or `best` (512). `--samples 8` to `1024` and
 `--resolution 720p|1080p|1440p|4k` change a part of it; `4k` is the full size. `standard` is right for nearly all.
 
-A project starts with a simple one, so name the one you want with `--template`, or choose it with `set`.
+Files go to `exports/mockups/<device>/`, so the same mockup on two devices makes two sets of files.
 
 `preview` draws the light that `export` uses, so what you see is what they get. Lines that start with `LOOK` name what
 is wrong with a realistic one: a screen that is hidden, too small or cut off, a device that floats or stands inside something.
@@ -47,15 +52,14 @@ If they do not say which: show one bright and one dark one in the preview, then 
   competes with the screen. Of the realistic ones, only those that are one flat colour (`clay-trio`, `white-desk`) take the product's.
 - One picture shows one thing. Put the clearest screen in it, with large shapes and little text. A dark screen looks best in the
   dark or on stone, a bright one almost anywhere.
-- In a project: `storelit set Loam '{ "kits": { "mockups": { "template": "clay-trio", "theme": { "ground": "#2f6b4a" }, "screens": { "phone.1": "scan.png" } } } }'`.
-  A realistic one takes `look`, `theme`, `formats`, `use`, `screens` and `devices` as `cinematics` does; a simple one takes
-  what every kit does, `layers` included (`changes.md`).
-- To turn or move a device of a realistic one, no scene of your own is needed:
-  `"devices": { "phone": { "moved": { "right": 0.4, "near": -0.2, "turn": -10, "lean": 8 } } }`. `right` is to the right in the
-  picture and `near` towards the camera, in units of ten centimetres; `turn` and `lean` are degrees on top of the scene's.
-  Camera, light and focus take care of themselves. A device never leaves what it stands on, nor goes into a wall, and goes
-  3 each way at most: `check` and `preview` say when it could not go that far. What stands on a base or lies on its back does not lean. Each `moved` replaces the one before,
-  and `null` puts the device back. `storelit template show mockups <id>` names the devices.
+- To change one: `storelit set Loam mockups/iphone-pro/clay-trio '{ "theme": { "ground": "#2f6b4a" }, "middle": { "screen": "scan.png" } }'`.
+  `storelit show Loam mockups/iphone-pro/clay-trio` names its devices and everything else that can change (`changes.md`).
+- To turn or move a device of a realistic one, no scene of your own is needed: `"phone": { "turn": -12, "lean": 8, "right": 4, "near": -2 }`.
+  `turn` and `lean` are the degrees it stands at, `right` (in the picture) and `near` (towards the camera) centimetres from where the mockup has it. `show` has
+  the furthest each can go. Camera, light and focus take care of themselves. A device never leaves what it stands on, nor goes into a wall:
+  `check` and `preview` say when it could not go that far. What stands on a base or lies on its back does not lean.
+  In a change without an address the same is `"devices": { "phone": { "moved": { "right": 0.4, "near": -0.2, "turn": -10, "lean": 8 } } }`, in units of ten
+  centimetres and in degrees on top of the mockup's; `null` puts the device back.
 
 ## A realistic one of your own
 
@@ -100,7 +104,8 @@ place `at` of its lowest point. `surface` for a prop, the floor (`stage.surface`
 `marble`, `wood`, `metal`. A material takes its `color`: greys and browns look real, bright colours do not, except with `matte`. One
 or two things are enough, and one material that is not plain.
 
-**Devices.** `yaw` turns the face to the right, `pitch` leans it back: a laptop sits flat at `20`, `90` lies on its back. A device stands with its lowest
+**Devices.** In a file of your own a device has the first of its names under `before` in `storelit list devices`: `android-round` for
+`google-pixel`. `yaw` turns the face to the right, `pitch` leans it back: a laptop sits flat at `20`, `90` lies on its back. A device stands with its lowest
 point at `y`, so on a block that is 1.5 high, `y` is 1.5. A laptop's keyboard reaches 2.2 forward from its `place`, so the
 block under it lies about 0.9 further forward. `"body": "ink"` gives a device that colour. A folding phone
 (`changes.md`) takes `fold`, how far it is open. Leave `moved` out of a scene you

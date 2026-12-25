@@ -1,7 +1,24 @@
 import { parseFilm } from '@storelit/films'
-import { type Asset, FilmDocument, type Product, parseProduct } from '@storelit/schema'
+import {
+  type Asset,
+  DEVICE_IDS,
+  DEVICES,
+  type DeviceId,
+  FilmDocument,
+  type Product,
+  parseProduct,
+} from '@storelit/schema'
 import { describe, expect, it } from 'vitest'
-import { filmOf, isFilmChanged, listFilms, planFilm, savedFilm, withFilmKept, withoutFilmChanges } from './index'
+import {
+  filmOf,
+  isFilmChanged,
+  listFilms,
+  planFilm,
+  planPortrait,
+  savedFilm,
+  withFilmKept,
+  withoutFilmChanges,
+} from './index'
 
 const asset = (n: number, width: number, height: number, mime = 'image/png'): Asset => ({
   id: `a${n}`,
@@ -163,5 +180,37 @@ describe('a film kept as one’s own', () => {
     expect(filmOf(chosen, [own])).toBe(own)
     expect(listFilms(chosen, [own]).map((f) => f.film)).toContain(own)
     expect(filmOf(chosen).id).not.toBe('my-f')
+  })
+})
+
+describe('planPortrait', () => {
+  const on = (device: DeviceId, n: number, mime?: string): Asset => {
+    const it = DEVICES[device]
+    const [w, h] = 'screen' in it ? it.screen : [1600, 1000]
+    return { ...asset(n, w, h, mime), device }
+  }
+  const every = product(DEVICE_IDS.map((id, i) => on(id, i + 1)))
+  it.each(DEVICE_IDS)('is of %s with a capture of its own, whatever comes first', (id) => {
+    for (const p of [every, { ...every, assets: every.assets.toReversed() }]) {
+      const { job, media } = planPortrait(p, id, '#ffffff')
+      expect(job.film.devices.map((d) => d.device)).toEqual([id])
+      expect(Object.values(media).map((a) => a?.device)).toEqual([id])
+    }
+  })
+  it.each(DEVICE_IDS)('is of %s when only others have captures', (id) => {
+    // Where the proportions are exactly the same, theirs help out.
+    const others = every.assets.filter((a) => a.device !== id)
+    expect(planPortrait({ ...every, assets: others }, id, '#ffffff').job.film.devices[0]!.device).toBe(id)
+  })
+  it('stays empty rather than showing what is for another phone', () => {
+    const { job, media } = planPortrait(product([on('iphone-pro', 1)]), 'android-round', '#ffffff')
+    expect(job.film.devices[0]!.device).toBe('android-round')
+    expect(Object.values(media)).toEqual([undefined])
+  })
+  it('shows a screenshot rather than a recording, which may begin on an empty screen', () => {
+    const both = product([on('iphone', 1, 'video/mp4'), on('iphone', 2)])
+    expect(Object.values(planPortrait(both, 'iphone', '#ffffff').media).map((a) => a?.id)).toEqual(['a2'])
+    const one = product([on('iphone', 1, 'video/mp4')])
+    expect(Object.values(planPortrait(one, 'iphone', '#ffffff').media).map((a) => a?.id)).toEqual(['a1'])
   })
 })

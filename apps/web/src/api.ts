@@ -86,8 +86,9 @@ export const api = {
   /** Takes away what earlier exports of the kit wrote and this one did not. */
   finishExport: (id: string, kit: string, files: string[]) =>
     json<{ folder: string }>(`projects/${id}/exports/${kit}`, { method: 'POST', body: JSON.stringify({ files }) }),
-  writeExport: (id: string, kit: string, name: string, data: Blob) =>
-    json(`projects/${id}/exports/${kit}/${name}`, { method: 'PUT', body: data }),
+  /** `folder` is below `exports`: a kit's id, or `mockups/iphone`. */
+  writeExport: (id: string, folder: string, name: string, data: Blob) =>
+    json(`projects/${id}/exports/${folder}/${name}`, { method: 'PUT', body: data }),
   templates: () => json<{ templates: Template[]; films: Film[]; scenes: Film[]; problems: string[] }>('templates'),
   saveTemplate: (t: Template) => json(`templates/${t.kit}/${t.id}`, { method: 'PUT', body: JSON.stringify(t) }),
   /** A film, or a realistic mockup. */

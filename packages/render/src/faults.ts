@@ -3,10 +3,11 @@
  * stand inside something, and things that float. A person sees these at a glance; an agent that wrote the scene may not.
  */
 import { type Fault, type Faults, type Room, type Seen, toldToAgent } from '@storelit/core'
-import { type Film, type FormatId, floorAxes, isMoved, movedTo, viewFor } from '@storelit/films'
+import { type Film, type FormatId, floorAxes, isMoved, type Moved, movedTo, viewFor } from '@storelit/films'
 import * as THREE from 'three'
 import { acceleratedRaycast, MeshBVH } from 'three-mesh-bvh'
-import { areaFor, span } from './footing'
+import { areaFor, isWithin, nearest, span } from './footing'
+import type { Point } from './geometry'
 import { type Aspects, type Built, createSets } from './sets'
 
 /** Points along a side of a screen or a body. */
@@ -17,6 +18,10 @@ const TOUCH = 0.04
 const FLOAT = 0.06
 /** Steps in which a way is tried for what stands in it. Less than any device is thick. */
 const STEP = 0.04
+/** One millimetre. */
+const MM = 0.01
+/** How far a device is from where its scene has it. */
+export type Spot = Pick<Moved, 'right' | 'near'>
 
 /** Looks at one scene after another. It keeps the last one, so that moving a device in it is looked at quickly. */
 export function createExaminer() {
@@ -27,24 +32,33 @@ export function createExaminer() {
     mesh.raycast = acceleratedRaycast
     return mesh
   }
-  const partsOf = (film: Film, set: Built) => ({
-    bodies: set.devices.map(({ spec, group, face }) => {
-      const solids: THREE.Mesh[] = []
-      group.traverse((o) => {
-        if (!(o instanceof THREE.Mesh)) return
-        if (o.userData.solid) solids.push(quick(o))
-      })
-      return { id: spec.id, solids, screen: face }
-    }),
-    props: set.props.map((mesh, i) => ({ id: film.props[i]!.id, shape: film.props[i]!.shape, mesh: quick(mesh) })),
-  })
+  const partsOf = (film: Film, set: Built) => {
+    // The same points and the same rule as for the fault, or a device could stop where it is already in something.
+    const known = new Map<THREE.Mesh, THREE.Vector3[]>()
+    return {
+      solid(m: THREE.Mesh) {
+        const points = known.get(m) ?? pointsOf(m, TOUCH * 0.8)
+        known.set(m, points)
+        return points
+      },
+      bodies: set.devices.map(({ spec, group, face }) => {
+        const solids: THREE.Mesh[] = []
+        group.traverse((o) => {
+          if (!(o instanceof THREE.Mesh)) return
+          if (o.userData.solid) solids.push(quick(o))
+        })
+        return { id: spec.id, solids, screen: face }
+      }),
+      props: set.props.map((mesh, i) => ({ id: film.props[i]!.id, shape: film.props[i]!.shape, mesh: quick(mesh) })),
+    }
+  }
 
   function look(film: Film, aspects: Aspects, sizes: { format: FormatId; ratio: number }[]) {
     const seen: Seen[] = []
     const found: Fault[] = []
     const { set } = sets.pose(film, aspects, 0, sizes[0]!.ratio, {})
     set.scene.updateMatrixWorld(true)
-    const { bodies, props } = partsOf(film, set)
+    const { bodies, props, solid } = partsOf(film, set)
     const ray = new THREE.Raycaster()
     ray.firstHitOnly = true
 
@@ -123,7 +137,7 @@ export function createExaminer() {
     for (const body of bodies) {
       const points = body.solids.flatMap((s) => pointsOf(s))
       // Close together: a phone that stands in the base of a laptop is only a centimetre deep in it.
-      const close = body.solids.flatMap((s) => pointsOf(s, TOUCH * 0.8))
+      const close = body.solids.flatMap(solid)
       const stuck = (what: string) => {
         const both = [body.id, what].sort().join()
         if (names.has(both)) return
@@ -171,75 +185,161 @@ export function createExaminer() {
     }
   }
 
+  /** Where one device of a set stands, where it can be, and what is in its way there. */
+  function groundOf(film: Film, set: Built, id: string, { bodies, props, solid }: ReturnType<typeof partsOf>) {
+    const { nth, right, near } = whereIs(film, set, id)
+    const { group, spec } = set.devices[nth]!
+    const foot = sets.footAt(set.devices[nth]!, movedTo(film, film.devices[nth]!))
+    const area = areaFor(film, sets.footing(film, set, nth), spec.place, foot)
+    const worldOf = (m: THREE.Mesh) => boxOf(m).applyMatrix4(m.matrixWorld)
+    const own = bodies.find((b) => b.id === id)!.solids
+    const all = own.flatMap(solid)
+    const tests = [
+      ...bodies
+        .filter((b) => b.id !== id)
+        .flatMap((b) => b.solids)
+        .flatMap((o) => [
+          { points: all, box: worldOf(o), is: within(o), side: 1 },
+          ...own.map((s) => ({ points: solid(o), box: worldOf(s), is: within(s), side: -1 })),
+        ]),
+      ...props.map(({ mesh, shape }) => ({
+        points: all,
+        box: worldOf(mesh),
+        is: shape === 'box' ? within(mesh) : enclosed(mesh),
+        side: 1,
+      })),
+    ]
+    const at = new THREE.Vector3()
+    /**
+     * Whether they meet at some part of the way between two places, both seen from where it stands. Most points never
+     * come near, so those go first.
+     */
+    const meeting = (from: Point, to: Point) => {
+      const close = tests.flatMap(({ points, box, is, side }) => {
+        const back = (p: Point) => box.clone().translate(at.set(-p[0] * side, 0, -p[1] * side))
+        const passed = back(from).union(back(to))
+        const left = points.filter((p) => passed.containsPoint(p))
+        return left.length ? [{ left, box, is, side }] : []
+      })
+      return (part: number) => {
+        const x = from[0] + (to[0] - from[0]) * part
+        const z = from[1] + (to[1] - from[1]) * part
+        return close.some(({ left, box, is, side }) =>
+          left.some((p) => {
+            at.set(p.x + x * side, p.y, p.z + z * side)
+            return box.containsPoint(at) && is(at)
+          }),
+        )
+      }
+    }
+    // What stands in something already may leave it any way.
+    const free = !tests.length || meeting([0, 0], [0, 0])(0)
+    const isClear = (at: Point) => free || !meeting(at, at)(0)
+    /** The last place on a straight way that nothing is in. */
+    const until = (from: Point, to: Point): Point => {
+      const long = Math.hypot(to[0] - from[0], to[1] - from[1])
+      if (free || !long) return to
+      const meets = meeting(from, to)
+      let [clear, far] = [0, STEP]
+      while (far < long && !meets(far / long)) [clear, far] = [far, far + STEP]
+      far = Math.min(far, long)
+      if (far === long && !meets(1)) return to
+      for (let n = 0; n < 5; n++) {
+        const half = (clear + far) / 2
+        if (meets(half / long)) far = half
+        else clear = half
+      }
+      return [from[0] + ((to[0] - from[0]) * clear) / long, from[1] + ((to[1] - from[1]) * clear) / long]
+    }
+    return { right, near, at: [group.position.x, group.position.z] as Point, area, until, isClear }
+  }
+
   /** How far every device can go. */
   function room(film: Film, aspects: Aspects): Record<string, Room> {
     const { set } = sets.pose(film, aspects, 0, 1, {})
     set.scene.updateMatrixWorld(true)
-    const { bodies, props } = partsOf(film, set)
+    const parts = partsOf(film, set)
     const axes = floorAxes(film)
-    const known = new Map<THREE.Mesh, THREE.Vector3[]>()
-    const solid = (meshes: THREE.Mesh[]) =>
-      meshes.flatMap((m) => {
-        const points = known.get(m) ?? pointsOf(m, TOUCH * 0.8)
-        known.set(m, points)
-        return points
-      })
-    const worldOf = (m: THREE.Mesh) => boxOf(m).applyMatrix4(m.matrixWorld)
     return Object.fromEntries(
-      bodies.map((body) => {
-        const { nth, right, near } = whereIs(film, set, body.id)
-        const { group, spec } = set.devices[nth]!
-        const foot = sets.footAt(set.devices[nth]!, movedTo(film, film.devices[nth]!))
-        const area = areaFor(film, sets.footing(film, set, nth), spec.place, foot)
-        // The same points and the same rule as for the fault, or a device could stop where it is already in something.
-        const others = bodies.filter((b) => b !== body).flatMap((b) => b.solids)
-        const tests = [
-          ...others.flatMap((o) => [
-            { points: solid(body.solids), box: worldOf(o), is: within(o), side: 1 },
-            ...body.solids.map((s) => ({ points: solid([o]), box: worldOf(s), is: within(s), side: -1 })),
-          ]),
-          ...props.map(({ mesh, shape }) => ({
-            points: solid(body.solids),
-            box: worldOf(mesh),
-            is: shape === 'box' ? within(mesh) : enclosed(mesh),
-            side: 1,
-          })),
-        ]
-        const at = new THREE.Vector3()
-        /** Whether they meet somewhere on the way to `x` and `z`. Most points never come near, so those go first. */
-        const meeting = (x: number, z: number) => {
-          const close = tests.flatMap(({ points, box, is, side }) => {
-            const passed = box.clone().union(box.clone().translate(at.set(-x * side, 0, -z * side)))
-            const left = points.filter((p) => passed.containsPoint(p))
-            return left.length ? [{ left, box, is, side }] : []
-          })
-          return (part: number) =>
-            close.some(({ left, box, is, side }) =>
-              left.some((p) => {
-                at.set(p.x + x * part * side, p.y, p.z + z * part * side)
-                return box.containsPoint(at) && is(at)
-              }),
-            )
-        }
-        // What stands in something already may leave it any way.
-        const free = !tests.length || meeting(0, 0)(0)
-        const ways = (way: readonly [number, number], now: number) => {
-          const until = (end: number) => {
-            if (free || !end) return end
-            const meets = meeting(way[0] * end, way[1] * end)
-            const side = Math.sign(end)
-            for (let far = STEP; far < Math.abs(end); far += STEP)
-              if (meets(far / Math.abs(end))) return (far - STEP) * side
-            return end
+      film.devices.map(({ id }) => {
+        const { right, near, at, area, until } = groundOf(film, set, id, parts)
+        const ways = (way: Point, now: number) => {
+          const [least, most] = span(area, at, way)
+          const reach = (end: number) => {
+            const [x, z] = until([0, 0], [way[0] * end, way[1] * end])
+            return now + x * way[0] + z * way[1]
           }
-          const [least, most] = span(area, [group.position.x, group.position.z], way)
-          return [now + until(least), now + until(most)] as const
+          return [reach(least), reach(most)] as const
         }
-        return [body.id, { right, near, across: ways(axes.right, right), along: ways(axes.near, near) }]
+        return [id, { right, near, across: ways(axes.right, right), along: ways(axes.near, near) }]
       }),
     )
   }
-  return { look, room, clear: () => sets.clear() }
+
+  /**
+   * Where a device comes to stand that is moved to some place, `right` and `near` of where the scene has it. It goes
+   * there straight from where it is now and stops before what is in the way. With `slide` it goes on along that, and
+   * along the end of what it stands on, as something does that is pushed by hand.
+   */
+  function go(film: Film, aspects: Aspects, id: string, to: Spot, slide: boolean): Spot {
+    const { set } = sets.pose(film, aspects, 0, 1, {})
+    set.scene.updateMatrixWorld(true)
+    const { right, near, at, area, until, isClear } = groundOf(film, set, id, partsOf(film, set))
+    const axes = floorAxes(film)
+    /** From where it stands now. */
+    const put = (r: number, n: number): Point => [
+      r * axes.right[0] + n * axes.near[0],
+      r * axes.right[1] + n * axes.near[1],
+    ]
+    /** Straight to a place, as far as what it stands on reaches and nothing is in the way. */
+    const straight = (from: Point, end: Point): Point => {
+      const way: Point = [end[0] - from[0], end[1] - from[1]]
+      const [, most] = span(area, [at[0] + from[0], at[1] + from[1]], way)
+      const part = Math.min(1, most)
+      return until(from, [from[0] + way[0] * part, from[1] + way[1] * part])
+    }
+    const wish = put(to.right - right, to.near - near)
+    /** On from a place along each of these ways in turn, as far as that brings it closer. */
+    const along = (from: Point, end: Point, ways: readonly Point[]) =>
+      ways.reduce((now, way) => {
+        const left = (end[0] - now[0]) * way[0] + (end[1] - now[1]) * way[1]
+        return Math.abs(left) > 1e-6 ? straight(now, [now[0] + way[0] * left, now[1] + way[1] * left]) : now
+      }, from)
+    let now: Point
+    if (slide) {
+      const [x, z] = nearest(area, [at[0] + wish[0], at[1] + wish[1]])
+      const end: Point = [x - at[0], z - at[1]]
+      const { right: r, near: n } = axes
+      const far = (p: Point) => Math.hypot(p[0] - wish[0], p[1] - wish[1])
+      // Round what is in the way, one side may lead on where the other does not.
+      now = [
+        along(straight([0, 0], end), end, [r, n, r]),
+        along([0, 0], wish, [r, n]),
+        along([0, 0], wish, [n, r]),
+      ].reduce((best, p) => (far(p) < far(best) - 1e-6 ? p : best))
+    } else now = straight([0, 0], wish)
+    const came = {
+      right: right + now[0] * axes.right[0] + now[1] * axes.right[1],
+      near: near + now[0] * axes.near[0] + now[1] * axes.near[1],
+    }
+    // Whole millimetres, the nearest that it can stand at. What was not to change stays as it is to the last digit.
+    const whole = (value: number, was: number, asked: number) =>
+      Math.abs(asked - was) < 1e-9 && Math.abs(value - was) < 1e-6
+        ? [tidy(was)]
+        : [Math.floor(value / MM + 1e-6) * MM, Math.ceil(value / MM - 1e-6) * MM]
+    const spots = whole(came.right, right, to.right).flatMap((r) =>
+      whole(came.near, near, to.near).map((n) => ({
+        spot: { right: tidy(r), near: tidy(n) },
+        far: Math.hypot(r - came.right, n - came.near),
+      })),
+    )
+    for (const { spot } of spots.sort((a, b) => a.far - b.far)) {
+      const there = put(spot.right - right, spot.near - near)
+      if (isWithin(area.limits, [at[0] + there[0], at[1] + there[1]]) && isClear(there)) return spot
+    }
+    return { right: tidy(came.right), near: tidy(came.near) }
+  }
+  return { look, room, go, clear: () => sets.clear() }
 }
 export type Examiner = ReturnType<typeof createExaminer>
 
@@ -254,6 +354,8 @@ export function faultsOf(film: Film, aspects: Aspects, sizes: { format: FormatId
 }
 
 const round = (n: number) => Math.round(n * 100) / 100
+/** Without the noise of sums, and without a zero below zero. */
+const tidy = (n: number) => Math.round(n * 1e4) / 1e4 || 0
 function boxOf(mesh: THREE.Mesh) {
   mesh.geometry.computeBoundingBox()
   return mesh.geometry.boundingBox!.clone()

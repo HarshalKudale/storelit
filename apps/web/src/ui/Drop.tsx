@@ -1,8 +1,9 @@
 /** Files from outside, and captures from the tray, dropped anywhere in the editor. */
 import { type Target, withAssetOn } from '@storelit/core'
-import type { AssetPlatform } from '@storelit/schema'
+import type { AssetPlatform, DeviceId } from '@storelit/schema'
 import { type DragEvent, useEffect, useState } from 'react'
 import { useStore } from '../store'
+import { useHere } from './here'
 import { useImport } from './useImport'
 
 /** How a capture of the tray is known while it is dragged. */
@@ -36,6 +37,7 @@ export function useDrops<T extends Aim>({
   aim,
   held,
   platform,
+  device,
   onDrop,
 }: {
   aim(at: Pointed, own: boolean): Unsure<T>
@@ -43,10 +45,13 @@ export function useDrops<T extends Aim>({
   held: boolean
   /** What new files are taken to come from, where the place says it. */
   platform?: AssetPlatform
+  /** The device they are for, unless their size is that of another. */
+  device?: DeviceId | undefined
   /** Hears where something was dropped, to select it. */
   onDrop(on: T): void
 }) {
   const { busy, add } = useImport()
+  const here = useHere()
   const [over, setOver] = useState<{ on: Unsure<T>; own: boolean; many: boolean } | null>(null)
   const dragging = !!over
   // The browser tells of no pointer while something is dragged. One that moves means that the drag ended out of sight.
@@ -90,15 +95,15 @@ export function useDrops<T extends Aim>({
         return found.target
       }
       const target = held ? undefined : on.sure ? on.sure().then(place) : place(on)
-      if (kind === 'files') return void add(e.dataTransfer, platform, target)
-      const { product } = useStore.getState()
+      if (kind === 'files') return void add(e.dataTransfer, platform, target, device)
+      const { product } = here
       const id = e.dataTransfer.getData(OWN)
       const show = (target: Target | undefined) => {
-        const { product: now, update } = useStore.getState()
-        if (!target || !now || now.id !== product?.id) return
+        const now = here.now()
+        if (!target || !now || now.id !== product.id) return
         const { product: next, why } = withAssetOn(now, target, id)
         if (why) useStore.setState({ notice: why })
-        else update(() => next)
+        else here.update(() => next)
       }
       if (target instanceof Promise) void target.then(show)
       else show(target)

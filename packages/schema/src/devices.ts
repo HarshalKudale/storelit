@@ -3,28 +3,43 @@
  * `screen` is the real device's, in pixels, held upright. Its shape never follows the capture. Only a window has none.
  * `strip` is how much of its upper edge lies beside the camera, where a Mac has its menu bar: a full-screen app, and so
  * a screenshot for the store, begins below it. A folding phone is there twice, shut and open: it has two screens, of
- * which one is on.
+ * which one is on. The keys are what projects and presets hold, so they never change. `is` is what people and agents
+ * call it, in addresses, commands and folders. `hidden` ones are no longer offered, only drawn where a project has them.
  */
 export const DEVICES = {
-  'android-round': { name: 'Android phone, round corners', of: 'android', screen: [1280, 2856] },
-  'android-square': { name: 'Android phone, square corners', of: 'android', screen: [1440, 3120] },
-  phone: { name: 'Phone, no camera', of: 'any', screen: [1216, 2688] },
-  'iphone-pro': { name: 'iPhone Pro style', of: 'apple', screen: [1320, 2868] },
-  iphone: { name: 'iPhone style', of: 'apple', screen: [1206, 2622] },
-  'iphone-notch': { name: 'iPhone style, notch', of: 'apple', screen: [1170, 2532] },
-  'android-tablet': { name: 'Android tablet', of: 'android', screen: [1752, 2800] },
-  ipad: { name: 'iPad style', of: 'apple', screen: [2064, 2752] },
-  'iphone-duo': { name: 'iPhone Duo style', of: 'apple', screen: [1398, 2034] },
-  'iphone-duo-open': { name: 'iPhone Duo style, open', of: 'apple', screen: [2670, 1878] },
-  'android-fold': { name: 'Android foldable', of: 'android', screen: [1248, 1972] },
-  'android-fold-open': { name: 'Android foldable, open', of: 'android', screen: [2448, 1848] },
-  'macbook-pro': { name: 'MacBook Pro style', of: 'apple', screen: [3472, 2266], strip: 96, stands: true },
-  'macbook-air': { name: 'MacBook Air style', of: 'apple', screen: [2560, 1664], strip: 64, stands: true },
-  laptop: { name: 'Laptop, silver', of: 'any', screen: [2880, 1800], stands: true },
-  'laptop-dark': { name: 'Laptop, black', of: 'any', screen: [2560, 1600], stands: true },
-  imac: { name: 'iMac style', of: 'apple', screen: [4480, 2520], stands: true },
-  monitor: { name: 'Monitor', of: 'any', screen: [3840, 2160], stands: true },
-  window: { name: 'Browser window', of: 'any' },
+  'android-round': { is: 'google-pixel', name: 'Google Pixel Style', of: 'android', screen: [1280, 2856] },
+  'android-square': { is: 'samsung-ultra', name: 'Samsung Ultra Style', of: 'android', screen: [1440, 3120] },
+  phone: { is: 'phone', name: 'Plain Phone', of: 'any', screen: [1216, 2688], hidden: true },
+  'iphone-pro': { is: 'iphone-pro', name: 'iPhone Pro Model', of: 'apple', screen: [1320, 2868] },
+  iphone: { is: 'iphone', name: 'iPhone Base Model', of: 'apple', screen: [1206, 2622] },
+  'iphone-notch': { is: 'iphone-notch', name: 'iPhone Notch Style', of: 'apple', screen: [1170, 2532], hidden: true },
+  'android-tablet': { is: 'samsung-tab', name: 'Samsung Tab Style', of: 'android', screen: [1752, 2800] },
+  ipad: { is: 'ipad', name: 'Apple iPad Style', of: 'apple', screen: [2064, 2752] },
+  'iphone-duo': { is: 'apple-duo', name: 'Apple Duo Style', of: 'apple', screen: [1398, 2034] },
+  'iphone-duo-open': { is: 'apple-duo', name: 'Apple Duo Style, open', of: 'apple', screen: [2670, 1878] },
+  'android-fold': { is: 'samsung-fold', name: 'Samsung Fold Style', of: 'android', screen: [1248, 1972] },
+  'android-fold-open': { is: 'samsung-fold', name: 'Samsung Fold Style, open', of: 'android', screen: [2448, 1848] },
+  'macbook-pro': {
+    is: 'macbook-pro',
+    name: 'MacBook Pro Style',
+    of: 'apple',
+    screen: [3472, 2266],
+    strip: 96,
+    stands: true,
+  },
+  'macbook-air': {
+    is: 'macbook-air',
+    name: 'MacBook Air Style',
+    of: 'apple',
+    screen: [2560, 1664],
+    strip: 64,
+    stands: true,
+  },
+  laptop: { is: 'dell-xps', name: 'Dell XPS Style', of: 'any', screen: [2880, 1800], stands: true },
+  'laptop-dark': { is: 'razer-blade', name: 'Razer Blade Style', of: 'any', screen: [2560, 1600], stands: true },
+  imac: { is: 'imac', name: 'Apple iMac Style', of: 'apple', screen: [4480, 2520], stands: true },
+  monitor: { is: 'dell-monitor', name: 'Dell Monitor Style', of: 'any', screen: [3840, 2160], stands: true },
+  window: { is: 'browser', name: 'Browser Window', of: 'any' },
 } as const
 export type DeviceId = keyof typeof DEVICES
 export const DEVICE_IDS = Object.keys(DEVICES) as [DeviceId, ...DeviceId[]]
@@ -39,6 +54,33 @@ const OPEN = new Map<DeviceId, FoldingId>(Object.entries(FOLDING).map(([shut, op
 export function foldingOf(id: DeviceId): { shut: FoldingId; open: DeviceId; isOpen: boolean } | undefined {
   const shut = OPEN.get(id) ?? (id in FOLDING ? (id as FoldingId) : undefined)
   return shut && { shut, open: FOLDING[shut], isOpen: shut !== id }
+}
+/** One device for both screens of a folding phone. */
+export const shutOf = (id: DeviceId): DeviceId => foldingOf(id)?.shut ?? id
+/** What people and agents call a device. Both screens of a folding phone have one name. */
+export const publicId = (id: DeviceId): string => DEVICES[id].is
+export const isHidden = (id: DeviceId) => 'hidden' in DEVICES[id]
+/** The devices to choose from, as they stand on a list. A folding phone is there once. */
+export const DEVICE_GROUPS = [
+  { name: 'Phones', ids: ['android-square', 'android-round', 'iphone', 'iphone-pro'] },
+  { name: 'Foldables', ids: ['android-fold', 'iphone-duo'] },
+  { name: 'Tablets', ids: ['ipad', 'android-tablet'] },
+  { name: 'Laptops', ids: ['macbook-pro', 'macbook-air', 'laptop', 'laptop-dark'] },
+  { name: 'Displays and browser', ids: ['imac', 'monitor', 'window'] },
+] as const satisfies readonly { name: string; ids: readonly DeviceId[] }[]
+export const LISTED: readonly DeviceId[] = DEVICE_GROUPS.flatMap((g) => g.ids)
+/** Every name a device can be asked for by: those of today, then those that projects hold. */
+export const DEVICE_NAMES = [
+  ...new Set([...LISTED.map(publicId), ...DEVICE_IDS.map(publicId), ...DEVICE_IDS]),
+] as unknown as [string, ...string[]]
+/**
+ * The device that someone names, by its name of today or by the one that projects hold. Both screens of a folding phone
+ * have one name of today, so whoever asks says whether it is `open`.
+ */
+export function deviceNamed(name: string, open = false): DeviceId | undefined {
+  if (name in DEVICES) return name as DeviceId
+  const shut = DEVICE_IDS.find((id) => publicId(id) === name && !foldingOf(id)?.isOpen)
+  return shut && open ? (foldingOf(shut)?.open ?? shut) : shut
 }
 
 /** The kind of capture a device is made for. The outer screen of a folding phone is its `cover`. */
@@ -100,8 +142,8 @@ const MODELS: Partial<Record<DeviceId, readonly (readonly [number, number])[]>> 
   iphone: [
     [1179, 2556],
     [1260, 2736],
-  ],
-  'iphone-notch': [
+    // Those with a notch, which have no model of their own any more. Less than 0.5 % of the screen stays empty.
+    [1170, 2532],
     [1284, 2778],
     [1242, 2688],
     [1125, 2436],
@@ -114,7 +156,7 @@ export function devicesOfSize(width: number, height: number): DeviceId[] {
   const is = ([w, h]: readonly [number, number]) => (w === width && h === height) || (h === width && w === height)
   return DEVICE_IDS.filter((id) => {
     const device = DEVICES[id]
-    return ('screen' in device && is(device.screen)) || MODELS[id]?.some(is)
+    return !isHidden(id) && (('screen' in device && is(device.screen)) || MODELS[id]?.some(is))
   })
 }
 /** The screen of a folding phone that a capture of this size came from. */

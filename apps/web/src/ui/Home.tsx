@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { api, type ProjectEntry } from '../api'
 import { useStore } from '../store'
 import { useUndoKeys, when } from './parts'
+import { AREAS, areaPath, Page, Shell } from './Shell'
 import { TypePicker } from './TypePicker'
 
 /** A few of a project's own pictures, to know it by. */
@@ -26,7 +27,7 @@ function Cover({ id, files }: { id: string; files: NonNullable<ProjectEntry['cov
   return (
     <div aria-hidden="true" className="flex h-16 w-56 shrink-0 items-center gap-1.5 overflow-hidden">
       {urls.map((url) => (
-        <img key={url} src={url} alt="" className="h-full max-w-24 rounded bg-edge object-contain" />
+        <img key={url} src={url} alt="" className="h-full max-w-24 rounded bg-sunk object-contain" />
       ))}
     </div>
   )
@@ -142,7 +143,7 @@ export function Home() {
                     {p.missing && ' · folder not found'}
                   </b>
                 ) : (
-                  <a className="font-semibold underline" href={`#/p/${p.id}/assets`}>
+                  <a className="font-semibold underline" href={`#/p/${p.id}`}>
                     {p.name}
                   </a>
                 )}
@@ -254,50 +255,59 @@ export function ProjectPage() {
   const { update, fail } = useStore.getState()
   /** A name that is being typed. A product always has one, so an empty field is not taken over. */
   const [name, setName] = useState<string | null>(null)
-  useUndoKeys()
+  useUndoKeys('project')
   return (
-    <div className="grid gap-10 md:grid-cols-2">
-      <div className="space-y-4">
-        <label className="block text-sm font-semibold">
-          Product name
-          <input
-            className="field mt-1"
-            value={name ?? product.name}
-            onChange={(e) => {
-              const typed = e.target.value
-              setName(typed)
-              if (typed.trim()) update((p) => ({ ...p, name: typed.trim() }), 'name')
-            }}
-            onBlur={() => setName(null)}
-          />
-        </label>
-        <label className="block text-sm font-semibold">
-          One-line description
-          <input
-            className="field mt-1"
-            value={product.tagline}
-            onChange={(e) => update((p) => ({ ...p, tagline: e.target.value }), 'tagline')}
-          />
-        </label>
-        <p className="text-xs text-dim">Both appear on pictures. A new name changes them all, and leaves the folder.</p>
-        <div className="space-y-1 text-sm">
-          <b>Project folder</b>
-          <p className="text-xs break-all text-dim">{folder}</p>
-          <button
-            type="button"
-            className="btn"
-            onClick={() =>
-              api
-                .copy(product.id)
-                .then((made) => useStore.setState({ notice: `Copied to ${made.folder}. It is on the first page.` }))
-                .catch(fail)
-            }
-          >
-            Make a copy
-          </button>
+    <Shell
+      area="overview"
+      path={[{ name: AREAS.overview, href: areaPath(product.id, 'overview') }, { name: 'Details' }]}
+    >
+      <Page narrow>
+        <div className="grid gap-10 md:grid-cols-2">
+          <div className="space-y-4">
+            <label className="block text-sm font-semibold">
+              Product name
+              <input
+                className="field mt-1"
+                value={name ?? product.name}
+                onChange={(e) => {
+                  const typed = e.target.value
+                  setName(typed)
+                  if (typed.trim()) update((p) => ({ ...p, name: typed.trim() }), 'name')
+                }}
+                onBlur={() => setName(null)}
+              />
+            </label>
+            <label className="block text-sm font-semibold">
+              One-line description
+              <input
+                className="field mt-1"
+                value={product.tagline}
+                onChange={(e) => update((p) => ({ ...p, tagline: e.target.value }), 'tagline')}
+              />
+            </label>
+            <p className="text-xs text-dim">
+              Both appear on pictures. A new name changes them all, and leaves the folder.
+            </p>
+            <div className="space-y-1 text-sm">
+              <b>Project folder</b>
+              <p className="text-xs break-all text-dim">{folder}</p>
+              <button
+                type="button"
+                className="btn"
+                onClick={() =>
+                  api
+                    .copy(product.id)
+                    .then((made) => useStore.setState({ notice: `Copied to ${made.folder}. It is on the first page.` }))
+                    .catch(fail)
+                }
+              >
+                Make a copy
+              </button>
+            </div>
+          </div>
+          <TypePicker types={product.types} onChange={(types) => update((p) => ({ ...p, types }))} />
         </div>
-      </div>
-      <TypePicker types={product.types} onChange={(types) => update((p) => ({ ...p, types }))} />
-    </div>
+      </Page>
+    </Shell>
   )
 }

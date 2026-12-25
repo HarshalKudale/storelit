@@ -13,6 +13,7 @@ export function LayerOptions({
   edited,
   canPose,
   devices,
+  whole,
   bare,
   words,
   onPose,
@@ -32,8 +33,10 @@ export function LayerOptions({
   edited: boolean
   /** Whether the store lets this picture show it as a solid thing. */
   canPose: boolean
-  /** Devices that can stand here: those of about the same size in a mockup, all that belong in a store's pictures. */
-  devices: readonly DeviceId[]
+  /** Devices that can stand here, in a store's pictures. Undefined in a mockup, whose address says the device. */
+  devices: readonly DeviceId[] | undefined
+  /** Whether a folding phone goes from shut to flat here, its other screen coming on underway. */
+  whole: boolean
   /** Device frames are switched off, so there is only an angle to choose. */
   bare: boolean
   /** Set where this kit has words of its own for a text. */
@@ -114,11 +117,11 @@ export function LayerOptions({
           </button>
         </>
       )}
-      {canPose && !(bare && layer.type === 'screen') && (
+      {canPose && !(layer.type === 'screen' && (bare || !devices)) && (
         <DeviceSelect
           label="Device"
           className="w-40"
-          ids={layer.type === 'logo' ? [] : devices}
+          ids={layer.type === 'logo' ? [] : (devices ?? [])}
           value={device ?? (pose ? 'tile' : 'flat')}
           onChange={choose}
         >
@@ -129,23 +132,25 @@ export function LayerOptions({
       {canPose && pose && device && !bare && (
         <Folding
           inline
+          whole={whole}
           of="this phone"
           device={device}
           fold={layer.type === 'screen' ? layer.fold : undefined}
           onFold={onFold}
         />
       )}
-      {canPose && pose && (
+      {canPose && (pose || (layer.type === 'screen' && !devices)) && (
         <select
           aria-label="Angle"
           className="field w-28 py-0.5 text-xs"
-          value={angle ?? 'own'}
-          onChange={(e) => onPose({ pose: angles[e.target.value] })}
+          value={pose ? (angle ?? 'own') : 'flat'}
+          onChange={(e) => onPose({ pose: angles[e.target.value] ?? null })}
         >
+          {layer.type === 'screen' && !devices && <option value="flat">Flat</option>}
           {Object.keys(angles).map((k) => (
             <option key={k}>{k}</option>
           ))}
-          {!angle && <option value="own">Own angle</option>}
+          {pose && !angle && <option value="own">Own angle</option>}
         </select>
       )}
       <button type="button" className="btn sticky right-0 ml-auto" disabled={!edited} onClick={onReset}>

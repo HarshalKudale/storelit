@@ -11,16 +11,16 @@ or from standard input with `-`. Wrong names are refused, with the right ones li
   "logo": "logo.png",
   "remove": ["old.png"],
   "order": ["scan.png", "plants.png"],
-  "captures": { "scan.png": { "headline": "Know your soil", "subline": "One photo a week is enough", "device": "android-square" } },
+  "captures": { "scan.png": { "headline": "Know your soil", "subline": "One photo a week is enough", "device": "samsung-ultra" } },
   "kits": {
     "product-hunt": {
       "template": "orbit",
       "theme": { "ground": "#10142c", "font": "space-grotesk" },
-      "use": { "phone": "android-square" },
+      "use": { "phone": "samsung-ultra" },
       "devices": true,
       "words": { "head.1": "Hello Product Hunt", "sub.2": null },
       "screens": { "gallery/s2/screen": "plants.png" },
-      "layers": { "gallery/s1/screen": { "device": "android-square", "pose": { "yaw": -20, "pitch": 0, "spin": 0 } } },
+      "layers": { "gallery/s1/screen": { "device": "samsung-ultra", "pose": { "yaw": -20, "pitch": 0, "spin": 0 } } },
       "off": ["gallery/s5#0"]
     },
     "mockups": {
@@ -34,14 +34,37 @@ or from standard input with `-`. Wrong names are refused, with the right ones li
     "film": "turntable",
     "look": "dark",
     "theme": { "ground": "#26324a" },
-    "use": { "phone": "android-square" },
+    "use": { "phone": "samsung-ultra" },
     "formats": ["wide", "tall"],
     "screens": { "phone.1": "scan.mp4" },
     "starts": { "phone.1": 2.5 },
-    "devices": { "phone": { "device": "android-square", "body": "#22252b" } }
+    "devices": { "phone": { "device": "samsung-ultra", "body": "#22252b" } }
   }
 }
 ```
+
+## A mockup or film on one device
+
+```
+storelit set Loam mockups/samsung-fold/under-leaves '{ "phone": { "fold": 130, "turn": -12 }, "look": "sun" }'
+```
+
+With an address, a change is about that preset on that device and no other. **Prefer this for every mockup and film.**
+`storelit show Loam <address>` lists what can be changed there, with what it is now and how far it can go, and a link that opens it in the
+editor. The change takes the same names:
+
+- Each device by its name (`phone`, `laptop`, `middle`): `screen` (a file name, `null` for none, `"auto"`), `start` (second of a recording), `fold`
+  and `body`. In a realistic mockup also where it stands: `turn` and `lean` in degrees, as `show` gives them, and `right` and `near` in
+  centimetres from where the preset has it. In a simple one `turn` and `lean`.
+- Beside the devices: `look`, `theme`, `screens`, `quality`, `resolution`, `samples`, `formats`, and in films `words`, `font`, `taps`, `fps`. A simple mockup takes
+  `theme`, `screens`, `layers` and `off`.
+- Devices of a film cannot be moved yet, and keyframes cannot be set. Such a change is refused with the reason.
+- Presets with several kinds of device, such as a laptop and a phone, are under `sets`: `mockups/sets/white-desk`.
+
+An address never changes which mockup or film the project itself has chosen. Changes without an address, as above, go to that one, on the
+device that is in it. Changes from before devices had their own count for every device until the first change on it.
+
+## Every part
 
 - `captures` holds the words about a screenshot. They stay with it when files are reordered or replaced. An empty text or
   `null` takes them away.
@@ -56,18 +79,20 @@ or from standard input with `-`. Wrong names are refused, with the right ones li
   size of the file, or is the usual device of its kind; `null` goes by the size again. `storelit list devices` has the size
   of every screen (`captures`) and which devices go in the same places (`shares`). Devices with exactly the same proportions, and a browser window, take each other's only while they have none. A capture for another device is refused, and
   `check` says what a device needs. Take captures in the right size (`capture.md`) rather than calling one something it is not.
-- **Mockups and films are shared by devices of about the same size**: ordinary phones, tablets, laptops, monitor and iMac, the two
-  screens of a foldable. `storelit list templates mockups` and `storelit list films` say `for` which devices each one is. Spacing, props
+- **A mockup or film is made for devices of about the same size**: ordinary phones, tablets, laptops, monitor and iMac, or
+  foldables. `storelit list templates mockups` and `storelit list films` say `for` which devices each one is, and its name in an `address`. Spacing, props
   and camera were made for those, so others are refused. To show another one, choose a mockup or film made for it.
-- A **folding phone** is two devices, one for each screen: `iphone-duo` and `android-fold` with the outer screen on,
-  `iphone-duo-open` and `android-fold-open` with the inner one. Each shows captures of its own size only. `"fold"` beside
-  `use` opens all of a kit's or film's as far as you say, in degrees: the outer screen is on from 0 (shut) to 150, the inner one from 40 to
-  180 (flat). `"use": { "inner": "android-fold-open" }, "fold": 130` stands them half open. In `layers`
-  and `devices` it is `"fold"` beside `device`. Other devices refuse `fold`.
-- Foldables have mockups and films of their own, whose names start with `fold-`. Each comes twice: `fold-podium` shows the outer
-  screen (`cover` captures), `fold-podium-open` the inner one (`inner`). To change the screen, choose the other name: the
-  device in it cannot be swapped for that. Store kits have pictures for both screens by themselves.
-- `"captures": { "home.png": { "device": "android-fold-open" } }` says so for a foldable whose size was not recognised. `screen`
+- A **folding phone** (`samsung-fold`, `apple-duo`) is one device with two screens. Each screen shows captures of its own size only. At an address, `fold` says
+  how far it is open, from 0 to 180 degrees: below 90 the outer screen is on, from 90 the inner one, and the layout changes with it. Colours,
+  light and words go along, captures are each screen's own. Without a `fold` the screen that has a capture is on.
+- In a kit, `"fold"` beside `use` opens all of them as far as you say: the outer screen is on from 0 (shut) to 150, the inner one from 40 to
+  180 (flat). `"use": { "inner": "samsung-fold" }, "fold": 130` stands them half open. In `layers`
+  it is `"fold"` beside `device`. Other devices refuse `fold`. Store kits have pictures for both screens by themselves.
+- Without an address, mockups and films for foldables have ids that start with `fold-`, and each comes twice: `fold-podium` shows the outer
+  screen, `fold-podium-open` the inner one.
+- Older names of devices still work, such as `android-square` for `samsung-ultra`, and for foldables one for each screen: `android-fold` and `android-fold-open`, `iphone-duo` and
+  `iphone-duo-open`. `storelit list devices` has them under `before`.
+- `"captures": { "home.png": { "device": "samsung-fold" } }` says so for a foldable whose size was not recognised. `screen`
   (`phone`, `tablet`, `desktop`, `cover` or `inner`) names only the kind of screen, for files that have no device.
 - `"devices": false` in a store or launch kit shows only the screenshots, each exactly where it was on its device. The
   template stays the same, so one template makes a pack with devices and one without. Google Play recommends going
