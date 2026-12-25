@@ -15,7 +15,7 @@ const at = (m: THREE.Matrix4, x: number, z = 0) => new THREE.Vector3(x, 0, z).ap
 describe.each(PHONES)('the hinge of %s', (shut, open) => {
   const flat = SHAPES[open]
   it('lies flat when it is open', () => {
-    const { pieces, strips, wide } = foldedAt(flat, true, 180, 0)
+    const { pieces, strips, wide } = foldedAt(flat, 180, 0)
     for (const m of [pieces[0], pieces[1], ...strips]) {
       const p = at(m, 10)
       expect([p.x, p.z].map((v) => Math.abs(Math.round(v * 1e6) / 1e6))).toEqual([10, 0])
@@ -25,8 +25,12 @@ describe.each(PHONES)('the hinge of %s', (shut, open) => {
   it('bends its screen without a gap or a step, and hardly changes how long it is', () => {
     const half = BENDS / STRIPS
     for (const angle of ANGLES)
-      for (const lying of [0, 1]) {
-        const { pieces, strips } = foldedAt(flat, true, angle, lying)
+      for (const [lying, front] of [
+        [0, undefined],
+        [1, undefined],
+        [0, 'inner'],
+      ] as const) {
+        const { pieces, strips } = foldedAt(flat, angle, lying, front)
         const edges = [
           at(pieces[1], -BENDS),
           ...strips.flatMap((m, n) => [at(m, stripAt(n) - half), at(m, stripAt(n) + half)]),
@@ -40,22 +44,57 @@ describe.each(PHONES)('the hinge of %s', (shut, open) => {
         expect(Math.abs(long - BENDS * 2) / flat.size[0], `${angle}`).toBeLessThan(angle < 60 ? 0.035 : 0.025)
       }
   })
-  it('has the angle asked for between its halves, both alike to the viewer', () => {
-    for (const angle of ANGLES) {
-      const [right, left] = foldedAt(flat, true, angle, 0).pieces.map((m) =>
-        new THREE.Vector3(1, 0, 0).transformDirection(m),
-      ) as [THREE.Vector3, THREE.Vector3]
-      expect((right.angleTo(left.clone().negate()) * 180) / Math.PI).toBeCloseTo(angle, 4)
-      expect(right.x).toBeCloseTo(left.x, 6)
-      // Towards the viewer, never away.
-      expect(right.z).toBeGreaterThanOrEqual(-1e-9)
-    }
+  /** Which way each half runs from left to right: the one with the cameras, and the one with the outer screen. */
+  const halves = (...how: Parameters<typeof foldedAt>) =>
+    foldedAt(...how).pieces.map((m) => new THREE.Vector3(1, 0, 0).transformDirection(m)) as [
+      THREE.Vector3,
+      THREE.Vector3,
+    ]
+  it('has the angle asked for between its halves, both alike to the viewer once it is well open', () => {
+    for (const front of ['inner', undefined] as const)
+      for (const angle of ANGLES) {
+        const [right, left] = halves(flat, angle, 0, front)
+        expect((right.angleTo(left.clone().negate()) * 180) / Math.PI).toBeCloseTo(angle, 4)
+        if (!front && angle < 130) continue
+        expect(right.x).toBeCloseTo(left.x, 6)
+        // Towards the viewer, never away.
+        expect(right.z).toBeGreaterThanOrEqual(-1e-9)
+      }
   })
   it('keeps one half on the table when it lies on its back', () => {
     expect([0, 30, 90, -90].map(lyingAt)).toEqual([0, 0, 1, 1])
     for (const angle of ANGLES) {
-      const [, left] = foldedAt(flat, true, angle, 1).pieces
-      expect(new THREE.Vector3(1, 0, 0).transformDirection(left).x).toBeCloseTo(1, 6)
+      expect(halves(flat, angle, 1, 'inner')[1].x).toBeCloseTo(1, 6)
+      // Shut, its outer screen looks up, so the half with the cameras is the one below, all the way.
+      expect(halves(flat, angle, 1)[0].x).toBeCloseTo(1, 6)
+    }
+  })
+  it('opens in one movement, without a jump, from its outer screen in front to its inner one', () => {
+    for (const lying of [0, 1]) {
+      let before = foldedAt(flat, 0, lying)
+      // Shut, the outer screen is on the back of the half that swings, so that half is turned right round.
+      expect(halves(flat, 0, lying)[1].x).toBeCloseTo(-1, 6)
+      expect(halves(flat, 0, lying)[0].x).toBeCloseTo(1, 6)
+      for (let angle = 1; angle <= 180; angle++) {
+        const now = foldedAt(flat, angle, lying)
+        for (const [i, m] of now.pieces.entries())
+          for (const x of [-flat.size[0] / 2, 0, flat.size[0] / 2]) {
+            const far = at(m, x).distanceTo(at(before.pieces[i]!, x))
+            expect(far, `${angle}`).toBeLessThan(flat.size[0] * 0.03)
+          }
+        before = now
+      }
+      // As the pictures of a store have it, wherever such a phone is at rest: shut, and well open.
+      for (const [angle, front] of [
+        [0, 'cover'],
+        [150, 'inner'],
+        [180, 'inner'],
+      ] as const) {
+        if (lying && angle === 150) continue
+        const [a, b] = [foldedAt(flat, angle, lying), foldedAt(flat, angle, lying, front)]
+        for (const [i, m] of a.pieces.entries())
+          for (const x of [-30, 30]) expect(at(m, x).distanceTo(at(b.pieces[i]!, x))).toBeLessThan(0.6)
+      }
     }
   })
 
@@ -98,9 +137,10 @@ describe.each(PHONES)('the hinge of %s', (shut, open) => {
       [open, [180, 120, 60]],
     ] as const)
       for (const fold of angles) {
-        const { screen } = build(kind, fold)
-        screen.updateMatrixWorld()
-        const box = new THREE.Box3().setFromObject(screen)
+        const { screens, device } = build(kind, fold)
+        device.updateMatrixWorld(true)
+        expect(screens.map((s) => s.side)).toEqual([kind === open ? 'inner' : 'cover'])
+        const box = new THREE.Box3().setFromObject(screens[0]!.plate)
         expect(box.getCenter(new THREE.Vector3()).x).toBeCloseTo(0, 6)
         expect(box.max.z).toBeCloseTo(box.min.z, 6)
       }
