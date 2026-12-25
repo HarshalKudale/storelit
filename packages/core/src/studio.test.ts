@@ -232,7 +232,7 @@ describe('moving a device', () => {
     ]
     const all = ['wide', 'square', 'tall'] as const
     expect(toldToPeople(found, all)).toEqual([
-      'Phone: a part of its screen is outside the picture. (Tall, Square)',
+      'Phone: a part of its screen is outside the picture. (Portrait, Square)',
       'Left phone: stands partly inside “block”.',
     ])
     expect(toldToPeople(found, ['square', 'tall'])[0]).toBe('Phone: a part of its screen is outside the picture.')

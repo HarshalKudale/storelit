@@ -52,6 +52,7 @@ import {
   readAddress,
   readFilm,
   readTemplate,
+  roughly,
   SETS,
   type StageId,
   sceneOf,
@@ -62,7 +63,6 @@ import {
   templatesOf,
   textsOf,
   titleOf,
-  wholeTime,
   withAsset,
   withChosen,
   withDevice,
@@ -251,6 +251,8 @@ export async function run(argv: string[], home: string): Promise<number> {
 export async function perform(argv: string[], store: Store, way: Way): Promise<number> {
   const { give, say, step, browser } = way
   const { values: o, positionals } = parseArgs({ args: argv, options: OPTIONS, allowPositionals: true })
+  // The editor calls 4:5 by its other name.
+  o.format = o.format?.map((f) => (f === 'portrait' ? 'tall' : f))
   const [command, ...rest] = positionals
   if (o.version) {
     way.text(version)
@@ -474,13 +476,11 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
     step(`Drawing one frame of ${width}×${height}: ${qualityInWords(kind, quality)}…`)
     const most = way.show ? (way.room ?? 1) : 0
     const task = { do: 'trial', product, planned, name, format, time: frame / FPS, most }
-    const { seconds, views } = await page.ask<{ seconds: number; views: string[] }>(task)
+    const { seconds, whole, views } = await page.ask<{ seconds: number; whole?: number; views: string[] }>(task)
     way.show?.(views)
-    const whole =
-      light === 'traced' ? wholeTime(planned, { size: width * height, samples: quality.samples, seconds }) : undefined
     const file = join(folder, 'exports', 'previews', name)
     const frames = files.length * framesOf(job.film, quality.fps)
-    const said = whole === undefined ? 'takes seconds to a minute or two' : `takes about ${lasting(whole)}`
+    const said = whole === undefined ? 'takes as long as it takes to draw them' : `takes ${roughly(whole)}`
     give(
       {
         files: [file],

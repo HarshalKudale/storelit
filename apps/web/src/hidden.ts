@@ -1,13 +1,22 @@
 /** The page nobody sees. It draws and exports for the command line with the same code as the editor. */
 import '@fontsource-variable/inter'
-import type { Faults, Fitted, Looked, Plan, PlannedFilm, PlannedScene, Progress } from '@storelit/core'
+import {
+  type Faults,
+  type Fitted,
+  type Looked,
+  type Plan,
+  type PlannedFilm,
+  type PlannedScene,
+  type Progress,
+  wholeTime,
+} from '@storelit/core'
 import { encodePng } from '@storelit/export'
 import { FORMATS, type FormatId, PICTURES } from '@storelit/films'
 import type { Product } from '@storelit/schema'
 import { api, call } from './api'
 import { brandColours, inspect } from './ingest'
 import { svgRemark } from './svg'
-import { exportFilm, exportStill, tryPicture } from './ui/exportFilm'
+import { exportFilm, exportStill, timeOf, tryPicture } from './ui/exportFilm'
 import { exportKit } from './ui/exportKit'
 import { renderer, supply } from './worker/client'
 import { canStage, canTrace, filmWorker, supplyFilm } from './worker/film'
@@ -184,16 +193,18 @@ async function sheet(product: Product, name: string, rows: SheetRow[], most: num
   return { views: most ? await viewsOf(canvas, placed, most) : [] }
 }
 
-/** One picture of a film or mockup exactly as an export will have it. */
+/** One picture of a film or mockup exactly as an export will have it, and how many seconds all of that will take. */
 async function trial({ product, planned, name, format, time, most }: Extract<Task, { do: 'trial' }>) {
   const { file, seconds, light } = (await tryPicture(product, planned, format, time))!
   await api.writeExport(product.id, 'previews', name, file)
-  if (!most) return { seconds, light, views: [] }
+  const rate = await timeOf(product, planned)
+  const whole = rate && wholeTime(planned, rate)
+  if (!most) return { seconds, whole, light, views: [] }
   const image = await createImageBitmap(file)
   const canvas = new OffscreenCanvas(image.width, image.height)
   canvas.getContext('2d', { alpha: false })!.drawImage(image, 0, 0)
   image.close()
-  return { seconds, light, views: await viewsOf(canvas, [{ y: 0, height: canvas.height }], most) }
+  return { seconds, whole, light, views: await viewsOf(canvas, [{ y: 0, height: canvas.height }], most) }
 }
 
 async function work(task: Task): Promise<unknown> {

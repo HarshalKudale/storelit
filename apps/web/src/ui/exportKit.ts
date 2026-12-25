@@ -29,6 +29,28 @@ const drawnIn = (plan: Plan) =>
   )
 export const picturesIn = (plan: Plan) => drawnIn(plan).reduce((n, d) => n + d.frames.length, 0)
 
+/** What is known about a kit before anything of it is drawn, with the kind of picture that it is about. */
+export const issuesIn = (plan: Plan): Exported['issues'] => [
+  ...plan.issues.map((i) => ({
+    ...i,
+    where: plan.artifacts.find((a) => a.artifact.id === i.artifactId)!.artifact.label,
+  })),
+  ...plan.artifacts
+    .flatMap((a) => a.scenes.flatMap((s) => s.frames))
+    .flatMap(({ file, unfinished }) =>
+      file && unfinished
+        ? [
+            {
+              level: 'warning' as const,
+              rule: 'empty-text',
+              message: `There is ${unfinished}, so that space is empty. Add words or hide the layer.`,
+              where: file,
+            },
+          ]
+        : [],
+    ),
+]
+
 /** Seconds that a million pixels of a kit take here, by drawing one of its pictures. The first time holds the loading. */
 export async function timeOfKit(product: Product, plan: Plan): Promise<number | undefined> {
   const [one] = drawnIn(plan)
@@ -53,10 +75,7 @@ export async function exportKit(
   projectFolder: string,
   { step, signal }: { step?(progress: KitProgress): void; signal?: AbortSignal } = {},
 ): Promise<Exported | null> {
-  const issues: Exported['issues'] = plan.issues.map((i) => ({
-    ...i,
-    where: plan.artifacts.find((a) => a.artifact.id === i.artifactId)!.artifact.label,
-  }))
+  const issues = issuesIn(plan)
   const lacking = ({ artifact, scenes }: PlannedArtifact) =>
     // No store count notices a mockup that is left out.
     artifact.role === 'mockup'
@@ -92,14 +111,6 @@ export async function exportKit(
     results.forEach((r, i) => {
       const file = frames[i]!.file!
       issues.push(...r.issues.map((issue) => ({ ...issue, where: file })))
-      const { unfinished } = frames[i]!
-      if (unfinished)
-        issues.push({
-          level: 'warning',
-          rule: 'empty-text',
-          message: `There is ${unfinished}, so that space is empty. Add words or hide the layer.`,
-          where: file,
-        })
       // A spread with one bad half is left out whole.
       if (!broken) output.push({ name: file, data: new Blob([r.png], { type: 'image/png' }) })
     })

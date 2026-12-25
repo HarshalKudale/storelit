@@ -28,7 +28,7 @@ export const FORMAT_IDS = Object.keys(FORMATS) as [FormatId, ...FormatId[]]
 export const PICTURES: Record<FormatId, { name: string; width: number; height: number }> = {
   wide: { name: 'Wide', width: 3840, height: 2160 },
   square: { name: 'Square', width: 2880, height: 2880 },
-  tall: { name: 'Tall', width: 2400, height: 3000 },
+  tall: { name: 'Portrait', width: 2400, height: 3000 },
 }
 
 /** How a stage is lit. `flat` shows every colour exactly; the others are a studio, from bright to lit by the screens. */

@@ -55,6 +55,14 @@ export function Slider({
   )
 }
 
+/** A folder of the project's. Where there is no room for all of it, its end is what one wants to know. */
+export const Path = ({ folder, below }: { folder: string; below: string }) => (
+  <span className="flex max-w-full min-w-0 overflow-hidden" title={`${folder}${below}`}>
+    <span className="truncate">{folder}</span>
+    <span className="shrink-0">{below}</span>
+  </span>
+)
+
 /** A number that is typed, or changed in steps. It counts once it is finished: with Enter, a step, or on leaving it. */
 export function NumberField({
   name,
@@ -138,6 +146,9 @@ export function useUndoKeys(screen = '') {
   }, [undo, redo])
 }
 
+/** What has to be done comes before what is good to know. */
+const LEVELS = ['error', 'warning']
+const rankOf = (level: string) => (LEVELS.includes(level) ? LEVELS.indexOf(level) : LEVELS.length)
 /** Every remark once, with the pictures it is about. */
 export function Issues({ issues }: { issues: Exported['issues'] }) {
   const said = new Map<string, { level: string; message: string; where: string[] }>()
@@ -149,15 +160,17 @@ export function Issues({ issues }: { issues: Exported['issues'] }) {
   }
   return (
     <ul className="space-y-1 text-xs">
-      {[...said].map(([key, { level, message, where }]) => (
-        <li key={key} className={level === 'error' ? 'text-bad' : level === 'warning' ? 'text-warn' : 'text-dim'}>
-          <b className="capitalize">{level}</b> ·{' '}
-          <span title={where.join('\n')}>
-            {where.length > 3 ? `${where.slice(0, 2).join(', ')} and ${where.length - 2} more` : where.join(', ')}
-          </span>
-          : {message}
-        </li>
-      ))}
+      {[...said]
+        .sort(([, a], [, b]) => rankOf(a.level) - rankOf(b.level))
+        .map(([key, { level, message, where }]) => (
+          <li key={key} className={level === 'error' ? 'text-bad' : level === 'warning' ? 'text-warn' : 'text-dim'}>
+            <b className="capitalize">{level}</b> ·{' '}
+            <span title={where.join('\n')}>
+              {where.length > 3 ? `${where.slice(0, 2).join(', ')} and ${where.length - 2} more` : where.join(', ')}
+            </span>
+            : {message}
+          </li>
+        ))}
     </ul>
   )
 }

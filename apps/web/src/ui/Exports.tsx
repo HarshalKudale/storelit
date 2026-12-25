@@ -9,7 +9,7 @@ import { nameOfDevice, pathTo } from './Browse'
 import { Bar, files, percent } from './ExportsNow'
 import { useOwn } from './here'
 import { Icon } from './Icon'
-import { Issues, useUndoKeys, when } from './parts'
+import { Issues, Path, useUndoKeys, when } from './parts'
 import { AREAS, type Area, areaPath, Group, Page, Shell } from './Shell'
 
 type Folders = Awaited<ReturnType<typeof api.exported>>
@@ -65,7 +65,7 @@ export function Exports() {
           <Folder
             key={path}
             path={path}
-            root={`${folder}/exports`}
+            root={folder}
             list={list}
             at={at}
             fresh={fresh}
@@ -197,9 +197,14 @@ function Folder({
     return { name: path }
   }, [path, id, own])
   const [open, setOpen] = useState<ExportedFile>()
-  const pictures = list.filter((f) => !f.name.endsWith('.txt'))
+  const isFresh = ({ name }: ExportedFile) => fresh.has(`${path}/${name}`)
+  const pictures = list
+    .filter((f) => !f.name.endsWith('.txt'))
+    .sort(
+      (a, b) => Number(isFresh(b)) - Number(isFresh(a)) || a.name.localeCompare(b.name, undefined, { numeric: true }),
+    )
   const others = list.filter((f) => f.name.endsWith('.txt'))
-  const where = `${root}/${path}`
+  const where = `${root}/exports/${path}`
   return (
     <Group
       title={name}
@@ -209,10 +214,8 @@ function Folder({
         </>
       }
     >
-      <p className="-mt-1.5 flex min-w-0 items-center gap-2 text-xs text-dim">
-        <code className="min-w-0 truncate" title={where}>
-          {where}
-        </code>
+      <p className="-mt-1.5 flex min-w-0 items-center gap-2 text-xs text-dim max-md:flex-wrap">
+        <Path folder={root} below={`/exports/${path}`} />
         <CopyPath path={where} />
         {href && (
           <a className="btn shrink-0" href={href}>
@@ -238,7 +241,7 @@ function Folder({
             >
               <span className="relative rounded-[10px] group-hover:ring-3 group-hover:ring-pick">
                 <Shot folder={path} file={f} />
-                {fresh.has(`${path}/${f.name}`) && (
+                {isFresh(f) && (
                   <b className="absolute top-2 left-2 rounded-full bg-go px-2 py-0.5 text-[11px] font-medium text-white">
                     New
                   </b>
@@ -362,8 +365,8 @@ function Shot({ folder, file }: { folder: string; file: ExportedFile }) {
     }
   }, [key, id, folder, file.name])
   return (
-    <span ref={box} className="grid aspect-video place-items-center overflow-hidden rounded-[10px] bg-sunk">
-      {url && <img src={url} alt="" className="size-full object-contain" />}
+    <span ref={box} className="relative block aspect-video overflow-hidden rounded-[10px] bg-sunk">
+      {url && <img src={url} alt="" className="absolute inset-0 size-full object-contain" />}
     </span>
   )
 }

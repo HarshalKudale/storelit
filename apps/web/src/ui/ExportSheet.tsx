@@ -32,8 +32,10 @@ import { canStage, canTrace } from '../worker/film'
 import { nameOfDevice } from './Browse'
 import { tryPicture } from './exportFilm'
 import { isLit, type Line, lineAt, lineOfKit, useTiming } from './exporting'
-import { picturesIn } from './exportKit'
-import { Issues } from './parts'
+import { issuesIn, picturesIn } from './exportKit'
+import { Picture } from './Frame'
+import { Issues, Path } from './parts'
+import { usePreviews } from './usePreviews'
 
 const SIZES: Record<PlannedFilm['kind'], Record<Resolution, string>> = {
   film: { '720p': 'HD', '1080p': 'Full HD', '1440p': 'Quad HD', '4k': '4K' },
@@ -111,9 +113,11 @@ export function ExportSheet({
         : n,
     0,
   )
-  const [{ issues = [] } = {}] = only
-    ? ['planned' in only.what ? { issues: only.what.planned.issues } : { issues: only.what.plan.issues }]
-    : []
+  const issues = !only
+    ? []
+    : 'planned' in only.what
+      ? only.what.planned.issues.map((i) => ({ ...i, where: only.name }))
+      : issuesIn(only.what.plan)
   const folders = [...new Set(wanted.map((l) => folderIn(l.what)))]
 
   const said = () => {
@@ -161,7 +165,7 @@ export function ExportSheet({
               onTry={time.end}
             />
           ) : (
-            <div className="min-h-[20rem] overflow-auto bg-back p-4">
+            <div className="min-h-[20rem] overflow-auto bg-app px-4 py-2">
               {only ? (
                 <Files line={only} />
               ) : (
@@ -218,7 +222,7 @@ export function ExportSheet({
             {issues.length > 0 && (
               <section aria-label="Before you export" className="space-y-1.5">
                 <h3 className="text-xs font-semibold">To know</h3>
-                <Issues issues={issues.map((i) => ({ ...i, where: only!.name }))} />
+                <Issues issues={issues} />
               </section>
             )}
           </div>
@@ -229,8 +233,8 @@ export function ExportSheet({
               {said()}
             </p>
             {wanted.length > 0 && (
-              <p className="truncate text-dim" title={`${folder}/exports`}>
-                {folder}/exports{folders.length === 1 ? `/${folders[0]}` : ''}
+              <p className="text-dim">
+                <Path folder={folder} below={`/exports${folders.length === 1 ? `/${folders[0]}` : ''}`} />
               </p>
             )}
           </div>
@@ -283,7 +287,7 @@ function Which({
   return (
     <fieldset>
       <legend className="sr-only">What to export</legend>
-      <label className="flex items-center gap-2.5 border-b border-line pb-2 text-xs text-dim">
+      <label className="flex items-center gap-2.5 border-b border-line py-2 text-xs text-dim">
         <input
           type="checkbox"
           checked={all}
@@ -327,25 +331,59 @@ const sizeInWords = ({ what }: Line) =>
       ? 'flat colour'
       : count(picturesIn(what.plan), 'picture')
 
+/** Height of the pictures in the list, in pixels of the page. */
+const HIGH = 88
 /** What a kit or a flat mockup writes, by kind of picture. */
 function Files({ line: { what } }: { line: Line }) {
-  if ('planned' in what) return null
-  const rows = what.plan.artifacts.flatMap(({ artifact, scenes }) => {
-    const all = scenes.flatMap((s) => s.frames).filter((f) => f.enabled)
-    const lacks = [...new Set(all.flatMap((f) => f.missing ?? []))]
-    return all.length ? [{ artifact, ready: all.filter((f) => f.file).length, lacks }] : []
-  })
+  const rows = useMemo(
+    () =>
+      'planned' in what
+        ? []
+        : what.plan.artifacts.flatMap(({ artifact, scenes }) => {
+            const all = scenes.flatMap((s) => s.frames).filter((f) => f.enabled)
+            const lacks = [...new Set(all.flatMap((f) => f.missing ?? []))]
+            const shown = scenes.filter((s) => s.frames.some((f) => f.file))
+            return all.length ? [{ artifact, ready: all.filter((f) => f.file).length, lacks, shown }] : []
+          }),
+    [what],
+  )
+  const { drawn } = usePreviews(
+    rows.flatMap(({ shown }) =>
+      shown.map(({ job }) => ({
+        key: job.key,
+        job,
+        width: Math.round(((HIGH * job.frame.width) / job.frame.height) * Math.min(2, devicePixelRatio)),
+      })),
+    ),
+  )
   return (
     <ul aria-label="Files">
-      {rows.map(({ artifact, ready, lacks }) => (
-        <li key={artifact.id} className="flex items-baseline gap-3 border-b border-edge py-2 text-sm">
-          <span className="min-w-0 grow">{artifact.label}</span>
-          <span className={`text-right text-xs ${ready ? 'text-dim' : 'text-warn'}`}>
-            {ready ? count(ready, 'picture') : lacks.join(', ')}
-          </span>
-          <span className="w-24 text-right text-xs text-dim tabular-nums">
-            {artifact.size.width} × {artifact.size.height}
-          </span>
+      {rows.map(({ artifact, ready, lacks, shown }) => (
+        <li key={artifact.id} className="border-b border-edge py-2.5 text-sm">
+          <p className="flex items-baseline gap-3">
+            <span className="min-w-0 grow">{artifact.label}</span>
+            <span className={`text-right text-xs ${ready ? 'text-dim' : 'text-warn'}`}>
+              {ready ? count(ready, 'picture') : lacks.join(', ')}
+            </span>
+            <span className="w-24 text-right text-xs text-dim tabular-nums">
+              {artifact.size.width} × {artifact.size.height}
+            </span>
+          </p>
+          {shown.length > 0 && (
+            <span aria-hidden="true" className="mt-2 flex flex-wrap gap-1.5">
+              {shown.flatMap(({ job, frames }) =>
+                frames.map((f) => {
+                  const bitmap = drawn[job.key]?.frames[f.index]
+                  const width = (HIGH * job.frame.width) / job.frame.height
+                  return (
+                    <span key={f.id} className="block overflow-hidden rounded bg-sunk" style={{ width, height: HIGH }}>
+                      {bitmap && <Picture bitmap={bitmap} width={width} />}
+                    </span>
+                  )
+                }),
+              )}
+            </span>
+          )}
         </li>
       ))}
     </ul>

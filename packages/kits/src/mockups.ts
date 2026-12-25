@@ -24,5 +24,9 @@ export const MOCKUPS: Kit = {
   id: 'mockups',
   name: 'Mockups',
   productTypes: ['any'],
-  artifacts: [size('wide', 'Wide', 2400, 1350), size('square', 'Square', 2000, 2000), size('tall', 'Tall', 1600, 2000)],
+  artifacts: [
+    size('wide', 'Wide', 2400, 1350),
+    size('square', 'Square', 2000, 2000),
+    size('tall', 'Portrait', 1600, 2000),
+  ],
 }

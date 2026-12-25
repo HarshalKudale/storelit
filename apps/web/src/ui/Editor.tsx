@@ -55,7 +55,8 @@ const numbersOf = ({ frames }: PlannedScene) =>
   frames.length > 1 ? `${frames[0]!.number}–${frames.at(-1)!.number}` : `${frames[0]!.number}`
 
 /** A picture as the canvas and the layers call it. */
-const nameOf = (scene: PlannedScene & { artifact: Artifact }) => `${scene.artifact.label} ${numbersOf(scene)}`
+const nameOf = (scene: PlannedScene & { artifact: Artifact }) =>
+  scene.artifact.role === 'mockup' ? scene.artifact.label : `${scene.artifact.label} ${numbersOf(scene)}`
 
 /** Whether there is something about a layer to reset. In a mockup the hinge is not among it. */
 const isEdited = (edit: LayerEdit | undefined, isMockup: boolean) => {
