@@ -45,6 +45,8 @@ import {
   templatesOf,
   withDevices,
   withFile,
+  withFilmKept,
+  withPlacesOf,
   withScreenKind,
 } from './index'
 
@@ -317,12 +319,14 @@ describe('a mockup and a film for each screen of a foldable', () => {
       Object.fromEntries(Object.entries(chosen.layers[solo.id]!).map(([k, { fold: _, ...edit }]) => [k, edit])),
     )
   })
-  it('show only the captures of their own screen, and say which are missing', () => {
+  it('show only the captures of the screens that are on, and say which are missing', () => {
     for (const f of [...films, ...stories, ...scenes].filter((x) => x.id.startsWith('fold-'))) {
       const doc = f.kit ? studioDocument(duo) : duo.cinematics
-      const own = hasScreen(f, 'cover') ? 'outer.png' : 'inner.png'
+      const opens = f.shots.some((s) => Object.values(s.moves).some((m) => m.from?.fold))
+      expect(opens, f.id).toBe(['fold-open', 'fold-story-open'].includes(f.id))
+      const own = opens ? ['outer.png', 'inner.png'] : [hasScreen(f, 'cover') ? 'outer.png' : 'inner.png']
       const media = Object.values(planFilm(duo, f, doc).media).flatMap((a) => (a ? [a.name] : []))
-      expect(new Set(media), f.id).toEqual(new Set([own]))
+      expect(new Set(media), f.id).toEqual(new Set(own))
       const phones = product(['ios'], [phone(1), phone(2)])
       expect(planFilm(phones, f, doc).missing, f.id).toMatch(/screenshot for “Apple Duo Style/)
     }
@@ -393,13 +397,78 @@ describe('changes by an agent', () => {
     expect(() => kits({ use: { cover: 'android-fold' } })).toThrow(/apple-duo/)
     expect(() => kits({ fold: 120 }, product(['ios'], [phone(1)]))).toThrow(/no picture of .* shows a folding phone/)
     expect(() => kits({ use: { inner: 'iphone-duo-open' }, fold: 200 })).toThrow()
-    expect(() => kits({ template: 'fold-one-open', fold: 10 }, duo, 'mockups')).toThrow(/40.*180/)
+    // Only a store's pictures keep each half to the angles at which its own screen is on.
+    expect(() => kits({ use: { inner: 'iphone-duo-open' }, fold: 10 })).toThrow(/40.*180/)
     expect(() => applyChange(duo, { captures: { 'outer.png': { screen: 'watch' } } })).toThrow(/cover/)
+  })
+  it('go to the layout for the angle, by either of its names', () => {
+    const chosen = (p: Product, kit: string) => p.documents[kit]!.templateId
+    for (const [from, fold, to] of [
+      ['fold-one-open', 10, 'fold-one'],
+      ['fold-one', 90, 'fold-one'],
+      ['fold-one', 91, 'fold-one-open'],
+      ['fold-night', 120, 'fold-night-open'],
+      ['fold-night-open', 0, 'fold-night'],
+    ] as const) {
+      const next = kits({ template: from, fold }, duo, 'mockups')
+      expect(chosen(next, 'mockups'), `${from} ${fold}`).toBe(to)
+      if (!to.startsWith('fold-one')) continue
+      const planned = plan(next, MOCKUPS, template(MOCKUPS, to), next.documents.mockups!)
+      const shown = describePlan(next, planned).flatMap((a) => a.pictures.flatMap((x) => Object.values(x.screens)))
+      const capture = fold > 90 ? 'inner.png' : 'outer.png'
+      expect(shown).toEqual(Array(3).fill({ shows: capture, device: 'apple-duo', fold }))
+    }
+    const film = (cinematics: object) => applyChange(duo, { cinematics }).cinematics.filmId
+    expect(film({ film: 'fold-revolve', use: { cover: 'apple-duo' }, fold: 120 })).toBe('fold-revolve-open')
+    expect(film({ film: 'fold-revolve-open', devices: { phone: { fold: 40 } } })).toBe('fold-revolve')
+    expect(film({ film: 'fold-open', fold: 40 })).toBe('fold-open')
   })
   it('say which screen a file came from', () => {
     const next = applyChange(duo, { captures: { 'phone-1.png': { screen: 'cover' } } })
     expect(next.assets[1]!.screen).toBe('cover')
     expect(applyChange(next, { captures: { 'phone-1.png': { screen: null } } })).toEqual(duo)
+  })
+})
+
+describe('a preset saved from an open or a shut one', () => {
+  it('keeps the angles of all its phones, and the captures of both screens', () => {
+    const more = { ...duo, assets: [...duo.assets, file(31, 'outer-2.png', 1398, 2034)] }
+    const from = films.find((f) => f.id === 'fold-cascade-open')!
+    const [first] = from.devices
+    const p = applyChange(more, {
+      cinematics: { film: from.id, devices: { [first!.id]: { fold: 20 } }, screens: { 'cover.1': 'outer-2.png' } },
+    })
+    // The other two are open, so the layout for open ones stays.
+    expect(p.cinematics.filmId).toBe(from.id)
+    const shownIn = (f: Film, doc: typeof p.cinematics) => {
+      const { job, media } = planFilm(p, f, doc)
+      return job.film.devices.map((d) => [d.device, d.fold, media[d.slot]?.name])
+    }
+    const was = shownIn(from, p.cinematics)
+    expect(was[0]).toEqual(['iphone-duo', 20, 'outer-2.png'])
+    expect(was.slice(1).every(([device, , name]) => device === 'iphone-duo-open' && name === 'inner.png')).toBe(true)
+    const mine = savedFilm(from, p.cinematics, { id: 'my-cascade', name: 'Mine' })
+    expect(shownIn(mine, withFilmKept(p.cinematics, from, mine))).toEqual(was)
+    const two = template(MOCKUPS, 'fold-two-open')
+    const q = applyChange(more, {
+      kits: {
+        mockups: {
+          template: two.id,
+          layers: { 'wide/main/front': { fold: 0 } },
+          screens: { 'wide/main/front': 'outer-2.png' },
+        },
+      },
+    })
+    const doc = q.documents.mockups!
+    expect(doc.templateId).toBe(two.id)
+    const copy = savedTemplate(MOCKUPS, two, doc, { id: 'my-two', name: 'Mine' })
+    const pictures = (t: Template, d: KitDocument) =>
+      describePlan(q, plan(q, MOCKUPS, t, d)).map((a) => a.pictures.map((x) => x.screens))
+    expect(pictures(two, doc)[0]![0]).toMatchObject({
+      'wide/main/front': { shows: 'outer-2.png', device: 'apple-duo', fold: 0 },
+      'wide/main/back': { shows: 'inner.png', device: 'apple-duo', fold: 180 },
+    })
+    expect(pictures(copy, { ...withPlacesOf(doc, two, copy.id), templateId: copy.id })).toEqual(pictures(two, doc))
   })
 })
 

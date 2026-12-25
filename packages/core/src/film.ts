@@ -1,6 +1,8 @@
 /** What a product's film is made of: the preset with the user's changes, and what plays on each screen. */
 import {
   allFilms,
+  atRest,
+  bothBy,
   bothMoved,
   CINEMATICS,
   type Film,
@@ -9,6 +11,8 @@ import {
   FORMAT_IDS,
   type FormatId,
   films,
+  hingedWithin,
+  hingeIn,
   isMoved,
   LookId,
   looksOf,
@@ -17,6 +21,10 @@ import {
   portraitOf,
   STUDIO,
   secondsOf,
+  sideOf,
+  sidesIn,
+  slotBy,
+  slotsNamed,
   slotsOf,
 } from '@storelit/films'
 import type { Issue } from '@storelit/kits'
@@ -25,9 +33,13 @@ import {
   DEVICE_IDS,
   DEVICES,
   type DeviceId,
+  deviceBy,
   FilmDocument,
+  hingeOf,
   LayerEdit,
+  OPENS,
   type Product,
+  type Side,
   shapeOf,
 } from '@storelit/schema'
 import { fontId } from '@storelit/templates/fonts'
@@ -107,6 +119,16 @@ export function withFilmDocument(before: Product, changes: FilmChanges): Product
 
 /** Key of a device's or slot's changes. */
 export const inFilm = (film: Pick<Film, 'id'>, name: string) => `${name}@${film.id}`
+/**
+ * Key of what is on a screen. A folding phone has one capture for each of its screens, in both of its layouts: what the
+ * outer one shows is kept with the layout for the shut phone, and what the inner one shows with that for the open one.
+ */
+export function onScreen(film: Pick<Film, 'id' | 'otherScreen' | 'devices' | 'shots'>, slot: string) {
+  const isOwn = !film.otherScreen || !sideOf(slot) || slotsNamed(film).some((s) => sideOf(s) === sideOf(slot))
+  return inFilm(isOwn ? film : { id: film.otherScreen! }, slot)
+}
+/** Every screen of a film, with both of each folding phone. */
+export const screensOf = (film: Film): string[] => [...new Set(slotsNamed(film).flatMap(bothBy))]
 export const isVideo = (a: Pick<Asset, 'mime'>) => a.mime.startsWith('video/')
 
 export interface PlannedFilm {
@@ -122,6 +144,10 @@ export interface PlannedFilm {
   }
   /** What plays in each slot. */
   media: Record<string, Asset | undefined>
+  /** How far each folding phone is open where it rests, and how far it can go. By device. */
+  hinges: Record<string, Hinge>
+  /** What is on the screen of each folding phone that is off, by its slot. */
+  behind: Record<string, Asset | undefined>
   logo?: Asset
   /** Why it cannot be exported yet. */
   missing?: string
@@ -133,6 +159,26 @@ export interface PlannedFilm {
   /** Where its files go, below `exports`: by its device. */
   folder: string
   files: PlannedFile[]
+}
+/** A folding phone stops where its other screen would come on without a capture to show. */
+export interface Hinge {
+  now: number
+  least: number
+  most: number
+  /** The half that has no capture yet while the other one does. */
+  lacks?: DeviceId
+}
+/** How far a folding phone can go with the captures it has for its screens. */
+export function hingeWith(device: DeviceId, fold: number | undefined, has: Record<Side, boolean>): Hinge | undefined {
+  const now = hingeOf(device, fold)
+  if (now === undefined) return undefined
+  const lacks = has.cover === has.inner ? undefined : has.cover ? 'inner' : 'cover'
+  return {
+    now,
+    least: lacks === 'cover' ? OPENS + 1 : 0,
+    most: lacks === 'inner' ? OPENS : 180,
+    ...(lacks ? { lacks: deviceBy(device, lacks) } : {}),
+  }
 }
 export interface PlannedFile {
   format: FormatId
@@ -158,10 +204,16 @@ function standingIn(place: FilmDevice, device: DeviceId): Pick<FilmDevice, 'devi
   if (alike.includes(place.device)) return { device }
   return { device, also: choicesAt(place).filter((id) => !alike.includes(id)) }
 }
-/** The place that a slot is on. */
+/** A device by the half of it that a slot is on. */
+const bySlot = (id: DeviceId, slot: string) => deviceBy(id, sideOf(slot) ?? 'cover')
+/** The place that a slot is on. For one of a folding phone that is either of its screens, whichever the film was made for. */
 export const placeOfSlot = (film: Film, doc: FilmDocument, slot: string): Standing3d => {
-  const on = film.devices.find((d) => d.slot === slot || film.shots.some((s) => s.slots[d.id] === slot))!
-  return { own: on.device, choices: choicesAt(on), chosen: chosenDevice(film, doc, on) }
+  const has = (name: string) =>
+    film.devices.find((d) => d.slot === name || film.shots.some((s) => s.slots[d.id] === name))
+  const on = has(slot) ?? bothBy(slot).map(has).find(Boolean)!
+  const by = (id: DeviceId) => (sideOf(slot) ? bySlot(id, slot) : id)
+  const chosen = chosenDevice(film, doc, on)
+  return { own: by(on.device), choices: choicesAt(on).map(by), chosen: chosen && by(chosen) }
 }
 /**
  * What can be on a screen of this slot: recordings first, since a film is there to show movement. In a picture that
@@ -174,15 +226,15 @@ export function filmCandidates(product: Product, film: Film, doc: FilmDocument, 
   const [moving, shots] = [fits.filter(isVideo), fits.filter((a) => a.kind === 'screenshot')]
   return still ? [...shots, ...moving] : [...moving, ...shots]
 }
-function fitting(product: Product, film: Film, doc: FilmDocument, slot: string): Asset[] {
+function fitting(product: Product, film: Film, doc: FilmDocument, slot: string, place = placeOfSlot(film, doc, slot)) {
   return capturesOn(
     product,
     product.assets.filter((a) => a.kind !== 'logo'),
-    placeOfSlot(film, doc, slot),
+    place,
   )
 }
 function mediaFor(product: Product, film: Film, doc: FilmDocument, slot: string): Asset | undefined {
-  const chosen = doc.slots[inFilm(film, slot)]
+  const chosen = doc.slots[onScreen(film, slot)]
   if (chosen === null) return undefined
   const asset = chosen && product.assets.find((a) => a.id === chosen)
   // One for another device waits until that is chosen again.
@@ -193,13 +245,30 @@ function mediaFor(product: Product, film: Film, doc: FilmDocument, slot: string)
   return fits[nth % fits.length]
 }
 /**
+ * What is on the screen of a folding phone that is off where it rests: of that phone, whichever it is there. A film that
+ * tells a story opens its phone once, so any capture of that screen will do.
+ */
+function mediaBehind(product: Product, film: Film, doc: FilmDocument, slot: string, phone: DeviceId) {
+  const chosen = doc.slots[onScreen(film, slot)]
+  if (chosen === null) return undefined
+  const device = bySlot(phone, slot)
+  const place = { own: device, choices: [device], chosen: device }
+  const asset = chosen && product.assets.find((a) => a.id === chosen)
+  if (asset && mayBeOn(product, asset, place)) return asset
+  const fits = fitting(product, film, doc, slot, place)
+  const [moving, shots] = [fits.filter(isVideo), fits.filter((a) => a.kind === 'screenshot')]
+  const all = film.story || film.kit === STUDIO ? [...shots, ...moving] : [...moving, ...shots]
+  return all[(Number(slot.split('.')[1]) - 1) % all.length]
+}
+/**
  * What a film that tells about a product shows on its screens, in the product's own order. Of a product for Android and
  * iOS it shows one: that of the device someone chose, or else of the first capture.
  */
 export function storyCandidates(product: Product, film: Film, doc: FilmDocument, slot: string): Asset[] {
   const fits = fitting(product, film, doc, slot)
+  const { own } = placeOfSlot(film, doc, slot)
   const chosen = film.devices
-    .filter((d) => shapeOf(d.device) === shapeOf(placeOfSlot(film, doc, slot).own))
+    .filter((d) => shapeOf(bySlot(d.device, slot)) === shapeOf(own))
     .map((d) => doc.devices[inFilm(film, d.id)]?.device)
     .find(Boolean)
   const of = chosen && DEVICES[chosen].of
@@ -254,19 +323,28 @@ export function savedFilm(
     }),
   }
 }
-/** The preset with the user's changes, on the devices of the platform that each capture came from. */
-export function filmWith(product: Product, film: Film, doc: FilmChanges, media: PlannedFilm['media']): Film {
-  const made = savedFilm(film, doc, film)
+/**
+ * The preset with the user's changes, on the devices of the platform that each capture came from, its folding phones by
+ * the screen that is on where they rest.
+ */
+function filmWith(product: Product, film: Film, doc: FilmChanges, media: PlannedFilm['media']): Film {
+  const made = atRest(savedFilm(film, doc, film))
   return {
     ...made,
     theme: themeOf(product, film, doc),
     devices: made.devices.map((d) => {
       const own = film.devices.find((o) => o.id === d.id)!
       // In a story the first capture may be left out. The others are of the same platform.
-      const on = media[d.slot] ?? (film.story ? Object.values(media).find(Boolean) : undefined)
-      return chosenDevice(film, doc, own) ? d : { ...d, device: asItComes(product, on, d.device, choicesAt(own)) }
+      const on = media[d.slot] ?? (film.story ? Object.values(media).find(Boolean) : ofOther(product, film, doc, d))
+      return chosenDevice(film, doc, own) ? d : { ...d, device: asItComes(product, on, d.device, choicesAt(d)) }
     }),
   }
+}
+/** What says which folding phone it is where the screen that is on has no capture: the one on its other screen. */
+function ofOther(product: Product, film: Film, doc: FilmDocument, { slot }: FilmDevice): Asset | undefined {
+  const other = bothBy(slot).find((s) => s !== slot)
+  const asset = other ? mediaFor(product, film, doc, other) : undefined
+  return asset?.device ? { ...asset, device: bySlot(asset.device, slot) } : asset
 }
 
 /** A film's colours: the user's, or else the preset's, which may follow the brand. */
@@ -293,45 +371,88 @@ export const withoutFilmChanges = (doc: FilmChanges, film: Pick<Film, 'id'>): Fi
  * The document once the preset `to` holds what was changed of `from`, which may be the same one. What is on the screens
  * and its words go along. So does a device someone chose, as it would otherwise follow the capture again.
  */
-export function withFilmKept(doc: FilmChanges, from: Pick<Film, 'id'>, to: Pick<Film, 'id'>): FilmChanges {
+export function withFilmKept(doc: FilmChanges, from: Film, to: Pick<Film, 'id'>): FilmChanges {
   const along = <T>(all: Record<string, T>) =>
     Object.entries(all).flatMap(([key, value]): [string, T][] => {
       const name = key.endsWith(inFilm(from, '')) && key.slice(0, -inFilm(from, '').length)
       return name === false ? [] : [[inFilm(to, name), value]]
     })
+  // The captures of a phone's other screen are with its other layout, which the one saved from it does not have.
+  const captures = <T>(all: Record<string, T>) =>
+    to.id === from.id
+      ? {}
+      : Object.fromEntries(
+          screensOf(from).flatMap((slot) => {
+            const key = onScreen(from, slot)
+            return key in all ? [[inFilm(to, slot), all[key] as T]] : []
+          }),
+        )
   const rest = withoutFilmChanges(doc, from)
   const devices = along(doc.devices).flatMap(([key, { device }]) => (device ? [[key, { device }] as const] : []))
   return {
     ...rest,
     filmId: to.id,
     devices: { ...rest.devices, ...Object.fromEntries(devices) },
-    slots: { ...doc.slots, ...Object.fromEntries(along(doc.slots)) },
-    starts: { ...doc.starts, ...Object.fromEntries(along(doc.starts)) },
+    slots: { ...doc.slots, ...captures(doc.slots) },
+    starts: { ...doc.starts, ...captures(doc.starts) },
     ...(doc.words ? { words: { ...doc.words, ...Object.fromEntries(along(doc.words)) } } : {}),
     ...(doc.points ? { points: { ...doc.points, ...Object.fromEntries(along(doc.points)) } } : {}),
   }
 }
 
-/** The device in the place of a slot that has no capture. */
-function shownAt(product: Product, film: Film, doc: FilmDocument, slot: string): DeviceId {
-  const { own, choices, chosen } = placeOfSlot(film, doc, slot)
-  return chosen ?? asItComes(product, undefined, own, choices)
+/** The device that a slot is on. */
+const shownAt = (film: Film, slot: string): DeviceId =>
+  film.devices.find((d) => d.slot === slot || film.shots.some((s) => s.slots[d.id] === slot))!.device
+/**
+ * The film with its folding phones going as far as they have something to show: one with only a capture of its inner
+ * screen sets out at 91 degrees, and one with only an outer one stops at 90. Where a phone rests is never changed: there
+ * a missing capture is asked for.
+ */
+function hinged(product: Product, film: Film, doc: FilmDocument, made: Film, media: PlannedFilm['media']) {
+  const [hinges, behind]: [PlannedFilm['hinges'], PlannedFilm['behind']] = [{}, {}]
+  const hingeAt = (d: FilmDevice, slot: string) => {
+    for (const other of bothBy(slot))
+      if (!(other in media) && !(other in behind)) behind[other] = mediaBehind(product, film, doc, other, d.device)
+    const has = (side: Side) => !!(media[slotBy(slot, side)] ?? behind[slotBy(slot, side)])
+    return hingeWith(d.device, d.fold, { cover: has('cover'), inner: has('inner') })
+  }
+  for (const d of made.devices) {
+    const hinge = hingeAt(d, d.slot)
+    if (hinge) hinges[d.id] = hinge
+  }
+  const lacking = new Map<string, Hinge>()
+  const within = hingedWithin(made, (shot, d) => {
+    const slot = shot.slots[d.id] ?? d.slot
+    const { least, most, lacks, ...hinge } = hingeAt(d, slot)!
+    if (!lacks || !media[slot]) return [0, 180]
+    const [from, to] = hingeIn(shot, d)!
+    if (from < least || to > most) lacking.set(d.id, { ...hinge, least, most, lacks })
+    return [least, most]
+  })
+  const stops = [...lacking.values()].map(
+    ({ least, lacks }): Issue => ({
+      level: 'warning',
+      rule: 'one-screen',
+      message: `The phone ${least ? `starts at ${least}°, as its outer` : `stops at ${OPENS}°, as its inner`} screen has nothing to show. It ${neededOn(lacks!)}.`,
+    }),
+  )
+  return { made: within, hinges, behind, stops }
 }
 
 export function planFilm(product: Product, film: Film, doc: FilmChanges): PlannedFilm {
   const media: PlannedFilm['media'] = {}
   const slots: Record<string, string> = {}
   const starts: Record<string, number> = {}
-  for (const slot of slotsOf(film)) {
-    const asset = mediaFor(product, film, doc, slot)
+  const show = (slot: string, asset: Asset | undefined) => {
     // A story leaves out what it has nothing for, so only a screen that someone emptied is worth a word.
-    if (asset || !film.story || doc.slots[inFilm(film, slot)] === null) media[slot] = asset
-    if (!asset) continue
+    if (asset || !film.story || doc.slots[onScreen(film, slot)] === null) media[slot] = asset
+    if (!asset) return
     slots[slot] = asset.hash
-    const start = doc.starts[inFilm(film, slot)]
+    const start = doc.starts[onScreen(film, slot)]
     if (start?.at && start.asset === asset.id && isVideo(asset)) starts[slot] = start.at
   }
-  const all = slotsOf(film)
+  const all = slotsNamed(atRest(savedFilm(film, doc, film)))
+  for (const slot of all) show(slot, mediaFor(product, film, doc, slot))
   const empty = film.story && all.some((s) => media[s]) ? undefined : all.find((s) => !media[s])
   const dressed = filmWith(product, film, doc, media)
   const told = film.shots.some((s) => s.words)
@@ -343,7 +464,9 @@ export function planFilm(product: Product, film: Film, doc: FilmChanges): Planne
         (shot) => doc.points?.[inFilm(film, shot)],
       )
     : undefined
-  const made = told?.film ?? dressed
+  const { made, hinges, behind, stops } = hinged(product, film, doc, told?.film ?? dressed, media)
+  // A phone that opens on camera shows its other screen as well.
+  for (const slot of slotsOf(told?.film ?? dressed)) if (!(slot in media)) show(slot, behind[slot])
   const logo = Object.values(told?.say ?? {}).some((s) => s.logo)
     ? product.assets.find((a) => a.id === product.brand.logoAssetId)
     : undefined
@@ -359,19 +482,25 @@ export function planFilm(product: Product, film: Film, doc: FilmChanges): Planne
   return {
     job: { film: made, slots, starts, ...(told ? { say: told.say } : {}), ...(logo ? { logo: logo.hash } : {}) },
     media,
+    hinges,
+    behind,
     ...(logo ? { logo } : {}),
-    ...(empty
-      ? { missing: neededOn(shownAt(product, film, doc, empty), `${still ? '' : 'recording or '}screenshot`) }
-      : {}),
+    ...(empty ? { missing: neededOn(shownAt(made, empty), `${still ? '' : 'recording or '}screenshot`) } : {}),
     issues: [
       ...misfits(
         made.shots.flatMap((shot) =>
-          made.devices.flatMap(({ id, slot, device }) => {
-            const asset = media[shot.slots[id] ?? slot]
-            return asset && !shot.hide.includes(id) ? [{ asset, device }] : []
-          }),
+          made.devices.flatMap((d) =>
+            shot.hide.includes(d.id)
+              ? []
+              : (sidesIn(shot, d) ?? [undefined]).flatMap((side) => {
+                  const slot = shot.slots[d.id] ?? d.slot
+                  const asset = media[side ? slotBy(slot, side) : slot]
+                  return asset ? [{ asset, device: side ? deviceBy(d.device, side) : d.device }] : []
+                }),
+          ),
         ),
       ),
+      ...stops,
       ...(told && !empty ? told.issues : []),
       ...appleNote(
         made.devices.map((d) => d.device),

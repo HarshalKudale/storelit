@@ -4,6 +4,7 @@
  * kits. For people and agents they are mockups like the simple ones, on one list.
  */
 import {
+  bothBy,
   bothMoved,
   canLean,
   type Film,
@@ -17,7 +18,7 @@ import {
 } from '@storelit/films'
 import { MOCKUPS } from '@storelit/kits'
 import { type KitDocument, LayerEdit, type Product } from '@storelit/schema'
-import { type FilmChanges, inFilm, type PlannedFilm, planFilm } from './film'
+import { type FilmChanges, inFilm, onScreen, type PlannedFilm, planFilm } from './film'
 import { emptyDocument } from './index'
 import { qualityOf, withQuality } from './quality'
 
@@ -224,7 +225,9 @@ export function asItCame(doc: FilmChanges, layouts: readonly Film[], id: string)
 }
 const keysOf = (layouts: readonly Film[], id: string) =>
   layouts.flatMap((film) =>
-    film.devices.filter((d) => d.id === id).map((d) => ({ device: inFilm(film, id), slot: inFilm(film, d.slot) })),
+    film.devices
+      .filter((d) => d.id === id)
+      .flatMap((d) => bothBy(d.slot).map((slot) => ({ device: inFilm(film, id), slot: onScreen(film, slot) }))),
   )
 /** The product with such a document kept, and its scene as the mockup on show. Films stay as they are. */
 export function withStudioDocument(before: Product, doc: FilmChanges): Product {

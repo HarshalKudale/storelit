@@ -7,6 +7,7 @@ import {
   DEVICES,
   type DeviceId,
   LISTED,
+  NO_EDIT,
   type Product,
   parseProduct,
   publicId,
@@ -342,8 +343,168 @@ describe('a change at an address', () => {
     const [first, second] = Object.keys(shown(full, steps).devices) as [string, string]
     const flat = set(full, steps, { fold: 180 })
     expect(shown(flat, steps).layout).toBe('for the inner screen')
-    expect(shown(set(flat, steps, { [second]: { fold: 10 } }), steps).layout).toBe('for the outer screen')
-    expect(() => set(full, steps, { [first]: { fold: 10 }, [second]: { fold: 170 } })).toThrow(/different screens/)
+    // The one that is shut has its outer screen on, beside the others with their inner ones.
+    const mixed = set(flat, steps, { [second]: { fold: 10 } })
+    expect(shown(mixed, steps)).toMatchObject({
+      layout: 'for the inner screen',
+      devices: {
+        [first]: { is: 'apple-duo', fold: { now: 180 }, screen: expect.stringMatching(/^iphone-duo-open/) },
+        [second]: { is: 'apple-duo', fold: { now: 10 }, screen: expect.stringMatching(/^iphone-duo-\d/) },
+      },
+    })
+    expect(shown(set(mixed, steps, { fold: 0 }), steps).layout).toBe('for the outer screen')
+  })
+  it('opens one phone of several, and leaves the others as they are', () => {
+    for (const a of [
+      'mockups/samsung-fold/clay-steps',
+      'mockups/samsung-fold/in-a-row',
+      'cinematics/samsung-fold/cascade',
+    ]) {
+      const angles = (p: Product) =>
+        Object.values(shown(p, a).devices as Record<string, { fold: { now: number } }>).map((d) => d.fold.now)
+      const [first, ...others] = Object.keys(shown(full, a).devices)
+      const count = others.length + 1
+      const all = (one: number) => [one, ...Array(count - 1).fill(0)]
+      expect(count, a).toBeGreaterThan(1)
+      expect([shown(full, a).layout, angles(full)], a).toEqual(['for the outer screen', all(0)])
+      const open = set(full, a, { [first!]: { fold: 120 } })
+      expect([shown(open, a).layout, angles(open)], a).toEqual(['for the inner screen', all(120)])
+      const again = set(open, a, { [first!]: { fold: 30 } })
+      expect([shown(again, a).layout, angles(again)], a).toEqual(['for the outer screen', all(30)])
+      // Up to 90 degrees the outer screen is on, and from just past it the inner one.
+      expect(shown(set(full, a, { [first!]: { fold: 90 } }), a).layout, a).toBe('for the outer screen')
+      expect(shown(set(full, a, { [first!]: { fold: 91 } }), a).layout, a).toBe('for the inner screen')
+      expect(asSaved(open), a).toEqual(open)
+    }
+  })
+  it('opens a phone no further than it has captures for, and says which to bring', () => {
+    const [outer, inner] = [project(file('android-fold')), project(file('android-fold-open'))]
+    for (const a of [
+      'mockups/samsung-fold/night-fold',
+      'mockups/samsung-fold/single',
+      'cinematics/samsung-fold/revolve',
+    ]) {
+      const fold = (p: Product) => (Object.values(shown(p, a).devices)[0] as Any).fold
+      const [w, h] = (DEVICES['android-fold-open'] as Any).screen
+      expect(fold(outer), a).toMatchObject({
+        now: 0,
+        least: 0,
+        most: 90,
+        needs: expect.stringContaining(`${w} × ${h}`),
+      })
+      expect(fold(inner), a).toMatchObject({ least: 91, most: 180 })
+      expect(fold(inner).now, a).toBeGreaterThan(90)
+      expect(shown(inner, a).layout, a).toBe('for the inner screen')
+      expect(() => set(outer, a, { fold: 91 }), a).toThrow(new RegExp(`from 0 to 90 .*needs a .*${w} × ${h}`))
+      expect(() => set(inner, a, { fold: 90 }), a).toThrow(/from 91 to 180 .*needs a /)
+      expect(fold(set(outer, a, { fold: 90 })).now, a).toBe(90)
+      expect(fold(set(inner, a, { fold: 91 })).now, a).toBe(91)
+    }
+  })
+  it('keeps the place of a phone when the other layout comes, and the turn as the same number', () => {
+    const a = 'mockups/samsung-fold/night-fold'
+    const [shut, open] = [shown(full, a).devices.phone, shown(set(full, a, { fold: 140 }), a).devices.phone]
+    // Nobody touched it, so each layout has it its own way.
+    expect([shut.turn.now, open.turn.now]).toEqual([-30, -16])
+    const both = (p: Product) =>
+      [0, 140].map((fold) => {
+        const { turn, lean, right, near } = shown(set(p, a, { fold }), a).devices.phone
+        return { turn: turn.now, lean: lean?.now, right: right.now, near: near.now }
+      })
+    const moved = both(set(full, a, { phone: { right: 4, near: -2 } }))
+    expect(moved).toMatchObject([
+      { turn: -30, right: 4, near: -2 },
+      { turn: -16, right: 4, near: -2 },
+    ])
+    for (const fold of [0, 140]) {
+      const turned = both(set(set(full, a, { fold }), a, { phone: { turn: 5, right: 1 } }))
+      expect(turned, `${fold}`).toMatchObject([
+        { turn: 5, right: 1 },
+        { turn: 5, right: 1 },
+      ])
+      // Taken back, each layout has it as it came.
+      const back = set(set(full, a, { phone: { turn: 5 }, fold }), a, { phone: { moved: null } })
+      expect(
+        both(back).map((x) => x.turn),
+        `${fold}`,
+      ).toEqual([-30, -16])
+    }
+    const simple = 'mockups/samsung-fold/single'
+    const at90 = (p: Product, fold: number) => shown(set(p, simple, { fold }), simple).devices.phone
+    const leaned = set(full, simple, { phone: { turn: 12 } })
+    expect([at90(leaned, 0), at90(leaned, 150)].map((d) => [d.turn.now, d.lean.now])).toEqual([
+      [12, 8],
+      [12, 8],
+    ])
+  })
+  it('leaves what an older project has in each layout until that phone is moved', () => {
+    const a = 'mockups/samsung-fold/night-fold'
+    const old = asSaved({
+      ...full,
+      documents: {
+        studio: {
+          ...emptyDocument('fold-night'),
+          layers: {
+            'fold-night-open': { phone: { ...NO_EDIT, dx: 0.3, dy: 0, pose: { yaw: 10, pitch: 0, spin: 0 } } },
+          },
+        },
+      },
+    })
+    const spot = (p: Product, fold: number) => {
+      const { turn, right } = shown(set(p, a, { fold }), a).devices.phone
+      return [turn.now, right.now]
+    }
+    expect([spot(old, 0), spot(old, 140)]).toEqual([
+      [-30, 0],
+      [-6, 3],
+    ])
+    const next = set(old, a, { phone: { right: 1 } })
+    expect([spot(next, 0), spot(next, 140)]).toEqual([
+      [-30, 1],
+      [-6, 1],
+    ])
+  })
+  it('keeps a capture for each screen of a phone, whichever layout is on show', () => {
+    const more = project(
+      ...(['android-fold', 'android-fold-open'] as const).flatMap((id) =>
+        [1, 2].map((n) => file(id, { name: `${id} ${n}` })),
+      ),
+    )
+    for (const a of [
+      'mockups/samsung-fold/night-fold',
+      'mockups/samsung-fold/single',
+      'cinematics/samsung-fold/unfold',
+    ]) {
+      const captures = (p: Product) => (Object.values(shown(p, a).devices)[0] as Any).captures
+      expect(captures(more), a).toEqual({ outer: 'android-fold 1', inner: 'android-fold-open 1' })
+      const name = Object.keys(shown(more, a).devices)[0]!
+      let next = set(more, a, { [name]: { screen: 'android-fold 2' } })
+      expect(captures(next), a).toEqual({ outer: 'android-fold 2', inner: 'android-fold-open 1' })
+      next = set(next, a, { [name]: { screen: 'android-fold-open 2' } })
+      for (const fold of [0, 150]) {
+        const there = shown(set(next, a, { fold }), a)
+        expect(captures(set(next, a, { fold })), a).toEqual({ outer: 'android-fold 2', inner: 'android-fold-open 2' })
+        expect(there.devices[name].screen, a).toBe(fold ? 'android-fold-open 2' : 'android-fold 2')
+      }
+    }
+  })
+  it('opens a phone from any angle in a film that does so on camera', () => {
+    const a = 'cinematics/samsung-fold/unfold'
+    const ends = (p: Product) => {
+      const there = inside(p, laidOut(p, at(a)))
+      const { job, issues } = planFilm(there, film('fold-open'), filmDocument(there))
+      const [shot] = job.film.shots
+      const rest = job.film.devices[0]!.fold ?? 180
+      const { from, to } = shot!.moves.phone!
+      return { ends: [rest + (from?.fold ?? 0), rest + (to?.fold ?? 0)], slots: Object.keys(job.slots), issues }
+    }
+    expect(ends(full)).toMatchObject({ ends: [0, 180], slots: ['inner.1', 'inner.2', 'cover.1'] })
+    expect(ends(set(full, a, { fold: 120 })).ends).toEqual([0, 120])
+    // With only its inner screen to show it sets out where that comes on, and says what is missing.
+    const [w, h] = (DEVICES['android-fold'] as Any).screen
+    const inner = ends(project(file('android-fold-open')))
+    expect(inner).toMatchObject({ ends: [91, 180], slots: ['inner.1', 'inner.2'] })
+    expect(inner.issues.map((i) => i.message).join()).toMatch(new RegExp(`starts at 91°.*${w} × ${h}`))
   })
   it('works in simple mockups too', () => {
     const a = 'mockups/samsung-fold/single'

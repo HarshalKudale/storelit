@@ -15,6 +15,7 @@ import {
   type Product,
   type Shape,
   shapeOf,
+  shutOf,
   stands,
 } from '@storelit/schema'
 import type { Template } from '@storelit/templates'
@@ -54,7 +55,9 @@ export function madeForDevice<T>(list: readonly T[], of: (t: T) => Film | Templa
 export function filmOnDevice(product: Product, film: Film, doc: FilmChanges, device: DeviceId): FilmChanges {
   const id = isFor(film, device) ? device : otherOf(device)
   const now = planFilm(product, film, doc).job.film.devices
-  const next = film.devices.filter((d) => choicesAt(d).includes(id) && now.find((n) => n.id === d.id)?.device !== id)
+  // An open one may be there shut, or the other way round.
+  const isThere = (place: string) => shutOf(now.find((n) => n.id === place)!.device) === shutOf(id)
+  const next = film.devices.filter((d) => choicesAt(d).includes(id) && !isThere(d.id))
   if (!next.length) return doc
   const devices = { ...doc.devices }
   for (const { id: place } of next) {
@@ -74,7 +77,7 @@ export function mockupOnDevice(product: Product, kit: Kit, template: Template, d
     doc,
     undefined,
     { device: id },
-    (p) => p.device !== id && canBe(kit, p, id),
+    (p) => shutOf(p.device) !== shutOf(id) && canBe(kit, p, id),
   )
 }
 /** What else can be in a place: in a mockup devices of the same size, in a store's picture all of its kind. */
@@ -237,15 +240,18 @@ export function withDevices(
       edits[key] = rest
       continue
     }
-    const next: LayerEdit = { ...was, ...(before !== undefined && device === now ? { fold: before } : {}) }
+    const next: LayerEdit = {
+      ...was,
+      ...(before !== undefined && shutOf(device) === shutOf(now) ? { fold: before } : {}),
+    }
     if (to.device) {
       next.device = to.device
       if (!next.pose) next.pose = poseFor(layer, to.device)
     }
     const angles = anglesOf(device)
     if (to.fold !== undefined) {
-      // In a kit with pictures of both screens, each keeps to the angles at which its own is on.
-      if (angles && to.fold >= angles[0] && to.fold <= angles[1]) next.fold = to.fold
+      // In a kit with pictures of both screens, each keeps to the angles at which its own is on. A mockup has any.
+      if (angles && (kit.id === MOCKUPS.id || (to.fold >= angles[0] && to.fold <= angles[1]))) next.fold = to.fold
       else if (!to.device) continue
     }
     edits[key] = next

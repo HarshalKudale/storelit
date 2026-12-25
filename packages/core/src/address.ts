@@ -6,7 +6,7 @@
  * them, which goes on counting for every device that has none of its own. Everything else in the core knows one set for
  * each preset, so `inside` gives it the product with the set of one device in that place, and `outside` puts it back.
  */
-import { allFilms, CINEMATICS, type Film, STUDIO, scenes } from '@storelit/films'
+import { allFilms, CINEMATICS, type Film, NOT_MOVED, STUDIO, scenes } from '@storelit/films'
 import { MOCKUPS } from '@storelit/kits'
 import {
   DEVICE_IDS,
@@ -15,17 +15,18 @@ import {
   foldingOf,
   isHidden,
   type KitDocument,
-  type LayerEdit,
+  LayerEdit,
   LISTED,
   NO_EDIT,
   type Product,
   publicId,
   shutOf,
+  sideAt,
 } from '@storelit/schema'
 import { type Template, templatesFor } from '@storelit/templates'
 import { hasScreen, isFor, onOther, otherOf, placesOf } from './choose'
 import { alikeIn3d, deviceIn } from './devices'
-import { choicesAt, filmDocument, inFilm, planFilm } from './film'
+import { choicesAt, filmDocument, type Hinge, inFilm, planFilm } from './film'
 import { emptyDocument, plan } from './index'
 import { same } from './merge'
 import { studioDocument } from './studio'
@@ -265,15 +266,21 @@ export function inside(product: Product, at: At): Product {
     const set = setOf(product, made, hasOwn(product, device, made) ? scope(device, made.id) : made.id)
     next = withSet(next, made, made.id, withDeviceIn(made, withoutDevice(made, set), device))
   }
-  return next
+  const both = layoutsOf(at)
+  if (!both) return next
+  // 0.1.0 let a phone in the layout for shut ones open past the angle at which its inner screen comes on.
+  const [shut, open] = [foldsIn(next, both.shut), foldsIn(next, both.open)]
+  const isOpen = Object.values(shut).some((fold) => sideAt(fold) === 'inner')
+  return isOpen && !Object.keys(open).length ? withAngles(next, both.open, shut) : next
 }
 /**
  * The product once what was changed `inside` is kept: for this device alone, and only where it differs from what counts
  * for all. Which preset the project has chosen stays, and so does what the others have. `saved` is one that was made
  * from it there, and is on show instead.
  */
-export function outside(product: Product, at: At, changed: Product, saved?: Made): Product {
+export function outside(product: Product, at: At, inThere: Product, saved?: Made): Product {
   const { device } = at
+  const changed = placedAlike(inside(product, at), inThere, at.made)
   const { filmId } = product.cinematics
   const documents = { ...changed.documents }
   for (const place of [MOCKUPS.id, STUDIO]) {
@@ -296,17 +303,25 @@ export function outside(product: Product, at: At, changed: Product, saved?: Made
 /** Changes to nothing are a set too, where there are some that count for all. */
 const MARK = (made: Made): Set_ => ({ [isFilm(made) ? 'film.theme' : 'theme']: { '': {} } })
 
-/** From this angle on, a folding phone has its inner screen on. */
-export const OPENS = 90
 /**
- * The layout of a pair that is on show on a foldable: the one for the angle it was given last, or else the one that has
- * a capture. Any other preset is itself.
+ * The layout of a pair that is on show on a foldable. The one for open phones is there as soon as any phone in the picture
+ * has its inner screen on. Before anyone opened or shut one, it is the one that has a capture. Any other preset is itself.
  */
 export function laidOut(product: Product, at: At): At {
   const both = layoutsOf(at)
-  if (!both || at.device === SETS) return at
-  const angle = angleOf(product, at.device, both.shut)
-  return angle === undefined ? comesAs(product, at) : { ...at, made: angle < OPENS ? both.shut : both.open }
+  if (!both) return at
+  const { device } = at
+  const { shut } = both
+  const own = device !== SETS && hasOwn(product, device, shut) ? scope(device, shut.id) : shut.id
+  const angles = foldsIn(product, shut, own)
+  return Object.keys(angles).length ? { ...at, made: layoutFor(shut, angles) } : comesAs(product, at)
+}
+/** Of a preset with a layout for each screen, the one for phones that are so far open. */
+export function layoutFor(made: Made, angles: Record<string, number>): Made {
+  const twin = twinOf(made)
+  if (!twin) return made
+  const isOpen = Object.values(angles).some((fold) => sideAt(fold) === 'inner')
+  return isOpen === isOpenOne(made) ? made : twin
 }
 /** The one that it comes in, before anybody opened or shut it. */
 export function comesAs(product: Product, at: At): At {
@@ -317,14 +332,139 @@ export function comesAs(product: Product, at: At): At {
 }
 function layoutsOf({ device, made }: At) {
   const twin = twinOf(made)
-  if (!twin || device === SETS || !foldingOf(device)) return undefined
+  if (!twin || (device !== SETS && !foldingOf(device))) return undefined
   return isOpenOne(made) ? { shut: twin, open: made } : { shut: made, open: twin }
 }
-/** How far a foldable was opened in a preset. Kept with the shut layout, whose screen could be on at any such angle. */
-function angleOf(product: Product, device: DeviceId, shut: Made): number | undefined {
-  const set = setOf(product, shut, scope(device, shut.id))
-  const all = isFilm(shut) ? set['film.devices'] : (set.layers?.[''] as Bag | undefined)
-  return Object.values(all ?? {}).flatMap((v) => (v as { fold?: number }).fold ?? [])[0]
+/** How far someone opened each folding phone of a preset, by the key of its changes there. Both layouts hold all of them. */
+function foldsIn(product: Product, made: Made, id: string = made.id): Record<string, number> {
+  const set = setOf(product, made, id)
+  const all = isFilm(made) ? set['film.devices'] : (set.layers?.[''] as Bag | undefined)
+  return Object.fromEntries(
+    Object.entries(all ?? {}).flatMap(([key, v]) => {
+      const { fold } = v as { fold?: number }
+      return fold === undefined ? [] : [[key.replace(/@$/, ''), fold] as const]
+    }),
+  )
+}
+/** The product with its folding phones that far open in one layout. */
+export function withAngles(product: Product, made: Made, angles: Record<string, number>): Product {
+  if (isFilm(made)) {
+    const devices = { ...product.cinematics.devices }
+    for (const { id } of made.devices)
+      if (id in angles) devices[inFilm(made, id)] = { ...devices[inFilm(made, id)], fold: angles[id]! }
+    return { ...product, cinematics: { ...product.cinematics, devices } }
+  }
+  const doc = product.documents[MOCKUPS.id] ?? emptyDocument(made.id)
+  const edits = { ...doc.layers[made.id] }
+  for (const { key } of devicesIn(made))
+    if (key in angles) edits[key] = { ...NO_EDIT, ...edits[key], fold: angles[key]! }
+  const next = { ...doc, layers: { ...doc.layers, [made.id]: edits } }
+  return { ...product, documents: { ...product.documents, [MOCKUPS.id]: next } }
+}
+/** How far each folding phone of a preset is open and can go, by the key of its changes. The product is one from `inside`. */
+export function hingesIn(product: Product, { kit, made }: Pick<At, 'kit' | 'made'>): Record<string, Hinge> {
+  if (isFilm(made))
+    return planFilm(product, made, kit === CINEMATICS ? filmDocument(product) : studioDocument(product)).hinges
+  const doc = product.documents[MOCKUPS.id] ?? emptyDocument(made.id)
+  return Object.fromEntries(
+    plan(product, MOCKUPS, made, doc).artifacts.flatMap((a) =>
+      a.scenes.flatMap((s) => Object.entries(s.hinges ?? {}).map(([id, hinge]) => [`${s.job.key}/${id}`, hinge])),
+    ),
+  )
+}
+
+/** Where a device of a preset stands: how far each number is from where the layout has it. */
+type Spot = Record<string, number>
+interface Placing {
+  keys: (made: Made) => string[]
+  /** The angles it has in a layout before anyone changed them. */
+  base: (made: Made, key: string) => Spot
+  read: (product: Product, made: Made, key: string) => Spot | undefined
+  write: (product: Product, made: Made, key: string, spot: Spot | undefined) => Product
+}
+const IN_SCENE: Placing = {
+  keys: (made) => (made as Film).devices.map((d) => d.id),
+  base(made, key) {
+    const { place, moved = NOT_MOVED } = (made as Film).devices.find((d) => d.id === key)!
+    return { turn: place.yaw + moved.turn, lean: place.pitch + moved.lean }
+  },
+  read(product, made, key) {
+    const edit = product.documents[STUDIO]?.layers[made.id]?.[key]
+    return edit && { right: edit.dx, near: edit.dy, turn: edit.pose?.yaw ?? 0, lean: edit.pose?.pitch ?? 0 }
+  },
+  write(product, made, key, spot) {
+    const doc = product.documents[STUDIO] ?? emptyDocument('')
+    const { [key]: _, ...rest } = doc.layers[made.id] ?? {}
+    const { right = 0, near = 0, turn = 0, lean = 0 } = spot ?? {}
+    const pose = turn || lean ? { pose: { yaw: turn, pitch: lean, spin: 0 } } : {}
+    const edit = right || near || turn || lean ? { [key]: LayerEdit.parse({ dx: right, dy: near, ...pose }) } : {}
+    const layers = { ...doc.layers, [made.id]: { ...rest, ...edit } }
+    return { ...product, documents: { ...product.documents, [STUDIO]: { ...doc, layers } } }
+  },
+}
+const ANGLES = ['yaw', 'pitch', 'spin'] as const
+function poseIn(made: Made, key: string) {
+  const { pose } = devicesIn(made as Template).find((d) => d.key === key)!.layer
+  return { yaw: pose?.yaw ?? 0, pitch: pose?.pitch ?? 0, spin: pose?.spin ?? 0 }
+}
+const IN_PICTURE: Placing = {
+  keys: (made) => devicesIn(made as Template).map(({ key }) => key),
+  base: poseIn,
+  read(product, made, key) {
+    const edit = product.documents[MOCKUPS.id]?.layers[made.id]?.[key]
+    if (!edit) return undefined
+    const base = poseIn(made, key)
+    const { dx, dy, rotation, pose } = edit
+    const turned = pose ? Object.fromEntries(ANGLES.map((a) => [a, pose[a] - base[a]])) : {}
+    const spot = { dx, dy, rotation, scale: edit.scale - 1, yaw: 0, pitch: 0, spin: 0, ...turned }
+    // Drawn flat on purpose, which has no angles.
+    return pose === null ? { ...spot, flat: 1 } : spot
+  },
+  write(product, made, key, spot) {
+    const doc = product.documents[MOCKUPS.id] ?? emptyDocument(made.id)
+    const base = poseIn(made, key)
+    const { pose: _, ...edit } = { ...NO_EDIT, ...doc.layers[made.id]?.[key] }
+    const { dx = 0, dy = 0, rotation = 0, scale = 0, flat } = spot ?? {}
+    const isTurned = ANGLES.some((a) => spot?.[a])
+    const angle = (a: (typeof ANGLES)[number]) => base[a] + (spot?.[a] ?? 0)
+    const pose = { yaw: angle('yaw'), pitch: angle('pitch'), spin: angle('spin') }
+    const next: LayerEdit = {
+      ...edit,
+      dx,
+      dy,
+      rotation,
+      scale: scale + 1,
+      ...(flat ? { pose: null } : isTurned ? { pose } : {}),
+    }
+    const layers = { ...doc.layers, [made.id]: { ...doc.layers[made.id], [key]: next } }
+    return { ...product, documents: { ...product.documents, [MOCKUPS.id]: { ...doc, layers } } }
+  },
+}
+const tidy = (n: number) => Math.round(n * 1e4) / 1e4 || 0
+/**
+ * The product once what was changed about where a device stands counts in both layouts of a preset: a folding phone has
+ * one position. An angle that someone set is the same number in both, though each layout turns a phone its own way until
+ * then. What nobody touched this time stays as each layout has it.
+ */
+function placedAlike(before: Product, after: Product, made: Made): Product {
+  const twin = twinOf(made)
+  if (!twin || (isFilm(made) && !made.kit)) return after
+  const { keys, read, write, base } = isFilm(made) ? IN_SCENE : IN_PICTURE
+  const none = (spot: Spot | undefined) => !spot || Object.values(spot).every((n) => !n)
+  let next = after
+  for (const key of keys(made)) {
+    const [was, now, there] = [read(before, made, key), read(after, made, key), read(after, twin, key)]
+    const changed = [...new Set([...Object.keys(was ?? {}), ...Object.keys(now ?? {})])].filter(
+      (part) => tidy(was?.[part] ?? 0) !== tidy(now?.[part] ?? 0),
+    )
+    // Where the other one was changed as well, that was on purpose.
+    if (!changed.length || !same(read(before, twin, key), there)) continue
+    const [here, over] = [base(made, key), base(twin, key)]
+    const spot = { ...there }
+    for (const part of changed) spot[part] = tidy((now?.[part] ?? 0) + (here[part] ?? 0) - (over[part] ?? 0))
+    next = write(next, twin, key, none(now) ? undefined : spot)
+  }
+  return next
 }
 /** Why a preset cannot be exported on a device yet. */
 export function missingAt(product: Product, at: At): string | undefined {

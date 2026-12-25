@@ -178,7 +178,7 @@ export function KeepTemplate({
         // The changes now live in the new template, so the old one goes back to how it came.
         change(
           (d) => {
-            const kept = kit.id === MOCKUPS.id ? withPlacesOf(d, template.id, id) : d
+            const kept = kit.id === MOCKUPS.id ? withPlacesOf(d, template, id) : d
             return { ...withoutChanges(kept, template.id), templateId: id }
           },
           undefined,
