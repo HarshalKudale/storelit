@@ -114,12 +114,15 @@ async function sheet(page: Page, { kit, id }: { kit: string; id: string }) {
         .map((k, i) => [k, i % 2 ? 'Go' : 'Everything you planned for this week, together']),
     )
     files.forEach((f, i) => {
-      if (f.asset.kind !== 'logo')
+      if (f.asset.kind === 'screenshot')
         urls[f.asset.hash] = flat(i % 2 ? '#ffffff' : '#0a0a0a', f.asset.width, f.asset.height)
     })
   }
   if (shape) {
-    const assets = product.assets.map((a) => {
+    // A piece belongs to its capture as it was.
+    const assets = product.assets
+      .filter((a) => a.kind !== 'art')
+      .map((a) => {
       if (a.kind === 'logo') return a
       const [width, height] = SHAPES[shape][kindOf(a.name)]
       urls[a.hash] = awkward ? flat('#ffffff', width, height) : `fit:${urls[a.hash]}:${width}:${height}`

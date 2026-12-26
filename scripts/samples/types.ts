@@ -19,6 +19,8 @@ export interface Sample {
   }[]
   /** The same for a folding phone, whose files have a folder of their own: fixtures/folding/. */
   folding?: Sample['sets']
+  /** Parts of the interface to lift off a screen: the screen, and words inside the card that is meant. */
+  pieces: [string, string][]
   /** Headline and subline for each slot. */
   texts: [string, string][]
 }

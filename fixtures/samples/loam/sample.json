@@ -19,6 +19,138 @@
     "phone-7-guide.png",
     "phone-8-rooms.png"
   ],
+  "pieces": [
+    {
+      "file": "piece-phone-1-1.png",
+      "from": "phone-1-today",
+      "at": [
+        0.05556,
+        0.44333,
+        0.88889,
+        0.1075
+      ]
+    },
+    {
+      "file": "piece-phone-1-2.png",
+      "from": "phone-1-today",
+      "at": [
+        0.05556,
+        0.17333,
+        0.88889,
+        0.21
+      ]
+    },
+    {
+      "file": "piece-phone-2-1.png",
+      "from": "phone-2-plants",
+      "at": [
+        0.51667,
+        0.16625,
+        0.42778,
+        0.225
+      ]
+    },
+    {
+      "file": "piece-phone-2-2.png",
+      "from": "phone-2-plants",
+      "at": [
+        0.05556,
+        0.40625,
+        0.42778,
+        0.225
+      ]
+    },
+    {
+      "file": "piece-phone-3-1.png",
+      "from": "phone-3-detail",
+      "at": [
+        0.05556,
+        0.72875,
+        0.88889,
+        0.1125
+      ]
+    },
+    {
+      "file": "piece-phone-3-2.png",
+      "from": "phone-3-detail",
+      "at": [
+        0.05556,
+        0.59625,
+        0.27778,
+        0.1125
+      ]
+    },
+    {
+      "file": "piece-phone-4-1.png",
+      "from": "phone-4-calendar",
+      "at": [
+        0.05556,
+        0.565,
+        0.88889,
+        0.1075
+      ]
+    },
+    {
+      "file": "piece-phone-5-1.png",
+      "from": "phone-5-light",
+      "at": [
+        0.36111,
+        0.61667,
+        0.27778,
+        0.15417
+      ]
+    },
+    {
+      "file": "piece-phone-6-1.png",
+      "from": "phone-6-journal",
+      "at": [
+        0.05556,
+        0.44375,
+        0.88889,
+        0.13
+      ]
+    },
+    {
+      "file": "piece-phone-6-2.png",
+      "from": "phone-6-journal",
+      "at": [
+        0.05556,
+        0.1125,
+        0.88889,
+        0.31875
+      ]
+    },
+    {
+      "file": "piece-phone-7-1.png",
+      "from": "phone-7-guide",
+      "at": [
+        0.05556,
+        0.89208,
+        0.88889,
+        0.06375
+      ]
+    },
+    {
+      "file": "piece-phone-8-1.png",
+      "from": "phone-8-rooms",
+      "at": [
+        0.05556,
+        0.1125,
+        0.88889,
+        0.1775
+      ]
+    },
+    {
+      "file": "piece-phone-8-2.png",
+      "from": "phone-8-rooms",
+      "at": [
+        0.05556,
+        0.69,
+        0.88889,
+        0.1775
+      ]
+    }
+  ],
   "texts": [
     {
       "headline": "Know who needs water today",

@@ -20,6 +20,128 @@
     "desktop-7-night.png",
     "desktop-8-settings.png"
   ],
+  "pieces": [
+    {
+      "file": "piece-desktop-1-1.png",
+      "from": "desktop-1-article",
+      "at": [
+        0.73945,
+        0.13312,
+        0.23945,
+        0.14
+      ]
+    },
+    {
+      "file": "piece-desktop-1-2.png",
+      "from": "desktop-1-article",
+      "at": [
+        0.73945,
+        0.29125,
+        0.23945,
+        0.07125
+      ]
+    },
+    {
+      "file": "piece-desktop-2-1.png",
+      "from": "desktop-2-library",
+      "at": [
+        0.4875,
+        0.13687,
+        0.23164,
+        0.34937
+      ]
+    },
+    {
+      "file": "piece-desktop-2-2.png",
+      "from": "desktop-2-library",
+      "at": [
+        0.4875,
+        0.51438,
+        0.23164,
+        0.32
+      ]
+    },
+    {
+      "file": "piece-desktop-3-1.png",
+      "from": "desktop-3-search",
+      "at": [
+        0.23828,
+        0.4475,
+        0.73047,
+        0.12625
+      ]
+    },
+    {
+      "file": "piece-desktop-4-1.png",
+      "from": "desktop-4-notes",
+      "at": [
+        0.55273,
+        0.2175,
+        0.40039,
+        0.10938
+      ]
+    },
+    {
+      "file": "piece-desktop-5-1.png",
+      "from": "desktop-5-export",
+      "at": [
+        0.23828,
+        0.12812,
+        0.30781,
+        0.12562
+      ]
+    },
+    {
+      "file": "piece-desktop-6-1.png",
+      "from": "desktop-6-reading",
+      "at": [
+        0.23828,
+        0.12812,
+        0.2332,
+        0.15875
+      ]
+    },
+    {
+      "file": "piece-desktop-6-2.png",
+      "from": "desktop-6-reading",
+      "at": [
+        0.73555,
+        0.12812,
+        0.2332,
+        0.15875
+      ]
+    },
+    {
+      "file": "piece-desktop-7-1.png",
+      "from": "desktop-7-night",
+      "at": [
+        0.73945,
+        0.13312,
+        0.23945,
+        0.14
+      ]
+    },
+    {
+      "file": "piece-desktop-8-1.png",
+      "from": "desktop-8-settings",
+      "at": [
+        0.23828,
+        0.59313,
+        0.73047,
+        0.19312
+      ]
+    },
+    {
+      "file": "piece-desktop-8-2.png",
+      "from": "desktop-8-settings",
+      "at": [
+        0.23828,
+        0.12812,
+        0.35664,
+        0.43688
+      ]
+    }
+  ],
   "texts": [
     {
       "headline": "Mark any page",

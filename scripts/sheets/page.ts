@@ -4,7 +4,7 @@ import { fontReady } from '../../apps/web/src/worker/fonts.ts'
 import { emptyDocument, plan } from '../../packages/core/src/index.ts'
 import { encodePng } from '../../packages/export/src/png.ts'
 import { kitById, validateFile } from '../../packages/kits/src/index.ts'
-import { renderScene } from '../../packages/render/src/index.ts'
+import { renderScene, sceneryLoader } from '../../packages/render/src/index.ts'
 import { loadModels } from '../../packages/render/src/models.ts'
 import { solidDrawer } from '../../packages/render/src/solid.ts'
 import type { KitDocument, Product } from '../../packages/schema/src/index.ts'
@@ -12,6 +12,7 @@ import { fontId, templates } from '../../packages/templates/src/index.ts'
 
 const solid = solidDrawer()
 await loadModels(async (id) => (await fetch(`/packages/render/models/${id}.glb`)).arrayBuffer())
+const scenery = sceneryLoader(async (file) => (await fetch(`/packages/render/sets/${file}`)).blob())
 const images = new Map<string, Promise<ImageBitmap>>()
 async function make(url: string) {
   const [scheme, colour, w, h] = url.split(':')
@@ -82,7 +83,9 @@ async function draw(input: SheetInput) {
       await fontReady(fontId(job.theme.font))
       const wide = job.frame.width > job.frame.height
       const width = artifact.role === 'icon' ? Math.min(128, job.frame.width) : wide ? input.size * 2 : input.size
-      const { canvas, report } = renderScene(job, { screens, logo }, 1, { solid })
+      const art: Record<string, ImageBitmap> = {}
+      for (const [layer, hash] of Object.entries(job.art ?? {})) art[layer] = await load(input.urls[hash]!)
+      const { canvas, report } = renderScene(job, { screens, logo, art, scenery: await scenery(job, 1) }, 1, { solid })
       const note = (m: string) => problems.push(`${job.key}: ${m}`)
       for (const e of report.errors) note(`error: ${e}`)
       for (const w of report.warnings) note(`warning: ${w}`)

@@ -13,6 +13,11 @@ def front(*things):
     return things
 
 
+def stands(x, y, blur, strength, floor):
+    """The shadow that a device throws here, for the app: where its far end falls, how soft and how dark it is."""
+    return {"x": x, "y": y, "blur": blur, "strength": strength, "floor": floor}
+
+
 def circle(x, z, r, n=192):
     t = np.linspace(0, 2 * math.pi, n + 1)[:-1]
     return np.stack((x + r * np.cos(t), z + r * np.sin(t)), 1)
@@ -20,7 +25,7 @@ def circle(x, z, r, n=192):
 
 def dunes():
     """Sand to the horizon under a large, low sun."""
-    v = s.View(W, H, 9)
+    v = s.View(W, H, 9, foot=0.26, cast=stands(0.75, -0.1, 0.03, 0.42, True))
     n = s.Noise(3)
     s.sky(0.5)
     s.sun(-68, 17, 4.0, 1.6)
@@ -72,7 +77,7 @@ def dunes():
 
 def atrium():
     """Plaster rooms in afternoon sun: steps, arches, columns and balls."""
-    v = s.View(W, H, 9)
+    v = s.View(W, H, 9, foot=0.22, cast=stands(0.6, -0.1, 0.02, 0.45, True))
     s.sky(0.42)
     s.sun(-52, 34, 3.6, 0.9)
     plaster = lambda mix, scale=26: s.paint(mix, rough=0.95, bump=(scale, 0.16, 6))
@@ -126,7 +131,7 @@ def atrium():
 
 def paper():
     """A country cut out of coloured paper, sheet on sheet."""
-    v = s.View(W, H, 0)
+    v = s.View(W, H, 0, foot=0.12, cast=stands(0.05, 0.05, 0.035, 0.38, False))
     s.sky(0.5)
     s.sun(-38, 48, 3.0, 5)
     fibre = lambda mix: s.paint(mix, rough=1.0, bump=(240, 0.22, 8))
@@ -207,7 +212,7 @@ def paper():
 
 def tabletop():
     """Seen from above: paper, pencils, clips and a cup on a table, in the shade of a branch."""
-    v = s.View(W, H, 0)
+    v = s.View(W, H, 0, foot=0.14, cast=stands(0.045, 0.05, 0.03, 0.42, False))
     s.sky(0.5)
     s.sun(-46, 40, 3.2, 1.4)
     k = np.random.default_rng(4)
@@ -300,7 +305,7 @@ def tabletop():
 
 def nocturne():
     """A dark hall with a polished floor, lit by rings and bars of light."""
-    v = s.View(W, H, 6, bloom=0.55)
+    v = s.View(W, H, 6, bloom=0.55, foot=0.2, cast=stands(0.0, 0.1, 0.05, 0.5, True))
     s.sky(0.03)
     zf = v.z(0.27, 0)
     floor = s.paint({"ground": 0.55}, 0.16, 0.9, bump=(9, 0.02, 3))
@@ -342,7 +347,7 @@ def nocturne():
 
 def balloons():
     """Large soft tubes and balls of shining rubber that wind round what stands between them."""
-    v = s.View(W, H, 6)
+    v = s.View(W, H, 6, foot=0.12, cast=stands(0.12, -0.04, 0.06, 0.3, True))
     s.sky(0.45)
     s.lamp((-3, -7, 7), (3, 0, 0.8), (6, 4), 640)
     s.lamp((11, -5, 5), (5, 0, 0.8), (3, 5), 270)
@@ -374,7 +379,7 @@ def balloons():
 
 def canopy():
     """Large leaves with the sun between them."""
-    v = s.View(W, H, 4)
+    v = s.View(W, H, 4, foot=0.0, cast=stands(0.08, 0.07, 0.05, 0.3, False))
     s.sky(0.42)
     s.sun(-44, 46, 4.2, 1.2)
     v.wall(2.2, s.paint({"ground": 1.0}, bump=(14, 0.1, 5)))
@@ -412,7 +417,7 @@ def canopy():
 
 def lake():
     """A lake without wind, hills behind it and stones in it, under a low sun."""
-    v = s.View(W, H, 4)
+    v = s.View(W, H, 4, foot=0.2, cast=stands(0.05, 0.06, 0.06, 0.28, False))
     s.sky(0.45)
     s.sun(-58, 24, 3.2, 2)
     n = s.Noise(12)
@@ -470,7 +475,7 @@ def lake():
 
 def window():
     """An empty room with the light of a window and the shade of a plant on its wall. The calmest of all."""
-    v = s.View(W, H, 8)
+    v = s.View(W, H, 8, foot=0.26, cast=stands(0.5, -0.07, 0.05, 0.3, True))
     s.sky(0.5)
     s.sun(-40, 27, 3.4, 1.0)
     zf, back = v.z(0.3, 0), 1.6

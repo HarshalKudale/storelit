@@ -103,7 +103,7 @@ def make(name):
             return name, info
         light = light_of(np.concatenate([p.reshape(-1, 6) for _, p in files])[None])
         for n, p in files:
-            save(spread(p) if n.endswith(".front") or not is_set else p, n, light, 62 if is_set else 66)
+            save(spread(p) if n.endswith(".front") or not is_set else p, n, light, 74 if is_set else 76)
         h, w = files[0][1].shape[:2]
         return name, {**info, "width": w, "height": h, "light": light}
 

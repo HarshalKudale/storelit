@@ -27,6 +27,288 @@
     "tablet-7-race.png",
     "tablet-8-year.png"
   ],
+  "pieces": [
+    {
+      "file": "piece-phone-1-1.png",
+      "from": "phone-1-today",
+      "at": [
+        0.05,
+        0.52022,
+        0.9,
+        0.1318
+      ]
+    },
+    {
+      "file": "piece-phone-1-2.png",
+      "from": "phone-1-today",
+      "at": [
+        0.05,
+        0.38633,
+        0.9,
+        0.11925
+      ]
+    },
+    {
+      "file": "piece-phone-2-1.png",
+      "from": "phone-2-route",
+      "at": [
+        0.04091,
+        0.62866,
+        0.91818,
+        0.25418
+      ]
+    },
+    {
+      "file": "piece-phone-3-1.png",
+      "from": "phone-3-splits",
+      "at": [
+        0.05,
+        0.67922,
+        0.9,
+        0.19561
+      ]
+    },
+    {
+      "file": "piece-phone-3-2.png",
+      "from": "phone-3-splits",
+      "at": [
+        0.05,
+        0.16039,
+        0.9,
+        0.10356
+      ]
+    },
+    {
+      "file": "piece-phone-4-1.png",
+      "from": "phone-4-plan",
+      "at": [
+        0.05,
+        0.16039,
+        0.9,
+        0.14017
+      ]
+    },
+    {
+      "file": "piece-phone-5-1.png",
+      "from": "phone-5-live",
+      "at": [
+        0.05,
+        0.48013,
+        0.9,
+        0.13215
+      ]
+    },
+    {
+      "file": "piece-phone-5-2.png",
+      "from": "phone-5-live",
+      "at": [
+        0.05,
+        0.62692,
+        0.9,
+        0.11402
+      ]
+    },
+    {
+      "file": "piece-phone-6-1.png",
+      "from": "phone-6-shoes",
+      "at": [
+        0.05,
+        0.35181,
+        0.9,
+        0.17678
+      ]
+    },
+    {
+      "file": "piece-phone-6-2.png",
+      "from": "phone-6-shoes",
+      "at": [
+        0.05,
+        0.16039,
+        0.9,
+        0.17678
+      ]
+    },
+    {
+      "file": "piece-phone-7-1.png",
+      "from": "phone-7-race",
+      "at": [
+        0.05,
+        0.16039,
+        0.9,
+        0.19979
+      ]
+    },
+    {
+      "file": "piece-phone-7-2.png",
+      "from": "phone-7-race",
+      "at": [
+        0.05,
+        0.60879,
+        0.9,
+        0.20711
+      ]
+    },
+    {
+      "file": "piece-phone-8-1.png",
+      "from": "phone-8-year",
+      "at": [
+        0.05,
+        0.12134,
+        0.9,
+        0.16527
+      ]
+    },
+    {
+      "file": "piece-phone-8-2.png",
+      "from": "phone-8-year",
+      "at": [
+        0.05,
+        0.81904,
+        0.9,
+        0.08577
+      ]
+    },
+    {
+      "file": "piece-tablet-1-1.png",
+      "from": "tablet-1-today",
+      "at": [
+        0.14486,
+        0.56541,
+        0.3939,
+        0.12972
+      ]
+    },
+    {
+      "file": "piece-tablet-1-2.png",
+      "from": "tablet-1-today",
+      "at": [
+        0.14486,
+        0.41969,
+        0.3939,
+        0.12827
+      ]
+    },
+    {
+      "file": "piece-tablet-2-1.png",
+      "from": "tablet-2-route",
+      "at": [
+        0.13808,
+        0.64208,
+        0.72335,
+        0.24927
+      ]
+    },
+    {
+      "file": "piece-tablet-3-1.png",
+      "from": "tablet-3-splits",
+      "at": [
+        0.56202,
+        0.32594,
+        0.3939,
+        0.18895
+      ]
+    },
+    {
+      "file": "piece-tablet-3-2.png",
+      "from": "tablet-3-splits",
+      "at": [
+        0.14486,
+        0.19876,
+        0.81153,
+        0.10974
+      ]
+    },
+    {
+      "file": "piece-tablet-4-1.png",
+      "from": "tablet-4-plan",
+      "at": [
+        0.14486,
+        0.19876,
+        0.3939,
+        0.13772
+      ]
+    },
+    {
+      "file": "piece-tablet-5-1.png",
+      "from": "tablet-5-live",
+      "at": [
+        0.56202,
+        0.34375,
+        0.3939,
+        0.13009
+      ]
+    },
+    {
+      "file": "piece-tablet-5-2.png",
+      "from": "tablet-5-live",
+      "at": [
+        0.56202,
+        0.49128,
+        0.3939,
+        0.11337
+      ]
+    },
+    {
+      "file": "piece-tablet-6-1.png",
+      "from": "tablet-6-shoes",
+      "at": [
+        0.14486,
+        0.39353,
+        0.3939,
+        0.17769
+      ]
+    },
+    {
+      "file": "piece-tablet-6-2.png",
+      "from": "tablet-6-shoes",
+      "at": [
+        0.14486,
+        0.19876,
+        0.3939,
+        0.17769
+      ]
+    },
+    {
+      "file": "piece-tablet-7-1.png",
+      "from": "tablet-7-race",
+      "at": [
+        0.14486,
+        0.19876,
+        0.81153,
+        0.18496
+      ]
+    },
+    {
+      "file": "piece-tablet-7-2.png",
+      "from": "tablet-7-race",
+      "at": [
+        0.56202,
+        0.40116,
+        0.3939,
+        0.19949
+      ]
+    },
+    {
+      "file": "piece-tablet-8-1.png",
+      "from": "tablet-8-year",
+      "at": [
+        0.14486,
+        0.14717,
+        0.81153,
+        0.16097
+      ]
+    },
+    {
+      "file": "piece-tablet-8-2.png",
+      "from": "tablet-8-year",
+      "at": [
+        0.56202,
+        0.5814,
+        0.3939,
+        0.09339
+      ]
+    }
+  ],
   "texts": [
     {
       "headline": "Wake up to a plan",
