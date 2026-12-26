@@ -14,6 +14,7 @@ import { encodePng } from '@storelit/export'
 import { FORMATS, type FormatId, PICTURES } from '@storelit/films'
 import type { Product } from '@storelit/schema'
 import { api, call } from './api'
+import { type Box, cutOut } from './cut'
 import { brandColours, inspect } from './ingest'
 import { svgRemark } from './svg'
 import { exportFilm, exportStill, timeOf, tryPicture } from './ui/exportFilm'
@@ -35,6 +36,7 @@ export interface SheetRow {
 export type Task =
   | { do: 'able' }
   | { do: 'inspect'; file: string; name: string; mime: string; logo: boolean }
+  | { do: 'cut'; file: string; mime: string; box: Box; round?: number }
   | { do: 'kit'; product: Product; folder: string; kit: string; plan: Plan }
   | { do: 'film'; product: Product; folder: string; planned: PlannedFilm; still?: { format: FormatId; frame: number } }
   | {
@@ -86,6 +88,15 @@ const LIGHTER = [
   [0.4, 0.45],
   [0.25, 0.4],
 ] as const
+async function inBase64(file: Blob) {
+  const url = await new Promise<string>((done, fail) => {
+    const reader = new FileReader()
+    reader.onload = () => done(reader.result as string)
+    reader.onerror = () => fail(reader.error)
+    reader.readAsDataURL(file)
+  })
+  return url.slice(url.indexOf(',') + 1)
+}
 /**
  * A sheet as pictures an agent can look at, cut between rows, each as JPEG in base64, together at most `most` characters
  * long. They are only looked at: files are always written by our own PNG writer.
@@ -114,17 +125,7 @@ async function viewsOf(sheet: OffscreenCanvas, rows: { y: number; height: number
     )
     if (files.reduce((n, f) => n + Math.ceil(f.size / 3) * 4, 0) <= most) break
   }
-  return Promise.all(
-    files.map(async (file) => {
-      const url = await new Promise<string>((done, fail) => {
-        const reader = new FileReader()
-        reader.onload = () => done(reader.result as string)
-        reader.onerror = () => fail(reader.error)
-        reader.readAsDataURL(file)
-      })
-      return url.slice(url.indexOf(',') + 1)
-    }),
-  )
+  return Promise.all(files.map(inBase64))
 }
 
 /** Pictures in rows, each with its name above, to look at before exporting. */
@@ -219,6 +220,11 @@ async function work(task: Task): Promise<unknown> {
       remark,
       ...(logo && task.mime.startsWith('image/') ? { colours: await brandColours(file) } : {}),
     }
+  }
+  if (task.do === 'cut') {
+    const file = new Blob([await (await call(`agent/file/${task.file}`)).blob()], { type: task.mime })
+    const { png, ...found } = await cutOut(file, task.box, task.round)
+    return { ...found, png: await inBase64(new Blob([png as BlobPart])) }
   }
   if (task.do === 'kit') return exportKit(task.product, task.kit, task.plan, task.folder)
   if (task.do === 'sheet') return sheet(task.product, task.name, task.rows, task.most)

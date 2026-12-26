@@ -57,6 +57,7 @@ import {
   type StageId,
   sceneOf,
   shapeOfAsset,
+  piecesOf,
   slugOf,
   stuckInWords,
   templateOf,
@@ -96,6 +97,7 @@ import {
   deviceNamed,
   FILE_NAMES,
   foldingOf,
+  isCapture,
   isHidden,
   LISTED,
   OPENS,
@@ -104,7 +106,7 @@ import {
   shutOf,
   typeOfFile,
 } from '@storelit/schema'
-import { FONTS, type Template } from '@storelit/templates'
+import { FONTS, SCENERY, type Scenery, type Template } from '@storelit/templates'
 import { version } from '../../../package.json'
 import { type Hidden, openHidden } from './browser'
 import { createStore, Fail, type Store } from './store'
@@ -116,12 +118,37 @@ export const SKILL = Object.fromEntries(
   ).map(([path, text]) => [basename(path), text]),
 )
 
+/** What can be photographed in a template, for whoever writes one. */
+const sceneryLines = (kind: Scenery['kind']) =>
+  (Object.entries(SCENERY) as [string, Scenery][])
+    .filter(([, s]) => s.kind === kind)
+    .map(([id, s]) => ({
+      id,
+      about: s.about,
+      ...(kind === 'set'
+        ? {
+            size: `${s.wide} wide, ${s.high} high${s.front ? ', with a front part' : ''}`,
+            foot: `devices stand ${s.foot} above its lower edge`,
+            cast: `cast ${JSON.stringify(s.cast)}`,
+          }
+        : { size: `${s.wide} : ${s.high}` }),
+    }))
+/** Pieces that were cut from a capture, by its name. */
+const piecesOfName = (product: Product, name: string) => {
+  const capture = product.assets.find((a) => a.name === name && isCapture(a))
+  return capture ? piecesOf(product, capture.id).map((a) => a.name) : []
+}
+
 const HELP = `storelit                            Open the editor.
 
 Projects
   create <name> --type <id>...      Make a project. --tagline <words>, --folder <path>
-  add <project> <file|folder>...    Bring in captures, recordings and a logo. --platform android|ios, --as logo|screenshot|recording,
-                                   --device <id> for the device they are for, when their size does not say it
+  add <project> <file|folder>...    Bring in captures, recordings and a logo. --platform android|ios, --as logo|screenshot|recording|art,
+                                   --device <id> for the device they are for, when their size does not say it.
+                                   "art" is the product's own material, such as an illustration or an icon, for templates
+                                   that place it by its name.
+  cut <project> <capture> <x,y,w,h>...  Lift cards or buttons off a capture, in its pixels, for templates that show them larger
+                                   above their place. Round corners are found; --round <pixels> says how round. --name <name>
   open <folder>                     Put a project folder from elsewhere on the list.
   copy <project>                    A second project beside it, with the same files and settings.
   show <project> [address]          What is in it and what it can make. With an address, what is there: the presets for
@@ -152,7 +179,7 @@ Making pictures and films
   --fps 24|30|60                    Frames a second.
 
 What there is
-  list projects|types|kits|templates <kit>|films|devices|fonts
+  list projects|types|kits|templates <kit>|films|devices|fonts|sets|things
   template show <kit> <id>          A template's data, to write your own from. "cinematics" shows a film with its camera moves.
   template save <file>              Add your own template, mockup or film: JSON, a JSON file, or -. Its id starts with "my-".
   doctor                            Which browser draws, and what it can do.
@@ -170,6 +197,8 @@ const OPTIONS = {
   folder: { type: 'string' },
   platform: { type: 'string' },
   as: { type: 'string' },
+  round: { type: 'string' },
+  name: { type: 'string' },
   device: { type: 'string' },
   all: { type: 'boolean' },
   template: { type: 'string' },
@@ -551,7 +580,7 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
       const platform = o.platform === undefined ? undefined : one('platform', o.platform, AssetPlatform.options)
       if (o.device !== undefined && !deviceNamed(o.device))
         stop(`There is no device "${o.device}". There are: ${LISTED.map(publicId).join(', ')}.`)
-      const as = o.as === undefined ? undefined : one('kind', o.as, ['logo', 'screenshot', 'recording'] as const)
+      const as = o.as === undefined ? undefined : one('kind', o.as, ['logo', 'screenshot', 'recording', 'art'] as const)
       const paths: string[] = []
       for (const given of rest.slice(1)) {
         const path = resolve(given)
@@ -589,7 +618,7 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
             id: randomUUID(),
             ...seen,
             kind,
-            ...(platform && kind !== 'logo' ? { platform } : {}),
+            ...(platform && kind !== 'logo' && kind !== 'art' ? { platform } : {}),
             ...(await store.addAsset(id, extension, data)),
             name,
             mime,
@@ -599,7 +628,7 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
           await change(id, (p) => {
             const next = withAsset(p, asset, before)
             replaced = next.replaced
-            const shot = next.product.assets.find((a) => a.hash === asset.hash && a.kind !== 'logo')
+            const shot = next.product.assets.find((a) => a.hash === asset.hash && isCapture(a))
             if (o.device && shot) next.product = withDevice(next.product, shot.id, deviceFor(o.device, asset))
             target = next.product.assets.find((a) => a.id === shot?.id)?.device
             // The first logo is the product's, and so is one that was named as such.
@@ -618,6 +647,9 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
             `${replaced ? 'Replaced' : 'Added'} ${name} (${kind}, ${seen.width}×${seen.height}${target ? `, for ${publicId(target)}` : ''})`,
           )
           if (remark) step(`${name}: ${remark}`)
+          const pieces = replaced ? piecesOfName((await store.open(id)).product, name) : []
+          if (pieces.length)
+            step(`${name}: ${pieces.join(', ')} still show the old one. Cut them again from the new one.`)
         } catch (e) {
           problems.push(`${name}: ${e instanceof Error ? e.message : e}`)
         }
@@ -627,13 +659,75 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
         product.types.includes('android') &&
         product.types.includes('ios') &&
         !platform &&
-        added.some((a) => a.kind !== 'logo')
+        added.some((a) => a.kind === 'screenshot' || a.kind === 'recording')
       )
         say('This product has an Android and an iOS app, so captures need --platform to be used in their stores.')
       const s = summary(product, folder)
       give({ added, problems, project: s }, inWords(s))
       for (const p of problems) step(`PROBLEM: ${p}`)
       return problems.length ? 1 : 0
+    }
+    case 'cut': {
+      const { id, folder } = await find(rest[0])
+      const { product: before } = await store.open(id)
+      const captures = before.assets.filter((a) => a.kind === 'screenshot')
+      const capture = known('capture', rest[1] ?? stop('Name a capture of the project.'), captures, (a) => a.name)
+      const boxes = rest.slice(2).map((given) => {
+        const [x, y, w, h, ...more] = given.split(',').map((v) => (v.trim() ? Number(v) : Number.NaN))
+        if (more.length || [x, y, w, h].some((v) => v === undefined || !Number.isFinite(v)))
+          return stop(`"${given}" is not a place. Write x,y,width,height in pixels of the capture, such as 60,420,960,250.`)
+        return { x: x!, y: y!, w: w!, h: h! }
+      })
+      if (!boxes.length) stop(`Say where: x,y,width,height in pixels. ${capture.name} is ${capture.width}×${capture.height}.`)
+      const round = o.round === undefined ? undefined : Number(o.round)
+      if (round !== undefined && !(round >= 0)) stop('--round is a number of pixels.')
+      if (o.name && boxes.length > 1) stop('--name goes with one place at a time.')
+      const page = await browser()
+      const file = await readFile(join(folder, 'assets', capture.file))
+      const made: { name: string; layer: string; size: string; round: number }[] = []
+      for (const box of boxes) {
+        const { png, ...cut } = await page.ask<{
+          png: string
+          width: number
+          height: number
+          round: number
+          at: [number, number, number, number]
+        }>({ do: 'cut', file: page.lend(file), mime: capture.mime, box, round })
+        const stored = await store.addAsset(id, 'png', Buffer.from(png, 'base64'))
+        let name = ''
+        let nth = 0
+        await change(id, (p) => {
+          const bare = (n: string) => n.replace(/\.[a-z0-9]+$/i, '')
+          const taken = new Set(p.assets.map((a) => a.name))
+          let n = 1
+          while (taken.has(`${bare(capture.name)}-piece-${n}.png`)) n++
+          name = o.name ? `${bare(o.name)}.png` : `${bare(capture.name)}-piece-${n}.png`
+          const { width, height, at } = cut
+          const old = p.assets.find((a) => a.kind === 'art' && a.name === name)
+          const piece: Asset = {
+            id: old?.id ?? randomUUID(),
+            kind: 'art',
+            orientation: width > height * 1.05 ? 'landscape' : height > width * 1.05 ? 'portrait' : 'square',
+            ...stored,
+            name,
+            mime: 'image/png',
+            width,
+            height,
+            from: capture.id,
+            at,
+          }
+          const assets = old ? p.assets.map((a) => (a === old ? piece : a)) : [...p.assets, piece]
+          nth = piecesOf({ assets }, capture.id).findIndex((a) => a.id === piece.id) + 1
+          return { ...p, assets }
+        })
+        made.push({ name, layer: nth === 1 ? 'piece.<n>' : `piece.<n>.${nth}`, size: `${cut.width}×${cut.height}`, round: cut.round })
+        step(`Cut ${name} (${cut.width}×${cut.height}, corners ${cut.round})`)
+      }
+      give(
+        { made },
+        `${made.map((m) => `${m.name}: a template shows it as "${m.layer}" where the capture is in "screen.<n>", or by its name.`).join('\n')}`,
+      )
+      return 0
     }
     case 'show': {
       const { id, folder } = await find(rest[0])
@@ -942,6 +1036,8 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
               before: [id, ...(folding ? [folding.open] : [])].filter((old) => old !== publicId(id)),
             }
           }),
+        sets: () => sceneryLines('set'),
+        things: () => sceneryLines('thing'),
         fonts: () => Object.entries(FONTS).map(([id, f]) => ({ id, name: f.name })),
         looks: () =>
           LookId.options.map((id) => ({

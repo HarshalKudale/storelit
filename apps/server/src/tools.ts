@@ -121,14 +121,14 @@ export const tools = (): Tool[] => [
   ),
   tool(
     {
-      what: z.enum(['projects', 'types', 'kits', 'templates', 'films', 'devices', 'fonts', 'looks']),
+      what: z.enum(['projects', 'types', 'kits', 'templates', 'films', 'devices', 'fonts', 'looks', 'sets', 'things']),
       kit: z.enum(KITS).optional().describe('For templates: the kit they belong to'),
     },
     {
       name: 'list',
       title: 'List what there is',
       description:
-        'The projects there are, or what can be chosen: product types, kits with their pictures and sizes, templates of a kit (for "mockups" the mockups), films, devices, fonts, and looks of realistic mockups and films.',
+        'The projects there are, or what can be chosen: product types, kits with their pictures and sizes, templates of a kit (for "mockups" the mockups), films, devices, fonts, looks of realistic mockups and films, and the sets and things that templates of your own can use.',
       reads: true,
       command: ({ what, kit }) => ['list', '--', what, ...(kit ? [kit] : [])],
     },
@@ -156,7 +156,10 @@ export const tools = (): Tool[] => [
       project: Project,
       files: z.array(Path).min(1).describe('Full paths of files or folders'),
       platform: AssetPlatform.optional().describe('If the product has both an Android and an iOS app'),
-      as: z.enum(['logo', 'screenshot', 'recording']).optional().describe('What they are, if guessed wrong'),
+      as: z
+        .enum(['logo', 'screenshot', 'recording', 'art'])
+        .optional()
+        .describe("What they are, if guessed wrong. art is the product's own material, such as an illustration or icon"),
       device: z.string().optional().describe('Id of their device, such as samsung-fold, if their size does not tell'),
     },
     {
@@ -165,6 +168,32 @@ export const tools = (): Tool[] => [
       description:
         "Copies screenshots, recordings and a logo into a project and finds out what each is. A file named like one that is there takes its place. The user's own files are not touched.",
       command: (g) => ['add', ...options(g, 'platform', 'as', 'device'), '--', g.project, ...g.files],
+    },
+  ),
+  tool(
+    {
+      project: Project,
+      capture: z.string().min(1).describe('Name of a capture in the project'),
+      places: z
+        .array(z.tuple([z.number(), z.number(), z.number(), z.number()]))
+        .min(1)
+        .describe('x, y, width and height of each card or button, in pixels of the capture'),
+      round: z.number().nonnegative().optional().describe('How round its corners are, in pixels, if found out wrong'),
+      name: z.string().optional().describe('A name for it, with one place'),
+    },
+    {
+      name: 'cut',
+      title: 'Lift cards off a capture',
+      description:
+        'Makes pictures of parts of a capture, with clean round corners. Templates show them larger, floating above their place on the device: as piece.1 for the first one from the capture in screen.1, piece.1.2 for the second.',
+      command: (g) => [
+        'cut',
+        ...options(g, 'round', 'name'),
+        '--',
+        g.project,
+        g.capture,
+        ...g.places.map((p) => p.join(',')),
+      ],
     },
   ),
   tool(
