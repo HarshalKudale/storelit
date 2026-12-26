@@ -1131,7 +1131,8 @@ export function layOut(design: Design, kit: Kit, scenery: Readonly<Record<string
     if (artifact.role === 'icon') {
       // Icons of an app are its own. Only a shop's thumbnail is a picture.
       if (['gumroad', 'product-hunt'].includes(kit.id))
-        return [scene(artifact, 'thumbnail', 0, emblem(frame(artifact, 0), false))]
+        // An icon without a ground is see-through, and this one may not be.
+        return [{ ground: 'ground', ...scene(artifact, 'thumbnail', 0, emblem(frame(artifact, 0), false)) }]
       const play = kit.id === 'play-store'
       const layer: Loose = play
         ? { id: 'logo', type: 'logo', x: 0.14, y: 0.14, w: 0.72, h: 0.72, radius: 0.22 }

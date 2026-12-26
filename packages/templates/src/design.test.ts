@@ -24,6 +24,12 @@ describe('a design', () => {
       expect(JSON.stringify(d).length, d.id).toBeLessThan(9000)
     }
   })
+  it('leaves no hole in a thumbnail that the store wants without transparency', () => {
+    for (const kit of kits)
+      for (const a of kit.artifacts.filter((a) => a.role === 'icon' && !a.alpha))
+        for (const made of [templateFrom(design(), kit), ...templates.filter((t) => t.kit === kit.id)])
+          for (const s of made.artifacts[a.id]!) expect(s.ground, `${kit.id}/${made.id}/${a.id}`).toBeTruthy()
+  })
   it('shows each picture its own piece of a row, which goes on in the next one', () => {
     const line = { type: 'shape', shape: 'rect', x: 0.5, w: 1, y: 0.9, h: 0.1, color: 'accent' }
     const [first, second, third] = phones({ row: [line] })
