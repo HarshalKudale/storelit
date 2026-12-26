@@ -160,8 +160,6 @@ expensive: 10 to 30 degrees in a scene. After a cut start from another side. Loo
 - A layer can also have `dx`, `dy` (fractions of the picture), `scale`, `rotation`, `hidden`, and for texts, shapes and
   the plate below a logo `color`. `null` in place
   of a layer undoes all of its changes.
-- `*Stars*` in a headline or subline make those words stand out, in the way of the template: `Know your *soil*`.
-- Art and pieces have layers too. `"hidden": true` takes one away, `dx`, `dy` and `scale` move and size it.
 - `order` names files that come first. The first screenshot fills the first picture, and so on.
 - `off` replaces the whole list of pictures that are left out.
 - To replace a capture with a newer version, `add` a file with the same name and shape. Every picture and film that
@@ -169,28 +167,12 @@ expensive: 10 to 30 degrees in a scene. After a cut start from another side. Loo
 
 ## A template of your own
 
-**A look for the product is a design: `design.md`.** It is one short file and gives a template for every kit. Write a single template by hand only for what no design can do, starting
-from the one your design gave or one of ours.
+For when no template suits the product, or the user wants a look of their own. Start from the one that comes closest.
 
 `storelit template show product-hunt orbit > mine.json` prints a template. Give it an `id` that starts with `my-`,
 change it, and `storelit template save mine.json`. It must have scenes for every picture its kit lists; only pictures of tablets and folding phones on Google Play, and of the iPhone Duo, may be left out. Positions and
 sizes are fractions of the picture; `ground`, `ink`, `accent` and `alt` are the theme's colours. `artifacts` holds the scenes of each kind of picture, and a
-scene's `layers` are drawn from back to front. Each has an `id`, a `type`, `x`, `y`, `w`, mostly `h`, and `rotation` in degrees:
-
-| `type`   | What it is, and its own fields                                                                                                         |
-| -------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `screen` | A capture: `slot` (`screen.1`), `frame` (`phone`, `window`, `plain`), `device`, `pose`, `anchor`, `outline`, `cast`. With `"optional": true` the picture is made without it if there is no capture |
-| `text`   | `text` is a key: `head.1` and `sub.1` for the words of `screen.1`, `name`, `tagline`. `size` in widths of the picture, `lines`, `weight`, `align`, `valign`, `color`, `upper`, `leading`, `panel`, `mark` (`as`, `color`) for words between stars |
-| `art`    | The product's own material: `art` is a file by its name, or `piece.1` for the first card cut from the capture in `screen.1`, `piece.1.2` for the second. `color` paints it, `plate` puts a card behind it, `radius`, `shadow`, `opacity`, `fill` for all of its box, `repeat` (`size`, `gap`, `turn`) for a pattern |
-| `shape`  | `shape` (`rect`, `ellipse`, `path` with `d`), `color`, `to` and `angle`, `stroke`, `radius`, `soft`, `opacity`, `pattern`               |
-| `set`    | A photographed place: `set`, `from`, `up` and `wide` for the part of it in widths of a phone picture, `flip`, `paint`, and `"part": "front"` once more after the devices, for what stands before them |
-| `thing`  | A photographed object: `thing`, `flip`, `paint`                                                                                         |
-| `logo`   | `radius`, `plate`, `shadow`                                                                                                            |
-
-A card above its place on the device: `{ "id": "piece", "type": "art", "art": "piece.1", "on": "screen", "x": 0, "y": 0, "w": 1.2, "shadow": true }`. `on` is the `id` of the screen, `w` how many
-times its size there, `x` and `y` how far beside it. It is left out while the capture has none. `cast` is the shadow in a set: `storelit list sets` gives the one that fits its light.
-
-Changing colours alone needs no template: that is `theme`. Preview it with `--template my-…`, and keep words
+scene's `layers` are drawn from back to front. Changing colours alone needs no template: that is `theme`. Preview it with `--template my-…`, and keep words
 clear of shapes, devices and the edges.
 
 It is kept for all of the user's projects, so give it a name they will recognise, such as `my-tidewise-coast`.

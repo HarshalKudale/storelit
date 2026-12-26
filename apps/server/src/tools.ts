@@ -34,7 +34,7 @@ const PREFACE = `You reach Storelit through its tools, so step 1 of the guide, i
 - \`storelit set Loam '{…}'\` is "set" with { "project": "Loam", "change": {…} }.
 - \`storelit add Loam <files>\` is "add" with { "project": "Loam", "files": [full paths of files or folders] }.
 - \`storelit template show design loud\` is "template_show" with { "kit": "design", "id": "loud" }, and \`template save\` is "template_save". They give and take the data itself, not a file.
-- \`capture.md\`, \`design.md\`, \`changes.md\`, \`mockups.md\` and \`films.md\`: call "guide" with that file.
+- \`capture.md\`, \`changes.md\`, \`mockups.md\` and \`films.md\`: call "guide" with that file.
 Long work, such as a film with traced light, answers with a job. Call "job" with its id until the result is there.
 
 `
@@ -118,7 +118,7 @@ export const tools = (): Tool[] => [
       name: 'guide',
       title: 'Read the guide',
       description:
-        'How to work with Storelit, from a request to finished files. Read it first. Without a file it is the whole way in short; capture.md is about taking screenshots, design.md about a look from the design of the product itself, changes.md about everything "set" can change, mockups.md about pictures of devices, films.md about films.',
+        'How to work with Storelit, from a request to finished files. Read it first. Without a file it is the whole way in short; capture.md is about taking screenshots, changes.md about everything "set" can change, mockups.md about pictures of devices, films.md about films.',
       reads: true,
       command: ({ file }) => ['skill', '--', ...(file ? [file] : [])],
       preface: ({ file }) => (file && file !== 'SKILL.md' ? '' : PREFACE),
@@ -324,8 +324,7 @@ export const tools = (): Tool[] => [
     {
       name: 'template_save',
       title: 'Save a template',
-      description:
-        'Keeps a design, template, mockup or film of your own. One with the same id is replaced. design.md says how to make a design from the look of the product.',
+      description: 'Keeps a design, template, mockup or film of your own. One with the same id is replaced.',
       replaces: true,
       command: ({ template }) => ['template', '--', 'save', JSON.stringify(template)],
     },

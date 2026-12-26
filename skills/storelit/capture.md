@@ -7,45 +7,11 @@ exactly which screens you need.
 
 - Work in a new folder outside the user's repository, such as one made with `mktemp -d`. Write nothing into their repository
   and install nothing in it. Building the app the way its own README says is fine.
-- Never show private data. If a screen needs the user to sign in, ask them to.
-- Name the files in the order they should appear: `1-home.png`, `2-search.png`. Recordings: `use.mp4`.
-
-## A capture worth showing
-
-No template saves a dull screen. Most of the work is here.
-
-**Choose moments, not menus.** Go through the product as its happiest user would, and pick the five to eight moments in which it is worth having: the answer, the finished thing, the
-progress, the surprise. The first one shows what it is for without a word beside it. Leave out login, onboarding, settings, empty screens, and two screens that look alike.
-
-**Fill it with a life.** Before the first capture put in data of one believable person on one day, through the app's own seed script, demo mode, database, a stand-in for its server, or by hand:
-
-- Real names, places and amounts, no "Test", "Item 1", "asdf", `user@example.com` or lorem ipsum. No real people, brands or photos you have no right to.
-- Enough of it: a list with five to seven entries of different lengths, a chart that rises and has one bad day, a streak that is not 1 or 1000.
-- Something is going on: one entry done, one due, one marked. All zeros, and everything at 100 percent, look dead.
-- The same person, date and numbers on every screen. If the list says 350 ml, so does the detail.
-- Pictures where the product has pictures. An empty grey square is never shown.
-
-**Set the scene.**
-
-- One appearance for all, light or dark, whichever the product is known for. The other one once, if it is a feature.
-- Scroll so that cards are whole. The most important card should lie in the upper two thirds and be complete, because it is lifted off the screen later.
-- No keyboard, cursor, scrollbar, tooltip, toast, spinner, cookie notice, error, or badge of a development build. Use a release or production build if there is one: Flutter
-  draws a DEBUG ribbon, and web frameworks a button in a corner.
-- Usual text size, the language of the listing, full battery, no notifications.
-
-**Take twelve, keep the best.** Open every capture at full size. Take it again if any of this is true: something is loading, cut off or covered; a text ends in "…" or runs over; a number contradicts another
-capture; a picture is missing; a person's data is real; you would scroll past it.
-
-## Where the cards are
-
-Templates show parts of a capture larger, above the device. `storelit cut` needs their place in pixels of the capture. Ask the product instead of guessing:
-
-- Android: `uiautomator dump` (below) gives `bounds="[60,1063][1020,1320]"`. `cut` takes that text as it is, in quotes.
-- Web: `boundingBox()` of the element, times the `deviceScaleFactor`. The script below prints it.
-- Elsewhere: open the capture, measure, cut, open the piece, and correct it by the pixels that are too many or missing.
-
-Take the whole card with its own background, without its shadow and without the space around it. The best ones make sense alone: a number with its name, a finished task, a button that says what happens.
-Write the places down while the screen is open: after the next tap they are gone.
+- Never show private data. Use the app's demo or test data, or fill in believable examples. If a screen needs the user to
+  sign in, ask them to.
+- Choose five to eight different screens that show what the product is for. Leave out login, settings and empty screens.
+- Name them in the order they should appear: `1-home.png`, `2-search.png`. Recordings: `use.mp4`.
+- Open every capture before you use it. Take it again if something is loading, cut off or covered.
 
 ## What is needed
 
@@ -59,8 +25,8 @@ Write the places down while the screen is open: after the next tap they are gone
 | Browser extensions         | Pages it works on, in a window about 900 wide at three times its size; the popup alone at 2 to 3 times |
 | Films                      | A recording at least as long as the film, one clear action at a calm pace. Screenshots work too        |
 
-**Each device has captures of its own.** In mockups and films a device shows its own captures first, then those of a device with
-nearly the same shape of screen, and nothing else. So take a set in the size of each device they want to see. `storelit list devices` prints the sizes: 1440×3120 for the Samsung Ultra style, 2064×2752 for the
+**Each device has captures of its own.** In mockups and films a device shows nothing that was taken for another, so take a set in the size
+of each device they want to see. `storelit list devices` prints the sizes: 1440×3120 for the Samsung Ultra style, 2064×2752 for the
 iPad. On an emulator `adb shell wm size 1280x2856` sets it; `wm size reset` afterwards. An ordinary capture, such as 1080×2400, goes to the usual phone
 by itself. Where they name another device, add it with `--device <id>`, if its screen has about that shape.
 
@@ -85,7 +51,6 @@ adb -s emulator-5554 shell am broadcast -a com.android.systemui.demo -e command 
 adb -s emulator-5554 shell am broadcast -a com.android.systemui.demo -e command network -e mobile hide
 adb -s emulator-5554 shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false
 
-for s in window_animation_scale transition_animation_scale animator_duration_scale; do adb -s emulator-5554 shell settings put global $s 0; done
 adb -s emulator-5554 shell am start -W -n <package>/<activity>
 adb -s emulator-5554 exec-out screencap -p > 1-home.png
 ```
@@ -110,8 +75,7 @@ adb -s emulator-5554 shell rm /sdcard/use.mp4
 Begin on the screen the film should open with. The recorder only writes while something on the screen changes, so keep tapping or scrolling to the end, or the file is shorter
 than the time you gave.
 
-Movements are switched off for sharp captures. Put the three settings back to `1` before you record, and at the end. Afterwards:
-`adb -s emulator-5554 shell am broadcast -a com.android.systemui.demo -e command exit`.
+Afterwards: `adb -s emulator-5554 shell am broadcast -a com.android.systemui.demo -e command exit`.
 
 ### Folding phones
 
@@ -168,11 +132,7 @@ const browser = await chromium.launch({ executablePath: '<browser from storelit 
 const page = await browser.newPage({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 2 })
 await page.goto('http://localhost:3000')
 await page.evaluate(() => document.fonts.ready)
-await page.waitForLoadState('networkidle')
-await page.screenshot({ path: '1-home.png', animations: 'disabled' })
-// Where a card is, for "storelit cut".
-const { x, y, width, height } = await page.locator('.today-card').first().boundingBox()
-console.log('1-home.png', [x, y, width, height].map((v) => Math.round(v * 2)).join(','))
+await page.screenshot({ path: '1-home.png' })
 
 await page.screencast.start({ path: 'use.webm', size: { width: 1600, height: 1000 }, quality: 100 })
 await page.getByRole('link', { name: 'Search' }).click()
@@ -181,9 +141,6 @@ await page.waitForTimeout(1600)
 await page.screencast.stop()
 await browser.close()
 ```
-
-`await page.clock.setFixedTime(new Date('2026-05-14T09:30'))` before `goto` keeps one day on all screens, and `page.route` answers for the server with the
-data you want to show. `page.addStyleTag` hides a badge or a scrollbar.
 
 For a site on a phone, use a viewport of 412×915 with `deviceScaleFactor: 3`.
 

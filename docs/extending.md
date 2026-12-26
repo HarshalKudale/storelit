@@ -21,7 +21,7 @@ All but the fonts are JSON files. No code changes are needed; rebuild and they a
 - **Design** (`packages/templates/designs/<name>.json`): the look of one template in every kit at once. It names colours, a headline
   font, a photographed set, how each picture is put together and which things stand in it, and says nothing about sizes.
   `packages/templates/src/layout.ts` lays it out for a kit when the app starts, with one screenshot as well as with ten. The eleven
-  newest templates are designs. `packages/templates/src/design.ts` lists every field, and `skills/storelit/design.md` explains them.
+  newest templates are designs. `packages/templates/src/design.ts` lists every field.
   People and agents make their own with `storelit template save <file>`.
 - **Template** (`packages/templates/data/<kit>/<name>.json`): theme colours and headline font, and for every artifact of the kit a
   list of scenes made of `screen`, `text`, `logo`, `shape`, `set`, `thing` and `art` layers. A scene with `span: 2` is one picture cut
