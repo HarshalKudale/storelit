@@ -212,7 +212,7 @@ export function placedIn(
 export function poseFor(layer: ScreenLayer, device: DeviceId): NonNullable<LayerEdit['pose']> {
   // Without an angle it would be drawn flat, which is no device at all.
   const pose = layer.pose ?? { yaw: 0, pitch: 0, spin: 0 }
-  return stands(layer.device ?? 'window') === stands(device) ? pose : { ...pose, pitch: 0 }
+  return stands(deviceIn(layer)) === stands(device) ? pose : { ...pose, pitch: 0 }
 }
 
 /**

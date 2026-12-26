@@ -4,7 +4,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { chromium } from '@playwright/test'
 import { createServer } from 'vite'
-import { DEVICE_IDS, type DeviceId, shapeOf, stands } from '../../packages/schema/src/devices.ts'
+import { DEVICE_IDS, DEVICES, type DeviceId, isWindow, shapeOf, stands } from '../../packages/schema/src/devices.ts'
 import { readSample } from '../samples/read.ts'
 
 const args = process.argv.slice(2)
@@ -33,7 +33,6 @@ const CAPTURES = {
   cover: { apple: shot('halfpace', 'phone', 0), other: shot('loam', 'phone', 0) },
   inner: { apple: shot('halfpace', 'tablet', 0), other: shot('halfpace', 'tablet', 1) },
 }
-const APPLE = /^(iphone|ipad|macbook|imac)/
 const numbers = (text: string) => text.split(',').map(Number)
 
 const vite = await createServer({
@@ -56,7 +55,7 @@ try {
   const crop = option('crop', '')
   const pose = option('pose', '')
   const fold = option('fold', '')
-  const ids = (wanted.length ? wanted : DEVICE_IDS.filter((d) => d !== 'window')) as DeviceId[]
+  const ids = (wanted.length ? wanted : DEVICE_IDS.filter((d) => !isWindow(d))) as DeviceId[]
   const queue = ids.flatMap((id) =>
     (pose ? ['pose'] : option('sides', 'front,left,back').split(',')).map((side) => ({ id, side })),
   )
@@ -69,7 +68,9 @@ try {
       await page.waitForFunction(() => 'look' in window, undefined, { timeout: 20000 })
       for (let next = queue.shift(); next; next = queue.shift()) {
         const { id, side } = next
-        const capture = args.includes('--blank') ? '' : CAPTURES[shapeOf(id)][APPLE.test(id) ? 'apple' : 'other']
+        const capture = args.includes('--blank')
+          ? ''
+          : CAPTURES[shapeOf(id)][DEVICES[id].of === 'apple' ? 'apple' : 'other']
         const data = await page.evaluate(
           (a) => (window as unknown as { look(...a: unknown[]): Promise<string> }).look(...a),
           [

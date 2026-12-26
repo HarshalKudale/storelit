@@ -2,17 +2,20 @@
  * The 3D models of real devices in `packages/render/models`, drawn by `scripts/models`. Whoever draws devices loads
  * them once beforehand, from wherever the files are, so that drawing itself waits for nothing.
  */
-import { type DeviceId, foldingOf } from '@storelit/schema'
+import { DEVICE_IDS, type DeviceId, type DrawingId, type FoldingId, foldingOf, recordOf } from '@storelit/schema'
 import * as THREE from 'three'
 import { ConvexGeometry } from 'three/examples/jsm/geometries/ConvexGeometry.js'
 import { type DeviceShape, SHAPES } from './shapes'
 
-export type ModelId = keyof typeof SHAPES
-/** The file a device is in: a folding phone, shut and open, is one drawing. */
-export const fileOf = (id: ModelId): ModelId => foldingOf(id as DeviceId)?.shut ?? id
-export const MODEL_IDS = (Object.keys(SHAPES) as ModelId[]).filter((id) => fileOf(id) === id)
+/** Every drawing that a device names has its measures, and one of a folding phone those of the open phone as well. */
+const MEASURES: Record<DrawingId | `${Extract<DrawingId, FoldingId>}-open`, DeviceShape> = SHAPES
+export const MODEL_IDS = [...new Set(DEVICE_IDS.flatMap((id) => recordOf(id).drawing ?? []))]
 /** Measures of a device that has a model: all but the browser window. */
-export const shapeOfModel = (id: string): DeviceShape | undefined => (id in SHAPES ? SHAPES[id as ModelId] : undefined)
+export function shapeOfModel(id: DeviceId): DeviceShape | undefined {
+  const { drawing } = recordOf(id)
+  if (!drawing) return undefined
+  return MEASURES[foldingOf(id)?.isOpen ? (`${drawing}-open` as keyof typeof MEASURES) : drawing]
+}
 
 /** What a part is made of. */
 export type MadeOf =
@@ -100,10 +103,10 @@ function parse(file: ArrayBuffer): Model {
   }
 }
 
-const models = new Map<ModelId, Model>()
+const models = new Map<DrawingId, Model>()
 let loading: Promise<void> | undefined
 /** Loads every model that is not here yet. `read` gives the bytes of `models/<id>.glb`. */
-export function loadModels(read: (id: ModelId) => Promise<ArrayBuffer>): Promise<void> {
+export function loadModels(read: (id: DrawingId) => Promise<ArrayBuffer>): Promise<void> {
   loading ??= Promise.all(
     MODEL_IDS.filter((id) => !models.has(id)).map(async (id) => void models.set(id, parse(await read(id)))),
   ).then(
@@ -116,8 +119,8 @@ export function loadModels(read: (id: ModelId) => Promise<ArrayBuffer>): Promise
   )
   return loading
 }
-export function modelOf(id: ModelId): Model {
-  const found = models.get(fileOf(id))
+export function modelOf(id: DrawingId): Model {
+  const found = models.get(id)
   if (!found) throw new Error('The device models are not loaded. Call loadModels() before drawing.')
   return found
 }

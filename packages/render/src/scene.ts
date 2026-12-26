@@ -1,9 +1,22 @@
 import type { SceneJob } from '@storelit/core'
-import { contrast, type DeviceId, hexToRgb, isTurned, luminance, type Rgb, screenOf, stripOf } from '@storelit/schema'
+import {
+  contrast,
+  type DeviceId,
+  deviceOfFrame,
+  foldingOf,
+  hexToRgb,
+  isTurned,
+  isWindow,
+  luminance,
+  type Rgb,
+  recordOf,
+  screenOf,
+  stripOf,
+} from '@storelit/schema'
 import type { Layer, Theme } from '@storelit/templates'
 import { FONTS, type FontId, fontId } from '@storelit/templates/fonts'
 import { DROP, paintBlank } from './blank'
-import { faceOf, frontOf, SPECS } from './devices'
+import { faceOf, frontOf } from './devices'
 import { contain, type Rect } from './geometry'
 import type { DrawSolid, Solid } from './solid'
 import { fitText } from './text'
@@ -195,11 +208,13 @@ type ScreenLayer = Extract<Layer, { type: 'screen' }>
 type Size = Pick<ImageBitmap, 'width' | 'height'>
 /** The solid thing a screenshot is on, or undefined where it is drawn flat. */
 export const deviceOf = (layer: Layer): DeviceId | undefined =>
-  layer.type === 'screen' && layer.pose && layer.frame !== 'plain' ? (layer.device ?? layer.frame) : undefined
+  layer.type === 'screen' && layer.pose && layer.frame !== 'plain'
+    ? (layer.device ?? deviceOfFrame(layer.frame))
+    : undefined
 
 /** What a layer's edges are drawn after, or undefined for a capture without a frame. */
 const frameOf = (layer: ScreenLayer): DeviceId | undefined =>
-  deviceOf(layer) ?? (layer.frame === 'plain' ? undefined : layer.frame)
+  deviceOf(layer) ?? (layer.frame === 'plain' ? undefined : deviceOfFrame(layer.frame))
 /** The layer from the front, one unit wide: a device with its edges, or the capture alone. */
 function shapeOn(layer: ScreenLayer, image?: Size) {
   const as = frameOf(layer)
@@ -216,7 +231,7 @@ const NARROW = 1.2
  */
 export function boxOf(layer: Layer, image: Size | undefined, frame: Rect, made?: DeviceId): Rect {
   const now = layer.type === 'screen' ? frameOf(layer) : undefined
-  if (made && now && made !== now && now !== 'phone' && layer.type === 'screen') {
+  if (made && now && made !== now && foldingOf(now) && layer.type === 'screen') {
     const aspect = image && image.width / image.height
     const own = screenOf(made)
     const held = aspect !== undefined && isTurned(now, aspect) ? 1 / own : own
@@ -234,7 +249,7 @@ export function boxOf(layer: Layer, image: Size | undefined, frame: Rect, made?:
   }
   const face = shapeOn(layer, image)
   // A place without a capture: a device is as it always is, and a window or a bare picture fills what was planned.
-  const free = !image && (layer.frame === 'plain' || frameOf(layer) === 'window')
+  const free = !image && (layer.frame === 'plain' || isWindow(frameOf(layer)!))
   // A screen with a fixed box shows the whole device or capture inside it, whatever its shape.
   if (layer.h !== undefined) {
     const box = { x, y, w, h: layer.h * frame.h }
@@ -364,10 +379,10 @@ export function renderScene(
       const body = bare && image ? wholeOn(image.width, image.height, screen, strip) : screen
       const device = deviceOf(layer)
       // On anything else `bar` is only how much wider the edge is above the screen than beside it.
-      const titled = bar > 0 && frameOf(layer) === 'window'
+      const titled = bar > 0 && !!as && isWindow(as)
       const tint = layer.body
         ? colour(theme, layer.body)
-        : SPECS[device ?? (layer.frame === 'phone' ? 'phone' : 'window')].body
+        : recordOf(device ?? deviceOfFrame(layer.frame === 'phone' ? 'phone' : 'window')).look.body
       const dots = !layer.body ? '#b9b7c2' : luminance(hexToRgb(tint)) > 0.3 ? '#00000040' : '#ffffff59'
       const posed =
         !!device &&

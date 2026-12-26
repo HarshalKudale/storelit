@@ -1,10 +1,10 @@
 // Draws one device the way pictures do, for `look.ts`.
 
 import { encodePng } from '../../packages/export/src/png.ts'
-import { cornerOf, faceOf, SPECS } from '../../packages/render/src/devices.ts'
+import { cornerOf, faceOf } from '../../packages/render/src/devices.ts'
 import { loadModels } from '../../packages/render/src/models.ts'
 import { solidDrawer } from '../../packages/render/src/solid.ts'
-import { type DeviceId, screenOf } from '../../packages/schema/src/index.ts'
+import { DEVICES, type DeviceId, screenOf } from '../../packages/schema/src/index.ts'
 
 const draw = solidDrawer()
 await loadModels(async (id) => (await fetch(`/packages/render/models/${id}.glb`)).arrayBuffer())
@@ -38,7 +38,7 @@ Object.assign(window, {
       bezel: bezel * w,
       bar: bar * w,
       chin: chin * w,
-      body: body || SPECS[id].body,
+      body: body || DEVICES[id].look.body,
       dots: '#b9b7c2',
       image,
     })

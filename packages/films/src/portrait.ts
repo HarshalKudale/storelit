@@ -1,4 +1,4 @@
-import { type DeviceId, familyOf, isFolding, shapeOf, stands } from '@storelit/schema'
+import { type DeviceId, familyOf, isFolding, isWindow, shapeOf, stands } from '@storelit/schema'
 import { type Film, FilmSchema } from './schema'
 
 /**
@@ -23,7 +23,7 @@ export const portraitOf = (device: DeviceId, ground: string): Film => {
         place: {
           yaw: isFolding(shape) ? -10 : -18,
           pitch: familyOf(device) === 'laptop' ? 20 : 0,
-          y: device === 'window' ? 0.3 : 0,
+          y: isWindow(device) ? 0.3 : 0,
         },
       },
     ],

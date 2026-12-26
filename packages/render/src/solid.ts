@@ -5,23 +5,26 @@
  */
 import {
   type DeviceId,
+  type DeviceRecord,
   foldingOf,
   foldOf,
   hingeOf,
+  isWindow,
   type Pose,
+  recordOf,
   SIDES,
   type Side,
   shapeOf,
+  stands,
   stripOf,
 } from '@storelit/schema'
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { blankPicture, DROP } from './blank'
-import { type DeviceSpec, SPECS } from './devices'
 import { BENDS, type Folded, foldedAt, lyingAt, STRIPS, stripAt } from './fold'
 import type { Rect } from './geometry'
-import { type MadeOf, type ModelId, modelOf, shapeOfModel } from './models'
+import { type MadeOf, modelOf, shapeOfModel } from './models'
 import { pixelReader } from './pixels'
 import { paintWhole, wholeOn } from './whole'
 
@@ -65,7 +68,10 @@ export interface DrawnSolid {
 }
 export type DrawSolid = (solid: Solid) => DrawnSolid | undefined
 
-const TILE: DeviceSpec = { form: 'slab', body: '#ffffff', metal: 0, drawn: { depth: 0.2, round: 0.16, bezel: 0 } }
+const TILE: Pick<DeviceRecord, 'look' | 'drawn'> = {
+  look: { body: '#ffffff', metal: 0 },
+  drawn: { depth: 0.2, round: 0.16, bezel: 0 },
+}
 /** Distance of the eye, in lengths of the longer side. Closer exaggerates the perspective. */
 const EYE = 3.1
 const LARGEST = 4096
@@ -244,8 +250,10 @@ export function buildSolid(
       envMapIntensity: 0.2,
     })
 
-  const spec = s.kind === 'tile' ? TILE : SPECS[s.kind]
-  const shape = shapeOfModel(s.kind)
+  const { look, drawn } = s.kind === 'tile' ? TILE : recordOf(s.kind)
+  const shape = s.kind === 'tile' ? undefined : shapeOfModel(s.kind)
+  const onDesk = s.kind !== 'tile' && stands(s.kind)
+  const framed = s.kind !== 'tile' && isWindow(s.kind)
   const short = Math.min(s.w, s.h)
   const add = (g: THREE.BufferGeometry, m: THREE.Material, place?: (o: THREE.Mesh) => void) => {
     const mesh = new THREE.Mesh(g, m)
@@ -278,12 +286,12 @@ export function buildSolid(
   const materialsOf = () => {
     const tone = new THREE.Color(s.body)
     const { r, g, b } = tone
-    const keys = new THREE.Color(spec.keys)
+    const keys = new THREE.Color(look.keys)
     const looks: Record<MadeOf, () => THREE.Material> = {
       // Blasted metal: it catches light in broad, soft bands, and keeps its colour where a lamp shines straight at it.
-      body: () => lit(tone, spec.metal, 0.5, 0.56),
+      body: () => lit(tone, look.metal, 0.5, 0.56),
       // The back of a screen whose front is a paler shade of the same colour.
-      deep: () => lit(deepOf(tone), spec.metal, 0.5, 0.56),
+      deep: () => lit(deepOf(tone), look.metal, 0.5, 0.56),
       back: () => satin(tone),
       // Strips for the aerials are a little lighter or darker than the metal.
       seam: () => lit(tone.clone().lerp(new THREE.Color(r + g + b > 1 ? '#000000' : '#ffffff'), 0.09), 0.2, 0.6),
@@ -296,7 +304,7 @@ export function buildSolid(
       lamp: () => lit('#e8c37a', 0, 0.5),
       dark: () => lit('#0a0a0c', 0, 0.6),
       chrome: () => lit('#c2c5ca', 1, 0.2),
-      front: () => flat(spec.glass ?? s.body),
+      front: () => flat(look.glass ?? s.body),
       key: () => lit(keys, 0),
       print: () => lit(keys.r + keys.g + keys.b > 1.2 ? '#17181a' : '#d9dadc', 0),
       well: () => lit(tone.clone().multiplyScalar(0.3), 0.1),
@@ -469,7 +477,7 @@ export function buildSolid(
       const parts = cover(main === 'inner', wide, high, small, picture(cw / ch, main), 4, true)
       screens.push({ side: main, plate, aspect: cw / ch, parts })
     } else {
-      const { parts, hulls } = modelOf(shut as ModelId)
+      const { parts, hulls } = modelOf(recordOf(shut).drawing!)
       const madeOf = materialsOf()
       const by =
         (piece: number): By =>
@@ -490,7 +498,7 @@ export function buildSolid(
       }
       const rim = lying.rim ?? 0
       const round = lying.corner! - rim
-      cover(true, lying.size[0] - rim * 2, lying.size[1] - rim * 2, [round, round], flat(spec.glass ?? s.body), 1)
+      cover(true, lying.size[0] - rim * 2, lying.size[1] - rim * 2, [round, round], flat(look.glass ?? s.body), 1)
       for (const side of s.swings ? SIDES : [main]) {
         const { own, screen, corners, seen } = facesOf(side)
         const inner = side === 'inner'
@@ -499,7 +507,7 @@ export function buildSolid(
         const parts: THREE.Object3D[] = cover(inner, screen.w, screen.h, corners, picture(aspect, side), 4)
         if (s.whole) parts.push(...cover(inner, screen.w, screen.h, corners, shineOf(), 7))
         // Where the camera is only an upright capture leaves room for it.
-        if (own.cut && SPECS[inner ? open : shut].cut && !turned) {
+        if (own.cut && recordOf(inner ? open : shut).look.cut && !turned) {
           const [wide, high, down, right = 0] = own.cut
           const hole = add(face(wide, high, Math.min(wide, high) / 2), flat('#050506'))
           const at = new THREE.Matrix4().makeTranslation(right, screen.h / 2 - down, (5 * step) / k)
@@ -509,7 +517,7 @@ export function buildSolid(
         // The fold runs through every direction, so one of its strips always mirrors a lamp.
         const dark =
           inner && s.whole
-            ? cover(true, screen.w, screen.h, corners, limited(flat(SPECS[open].glass ?? s.body)), 4)
+            ? cover(true, screen.w, screen.h, corners, limited(flat(recordOf(open).look.glass ?? s.body)), 4)
             : undefined
         screens.push({ side, plate, aspect, parts, dark })
       }
@@ -546,7 +554,7 @@ export function buildSolid(
   if (shape) {
     // Held as it is by itself, whatever way the capture is turned.
     const [w, h, deep] = shape.size
-    const turned = spec.form === 'slab' && s.w > s.h !== w > h
+    const turned = !onDesk && s.w > s.h !== w > h
     const k = (turned ? s.h : s.w) / w
     const [side, above, below] = shape.edge
     depth = deep * k
@@ -562,7 +570,7 @@ export function buildSolid(
     // Drawn upright and laid down, so that its picture stays upright.
     plate = (w, h, radius, below) => (turned ? laid(face(h, w, radius, below), w, h) : face(w, h, radius, below))
     if (!s.bare) {
-      const { parts, hulls } = modelOf(s.kind as ModelId)
+      const { parts, hulls } = modelOf(recordOf(s.kind as DeviceId).drawing!)
       const place = placeFor(turned, k)
       const madeOf = materialsOf()
       for (const { of, geometry, matrix } of parts) {
@@ -581,9 +589,9 @@ export function buildSolid(
         device.add(room)
       }
       // Our own glass: over the whole front of a phone or tablet, hiding the file's own notch, or behind the screen.
-      const black = flat(spec.glass ?? s.body)
+      const black = flat(look.glass ?? s.body)
       const rim = (shape.rim ?? 0) * 2 * k
-      if (spec.form === 'slab')
+      if (!onDesk)
         add(plate(s.w - rim, s.h - rim, corner * k - rim / 2), black, (o) => o.position.set(0, 0, depth / 2 + step))
       else
         add(face(screenAt.w + 2 * k, screenAt.h + 2 * k, 0), black, (o) =>
@@ -591,7 +599,7 @@ export function buildSolid(
         )
     }
   } else {
-    const { depth: deep, round, radius: own } = spec.drawn!
+    const { depth: deep, round, radius: own } = drawn!
     depth = deep * short
     const bevel = depth * round
     const radius = own ? own * short : s.radius
@@ -603,13 +611,13 @@ export function buildSolid(
       w: s.w - edge * 2,
       h: s.h - edge * 2 - s.bar - s.chin,
       // The corners that the device gave it, or on a square screen those of the theme.
-      radius: s.kind === 'window' ? (s.bare ? s.radius : 0) : Math.max(0, radius - edge),
+      radius: framed ? (s.bare ? s.radius : 0) : Math.max(0, radius - edge),
     }
     if (!s.bare) {
-      const body = lit(s.body, spec.metal)
+      const body = lit(s.body, look.metal)
       solid(slab(s.w, s.h, depth, radius, round), body)
       if (s.kind !== 'tile')
-        add(face(s.w - bevel * 2, s.h - bevel * 2, radius - bevel), flat(spec.glass ?? s.body), (o) =>
+        add(face(s.w - bevel * 2, s.h - bevel * 2, radius - bevel), flat(look.glass ?? s.body), (o) =>
           o.position.set(0, 0, depth / 2 + step),
         )
       if (s.bar)
@@ -629,7 +637,7 @@ export function buildSolid(
     const own = s.image ? wholeOn(s.image.width, s.image.height, all, strip) : all
     const { w: cw, h: ch } = Math.min(own.w / w, own.h / h) < 0.98 ? own : all
     // On a square screen the corners are the theme's.
-    const corner = Math.min(screenAt.radius || (spec.form === 'slab' ? 0 : s.radius), Math.min(cw, ch) * 0.2)
+    const corner = Math.min(screenAt.radius || (onDesk ? s.radius : 0), Math.min(cw, ch) * 0.2)
     const screen = solid(face(cw, ch, corner), picture(cw / ch), (o) => {
       on(4)(o)
       // Down to where the camera leaves room for it.
@@ -638,17 +646,17 @@ export function buildSolid(
     return { device, made, hull, back: -depth / 2, screens: [{ plate: screen, aspect: cw / ch, parts: [screen] }] }
   }
   const screen = add(plate(w, h, screenAt.radius, screenAt.below), picture(w / h), on(4))
-  if (s.whole && s.kind !== 'window') {
+  if (s.whole && !framed) {
     add(plate(w, h, screenAt.radius, screenAt.below), shineOf(), on(7))
   }
   // Beside these a Mac has its menu bar. On a phone only an upright capture has a status bar with room for them.
-  if (shape?.cut && spec.cut && (strip || s.h > s.w * 1.5)) {
+  if (shape?.cut && look.cut && (strip || s.h > s.w * 1.5)) {
     const k = s.w / shape.size[0]
     const [wide, high, below] = shape.cut.map((v) => (v ?? 0) * k) as [number, number, number]
     const middle = y + h / 2 - below
     const place = (o: THREE.Mesh) => o.position.set(0, middle, z + 5 * step)
     const black = flat('#050506')
-    add(spec.cut === 'notch' ? chin(wide, high, high * 0.55) : face(wide, high, Math.min(wide, high) / 2), black, place)
+    add(look.cut === 'notch' ? chin(wide, high, high * 0.55) : face(wide, high, Math.min(wide, high) / 2), black, place)
   }
   // Seen from the front, the front face lies in the plane of the picture, at its own size.
   return { device, made, hull, back: -depth / 2, screens: [{ plate: screen, aspect: w / h, parts: [screen] }] }

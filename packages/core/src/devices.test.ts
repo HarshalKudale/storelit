@@ -2,8 +2,10 @@ import { films } from '@storelit/films'
 import { type Kit, kitById, MOCKUPS } from '@storelit/kits'
 import {
   type Asset,
+  DEVICE_IDS,
   DEVICES,
   type DeviceId,
+  isHidden,
   NO_EDIT,
   type Product,
   parseProduct,
@@ -94,6 +96,8 @@ describe('devices as they come', () => {
   })
 })
 
+/** The kits for computers of no platform. */
+const DESKS = ['microsoft-store', 'snap-store', 'chrome-web-store', 'edge-addons', 'firefox-addons']
 describe('devices in a store', () => {
   const ios = product(['ios'], [...eight(), ...eight({ width: 2064, height: 2752 }, 11)])
   const store = kit('app-store')
@@ -118,6 +122,15 @@ describe('devices in a store', () => {
     expect(listed('play-store')).toHaveLength(5)
     expect(makers(devicesFor(store))).toEqual(new Set(['apple']))
     expect(makers(devicesFor(kit('play-store')))).not.toContain('apple')
+  })
+  it('every device that can be chosen is in the kits of its platform', () => {
+    const inKit = (name: string, id: DeviceId) => devicesFor(kit(name)).includes(id)
+    for (const id of DEVICE_IDS.filter((d) => !isHidden(d))) {
+      const { of } = DEVICES[id]
+      const desk = shapeOf(id) === 'desktop'
+      const kits = of === 'android' ? ['play-store'] : of === 'apple' ? [desk ? 'mac-app-store' : 'app-store'] : DESKS
+      for (const name of kits) expect(inKit(name, id), `${id} in ${name}`).toBe(true)
+    }
   })
   it('switched off, every screenshot stays where it is and no device is left', () => {
     const doc = emptyDocument(clean.id)

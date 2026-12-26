@@ -354,20 +354,21 @@ This section replaces anything below that disagrees with it (sections 2, 5, 6 an
   - _The rule:_ every screen has a smallest and a largest width / height that it takes. A capture inside this range can be used there, whatever device it came from; its pixels do not matter. Width and height are always scaled by the same amount. Up to 5% off, it fills the screen and the rest is trimmed. Further off, it is shown whole, with bars in the colour of its own edge. Outside the range it is not offered, and the app says which shape is needed. The file itself is never changed. "Whole" or "Fill" can be chosen for each.
 
     | Screens, held upright (computers and wide inner screens as they stand) | Takes from – to |
-    |---|---|
-    | All phones, and the outer screen of the tall foldables | 0.42 – 0.57 |
-    | Outer screen of the wide foldables | 0.60 – 0.72 |
-    | Inner screen of the tall foldables | 0.85 – 1.05 |
-    | Inner screen of the wide foldables | 1.25 – 1.50 |
-    | Tablets | 0.60 – 0.80 |
-    | Laptops | 1.45 – 1.80 |
-    | iMac, monitor | 1.45 – 1.90 |
-    | Browser window | any |
+    | ---------------------------------------------------------------------- | --------------- |
+    | All phones, and the outer screen of the tall foldables                 | 0.42 – 0.57     |
+    | Outer screen of the wide foldables                                     | 0.60 – 0.72     |
+    | Inner screen of the tall foldables                                     | 0.85 – 1.05     |
+    | Inner screen of the wide foldables                                     | 1.25 – 1.50     |
+    | Tablets                                                                | 0.60 – 0.80     |
+    | Laptops                                                                | 1.45 – 1.80     |
+    | iMac, monitor                                                          | 1.45 – 1.90     |
+    | Browser window                                                         | any             |
 
   - _What is chosen by itself,_ the first of these that there is: the capture picked by hand for this place; one taken on this device; one inside the range from the same kind of device and the same platform, the closest in shape first; the same from the other platform, in mockups and films only; none, with a blank screen that names the shape it needs. A capture from another kind of device, such as an iPad's on the Duo, can be picked by hand and is never put there by itself, as some different devices have the same shape.
   - _What stays strict:_ an Android capture never goes into the App Store kit, nor an iPhone's into the Play kit. The stores' sizes and limits stay exact. A phone's capture is never offered for a tablet.
   - Each step can be merged on its own, in this order. **Stop and show Harshal after S3, S5 and S6.**
   1. **S1 One record per device.** Everything about a device stands in one place, `DEVICES` in `packages/schema/src/devices.ts`: names, platform, kind, size family, place on the list, screen, other sizes known to come from it, its drawing, colours and camera, and whether it is still offered. The drawing (`.glb`) and its measures stay as the Blender script writes them. **Done when** nothing looks different, no rule names a device in the code, and a test fails when a record lacks something.
+     - _Built 2026-12-26._ Of 0.2.0 and this, 3,708 answers about devices, 10,560 planned pictures and films, and 54 drawings of all models from three sides are the same. The scale of a drawing and the range of a screen join the record with the steps that use them (S5, S2). `devices.test.ts` holds what a record must have, and that no rule names a device; `apps` had none. A new device still has to be put in the lists of the kits it belongs in, which are data, and a test says where it is missing.
   2. **S2 Ranges.** **Done when** one set of phone captures fills every phone in every mockup and film, the two wide foldables share theirs, no tablet capture lands on a foldable or a laptop by itself, projects from before keep the captures they show, and stores still refuse the other platform.
   3. **S3 Trim or bars.** One function decides it for flat pictures, 3D, films and recordings, and the marks of taps move with it. The app says when a capture is drawn clearly larger than it is, and never refuses. **Done when** a test with circles proves that nothing is stretched on any device, flat, in 3D and in films, and the preview equals the exported file. **Stop and show Harshal:** one Galaxy S26 capture on every phone.
   4. **S4 Phones:** Galaxy S26, iPhone Air, and the iPhone 17e back on the list. **Done when** each was looked at from every side and in every phone preset.
