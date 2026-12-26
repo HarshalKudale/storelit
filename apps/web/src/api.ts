@@ -3,20 +3,13 @@
 import { CINEMATICS, type Film } from '@storelit/films/schema'
 import type { Asset, Product } from '@storelit/schema'
 import type { Template } from '@storelit/templates'
+import { ApiError, type ExportFolders, type Opened, type ProjectEntry, typeOfExport } from './contract'
 import { drawable } from './svg'
+
+export * from './contract'
 
 const tokenIn = (page: Document) => page.querySelector<HTMLMetaElement>('meta[name=storelit-token]')?.content ?? ''
 let token = tokenIn(document)
-
-export class ApiError extends Error {
-  constructor(
-    /** 0 when there was no answer at all. */
-    public status: number,
-    message: string,
-  ) {
-    super(message)
-  }
-}
 
 const send = (path: string, init: RequestInit) =>
   fetch(`/api/${path}`, { ...init, headers: { 'x-storelit-token': token } }).catch(() => {
@@ -46,32 +39,6 @@ export async function call(path: string, init: RequestInit = {}) {
 }
 const json = async <T>(path: string, init?: RequestInit) => (await call(path, init)).json() as Promise<T>
 
-export interface ProjectEntry {
-  id: string
-  name: string
-  folder: string
-  /** The folder is not where it was. */
-  missing: boolean
-  /** Why it cannot be opened, when the folder is there. */
-  problem?: string
-  tagline?: string
-  changed?: string
-  cover?: Pick<Asset, 'file' | 'mime'>[]
-}
-export interface Opened {
-  product: Product
-  folder: string
-}
-
-export interface ExportedFile {
-  name: string
-  /** Bytes. */
-  size: number
-  at: string
-}
-const typeOf = (name: string) =>
-  name.endsWith('.mp4') ? 'video/mp4' : name.endsWith('.png') ? 'image/png' : 'text/plain;charset=utf-8'
-
 export const api = {
   list: () => json<ProjectEntry[]>('projects'),
   create: (input: { name: string; tagline: string; types: string[]; folder?: string }) =>
@@ -92,11 +59,10 @@ export const api = {
   asset: async (id: string, asset: Pick<Asset, 'file' | 'mime'>) =>
     drawable(new Blob([await (await call(`projects/${id}/assets/${asset.file}`)).blob()], { type: asset.mime })),
   /** What is in the export folders, by folder below `exports`. */
-  exported: (id: string) =>
-    json<Record<string, { files: number; at: string; list: ExportedFile[] }>>(`projects/${id}/exports`),
+  exported: (id: string) => json<ExportFolders>(`projects/${id}/exports`),
   /** One of those files. */
   exportedFile: async (id: string, folder: string, name: string) =>
-    new Blob([await (await call(`projects/${id}/exports/${folder}/${name}`)).blob()], { type: typeOf(name) }),
+    new Blob([await (await call(`projects/${id}/exports/${folder}/${name}`)).blob()], { type: typeOfExport(name) }),
   /** Takes away what earlier exports of the kit wrote and this one did not. */
   finishExport: (id: string, kit: string, files: string[]) =>
     json<{ folder: string }>(`projects/${id}/exports/${kit}`, { method: 'POST', body: JSON.stringify({ files }) }),

@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { api, type ProjectEntry } from '../api'
+import { isWeb } from '../edition'
 import { useStore } from '../store'
+import { FolderField, KeptIn, Moved, useFolders } from './Folders'
 import { useUndoKeys, when } from './parts'
 import { AREAS, areaPath, Page, Shell } from './Shell'
 import { TypePicker } from './TypePicker'
@@ -33,37 +35,11 @@ function Cover({ id, files }: { id: string; files: NonNullable<ProjectEntry['cov
   )
 }
 
-/** Asks for a folder by its path, as a page cannot look around on the disk. */
-function FolderForm({ label, action, onGive }: { label: string; action: string; onGive(folder: string): void }) {
-  const [folder, setFolder] = useState('')
-  return (
-    <form
-      className="flex items-end gap-2"
-      onSubmit={(e) => {
-        e.preventDefault()
-        onGive(folder)
-      }}
-    >
-      <label className="grow text-xs text-dim">
-        {label}
-        <input
-          className="field mt-1"
-          placeholder="/full/path or ~/path"
-          value={folder}
-          onChange={(e) => setFolder(e.target.value)}
-        />
-      </label>
-      <button type="submit" className="btn py-2" disabled={!folder.trim()}>
-        {action}
-      </button>
-    </form>
-  )
-}
-
 export function Home() {
   const fail = useStore((s) => s.fail)
   const [projects, setProjects] = useState<ProjectEntry[] | null>(null)
-  const [opening, setOpening] = useState(false)
+  /** The project that is to be deleted, once that is confirmed. Only here does taking one off the list delete it. */
+  const [leaving, setLeaving] = useState<string>()
   const load = () =>
     api
       .list()
@@ -78,63 +54,25 @@ export function Home() {
       return load()
     }, fail)
 
-  async function importOld(file: File) {
-    try {
-      const { id } = await api.importBackup(file)
-      location.hash = `#/p/${id}/assets`
-    } catch (e) {
-      fail(e)
-    }
-  }
-  const adopt = (folder: string) =>
-    api
-      .adopt(folder)
-      .then(({ product, copied }) => {
-        useStore.setState({
-          error: '',
-          notice: copied
-            ? 'That folder is a copy of a project on your list. It is now a project of its own, and the first one is unchanged.'
-            : '',
-        })
-        location.hash = `#/p/${product.id}/assets`
-      })
-      .catch(fail)
+  const { buttons, above } = useFolders()
 
   return (
     <div className="mx-auto max-w-4xl space-y-4">
       <div className="flex items-center gap-2">
         <h1 className="grow text-2xl font-bold">Products</h1>
-        <button type="button" className="btn" aria-expanded={opening} onClick={() => setOpening(!opening)}>
-          Open a folder…
-        </button>
-        <label className="btn focus-within:border-pick">
-          Import old backup
-          <input
-            type="file"
-            accept=".zip"
-            className="sr-only"
-            onChange={(e) => {
-              if (e.target.files?.[0]) void importOld(e.target.files[0])
-              e.target.value = ''
-            }}
-          />
-        </label>
+        {buttons}
         <a className="btn btn-go" href="#/new">
           New product
         </a>
       </div>
-      {opening && (
-        <div className="card">
-          <FolderForm label="Folder of a project, such as one from another computer" action="Open" onGive={adopt} />
-        </div>
-      )}
+      {above}
       {projects && !projects.length && (
         <p className="text-sm text-dim">None yet. A new product takes a name, its screenshots and a logo.</p>
       )}
       <ul className="space-y-2">
         {projects?.map((p) => (
           <li key={p.id} className="card" data-testid="project">
-            <div className="flex items-center gap-4">
+            <div className={`flex items-center gap-4${isWeb ? ' max-sm:flex-wrap' : ''}`}>
               {p.cover && <Cover id={p.id} files={p.cover} />}
               <div className="min-w-0 grow">
                 {p.missing || p.problem ? (
@@ -150,8 +88,7 @@ export function Home() {
                 {p.tagline && <p className="truncate text-xs">{p.tagline}</p>}
                 {p.problem && <p className="text-xs text-bad">{p.problem}</p>}
                 <p className="text-xs break-all text-dim">
-                  {p.changed && `Changed ${when.format(new Date(p.changed))} · `}
-                  {p.folder}
+                  {[p.changed && `Changed ${when.format(new Date(p.changed))}`, p.folder].filter(Boolean).join(' · ')}
                 </p>
               </div>
               {!p.missing && !p.problem && (
@@ -165,24 +102,42 @@ export function Home() {
                   Copy
                 </button>
               )}
-              <button
-                type="button"
-                className="btn shrink-0"
-                title="The folder and its files are kept"
-                onClick={() => act(api.forget(p.id))}
-              >
-                Remove from list
-              </button>
+              {isWeb ? (
+                <button
+                  type="button"
+                  className="btn shrink-0"
+                  aria-label={`Delete ${p.name}`}
+                  aria-expanded={leaving === p.id}
+                  onClick={() => setLeaving(leaving === p.id ? undefined : p.id)}
+                >
+                  Delete…
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="btn shrink-0"
+                  title="The folder and its files are kept"
+                  onClick={() => act(api.forget(p.id))}
+                >
+                  Remove from list
+                </button>
+              )}
             </div>
-            {p.missing && (
-              <div className="mt-3 border-t border-edge pt-3">
-                <FolderForm
-                  label="Where is it now?"
-                  action="Find"
-                  onGive={(folder) => act(api.relocate(p.id, folder))}
-                />
+            {isWeb && leaving === p.id && (
+              <div className="mt-3 flex items-center gap-2 border-t border-edge pt-3 text-sm">
+                <p className="grow">
+                  Delete “{p.name}” with its screenshots and exports? They are only in this browser, so nothing brings
+                  them back.
+                </p>
+                <button type="button" className="btn shrink-0" onClick={() => setLeaving(undefined)}>
+                  Keep it
+                </button>
+                <button type="button" className="btn shrink-0 text-bad" onClick={() => act(api.forget(p.id))}>
+                  Delete for good
+                </button>
               </div>
             )}
+            {p.missing && <Moved id={p.id} act={act} />}
           </li>
         ))}
       </ul>
@@ -228,16 +183,7 @@ export function NewProduct() {
             One-line description
             <input className="field mt-1" value={tagline} onChange={(e) => setTagline(e.target.value)} />
           </label>
-          <label className="block text-sm font-semibold">
-            Project folder
-            <input
-              className="field mt-1"
-              value={folder}
-              placeholder={`~/Storelit/${name.trim() || 'Product name'}`}
-              onChange={(e) => setFolder(e.target.value)}
-            />
-          </label>
-          <p className="text-xs text-dim">Originals, settings and exports are ordinary files in this folder.</p>
+          <FolderField name={name} value={folder} onChange={setFolder} />
         </div>
         <TypePicker types={types} onChange={setTypes} />
       </div>
@@ -286,18 +232,23 @@ export function ProjectPage() {
               />
             </label>
             <p className="text-xs text-dim">
-              Both appear on pictures. A new name changes them all, and leaves the folder.
+              Both appear on pictures. A new name changes them all{isWeb ? '.' : ', and leaves the folder.'}
             </p>
             <div className="space-y-1 text-sm">
-              <b>Project folder</b>
-              <p className="text-xs break-all text-dim">{folder}</p>
+              <KeptIn folder={folder} />
               <button
                 type="button"
                 className="btn"
                 onClick={() =>
                   api
                     .copy(product.id)
-                    .then((made) => useStore.setState({ notice: `Copied to ${made.folder}. It is on the first page.` }))
+                    .then((made) =>
+                      useStore.setState({
+                        notice: isWeb
+                          ? 'The copy is on the first page.'
+                          : `Copied to ${made.folder}. It is on the first page.`,
+                      }),
+                    )
                     .catch(fail)
                 }
               >

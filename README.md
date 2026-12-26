@@ -41,6 +41,14 @@ and keeps what you changed by hand.
 
 Files land in `~/Storelit/<your app>/exports/`.
 
+## Without installing
+
+[The web version](https://storelit.github.io/storelit/) makes the store and launch kits in your browser: add screenshots and a
+logo, pick a template, change what you like, and download a ZIP. Mockups, films, the command line and agents need the app.
+
+Your projects stay in that browser, on that computer, and nothing is uploaded. Clearing the data of the site deletes them, and so
+does closing a private window. The app keeps them as ordinary files instead. More in [browser support](docs/browser-support.md#the-web-version).
+
 ## What it makes
 
 | For        | You get                                                                                                                                                          |
@@ -107,15 +115,21 @@ pnpm install
 pnpm start        # build, start and open the app
 pnpm serve        # start without rebuilding
 pnpm pack:app     # writes out/storelit-<version>.tgz, the file that the skill installs
+pnpm start:web    # build the web version and serve it at http://127.0.0.1:4180/storelit/
 ```
 
 A release is that file on GitHub, under the tag `v<version>`. The version is in `package.json` and in `skills/storelit/SKILL.md`; a
 test keeps them equal. Publish the release first and push to `main` after it: `npx skills` reads `main`, and the skill
 there asks for the release it names. How to add kits, templates, scenes, films and fonts: [docs/extending.md](docs/extending.md).
 
+The web version is the same code: `vite build --mode web` takes `x.web.ts` where there is one beside `x.ts`. A push does not publish
+it. `gh workflow run pages.yml` does, from `main`, or with `-f from=v<version>` from a release. Projects belong to the address, so
+another address starts with none.
+
 ```sh
 pnpm check                       # lint, types, unit tests, build, browser tests
-pnpm exec playwright install chromium   # once, for the browser tests
+pnpm exec playwright install chromium firefox   # once, for the browser tests
+pnpm test:web                    # only the browser tests of the web version
 node scripts/make-fixtures.ts    # redraw the sample files in fixtures/
 ```
 
@@ -148,7 +162,7 @@ them realistic, six promo films, 17 films without words, and a command line with
 - Not built: stills from recordings, sound in films, WebM where a browser cannot write MP4.
 - The Apple and Firefox rules were confirmed through summaries of the official pages, not their exact text.
   What Google Play and Apple say about device frames was read on their pages on 2026-12-23.
-- Not tested: Safari, Windows, macOS, and installing as an app.
+- Not tested: Safari (also not for the web version), Windows, macOS, and installing as an app.
 
 ## Licence
 

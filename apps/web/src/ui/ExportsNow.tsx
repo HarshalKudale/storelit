@@ -1,5 +1,6 @@
 /** What is being exported, told in the sidebar of every page. */
 import { useEffect, useRef, useState } from 'react'
+import { isWeb } from '../edition'
 import { isOpen, type Job, partOf, useExports } from '../exports'
 
 export const percent = (part: number) => `${Math.floor(part * 100)}%`
@@ -49,7 +50,8 @@ export function ExportsNow({ to }: { to: string }) {
     </>
   )
 }
-const overOf = ({ state, made }: Job) => (state === 'failed' ? 'Not exported' : `${files(made!.files.length)} written`)
+const overOf = ({ state, made }: Job) =>
+  state === 'failed' ? 'Not exported' : `${files(made!.files.length)} ${isWeb ? 'exported' : 'written'}`
 
 /** Says once when one begins and when it is over. */
 function Said() {

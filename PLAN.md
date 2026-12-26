@@ -7,8 +7,9 @@ Written 22 December 2026. For: Harshal, and the Claude Code session that will im
 
 This section replaces anything below that disagrees with it (sections 2, 5, 6 and 10 above all).
 
-- **A local desktop app whose UI opens in a browser or installed PWA.** A small Node program bound to 127.0.0.1 serves the UI and owns the files. No Electron, no Tauri, no hosted service, no requests to other machines.
-- **Projects are folders** (default `~/Storelit/<name>`): `project.json`, `assets/` (originals), `exports/<kit>/`. Nothing important is kept in browser storage.
+- **A local desktop app whose UI opens in a browser or installed PWA.** A small Node program bound to 127.0.0.1 serves the UI and owns the files. No Electron, no Tauri, no hosted service, no requests to other machines. The one exception is the web version below: static files on GitHub Pages, without a server of ours.
+- **Projects are folders** (default `~/Storelit/<name>`): `project.json`, `assets/` (originals), `exports/<kit>/`. Nothing important is kept in browser storage, except in the web version, which has nothing else.
+- **Web version (Harshal, 2026-12-25):** a static build of the same app on GitHub Pages, for kits only: no mockups, cinematics, command line or agents. Projects stay in the browser's storage, and the user is told that clearing site data deletes them. Exports are downloaded as a ZIP. No files are uploaded, and there are no accounts or analytics. The desktop app stays the main version. Built as W1.
 - **Flow:** product (name, line, what kind of app) → drop assets (type and orientation detected, no dropdowns; separate Android and iOS drop areas only when the product ships both) → kits for that product → editor.
 - **Kit:** data file for one store or launch platform listing every artifact it asks for, with exact specs, source and date checked.
 - **Template:** data file belonging to one kit. A theme plus a distinct layout for every screenshot slot and artifact. A scene may span several frames (split view).
@@ -381,6 +382,13 @@ This section replaces anything below that disagrees with it (sections 2, 5, 6 an
   7. **S7 Tall foldables:** Pixel Fold and Samsung Fold8 Ultra together. Presets that do not suit them do not offer them.
   8. **S8 Skill, docs and website.** The skill is installed from `main` while people have the last release, so it says nothing of this before 0.3.0 is out.
   - _Sizes from web searches are to be checked on the makers' own pages before a device is drawn._ The list is in the issue.
+- **W1 Web version (issue 11, on the branch `web-version`):** kits in the browser, with nothing to install, at `https://storelit.github.io/storelit/`. What was decided is at the top of this section.
+  - _One codebase._ `vite build --mode web` takes `x.web.ts` where there is one beside `x.ts`, and `tsc` follows the same files with `moduleSuffixes`. So what only the desktop has is not in the web build, rather than hidden in it, and calling it there is a type error. `isWeb` is for words and links only.
+  - _Storage:_ projects, their files, exports and own templates are all in IndexedDB. The first version of the app had the files in OPFS. Here deleting a project and the files that no other project uses has to be one step, or a file that another tab is just adding could go with them. OPFS is also missing in Firefox's private windows, and Safari could not write to it from a page for a long time.
+  - _Export:_ `exportKit.ts` draws, checks and writes as on the desktop, only into the browser's storage. Once all kits of one export are written they are downloaded as one ZIP. So the Exports page works as it does, also after a reload, and can give the ZIP again.
+  - _Publishing:_ `pages.yml` puts it at that address, from `main` or from a release, only when it is started by hand (Harshal, 2026-12-26).
+  - _Checked (2026-12-26):_ `pnpm test:web` serves the built files under `/storelit/` in Chromium and Firefox and compares every file of the ZIP with what the desktop app writes there. The policy in the page does not cover its worker, so the tests also watch what the worker asks for. Safari was not tried. See `docs/browser-support.md`.
+  - **Done when** the list in the issue is ticked. **Stop and show Harshal** before anything is published.
 - **Next (proposed 2026-12-23; Harshal picks, each is a milestone of its own):**
   1. _SVG logos._ Now G1.
   2. _Labels on pictures:_ "Before" and "After" on two windows, and a short line above the headline. The extension's present pictures have both, templates have no place for them. With it, a part of a headline in another colour or weight (AppShots).

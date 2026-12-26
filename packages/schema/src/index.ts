@@ -157,4 +157,21 @@ export const Product = z.strictObject({
 })
 export type Product = z.infer<typeof Product>
 
+/** A product as it begins, before it has any files. */
+export const newProduct = (id: string, about: Pick<Product, 'name' | 'tagline' | 'types'>): Product =>
+  Product.parse({
+    id,
+    schemaVersion: SCHEMA_VERSION,
+    revision: 0,
+    name: about.name,
+    tagline: about.tagline,
+    types: about.types,
+    brand: { primary: '#3b4a5a', accent: '#c2714f' },
+    assets: [],
+    documents: {},
+    cinematics: {},
+  })
+/** What an original file is called where it is kept: the SHA-256 of what is in it, and its type. */
+export const ASSET_NAME = /^[0-9a-f]{64}\.(png|jpg|webp|gif|svg|mp4|webm|mov)$/
+
 export * from './migrate'
