@@ -122,3 +122,29 @@ test('a tap stays on what is tapped, while pages of two shapes change places', a
         if (part > 0.5) expect(on, where).toEqual([255, 255, 0, 255])
       }
 })
+
+test('beside a capture its own edge goes on, and nothing of what is near it', async ({ page }) => {
+  await open(page)
+  for (const [on, size] of [
+    [
+      [1280, 2856],
+      [1080, 1920],
+    ],
+    [
+      [1080, 1920],
+      [1080, 2400],
+    ],
+    [
+      [2752, 2064],
+      [1600, 2560],
+    ],
+    [
+      [1206, 2622],
+      [540, 960],
+    ],
+  ] as [Size, Size][]) {
+    const { most, wide } = await ask(page, 'strips', on, size)
+    expect(wide).toBeGreaterThan(50)
+    expect(most, `${size.join(' × ')} on ${on.join(' × ')}`).toBeLessThan(2)
+  }
+})

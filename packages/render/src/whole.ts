@@ -83,6 +83,26 @@ function calm(line: Uint8ClampedArray): string | undefined {
   return `rgb(${sum.map((v) => Math.round((v / n) * 0.35)).join(' ')})`
 }
 
+/** So much of a capture is its edge. The clock and the battery of a phone begin only a little further in. */
+const EDGE = 0.003
+/**
+ * The outermost line of what is seen of a capture, small, as an edge is looked at and not copied. By itself, or what is
+ * next to it would run into it.
+ */
+function edgeOf(picture: Picture, at: Rect, seen: Rect, side: 'left' | 'right' | 'above' | 'below') {
+  const lies = side === 'above' || side === 'below'
+  const by = 96 / Math.max(seen.w, seen.h)
+  const long = Math.max(8, Math.round((lies ? seen.w : seen.h) * by))
+  const line = new OffscreenCanvas(lies ? long : 1, lies ? 1 : long)
+  const ctx = line.getContext('2d', { willReadFrequently: true })!
+  ctx.imageSmoothingQuality = 'high'
+  const [kx, ky] = [(lies ? long : 1 / EDGE) / seen.w, (lies ? 1 / EDGE : long) / seen.h]
+  // The last line of it rather than the first.
+  const [x, y] = [side === 'right' ? 1 - seen.w * kx : 0, side === 'below' ? 1 - seen.h * ky : 0]
+  picture.paint(ctx, x + (at.x - seen.x) * kx, y + (at.y - seen.y) * ky, at.w * kx, at.h * ky)
+  return line
+}
+
 /** Fills what a capture leaves over of a screen. */
 function paintBars(ctx: Ctx, picture: Picture, on: Rect, at: Rect, seen: Rect) {
   const [left, above] = [seen.x - on.x, seen.y - on.y]
@@ -93,30 +113,23 @@ function paintBars(ctx: Ctx, picture: Picture, on: Rect, at: Rect, seen: Rect) {
     ctx.fillRect(on.x, on.y, on.w, on.h)
     return
   }
-  // The outermost lines, small: an edge is looked at, not copied.
-  const by = 96 / Math.max(seen.w, seen.h)
-  const [w, h] = [Math.max(8, Math.round(seen.w * by)), Math.max(8, Math.round(seen.h * by))]
-  const small = new OffscreenCanvas(w, h)
-  const s = small.getContext('2d', { willReadFrequently: true })!
-  s.imageSmoothingQuality = 'high'
-  const [kx, ky] = [w / seen.w, h / seen.h]
-  picture.paint(s, (at.x - seen.x) * kx, (at.y - seen.y) * ky, at.w * kx, at.h * ky)
   ctx.save()
   ctx.imageSmoothingEnabled = true
   // One pixel over the seam, or the ground shows through it. Above and below go last, over the whole width.
-  const rooms: [number, Rect, Rect][] = [
-    [left, { x: 0, y: 0, w: 1, h }, { x: on.x, y: seen.y, w: left + 1, h: seen.h }],
-    [right, { x: w - 1, y: 0, w: 1, h }, { x: seen.x + seen.w - 1, y: seen.y, w: right + 1, h: seen.h }],
-    [above, { x: 0, y: 0, w, h: 1 }, { x: on.x, y: on.y, w: on.w, h: above + 1 }],
-    [below, { x: 0, y: h - 1, w, h: 1 }, { x: on.x, y: seen.y + seen.h - 1, w: on.w, h: below + 1 }],
+  const rooms: [number, Rect, 'left' | 'right' | 'above' | 'below'][] = [
+    [left, { x: on.x, y: seen.y, w: left + 1, h: seen.h }, 'left'],
+    [right, { x: seen.x + seen.w - 1, y: seen.y, w: right + 1, h: seen.h }, 'right'],
+    [above, { x: on.x, y: on.y, w: on.w, h: above + 1 }, 'above'],
+    [below, { x: on.x, y: seen.y + seen.h - 1, w: on.w, h: below + 1 }, 'below'],
   ]
-  for (const [size, line, room] of rooms) {
+  for (const [size, room, side] of rooms) {
     if (size < 0.01) continue
-    const one = calm(s.getImageData(line.x, line.y, line.w, line.h).data)
+    const line = edgeOf(picture, at, seen, side)
+    const one = calm(line.getContext('2d')!.getImageData(0, 0, line.width, line.height).data)
     if (one) {
       ctx.fillStyle = one
       ctx.fillRect(room.x, room.y, room.w, room.h)
-    } else ctx.drawImage(small, line.x, line.y, line.w, line.h, room.x, room.y, room.w, room.h)
+    } else ctx.drawImage(line, room.x, room.y, room.w, room.h)
   }
   ctx.restore()
 }

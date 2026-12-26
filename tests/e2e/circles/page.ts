@@ -170,5 +170,42 @@ function slide(device: DeviceId, before: Size, now: Size, part: number) {
   }
 }
 
-export const all = { scene, film, slide }
+/**
+ * A capture that is whole on a taller or a wider screen, with a dark mark 1.5% from each of its edges, as a clock and a
+ * battery are. Says how much the strips beside it differ from the colour of its edges, at the most.
+ */
+function strips(on: Size, size: Size) {
+  const [w, h] = size
+  const capture = new OffscreenCanvas(w, h)
+  const c = capture.getContext('2d')!
+  c.fillStyle = '#f7f4ea'
+  c.fillRect(0, 0, w, h)
+  c.fillStyle = '#102030'
+  const off = Math.max(w, h) * 0.015
+  c.fillRect(off, off, w - off * 2, h - off * 2)
+  const screen = new OffscreenCanvas(on[0], on[1])
+  const ctx = screen.getContext('2d', { willReadFrequently: true })!
+  const room = { x: 0, y: 0, w: on[0], h: on[1] }
+  paintPicture(ctx, pictureOf(capture), room)
+  const { at } = placeOn(w, h, room)
+  const [left, above] = [Math.floor(at.x), Math.floor(at.y)]
+  const parts: [number, number, number, number][] = above
+    ? [
+        [0, 0, on[0], above - 1],
+        [0, on[1] - above + 1, on[0], above - 1],
+      ]
+    : [
+        [0, 0, left - 1, on[1]],
+        [on[0] - left + 1, 0, left - 1, on[1]],
+      ]
+  let most = 0
+  for (const part of parts) {
+    const { data } = ctx.getImageData(...part)
+    for (let i = 0; i < data.length; i += 4)
+      for (const [n, own] of [247, 244, 234].entries()) most = Math.max(most, Math.abs(data[i + n]! - own))
+  }
+  return { most, wide: Math.max(left, above) }
+}
+
+export const all = { scene, film, slide, strips }
 Object.assign(window, all)
