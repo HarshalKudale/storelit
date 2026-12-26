@@ -314,9 +314,16 @@ test('a card is cut off a capture with its own round corners, also where a ring 
   const plain = await json('cut', 'Cut', 'phone-1-today.png', '66,1492,1188,378')
   // The chosen week has an orange line round it. Written as Android's tool prints a place.
   const ringed = await json('cut', 'Cut', 'phone-4-plan.png', '[66,460][1254,862]')
+  // A part without corners of its own stays square, though its colour goes on for a while from there.
+  const square = await json('cut', 'Cut', 'phone-1-today.png', '160,1640,400,300', '--name', 'part')
+  expect(square.made[0].round).toBe(0)
   const { files, folder } = await json('show', 'Cut')
   const own = files.filter((f: { kind: string }) => f.kind === 'art')
-  expect(own.map((f: { name: string }) => f.name)).toEqual(['phone-1-today-piece-1.png', 'phone-4-plan-piece-1.png'])
+  expect(own.map((f: { name: string }) => f.name)).toEqual([
+    'phone-1-today-piece-1.png',
+    'phone-4-plan-piece-1.png',
+    'part.png',
+  ])
   expect(own[0].screen).toBeUndefined()
   for (const { made } of [plain, ringed]) {
     expect(made).toHaveLength(1)

@@ -43,7 +43,18 @@ function roundOf(data: Uint8ClampedArray, w: number, h: number): number {
     let ring = 0
     while (ring < Math.max(10, most * 0.06) && n + ring < most && !isOwn(n + ring)) ring++
     if (ring > 2 && n + ring < most && isOwn(n + ring)) n += ring
-    return n >= most ? 0 : n / (1 - Math.SQRT1_2)
+    if (n >= most) return 0
+    const radius = n / (1 - Math.SQRT1_2)
+    // A round corner has the ground at the edge, and the card, or the line round it, a little way in. A square one that
+    // only goes on in one colour for a while, such as a photograph's or a panel's, has the same in both places.
+    const [near, along, into] = [0.3, 0.5, 0.25].map((part) => Math.round(radius * part)) as [number, number, number]
+    const other = (a: number, b: number) => far(at(x + right * a, y + down * b), ground) >= 14
+    let [above, beside] = [false, false]
+    for (let k = 0; k <= into + 1; k++) {
+      above ||= other(along, k)
+      beside ||= other(k, along)
+    }
+    return above && beside && !other(near, 0) && !other(0, near) ? radius : 0
   })
   const sorted = found.sort((a, b) => a - b)
   const middle = (sorted[1]! + sorted[2]!) / 2
