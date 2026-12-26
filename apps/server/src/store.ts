@@ -6,8 +6,8 @@ import { homedir } from 'node:os'
 import { basename, dirname, isAbsolute, join, resolve, sep } from 'node:path'
 import { CINEMATICS, type Film, FilmSchema, STUDIO } from '@storelit/films/schema'
 import { MOCKUPS } from '@storelit/kits'
-import { type Product, parseProduct, SCHEMA_VERSION } from '@storelit/schema'
-import { type Template, TemplateSchema } from '@storelit/templates/schema'
+import { ASSET_NAME, newProduct, type Product, parseProduct } from '@storelit/schema'
+import { KIT_NAME, TEMPLATE_ID, type Template, TemplateSchema } from '@storelit/templates/schema'
 import { unzipSync } from 'fflate'
 
 export class Fail extends Error {
@@ -19,15 +19,11 @@ export class Fail extends Error {
   }
 }
 
-const ASSET_NAME = /^[0-9a-f]{64}\.(png|jpg|webp|gif|svg|mp4|webm|mov)$/
 const EXPORT_NAME = /^(?!\.)[a-z0-9._-]{1,80}\.(png|txt|mp4)$/
 /** What an export of a kit replaces. Kits write no videos, so one found there is the user's own. */
 const KIT_FILE = /^(?!\.)[a-z0-9._-]{1,80}\.(png|txt)$/
-const KIT_NAME = /^[a-z0-9-]{1,40}$/
 /** A folder below `exports`: a kit, and for mockups and films their device in it. */
 const EXPORT_FOLDER = /^[a-z0-9-]{1,40}(\/[a-z0-9-]{1,40})?$/
-/** The user's own templates. The prefix keeps them apart from the ones that come with the app. */
-const TEMPLATE_ID = /^my-[a-z0-9-]{1,80}$/
 /** A film's id is part of the names of the files it makes, so it is shorter. */
 const FILM_ID = /^my-[a-z0-9-]{1,57}$/
 const isStaged = (kit: string) => kit === CINEMATICS || kit === STUDIO
@@ -254,18 +250,7 @@ export function createStore(home: string) {
     async create(input: { name: string; tagline: string; types: string[]; folder?: string }) {
       const { folder, existing } = await claim(input.folder, input.name)
       if (existing) return { ...(await adopt(folder)), existing }
-      const product = parseProduct({
-        id: randomUUID(),
-        schemaVersion: SCHEMA_VERSION,
-        revision: 0,
-        name: input.name,
-        tagline: input.tagline,
-        types: input.types,
-        brand: { primary: '#3b4a5a', accent: '#c2714f' },
-        assets: [],
-        documents: {},
-        cinematics: {},
-      })
+      const product = newProduct(randomUUID(), input)
       await write(folder, product)
       await register({ id: product.id, folder })
       return { product, folder, existing }

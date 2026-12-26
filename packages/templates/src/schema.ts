@@ -136,3 +136,7 @@ export const TemplateSchema = z.strictObject({
   artifacts: z.record(z.string(), z.array(Scene)),
 })
 export type Template = z.infer<typeof TemplateSchema>
+
+export const KIT_NAME = /^[a-z0-9-]{1,40}$/
+/** The user's own templates. The prefix keeps them apart from the ones that come with the app. */
+export const TEMPLATE_ID = /^my-[a-z0-9-]{1,80}$/

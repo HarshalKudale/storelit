@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.web.json",
+  "compilerOptions": { "moduleSuffixes": [".web", ""] },
+  "include": ["apps/web/src/env.d.ts", "apps/web/src/main.tsx"]
+}

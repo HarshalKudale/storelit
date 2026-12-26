@@ -7,6 +7,7 @@ import type { Plan, PlannedFilm, Progress } from '@storelit/core'
 import { FORMATS, PICTURES } from '@storelit/films'
 import type { Product } from '@storelit/schema'
 import { create } from 'zustand'
+import { handOver } from './handover'
 import { useStore } from './store'
 import { exportFilm } from './ui/exportFilm'
 import { type Exported, exportKit, type KitProgress } from './ui/exportKit'
@@ -36,6 +37,8 @@ export interface Far {
 }
 export interface Job extends Wish {
   id: number
+  /** What was asked for with one press of Export has the same one. */
+  batch: number
   product: Product
   folder: string
   state: 'waiting' | 'running' | 'done' | 'failed'
@@ -119,6 +122,17 @@ async function work({ id, what, product, folder }: Job, studio: Studio | undefin
   const waiting = { signal, step: (p: Progress) => change(id, { far: farOf(planned, p) }) }
   return exportFilm(product, planned, folder, { ...waiting, see: { width: SEEN, frame: see } }, studio)
 }
+/** Those of one press of Export that are done, until the last of them is over. */
+const finished = new Map<number, Job[]>()
+async function over({ id, batch }: Job) {
+  const { jobs } = useExports.getState()
+  const done = jobs.find((j) => j.id === id && j.state === 'done')
+  const all = [...(finished.get(batch) ?? []), ...(done ? [done] : [])]
+  finished.set(batch, all)
+  if (jobs.some((j) => j.batch === batch && isOpen(j))) return
+  finished.delete(batch)
+  if (all.length) await handOver(all).catch(useStore.getState().fail)
+}
 const running = new Set<Lane>()
 /** One after another, always the one that has waited longest. */
 async function run(lane: Lane) {
@@ -141,6 +155,7 @@ async function run(lane: Lane) {
       change(job.id, { state: 'failed', problem: e instanceof Error ? e.message : String(e), isNew: true })
     }
     ending.delete(job.id)
+    await over(job)
   }
   own?.giveBack()
   running.delete(lane)
@@ -150,7 +165,8 @@ async function run(lane: Lane) {
 export function start(wishes: readonly Wish[]) {
   const { product, folder } = useStore.getState()
   if (!product) return
-  const jobs = wishes.map((w): Job => ({ ...w, id: ++last, product, folder, state: 'waiting', isNew: false }))
+  const batch = ++last
+  const jobs = wishes.map((w): Job => ({ ...w, id: ++last, batch, product, folder, state: 'waiting', isNew: false }))
   useExports.setState((s) => ({ jobs: [...s.jobs, ...jobs] }))
   for (const lane of new Set(jobs.map((j) => laneOf(j.what)))) void run(lane)
 }
@@ -158,7 +174,7 @@ export function start(wishes: readonly Wish[]) {
 export function note(wish: Wish, made: Exported) {
   const { product, folder } = useStore.getState()
   if (!product) return
-  const job: Job = { ...wish, id: ++last, product, folder, state: 'done', made, isNew: true }
+  const job: Job = { ...wish, id: ++last, batch: last, product, folder, state: 'done', made, isNew: true }
   useExports.setState((s) => ({ jobs: [...s.jobs, job] }))
 }
 /** Ends one, or takes it off the list. */

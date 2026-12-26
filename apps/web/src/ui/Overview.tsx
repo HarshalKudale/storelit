@@ -2,6 +2,7 @@
 import { type At, missingAt, type Own, presetsAt, readAddress, type StageId } from '@storelit/core'
 import { DEVICE_GROUPS, type Product } from '@storelit/schema'
 import { type ReactNode, useMemo, useState } from 'react'
+import { isWeb } from '../edition'
 import { useStore } from '../store'
 import { DropZone } from './Assets'
 import { capturesFor, nameOfDevice, useAdding } from './Browse'
@@ -79,7 +80,7 @@ export function Overview() {
   const devices = DEVICE_GROUPS.flatMap((g) => g.ids).filter((id) => capturesFor(product, id).length).length
   const shelves = useMemo(
     () =>
-      (['mockups', 'cinematics'] as const).map((kit) => {
+      (isWeb ? [] : (['mockups', 'cinematics'] as const)).map((kit) => {
         const last = lastOf(product, kit, own, opened)
         const ats = last.length ? last : captures ? firstOf(product, kit, own) : []
         return { kit, note: last.length ? 'Last opened' : 'To begin with', cards: ats.map((at) => cardOf(product, at)) }
@@ -118,7 +119,7 @@ export function Overview() {
         </div>
         {!captures && (
           <DropZone
-            title="Drop your screenshots and recordings here"
+            title={isWeb ? 'Drop your screenshots here' : 'Drop your screenshots and recordings here'}
             note="Files or whole folders. The size of each one says which device it is for."
             busy={busy}
             add={add}
