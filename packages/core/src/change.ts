@@ -27,6 +27,7 @@ import {
   type DeviceId,
   deviceNamed,
   emptyOn,
+  Fit,
   Fold,
   foldingOf,
   foldOf,
@@ -69,7 +70,7 @@ import {
   withAngles,
   withChosen,
 } from './address'
-import { withAssetAt, withDevice, withLogo, withoutAsset, withScreenKind } from './assets'
+import { withAssetAt, withDevice, withFit, withLogo, withoutAsset, withScreenKind } from './assets'
 import {
   choicesFor,
   filmOnOther,
@@ -235,7 +236,7 @@ const FilmChange = only({
   /** Words of this film alone, by `title.` or `line.` and the shot. null goes back to those of the project, "" says nothing. */
   words: z.record(z.string(), z.string().nullable()).optional(),
   font: z.enum(FONT_IDS).optional(),
-  /** Shot to the point of its screen that is tapped, 0 to 1 from its upper left corner. null takes it out. */
+  /** Shot to the point of its capture that is tapped, 0 to 1 from its upper left corner. null takes it out. */
   taps: z.record(z.string(), z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]).nullable()).optional(),
 })
 export const Change = only({
@@ -260,6 +261,8 @@ export const Change = only({
         screen: z.enum(SCREENS).nullable().optional(),
         /** The device it is for, which mockups and films show it on first. null goes by the size again. */
         device: Device.nullable().optional(),
+        /** How it lies on a screen of another shape: all of it, or trimmed to fill it. null lets the shape decide. */
+        fit: Fit.nullable().optional(),
       }),
     )
     .optional(),
@@ -800,6 +803,7 @@ export function applyChange(product: Product, input: unknown, mine: Partial<Own>
     if (said.screen !== undefined) next = withScreenKind(next, asset.id, said.screen ?? undefined)
     if (said.device !== undefined)
       next = withDevice(next, asset.id, said.device === null ? undefined : deviceFor(said.device, asset))
+    if (said.fit !== undefined) next = withFit(next, asset.id, said.fit ?? undefined)
     if (said.headline === undefined && said.subline === undefined) continue
     if (asset.kind !== 'screenshot') stop(`"${file}" is a ${asset.kind}. Only screenshots have a headline.`)
     for (const field of ['headline', 'subline'] as const)

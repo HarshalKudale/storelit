@@ -310,6 +310,7 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
       size: `${a.width}×${a.height}`,
       ...(a.headline ? { headline: a.headline } : {}),
       ...(a.subline ? { subline: a.subline } : {}),
+      ...(a.fit ? { fit: a.fit } : {}),
     })),
     kits: kitsFor(product.types).map((k) => k.id),
   })
@@ -425,7 +426,7 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
     const scene = id === MOCKUPS.id ? sceneOf(product, own.scenes) : undefined
     return scene && planScene(product, scene)
   }
-  /** What is wrong with a scene, or with a film that has words, seen by the page that draws it. */
+  /** What is wrong with a scene or a film, seen by the page that draws it. */
   const faultsIn = async (product: Product, planned: PlannedFilm) =>
     (await browser()).ask<Faults>({ do: 'faults', product, planned, formats: planned.files.map((f) => f.format) })
   /** A film as it is drawn, where someone moved something in it: less far than asked for, if something is in the way. */
@@ -690,7 +691,13 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
           const run = filmRun(product, own)
           const film = describeFilm(run)
           bad ||= !!film.problem
-          const faults = (run.job.say || run.job.base) && !film.problem ? (await faultsIn(product, run)).problems : []
+          const looked = async () => (film.problem ? [] : (await faultsIn(product, run)).problems)
+          const faults = await looked().catch((e: Error) => {
+            if (run.job.say || run.job.base) throw e
+            // Without words or anything moved only the size of its captures was looked at, which is no reason to fail.
+            step(`The size of its screenshots was not measured. ${e.message}`)
+            return []
+          })
           return { kit: id, ...film, faults }
         }
         const { kit, template, doc, planned: kitPlan } = kitRun(product, id, own)
@@ -788,7 +795,7 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
         way.show?.(views)
         files.push(join(folder, 'exports', 'previews', name))
         const film = id === FILMS && !all ? filmRun(product, own) : undefined
-        const seen = scene ?? (film?.job.say && !film.missing ? film : undefined)
+        const seen = scene ?? (film?.missing ? undefined : film)
         if (seen && !all) {
           looked = true
           faults.push(...(await faultsIn(product, seen)).problems)

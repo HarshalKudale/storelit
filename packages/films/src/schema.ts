@@ -242,7 +242,7 @@ export const Shot = z.strictObject({
       color: Color.default('accent'),
     })
     .optional(),
-  /** A point of the screen that someone taps: 0, 0 is its upper left corner, 1, 1 its lower right one. */
+  /** A point of the capture that someone taps: 0, 0 is its upper left corner, 1, 1 its lower right one. */
   tap: z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]).optional(),
 })
 export type Shot = z.infer<typeof Shot>

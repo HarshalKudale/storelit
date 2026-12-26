@@ -20,7 +20,7 @@ import { faceOf, frontOf } from './devices'
 import { contain, type Rect } from './geometry'
 import type { DrawSolid, Solid } from './solid'
 import { fitText } from './text'
-import { paintWhole, wholeOn } from './whole'
+import { paintPicture, pictureOf, wholeOn } from './whole'
 
 /** The name a bundled font is loaded under, so a copy installed on the computer is never used instead. */
 export const fontFamily = (id: FontId) => `${FONTS[id].name} Kit`
@@ -376,6 +376,7 @@ export function renderScene(
       // Without its device a capture has nothing to fill up, so it keeps its own shape in the same place.
       const as = frameOf(layer)
       const strip = as ? stripOf(as) : 0
+      const fit = bare || layer.frame === 'plain' ? 'whole' : job.fits?.[layer.id]
       const body = bare && image ? wholeOn(image.width, image.height, screen, strip) : screen
       const device = deviceOf(layer)
       // On anything else `bar` is only how much wider the edge is above the screen than beside it.
@@ -402,6 +403,7 @@ export function renderScene(
             body: tint,
             dots: over(dots, tint),
             image,
+            fit,
             bare,
           },
           layer.shadow,
@@ -427,7 +429,7 @@ export function renderScene(
           ctx,
           local,
           (ctx) => {
-            if (image) return paintWhole(ctx, image, body, strip)
+            if (image) return paintPicture(ctx, pictureOf(image, fit), body, strip)
             if (options.placeholders) return paintBlank(ctx, body, DROP.screenshot)
             ctx.fillStyle = '#c9cad0'
             ctx.fillRect(body.x, body.y, body.w, body.h)

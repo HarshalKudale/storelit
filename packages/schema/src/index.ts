@@ -28,6 +28,10 @@ export const typeOfFile = (name: string): string | undefined =>
 /** For messages about a file that is none of them. */
 export const FILE_NAMES = 'PNG, JPEG, WebP, GIF, SVG, MP4, WebM or MOV'
 
+/** How a capture lies on a screen of another shape: all of it with bars beside it, or over all of the screen and trimmed. */
+export const Fit = z.enum(['whole', 'fill'])
+export type Fit = z.infer<typeof Fit>
+
 export const Asset = z.strictObject({
   id: Id,
   kind: z.enum(['logo', 'screenshot', 'recording']),
@@ -51,6 +55,8 @@ export const Asset = z.strictObject({
    * before devices had captures of their own have none, and go on every device of their kind.
    */
   device: z.enum(DEVICE_IDS).optional(),
+  /** How it lies on a device whose screen has another shape, where someone said so. Otherwise that shape decides. */
+  fit: Fit.optional(),
 })
 export type Asset = z.infer<typeof Asset>
 

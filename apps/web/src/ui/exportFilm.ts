@@ -1,4 +1,4 @@
-import { follow, type PlannedFilm, type Progress, probeOf, type Rate, rateOf, stemOf } from '@storelit/core'
+import { follow, type PlannedFilm, type Progress, probeOf, type Rate, rateOf, softIn, stemOf } from '@storelit/core'
 import { type FormatId, FPS } from '@storelit/films'
 import type { Light } from '@storelit/render/film'
 import type { Product } from '@storelit/schema'
@@ -39,6 +39,7 @@ export async function exportFilm(
     return result
   }
   await supply(product, planned)
+  result.issues.push(...softIn(planned, await draw.large(job, files)).map((i) => ({ ...i, where })))
   const light = await lightOf(planned)
   const { samples, fps } = quality
   const at = follow(planned)

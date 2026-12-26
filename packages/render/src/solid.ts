@@ -6,6 +6,7 @@
 import {
   type DeviceId,
   type DeviceRecord,
+  type Fit,
   foldingOf,
   foldOf,
   hingeOf,
@@ -26,7 +27,7 @@ import { BENDS, type Folded, foldedAt, lyingAt, STRIPS, stripAt } from './fold'
 import type { Rect } from './geometry'
 import { type MadeOf, modelOf, shapeOfModel } from './models'
 import { pixelReader } from './pixels'
-import { paintWhole, wholeOn } from './whole'
+import { canvasFor, paintPicture, pictureOf, wholeOn } from './whole'
 
 /** Everything in pixels of the picture being drawn, measured on the device seen from the front. */
 export interface Solid {
@@ -52,6 +53,8 @@ export interface Solid {
   body: string
   dots: string
   image?: ImageBitmap
+  /** How it lies on a screen of another shape, where someone said so. */
+  fit?: Fit
   /** For the editor: quicker and a little softer, and a screen without a capture asks for one. */
   draft?: boolean
   /** Only the capture, exactly where it is on the device. */
@@ -468,8 +471,7 @@ export function buildSolid(
       const { corners, seen } = facesOf(main)
       const [sw, sh] = seen
       const all = { x: 0, y: 0, w: sw, h: sh }
-      const fits = s.image ? wholeOn(s.image.width, s.image.height, all) : all
-      const { w: cw, h: ch } = Math.min(fits.w / sw, fits.h / sh) < 0.98 ? fits : all
+      const { w: cw, h: ch } = s.image ? wholeOn(s.image.width, s.image.height, all) : all
       const [wide, high] = turned ? [ch, cw] : [cw, ch]
       const most = Math.min(cw, ch) * 0.2
       const small = [Math.min(corners[0], most), Math.min(corners[1], most)] as const
@@ -635,7 +637,7 @@ export function buildSolid(
     // No device to fill up with bars, so it takes the capture's own shape in the same place.
     const all = { x: 0, y: 0, w, h }
     const own = s.image ? wholeOn(s.image.width, s.image.height, all, strip) : all
-    const { w: cw, h: ch } = Math.min(own.w / w, own.h / h) < 0.98 ? own : all
+    const { w: cw, h: ch } = own
     // On a square screen the corners are the theme's.
     const corner = Math.min(screenAt.radius || (onDesk ? s.radius : 0), Math.min(cw, ch) * 0.2)
     const screen = solid(face(cw, ch, corner), picture(cw / ch), (o) => {
@@ -690,25 +692,26 @@ export function solidDrawer(): DrawSolid {
     }
     return gl
   }
-  /** The capture, whole, on a face of the given shape. */
+  /** The capture on a face of the given shape. */
   function textureOf(
     image: ImageBitmap | OffscreenCanvas,
     aspect: number,
     strip: number,
+    fit: Fit | undefined,
     renderer: THREE.WebGLRenderer,
   ) {
     if (!names.has(image)) names.set(image, named++)
-    const key = `${names.get(image)}/${aspect.toFixed(3)}/${strip.toFixed(3)}`
+    const key = `${names.get(image)}/${aspect.toFixed(3)}/${strip.toFixed(3)}/${fit}`
     const found = textures.get(key)
     textures.delete(key)
     // Drawn onto a canvas first: browsers differ in how they treat see-through bitmaps.
     const limit = Math.min(1, renderer.capabilities.maxTextureSize / Math.max(image.width, image.height))
     const make = () => {
-      const w = Math.max(image.width, (image.height * aspect) / (1 - strip)) * limit
-      const c = new OffscreenCanvas(Math.round(w), Math.round(w / aspect))
+      const picture = pictureOf(image, fit)
+      const c = new OffscreenCanvas(...canvasFor(picture, aspect, strip, limit))
       // Kept in ordinary memory: some cards start drawing before a picture has arrived from another canvas on the card.
       const ctx = c.getContext('2d', { willReadFrequently: true })!
-      paintWhole(ctx, image, { x: 0, y: 0, w: c.width, h: c.height }, strip)
+      paintPicture(ctx, picture, { x: 0, y: 0, w: c.width, h: c.height }, strip)
       const t = new THREE.Texture(c)
       t.flipY = false
       t.colorSpace = THREE.SRGBColorSpace
@@ -737,7 +740,14 @@ export function solidDrawer(): DrawSolid {
       const image = s.image ?? (s.draft ? blankPicture(aspect, DROP.screenshot) : undefined)
       return image
         ? new THREE.MeshBasicMaterial({
-            map: textureOf(image, aspect, s.kind === 'tile' ? 0 : stripOf(s.kind), renderer),
+            // Without a device there is no screen to fill.
+            map: textureOf(
+              image,
+              aspect,
+              s.kind === 'tile' ? 0 : stripOf(s.kind),
+              s.bare || s.kind === 'tile' ? 'whole' : s.fit,
+              renderer,
+            ),
             toneMapped: false,
             transparent: s.kind === 'tile',
           })

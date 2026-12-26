@@ -20,6 +20,7 @@ import type { Aim, Pointed } from './Drop'
 import { useHere } from './here'
 import { Section } from './parts'
 import { sceneName } from './Timeline'
+import { useSoft } from './useSoft'
 
 export type Change = (patch: (d: FilmChanges) => FilmChanges, merge?: string) => void
 
@@ -227,7 +228,8 @@ export function StartsAt({ second, onChange }: { second: number; onChange(second
 
 /** What is worth knowing about the captures in it. */
 export function Notes({ planned }: { planned: PlannedFilm }) {
-  const notes = planned.issues.filter((i) => !WORD_RULES.includes(i.rule))
+  const soft = useSoft(planned)
+  const notes = [...planned.issues.filter((i) => !WORD_RULES.includes(i.rule)), ...soft]
   if (!notes.length) return null
   return (
     <Section title="Notes">

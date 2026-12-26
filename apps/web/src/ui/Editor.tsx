@@ -204,8 +204,9 @@ export function Workspace({ kitId, open, preset }: { kitId: string; open?: Open;
   // Each picture says it for itself. Here once is enough.
   const deviceNotes = planned.issues.filter(
     (i, n, all) =>
-      ['apple-style', 'device-frames', 'screen-shape', 'other-system', 'other-device', 'set'].includes(i.rule) &&
-      all.findIndex((other) => other.message === i.message) === n,
+      ['apple-style', 'device-frames', 'screen-shape', 'capture-size', 'other-system', 'other-device', 'set'].includes(
+        i.rule,
+      ) && all.findIndex((other) => other.message === i.message) === n,
   )
   const layer = layers.find((l) => l.id === selected.layer)
 

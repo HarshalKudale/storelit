@@ -1,4 +1,4 @@
-import { kitState, withAssetAt, withCaption, withDevice, withoutAsset, withPlatform } from '@storelit/core'
+import { kitState, withAssetAt, withCaption, withDevice, withFit, withoutAsset, withPlatform } from '@storelit/core'
 import { kitsFor, productTypes } from '@storelit/kits'
 import {
   type Asset,
@@ -6,6 +6,7 @@ import {
   DEVICE_GROUPS,
   DEVICES,
   type DeviceId,
+  type Fit,
   foldingOf,
   isHidden,
   type Product,
@@ -133,6 +134,25 @@ function ForDevice({ asset }: { asset: Asset }) {
             })}
         </optgroup>
       ))}
+    </select>
+  )
+}
+
+/** How a capture lies on a device whose screen has another shape. */
+function OnOthers({ asset }: { asset: Asset }) {
+  const { update } = useStore.getState()
+  if (asset.kind === 'logo') return null
+  return (
+    <select
+      aria-label={`Fit of ${asset.name}`}
+      title="On a device whose screen has another shape. It is never stretched."
+      className="field px-1.5 py-0.5 text-xs"
+      value={asset.fit ?? ''}
+      onChange={(e) => update((p) => withFit(p, asset.id, (e.target.value || undefined) as Fit | undefined))}
+    >
+      <option value="">Trim up to 5%, or show whole</option>
+      <option value="whole">Always show whole</option>
+      <option value="fill">Always fill the screen</option>
     </select>
   )
 }
@@ -266,6 +286,7 @@ export function Assets() {
                   {asset.kind === 'screenshot' && <Caption asset={asset} onTyping={setTyping} />}
                   <Use asset={asset} types={product.types} />
                   <ForDevice asset={asset} />
+                  <OnOthers asset={asset} />
                   <div className="flex gap-1">
                     <label className="btn focus-within:border-pick">
                       Replace…

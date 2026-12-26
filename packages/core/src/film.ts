@@ -39,6 +39,7 @@ import {
   type DeviceId,
   deviceBy,
   FilmDocument,
+  type Fit,
   hingeOf,
   LayerEdit,
   OPENS,
@@ -171,6 +172,8 @@ export interface PlannedFilm {
     /** The same film before anyone moved anything in it. Only where someone did: what does not fit goes back towards it. */
     base?: Film
     slots: Record<string, string>
+    /** How what is in a slot lies on a screen of another shape, where someone said so. */
+    fits?: Record<string, Fit>
     starts: Record<string, number>
     /** What its shots say, by their id. Only in a film with words. */
     say?: Record<string, Said>
@@ -561,7 +564,12 @@ export function withHeld(planned: PlannedFilm, device: string | undefined): Plan
   if (!own || !asset || !media[own.slot]) return planned
   return {
     ...planned,
-    job: { ...job, slots: { ...job.slots, [other]: asset.hash }, held: own.id },
+    job: {
+      ...job,
+      slots: { ...job.slots, [other]: asset.hash },
+      ...(asset.fit ? { fits: { ...job.fits, [other]: asset.fit } } : {}),
+      held: own.id,
+    },
     media: { ...media, [other]: asset },
   }
 }
@@ -582,12 +590,14 @@ const withoutSwitches = (made: Film, film: Film, doc: FilmChanges, places: reado
 export function planFilm(product: Product, film: Film, doc: FilmChanges): PlannedFilm {
   const media: PlannedFilm['media'] = {}
   const slots: Record<string, string> = {}
+  const fits: Record<string, Fit> = {}
   const starts: Record<string, number> = {}
   const show = (slot: string, asset: Asset | undefined) => {
     // A story leaves out what it has nothing for, so only a screen that someone emptied is worth a word.
     if (asset || !film.story || choiceOn(film, doc, slot) === null) media[slot] = asset
     if (!asset) return
     slots[slot] = asset.hash
+    if (asset.fit) fits[slot] = asset.fit
     const start = startOn(film, doc, slot)
     if (start?.at && start.asset === asset.id && isVideo(asset)) starts[slot] = start.at
   }
@@ -642,6 +652,7 @@ export function planFilm(product: Product, film: Film, doc: FilmChanges): Planne
       film: doc.keys ? framedOpen(made) : made,
       ...(before ? { base: framedOpen(hinged(product, film, doc, before, media).made, made) } : {}),
       slots,
+      ...(Object.keys(fits).length ? { fits } : {}),
       starts,
       ...(told ? { say: told.say } : {}),
       ...(logo ? { logo: logo.hash } : {}),
