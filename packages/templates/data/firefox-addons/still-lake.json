@@ -24,7 +24,7 @@
       "w": 1,
       "h": 1,
       "set": "lake",
-      "wide": 2.5
+      "wide": 3.2
      },
      {
       "id": "pebbles",
@@ -37,9 +37,9 @@
      {
       "id": "screen",
       "type": "screen",
-      "x": 0.1301,
-      "y": 0.8848,
-      "w": 0.7397,
+      "x": 0.1186,
+      "y": 0.91,
+      "w": 0.7629,
       "slot": "screen.1",
       "frame": "window",
       "anchor": "bottom",
@@ -66,7 +66,7 @@
       "h": 1,
       "set": "lake",
       "part": "front",
-      "wide": 2.5
+      "wide": 3.2
      }
     ]
    },
@@ -81,8 +81,8 @@
       "w": 1,
       "h": 1,
       "set": "lake",
-      "from": 1.4,
-      "wide": 2.5
+      "from": 1.2,
+      "wide": 3.2
      },
      {
       "id": "screen",
@@ -130,15 +130,15 @@
       "w": 1,
       "h": 1,
       "set": "lake",
-      "from": 2.8,
-      "wide": 2.5
+      "from": 2.4,
+      "wide": 3.2
      },
      {
       "id": "screen",
       "type": "screen",
-      "x": 0.1301,
-      "y": 0.8848,
-      "w": 0.7397,
+      "x": 0.1186,
+      "y": 0.91,
+      "w": 0.7629,
       "slot": "screen.3",
       "frame": "window",
       "anchor": "bottom",
@@ -165,8 +165,8 @@
       "h": 1,
       "set": "lake",
       "part": "front",
-      "from": 2.8,
-      "wide": 2.5
+      "from": 2.4,
+      "wide": 3.2
      }
     ]
    },
@@ -181,8 +181,8 @@
       "w": 1,
       "h": 1,
       "set": "lake",
-      "from": 4.2,
-      "wide": 2.5
+      "from": 3.6,
+      "wide": 3.2
      },
      {
       "id": "screen",
@@ -230,16 +230,15 @@
       "w": 1,
       "h": 1,
       "set": "lake",
-      "from": 5.4,
-      "wide": 2.5,
-      "flip": true
+      "from": 4.8,
+      "wide": 3.2
      },
      {
       "id": "screen",
       "type": "screen",
-      "x": 0.1301,
-      "y": 0.8848,
-      "w": 0.7397,
+      "x": 0.1186,
+      "y": 0.91,
+      "w": 0.7629,
       "slot": "screen.5",
       "frame": "window",
       "anchor": "bottom",
@@ -266,9 +265,8 @@
       "h": 1,
       "set": "lake",
       "part": "front",
-      "from": 5.4,
-      "wide": 2.5,
-      "flip": true
+      "from": 4.8,
+      "wide": 3.2
      }
     ]
    }

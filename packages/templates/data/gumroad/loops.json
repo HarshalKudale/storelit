@@ -24,7 +24,7 @@
       "w": 1,
       "h": 1,
       "set": "balloons",
-      "wide": 2.5
+      "wide": 3.2
      },
      {
       "id": "star",
@@ -45,10 +45,10 @@
      {
       "id": "screen",
       "type": "screen",
-      "x": 0.2162,
+      "x": 0.2097,
       "y": 0.2426,
-      "w": 0.5677,
-      "h": 0.6863,
+      "w": 0.5806,
+      "h": 0.7018,
       "slot": "screen.1",
       "frame": "window",
       "device": "laptop",
@@ -58,9 +58,9 @@
        "spin": 0
       },
       "cast": {
-       "x": 0.048,
-       "y": -0.016,
-       "blur": 0.024,
+       "x": 0.0375,
+       "y": -0.0125,
+       "blur": 0.0187,
        "strength": 0.3,
        "floor": true
       }
@@ -74,7 +74,7 @@
       "h": 1,
       "set": "balloons",
       "part": "front",
-      "wide": 2.5
+      "wide": 3.2
      },
      {
       "id": "head",
@@ -108,8 +108,20 @@
       "w": 1,
       "h": 1,
       "set": "balloons",
-      "from": 1.4,
-      "wide": 2.5
+      "from": 1.2,
+      "wide": 3.2
+     },
+     {
+      "id": "mist",
+      "type": "shape",
+      "x": 0.5,
+      "y": -0.35,
+      "w": 0.7,
+      "h": 1.25,
+      "shape": "ellipse",
+      "color": "ground",
+      "soft": 0.112,
+      "opacity": 0.846
      },
      {
       "id": "screen",
@@ -127,9 +139,9 @@
        "spin": 0
       },
       "cast": {
-       "x": 0.048,
-       "y": -0.016,
-       "blur": 0.024,
+       "x": 0.0375,
+       "y": -0.0125,
+       "blur": 0.0187,
        "strength": 0.3,
        "floor": true
       }
@@ -143,15 +155,15 @@
       "h": 1,
       "set": "balloons",
       "part": "front",
-      "from": 1.4,
-      "wide": 2.5
+      "from": 1.2,
+      "wide": 3.2
      },
      {
       "id": "piece",
       "type": "art",
-      "x": 0.03,
+      "x": -0.02,
       "y": 0,
-      "w": 1.35,
+      "w": 1.14,
       "art": "piece.2",
       "on": "screen",
       "shadow": true
@@ -168,7 +180,7 @@
       "id": "head",
       "type": "text",
       "x": 0.625,
-      "y": 0.2658,
+      "y": 0.09,
       "w": 0.32,
       "h": 0.2745,
       "text": "head.2",
@@ -187,7 +199,7 @@
       "id": "sub",
       "type": "text",
       "x": 0.625,
-      "y": 0.5537,
+      "y": 0.3779,
       "w": 0.32,
       "h": 0.1073,
       "text": "sub.2",
@@ -210,8 +222,8 @@
       "w": 1,
       "h": 1,
       "set": "balloons",
-      "from": 2.8,
-      "wide": 2.5
+      "from": 2.4,
+      "wide": 3.2
      },
      {
       "id": "screen",
@@ -292,8 +304,20 @@
       "w": 1,
       "h": 1,
       "set": "balloons",
-      "from": 4.2,
-      "wide": 2.5
+      "from": 3.6,
+      "wide": 3.2
+     },
+     {
+      "id": "mist",
+      "type": "shape",
+      "x": -0.2,
+      "y": -0.35,
+      "w": 0.7,
+      "h": 1.25,
+      "shape": "ellipse",
+      "color": "ground",
+      "soft": 0.112,
+      "opacity": 0.846
      },
      {
       "id": "spring",
@@ -319,9 +343,9 @@
        "spin": 0
       },
       "cast": {
-       "x": 0.048,
-       "y": -0.016,
-       "blur": 0.024,
+       "x": 0.0375,
+       "y": -0.0125,
+       "blur": 0.0187,
        "strength": 0.3,
        "floor": true
       }
@@ -335,15 +359,15 @@
       "h": 1,
       "set": "balloons",
       "part": "front",
-      "from": 4.2,
-      "wide": 2.5
+      "from": 3.6,
+      "wide": 3.2
      },
      {
       "id": "piece",
       "type": "art",
-      "x": -0.03,
+      "x": 0.02,
       "y": 0,
-      "w": 1.35,
+      "w": 1.14,
       "art": "piece.4",
       "on": "screen",
       "shadow": true
@@ -352,7 +376,7 @@
       "id": "head",
       "type": "text",
       "x": 0.055,
-      "y": 0.2658,
+      "y": 0.09,
       "w": 0.32,
       "h": 0.2745,
       "text": "head.4",
@@ -371,7 +395,7 @@
       "id": "sub",
       "type": "text",
       "x": 0.055,
-      "y": 0.5537,
+      "y": 0.3779,
       "w": 0.32,
       "h": 0.1073,
       "text": "sub.4",
@@ -394,9 +418,8 @@
       "w": 1,
       "h": 1,
       "set": "balloons",
-      "from": 5.4,
-      "wide": 2.5,
-      "flip": true
+      "from": 4.8,
+      "wide": 3.2
      },
      {
       "id": "star",
@@ -501,17 +524,17 @@
      {
       "id": "star",
       "type": "thing",
-      "x": 0.77,
-      "y": -0.13,
-      "w": 0.22,
+      "x": 0.8171,
+      "y": 0.3543,
+      "w": 0.1257,
       "thing": "star"
      },
      {
       "id": "heart",
       "type": "thing",
-      "x": 0.02,
-      "y": 0.05,
-      "w": 0.18,
+      "x": 0.0586,
+      "y": 0.4571,
+      "w": 0.1029,
       "thing": "heart"
      },
      {

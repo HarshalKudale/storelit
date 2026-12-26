@@ -277,13 +277,14 @@
       "y": 0,
       "w": 1,
       "h": 1,
-      "set": "paper"
+      "set": "paper",
+      "wide": 1.552
      },
      {
       "id": "screen",
       "type": "screen",
       "x": 0.13,
-      "y": 0.5014,
+      "y": 0.5356,
       "w": 0.74,
       "h": 0.4026,
       "slot": "screen.1",
@@ -310,7 +311,8 @@
       "w": 1,
       "h": 1,
       "set": "paper",
-      "part": "front"
+      "part": "front",
+      "wide": 1.552
      },
      {
       "id": "sign",
@@ -359,6 +361,18 @@
       "wide": 4.2
      },
      {
+      "id": "mist",
+      "type": "shape",
+      "x": -0.25,
+      "y": -0.35,
+      "w": 0.85,
+      "h": 1.7,
+      "shape": "ellipse",
+      "color": "ground",
+      "soft": 0.0461,
+      "opacity": 0.7
+     },
+     {
       "id": "sheet",
       "type": "screen",
       "x": 0.79,
@@ -403,18 +417,6 @@
        "strength": 0.38,
        "floor": false
       }
-     },
-     {
-      "id": "mist",
-      "type": "shape",
-      "x": -0.25,
-      "y": -0.35,
-      "w": 0.85,
-      "h": 1.7,
-      "shape": "ellipse",
-      "color": "ground",
-      "soft": 0.1,
-      "opacity": 0.7
      },
      {
       "id": "logo",

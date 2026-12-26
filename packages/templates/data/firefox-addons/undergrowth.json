@@ -24,7 +24,7 @@
       "w": 1,
       "h": 1,
       "set": "canopy",
-      "wide": 2.5
+      "wide": 3.2
      },
      {
       "id": "petals",
@@ -38,7 +38,7 @@
       "id": "screen",
       "type": "screen",
       "x": 0.1,
-      "y": 1.0128,
+      "y": 1.01,
       "w": 0.8,
       "slot": "screen.1",
       "frame": "window",
@@ -66,7 +66,7 @@
       "h": 1,
       "set": "canopy",
       "part": "front",
-      "wide": 2.5
+      "wide": 3.2
      }
     ]
    },
@@ -81,8 +81,8 @@
       "w": 1,
       "h": 1,
       "set": "canopy",
-      "from": 1.4,
-      "wide": 2.5
+      "from": 1.2,
+      "wide": 3.2
      },
      {
       "id": "screen",
@@ -130,14 +130,14 @@
       "w": 1,
       "h": 1,
       "set": "canopy",
-      "from": 2.8,
-      "wide": 2.5
+      "from": 2.4,
+      "wide": 3.2
      },
      {
       "id": "screen",
       "type": "screen",
       "x": 0.1,
-      "y": 1.0128,
+      "y": 1.01,
       "w": 0.8,
       "slot": "screen.3",
       "frame": "window",
@@ -165,8 +165,8 @@
       "h": 1,
       "set": "canopy",
       "part": "front",
-      "from": 2.8,
-      "wide": 2.5
+      "from": 2.4,
+      "wide": 3.2
      }
     ]
    },
@@ -181,8 +181,8 @@
       "w": 1,
       "h": 1,
       "set": "canopy",
-      "from": 4.2,
-      "wide": 2.5
+      "from": 3.6,
+      "wide": 3.2
      },
      {
       "id": "drop",
@@ -238,15 +238,14 @@
       "w": 1,
       "h": 1,
       "set": "canopy",
-      "from": 5.4,
-      "wide": 2.5,
-      "flip": true
+      "from": 4.8,
+      "wide": 3.2
      },
      {
       "id": "screen",
       "type": "screen",
       "x": 0.1,
-      "y": 1.0128,
+      "y": 1.01,
       "w": 0.8,
       "slot": "screen.5",
       "frame": "window",
@@ -274,9 +273,8 @@
       "h": 1,
       "set": "canopy",
       "part": "front",
-      "from": 5.4,
-      "wide": 2.5,
-      "flip": true
+      "from": 4.8,
+      "wide": 3.2
      }
     ]
    }

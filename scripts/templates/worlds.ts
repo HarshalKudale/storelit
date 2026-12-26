@@ -78,7 +78,7 @@ export const WORLDS: World[] = [
     weight: 800,
     mark: { as: 'color', color: 'accent' },
     tall: ['stand', 'lift', 'tilt', 'stand', 'close', 'pair', 'tiny', 'finale'],
-    wide: ['stand', 'left', 'close', 'right', 'pair'],
+    wide: ['stand', 'right', 'close', 'left', 'pair'],
     props: [
       [P('ball', 0.14, 0.3, 0.2), P('pebbles', 0.88, 0.2, 0.24, { near: true })],
       [],
@@ -91,9 +91,9 @@ export const WORLDS: World[] = [
     ],
     wideProps: [
       [P('ball', 0.13, 0.22, 0.2), P('pebbles', 0.88, 0.16, 0.2, { near: true })],
-      [P('ball', 0.1, 0.16, 0.16)],
+      [P('ball', 0.92, 0.18, 0.18)],
       [],
-      [P('pebbles', 0.92, 0.16, 0.2)],
+      [P('pebbles', 0.1, 0.16, 0.2)],
       [],
     ],
     banner: { from: 1.2, up: 0.05, show: 'one', top: true, props: [P('ball', 0.94, 0.2, 0.2, { near: true })] },
@@ -137,7 +137,7 @@ export const WORLDS: World[] = [
     align: 'left',
     mark: { as: 'marker', color: 'accent' },
     tall: ['lift', 'note', 'tilt', 'pair', 'close', 'lift', 'note', 'finale'],
-    wide: ['left', 'close', 'pair', 'right', 'stand'],
+    wide: ['left', 'close', 'pair', 'left', 'stand'],
     props: [
       [],
       [P('pencil', 0.9, 0.95, 0.3)],
@@ -220,7 +220,7 @@ export const WORLDS: World[] = [
     leading: 1.06,
     mark: { as: 'underline', color: 'accent' },
     tall: ['stand', 'close', 'stand', 'lift', 'tiny', 'tilt', 'pair', 'finale'],
-    wide: ['stand', 'left', 'close', 'right', 'stand'],
+    wide: ['stand', 'left', 'close', 'left', 'stand'],
     props: [
       [P('sprig', 0.13, 0.42, 0.3)],
       [],
@@ -231,8 +231,8 @@ export const WORLDS: World[] = [
       [],
       [P('ball', 0.13, 0.24, 0.2, { near: true })],
     ],
-    wideProps: [[], [], [], [P('ball', 0.93, 0.18, 0.18)], []],
-    banner: { from: 1.3, up: 0, show: 'fan', top: true, props: [] },
+    wideProps: [[], [], [], [P('ball', 0.07, 0.18, 0.18)], []],
+    banner: { from: 1.3, up: 0, show: 'fan', top: true, mist: 0.6, props: [] },
   },
   {
     id: 'undergrowth',
@@ -271,7 +271,7 @@ export const WORLDS: World[] = [
     wide: ['stand', 'left', 'close', 'right', 'pair'],
     props: [[], [P('pebbles', 0.15, 0.24, 0.24)], [], [], [], [P('pebbles', 0.87, 0.2, 0.26, { near: true })], [], []],
     wideProps: [[P('pebbles', 0.1, 0.2, 0.24)], [], [], [], []],
-    banner: { from: 3.6, up: 0.42, show: 'fan', top: true, props: [] },
+    banner: { from: 3.6, up: 0.42, show: 'fan', top: true, mist: 0.6, props: [] },
   },
   {
     id: 'morning',

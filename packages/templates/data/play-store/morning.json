@@ -1151,7 +1151,7 @@
       "w": 1,
       "h": 1,
       "set": "window",
-      "wide": 2.5
+      "wide": 3.2
      },
      {
       "id": "sprig",
@@ -1201,8 +1201,8 @@
       "w": 1,
       "h": 1,
       "set": "window",
-      "from": 1.4,
-      "wide": 2.5
+      "from": 1.2,
+      "wide": 3.2
      },
      {
       "id": "screen",
@@ -1244,8 +1244,8 @@
       "w": 1,
       "h": 1,
       "set": "window",
-      "from": 2.8,
-      "wide": 2.5
+      "from": 2.4,
+      "wide": 3.2
      },
      {
       "id": "screen",
@@ -1287,8 +1287,8 @@
       "w": 1,
       "h": 1,
       "set": "window",
-      "from": 4.2,
-      "wide": 2.5
+      "from": 3.6,
+      "wide": 3.2
      },
      {
       "id": "pebbles",
@@ -1338,9 +1338,8 @@
       "w": 1,
       "h": 1,
       "set": "window",
-      "from": 5.4,
-      "wide": 2.5,
-      "flip": true
+      "from": 4.8,
+      "wide": 3.2
      },
      {
       "id": "sprig",
@@ -1390,8 +1389,8 @@
       "w": 1,
       "h": 1,
       "set": "window",
-      "from": 4,
-      "wide": 2.5,
+      "from": 3.6,
+      "wide": 3.2,
       "flip": true
      },
      {
@@ -1442,8 +1441,8 @@
       "w": 1,
       "h": 1,
       "set": "window",
-      "from": 2.6,
-      "wide": 2.5,
+      "from": 2.4,
+      "wide": 3.2,
       "flip": true
      },
      {
@@ -1487,7 +1486,7 @@
       "h": 1,
       "set": "window",
       "from": 1.2,
-      "wide": 2.5,
+      "wide": 3.2,
       "flip": true
      },
      {
@@ -1531,29 +1530,30 @@
       "y": 0,
       "w": 1,
       "h": 1,
-      "set": "window"
+      "set": "window",
+      "wide": 1.94
      },
      {
       "id": "sprig",
       "type": "thing",
-      "x": -0.03,
-      "y": 0.3248,
-      "w": 0.32,
+      "x": 0.0386,
+      "y": 0.6141,
+      "w": 0.1829,
       "thing": "sprig"
      },
      {
       "id": "screen",
       "type": "screen",
-      "x": 0.3763,
+      "x": 0.3409,
       "y": 0.2996,
-      "w": 0.2474,
-      "h": 0.4404,
+      "w": 0.3182,
+      "h": 0.5664,
       "slot": "screen.1",
       "frame": "plain",
       "cast": {
-       "x": 0.5,
-       "y": -0.07,
-       "blur": 0.05,
+       "x": 0.2577,
+       "y": -0.0361,
+       "blur": 0.0258,
        "strength": 0.3,
        "floor": true
       }
@@ -1591,7 +1591,8 @@
       "w": 1,
       "h": 1,
       "set": "window",
-      "from": 1
+      "from": 1.94,
+      "wide": 1.94
      },
      {
       "id": "screen",
@@ -1665,7 +1666,7 @@
       "w": 1,
       "h": 1,
       "set": "window",
-      "wide": 2.5
+      "wide": 2.8
      },
      {
       "id": "sprig",
@@ -1678,9 +1679,9 @@
      {
       "id": "screen",
       "type": "screen",
-      "x": 0.1649,
-      "y": 0.872,
-      "w": 0.6703,
+      "x": 0.1581,
+      "y": 0.8857,
+      "w": 0.6838,
       "slot": "screen.1",
       "frame": "phone",
       "anchor": "bottom",
@@ -1691,9 +1692,9 @@
        "spin": 0
       },
       "cast": {
-       "x": 0.2,
-       "y": -0.028,
-       "blur": 0.02,
+       "x": 0.1786,
+       "y": -0.025,
+       "blur": 0.0179,
        "strength": 0.3,
        "floor": true
       }
@@ -1731,14 +1732,14 @@
       "w": 1,
       "h": 1,
       "set": "window",
-      "from": 1.4,
-      "wide": 2.5
+      "from": 1.2,
+      "wide": 2.8
      },
      {
       "id": "screen",
       "type": "screen",
       "x": 0.42,
-      "y": 0.872,
+      "y": 0.8857,
       "w": 0.62,
       "slot": "screen.2",
       "frame": "phone",
@@ -1750,9 +1751,9 @@
        "spin": 0
       },
       "cast": {
-       "x": 0.2,
-       "y": -0.028,
-       "blur": 0.02,
+       "x": 0.1786,
+       "y": -0.025,
+       "blur": 0.0179,
        "strength": 0.3,
        "floor": true
       }
@@ -1760,9 +1761,9 @@
      {
       "id": "piece",
       "type": "art",
-      "x": -0.03,
+      "x": 0.02,
       "y": 0,
-      "w": 1.35,
+      "w": 1.14,
       "art": "piece.2",
       "on": "screen",
       "shadow": true
@@ -1771,7 +1772,7 @@
       "id": "head",
       "type": "text",
       "x": 0.055,
-      "y": 0.3088,
+      "y": 0.09,
       "w": 0.32,
       "h": 0.2383,
       "text": "head.2",
@@ -1791,7 +1792,7 @@
       "id": "sub",
       "type": "text",
       "x": 0.055,
-      "y": 0.5571,
+      "y": 0.3383,
       "w": 0.32,
       "h": 0.0805,
       "text": "sub.2",
@@ -1814,8 +1815,8 @@
       "w": 1,
       "h": 1,
       "set": "window",
-      "from": 2.8,
-      "wide": 2.5
+      "from": 2.4,
+      "wide": 2.8
      },
      {
       "id": "screen",
@@ -1903,9 +1904,9 @@
      {
       "id": "sprig",
       "type": "thing",
-      "x": -0.03,
-      "y": 0.578,
-      "w": 0.32,
+      "x": -0.0163,
+      "y": 0.6141,
+      "w": 0.2926,
       "thing": "sprig"
      },
      {

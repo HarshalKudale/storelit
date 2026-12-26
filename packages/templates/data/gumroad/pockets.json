@@ -46,9 +46,9 @@
      {
       "id": "piece",
       "type": "art",
-      "x": -0.05,
+      "x": 0,
       "y": 0,
-      "w": 1.45,
+      "w": 1.12,
       "art": "piece.1",
       "on": "screen",
       "shadow": true
@@ -173,9 +173,9 @@
      {
       "id": "piece",
       "type": "art",
-      "x": 0.05,
+      "x": 0,
       "y": 0,
-      "w": 1.45,
+      "w": 1.12,
       "art": "piece.2",
       "on": "screen",
       "shadow": true
@@ -297,9 +297,9 @@
      {
       "id": "piece",
       "type": "art",
-      "x": -0.05,
+      "x": 0,
       "y": 0,
-      "w": 1.45,
+      "w": 1.12,
       "art": "piece.3",
       "on": "screen",
       "shadow": true
@@ -424,9 +424,9 @@
      {
       "id": "piece",
       "type": "art",
-      "x": 0.05,
+      "x": 0,
       "y": 0,
-      "w": 1.45,
+      "w": 1.12,
       "art": "piece.4",
       "on": "screen",
       "shadow": true
@@ -548,9 +548,9 @@
      {
       "id": "piece",
       "type": "art",
-      "x": -0.05,
+      "x": 0,
       "y": 0,
-      "w": 1.45,
+      "w": 1.12,
       "art": "piece.5",
       "on": "screen",
       "shadow": true
@@ -650,17 +650,17 @@
      {
       "id": "bell",
       "type": "thing",
-      "x": -0.5,
-      "y": 0.5,
-      "w": 1,
+      "x": -0.2857,
+      "y": 0.7143,
+      "w": 0.5714,
       "thing": "bell"
      },
      {
       "id": "tick",
       "type": "thing",
-      "x": -0.5,
-      "y": 0.5,
-      "w": 1,
+      "x": -0.2857,
+      "y": 0.7143,
+      "w": 0.5714,
       "thing": "tick"
      },
      {

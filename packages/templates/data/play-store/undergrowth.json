@@ -742,6 +742,18 @@
       "wide": 2.7
      },
      {
+      "id": "mist",
+      "type": "shape",
+      "x": -0.25,
+      "y": -0.35,
+      "w": 0.76,
+      "h": 1.7,
+      "shape": "ellipse",
+      "color": "ground",
+      "soft": 0.1216,
+      "opacity": 0.75
+     },
+     {
       "id": "petals",
       "type": "thing",
       "x": 0.4812,
@@ -789,18 +801,6 @@
       "from": 2.4,
       "up": 0.42,
       "wide": 2.7
-     },
-     {
-      "id": "mist",
-      "type": "shape",
-      "x": -0.25,
-      "y": -0.35,
-      "w": 0.76,
-      "h": 1.7,
-      "shape": "ellipse",
-      "color": "ground",
-      "soft": 0.1,
-      "opacity": 0.75
      },
      {
       "id": "logo",
@@ -1250,7 +1250,7 @@
       "w": 1,
       "h": 1,
       "set": "canopy",
-      "wide": 2.5
+      "wide": 3.2
      },
      {
       "id": "petals",
@@ -1300,8 +1300,8 @@
       "w": 1,
       "h": 1,
       "set": "canopy",
-      "from": 1.4,
-      "wide": 2.5
+      "from": 1.2,
+      "wide": 3.2
      },
      {
       "id": "screen",
@@ -1343,8 +1343,8 @@
       "w": 1,
       "h": 1,
       "set": "canopy",
-      "from": 2.8,
-      "wide": 2.5
+      "from": 2.4,
+      "wide": 3.2
      },
      {
       "id": "screen",
@@ -1386,8 +1386,8 @@
       "w": 1,
       "h": 1,
       "set": "canopy",
-      "from": 4.2,
-      "wide": 2.5
+      "from": 3.6,
+      "wide": 3.2
      },
      {
       "id": "drop",
@@ -1437,9 +1437,8 @@
       "w": 1,
       "h": 1,
       "set": "canopy",
-      "from": 5.4,
-      "wide": 2.5,
-      "flip": true
+      "from": 4.8,
+      "wide": 3.2
      },
      {
       "id": "screen",
@@ -1481,8 +1480,8 @@
       "w": 1,
       "h": 1,
       "set": "canopy",
-      "from": 4,
-      "wide": 2.5,
+      "from": 3.6,
+      "wide": 3.2,
       "flip": true
      },
      {
@@ -1533,8 +1532,8 @@
       "w": 1,
       "h": 1,
       "set": "canopy",
-      "from": 2.6,
-      "wide": 2.5,
+      "from": 2.4,
+      "wide": 3.2,
       "flip": true
      },
      {
@@ -1578,7 +1577,7 @@
       "h": 1,
       "set": "canopy",
       "from": 1.2,
-      "wide": 2.5,
+      "wide": 3.2,
       "flip": true
      },
      {
@@ -1622,14 +1621,15 @@
       "y": 0,
       "w": 1,
       "h": 1,
-      "set": "canopy"
+      "set": "canopy",
+      "wide": 1.94
      },
      {
       "id": "petals",
       "type": "thing",
-      "x": 0.8,
-      "y": 0.04,
-      "w": 0.2,
+      "x": 0.8429,
+      "y": 0.4514,
+      "w": 0.1143,
       "thing": "petals"
      },
      {
@@ -1657,7 +1657,8 @@
       "w": 1,
       "h": 1,
       "set": "canopy",
-      "part": "front"
+      "part": "front",
+      "wide": 1.94
      },
      {
       "id": "head",
@@ -1691,7 +1692,8 @@
       "w": 1,
       "h": 1,
       "set": "canopy",
-      "from": 1
+      "from": 1.94,
+      "wide": 1.94
      },
      {
       "id": "screen",
@@ -1719,7 +1721,8 @@
       "h": 1,
       "set": "canopy",
       "part": "front",
-      "from": 1
+      "from": 1.94,
+      "wide": 1.94
      },
      {
       "id": "logo",
@@ -1775,7 +1778,7 @@
       "w": 1,
       "h": 1,
       "set": "canopy",
-      "wide": 2.5
+      "wide": 2.8
      },
      {
       "id": "petals",
@@ -1789,7 +1792,7 @@
       "id": "screen",
       "type": "screen",
       "x": 0.14,
-      "y": 1.0107,
+      "y": 1.0095,
       "w": 0.72,
       "slot": "screen.1",
       "frame": "phone",
@@ -1817,7 +1820,7 @@
       "h": 1,
       "set": "canopy",
       "part": "front",
-      "wide": 2.5
+      "wide": 2.8
      },
      {
       "id": "head",
@@ -1851,8 +1854,20 @@
       "w": 1,
       "h": 1,
       "set": "canopy",
-      "from": 1.4,
-      "wide": 2.5
+      "from": 1.2,
+      "wide": 2.8
+     },
+     {
+      "id": "mist",
+      "type": "shape",
+      "x": 0.5,
+      "y": -0.35,
+      "w": 0.7,
+      "h": 1.25,
+      "shape": "ellipse",
+      "color": "ground",
+      "soft": 0.112,
+      "opacity": 0.675
      },
      {
       "id": "screen",
@@ -1886,15 +1901,15 @@
       "h": 1,
       "set": "canopy",
       "part": "front",
-      "from": 1.4,
-      "wide": 2.5
+      "from": 1.2,
+      "wide": 2.8
      },
      {
       "id": "piece",
       "type": "art",
-      "x": 0.03,
+      "x": -0.02,
       "y": 0,
-      "w": 1.35,
+      "w": 1.14,
       "art": "piece.2",
       "on": "screen",
       "shadow": true
@@ -1903,7 +1918,7 @@
       "id": "head",
       "type": "text",
       "x": 0.625,
-      "y": 0.311,
+      "y": 0.09,
       "w": 0.32,
       "h": 0.2336,
       "text": "head.2",
@@ -1922,7 +1937,7 @@
       "id": "sub",
       "type": "text",
       "x": 0.625,
-      "y": 0.5547,
+      "y": 0.3337,
       "w": 0.32,
       "h": 0.0805,
       "text": "sub.2",
@@ -1945,8 +1960,8 @@
       "w": 1,
       "h": 1,
       "set": "canopy",
-      "from": 2.8,
-      "wide": 2.5
+      "from": 2.4,
+      "wide": 2.8
      },
      {
       "id": "screen",
@@ -2033,9 +2048,9 @@
      {
       "id": "petals",
       "type": "thing",
-      "x": 0.8,
-      "y": 0.4,
-      "w": 0.2,
+      "x": 0.8086,
+      "y": 0.4514,
+      "w": 0.1829,
       "thing": "petals"
      },
      {

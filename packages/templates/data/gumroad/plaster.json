@@ -24,15 +24,15 @@
       "w": 1,
       "h": 1,
       "set": "atrium",
-      "wide": 2.5
+      "wide": 3.2
      },
      {
       "id": "screen",
       "type": "screen",
-      "x": 0.2472,
+      "x": 0.2344,
       "y": 0.2467,
-      "w": 0.5055,
-      "h": 0.6111,
+      "w": 0.5313,
+      "h": 0.6422,
       "slot": "screen.1",
       "frame": "window",
       "device": "laptop",
@@ -42,9 +42,9 @@
        "spin": 0
       },
       "cast": {
-       "x": 0.24,
-       "y": -0.04,
-       "blur": 0.008,
+       "x": 0.1875,
+       "y": -0.0313,
+       "blur": 0.0063,
        "strength": 0.45,
        "floor": true
       }
@@ -82,14 +82,26 @@
       "w": 1,
       "h": 1,
       "set": "atrium",
-      "from": 1.4,
-      "wide": 2.5
+      "from": 1.2,
+      "wide": 3.2
+     },
+     {
+      "id": "mist",
+      "type": "shape",
+      "x": -0.2,
+      "y": -0.35,
+      "w": 0.7,
+      "h": 1.25,
+      "shape": "ellipse",
+      "color": "ground",
+      "soft": 0.112,
+      "opacity": 0.54
      },
      {
       "id": "screen",
       "type": "screen",
       "x": 0.42,
-      "y": 0.1083,
+      "y": 0.1394,
       "w": 0.62,
       "h": 0.7495,
       "slot": "screen.2",
@@ -101,9 +113,9 @@
        "spin": 0
       },
       "cast": {
-       "x": 0.24,
-       "y": -0.04,
-       "blur": 0.008,
+       "x": 0.1875,
+       "y": -0.0313,
+       "blur": 0.0063,
        "strength": 0.45,
        "floor": true
       }
@@ -111,9 +123,9 @@
      {
       "id": "piece",
       "type": "art",
-      "x": -0.03,
+      "x": 0.02,
       "y": 0,
-      "w": 1.35,
+      "w": 1.14,
       "art": "piece.2",
       "on": "screen",
       "shadow": true
@@ -122,7 +134,7 @@
       "id": "head",
       "type": "text",
       "x": 0.055,
-      "y": 0.26,
+      "y": 0.09,
       "w": 0.32,
       "h": 0.2866,
       "text": "head.2",
@@ -142,7 +154,7 @@
       "id": "sub",
       "type": "text",
       "x": 0.055,
-      "y": 0.56,
+      "y": 0.39,
       "w": 0.32,
       "h": 0.1073,
       "text": "sub.2",
@@ -165,8 +177,8 @@
       "w": 1,
       "h": 1,
       "set": "atrium",
-      "from": 2.8,
-      "wide": 2.5
+      "from": 2.4,
+      "wide": 3.2
      },
      {
       "id": "screen",
@@ -248,13 +260,25 @@
       "w": 1,
       "h": 1,
       "set": "atrium",
-      "from": 4.2,
-      "wide": 2.5
+      "from": 3.6,
+      "wide": 3.2
+     },
+     {
+      "id": "mist",
+      "type": "shape",
+      "x": -0.2,
+      "y": -0.35,
+      "w": 0.7,
+      "h": 1.25,
+      "shape": "ellipse",
+      "color": "ground",
+      "soft": 0.112,
+      "opacity": 0.54
      },
      {
       "id": "ball",
       "type": "thing",
-      "x": 0.8794,
+      "x": 0.0194,
       "y": 0.73,
       "w": 0.1012,
       "thing": "ball"
@@ -262,8 +286,8 @@
      {
       "id": "screen",
       "type": "screen",
-      "x": -0.04,
-      "y": 0.1083,
+      "x": 0.42,
+      "y": 0.1394,
       "w": 0.62,
       "h": 0.7495,
       "slot": "screen.4",
@@ -275,9 +299,9 @@
        "spin": 0
       },
       "cast": {
-       "x": 0.24,
-       "y": -0.04,
-       "blur": 0.008,
+       "x": 0.1875,
+       "y": -0.0313,
+       "blur": 0.0063,
        "strength": 0.45,
        "floor": true
       }
@@ -285,9 +309,9 @@
      {
       "id": "piece",
       "type": "art",
-      "x": 0.03,
+      "x": 0.02,
       "y": 0,
-      "w": 1.35,
+      "w": 1.14,
       "art": "piece.4",
       "on": "screen",
       "shadow": true
@@ -295,8 +319,8 @@
      {
       "id": "head",
       "type": "text",
-      "x": 0.625,
-      "y": 0.26,
+      "x": 0.055,
+      "y": 0.09,
       "w": 0.32,
       "h": 0.2866,
       "text": "head.4",
@@ -315,8 +339,8 @@
      {
       "id": "sub",
       "type": "text",
-      "x": 0.625,
-      "y": 0.56,
+      "x": 0.055,
+      "y": 0.39,
       "w": 0.32,
       "h": 0.1073,
       "text": "sub.4",
@@ -339,17 +363,16 @@
       "w": 1,
       "h": 1,
       "set": "atrium",
-      "from": 5.4,
-      "wide": 2.5,
-      "flip": true
+      "from": 4.8,
+      "wide": 3.2
      },
      {
       "id": "screen",
       "type": "screen",
-      "x": 0.2472,
+      "x": 0.2344,
       "y": 0.2467,
-      "w": 0.5055,
-      "h": 0.6111,
+      "w": 0.5313,
+      "h": 0.6422,
       "slot": "screen.5",
       "frame": "window",
       "device": "window",
@@ -359,9 +382,9 @@
        "spin": 0
       },
       "cast": {
-       "x": 0.24,
-       "y": -0.04,
-       "blur": 0.008,
+       "x": 0.1875,
+       "y": -0.0313,
+       "blur": 0.0063,
        "strength": 0.45,
        "floor": true
       }

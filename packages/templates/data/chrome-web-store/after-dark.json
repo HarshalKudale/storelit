@@ -25,7 +25,7 @@
       "w": 1,
       "h": 1,
       "set": "nocturne",
-      "wide": 2.5
+      "wide": 3.2
      },
      {
       "id": "cube",
@@ -38,9 +38,9 @@
      {
       "id": "screen",
       "type": "screen",
-      "x": 0.1988,
-      "y": 0.8848,
-      "w": 0.6023,
+      "x": 0.1872,
+      "y": 0.91,
+      "w": 0.6255,
       "slot": "screen.1",
       "frame": "window",
       "anchor": "bottom",
@@ -52,8 +52,8 @@
       },
       "cast": {
        "x": 0,
-       "y": 0.04,
-       "blur": 0.02,
+       "y": 0.0313,
+       "blur": 0.0156,
        "strength": 0.5,
        "floor": true
       }
@@ -90,8 +90,20 @@
       "w": 1,
       "h": 1,
       "set": "nocturne",
-      "from": 1.4,
-      "wide": 2.5
+      "from": 1.2,
+      "wide": 3.2
+     },
+     {
+      "id": "mist",
+      "type": "shape",
+      "x": -0.2,
+      "y": -0.35,
+      "w": 0.7,
+      "h": 1.25,
+      "shape": "ellipse",
+      "color": "ground",
+      "soft": 0.112,
+      "opacity": 0.81
      },
      {
       "id": "bolt",
@@ -105,7 +117,7 @@
       "id": "screen",
       "type": "screen",
       "x": 0.42,
-      "y": 0.8848,
+      "y": 0.91,
       "w": 0.62,
       "slot": "screen.2",
       "frame": "window",
@@ -118,8 +130,8 @@
       },
       "cast": {
        "x": 0,
-       "y": 0.04,
-       "blur": 0.02,
+       "y": 0.0313,
+       "blur": 0.0156,
        "strength": 0.5,
        "floor": true
       }
@@ -127,9 +139,9 @@
      {
       "id": "piece",
       "type": "art",
-      "x": -0.03,
+      "x": 0.02,
       "y": 0,
-      "w": 1.35,
+      "w": 1.14,
       "art": "piece.2",
       "on": "screen",
       "shadow": true
@@ -138,7 +150,7 @@
       "id": "head",
       "type": "text",
       "x": 0.055,
-      "y": 0.2732,
+      "y": 0.09,
       "w": 0.32,
       "h": 0.2804,
       "text": "head.2",
@@ -157,7 +169,7 @@
       "id": "sub",
       "type": "text",
       "x": 0.055,
-      "y": 0.5656,
+      "y": 0.3824,
       "w": 0.32,
       "h": 0.0966,
       "text": "sub.2",
@@ -180,8 +192,8 @@
       "w": 1,
       "h": 1,
       "set": "nocturne",
-      "from": 2.8,
-      "wide": 2.5
+      "from": 2.4,
+      "wide": 3.2
      },
      {
       "id": "screen",
@@ -262,14 +274,26 @@
       "w": 1,
       "h": 1,
       "set": "nocturne",
-      "from": 4.2,
-      "wide": 2.5
+      "from": 3.6,
+      "wide": 3.2
+     },
+     {
+      "id": "mist",
+      "type": "shape",
+      "x": 0.5,
+      "y": -0.35,
+      "w": 0.7,
+      "h": 1.25,
+      "shape": "ellipse",
+      "color": "ground",
+      "soft": 0.112,
+      "opacity": 0.81
      },
      {
       "id": "screen",
       "type": "screen",
       "x": -0.04,
-      "y": 0.8848,
+      "y": 0.91,
       "w": 0.62,
       "slot": "screen.4",
       "frame": "window",
@@ -282,8 +306,8 @@
       },
       "cast": {
        "x": 0,
-       "y": 0.04,
-       "blur": 0.02,
+       "y": 0.0313,
+       "blur": 0.0156,
        "strength": 0.5,
        "floor": true
       }
@@ -291,9 +315,9 @@
      {
       "id": "piece",
       "type": "art",
-      "x": 0.03,
+      "x": -0.02,
       "y": 0,
-      "w": 1.35,
+      "w": 1.14,
       "art": "piece.4",
       "on": "screen",
       "shadow": true
@@ -302,7 +326,7 @@
       "id": "head",
       "type": "text",
       "x": 0.625,
-      "y": 0.2732,
+      "y": 0.09,
       "w": 0.32,
       "h": 0.2804,
       "text": "head.4",
@@ -321,7 +345,7 @@
       "id": "sub",
       "type": "text",
       "x": 0.625,
-      "y": 0.5656,
+      "y": 0.3824,
       "w": 0.32,
       "h": 0.0966,
       "text": "sub.4",
@@ -344,9 +368,8 @@
       "w": 1,
       "h": 1,
       "set": "nocturne",
-      "from": 5.4,
-      "wide": 2.5,
-      "flip": true
+      "from": 4.8,
+      "wide": 3.2
      },
      {
       "id": "screen2",
@@ -441,6 +464,18 @@
       "wide": 2.7
      },
      {
+      "id": "mist",
+      "type": "shape",
+      "x": -0.25,
+      "y": -0.35,
+      "w": 1.05,
+      "h": 1.7,
+      "shape": "ellipse",
+      "color": "ground",
+      "soft": 0.168,
+      "opacity": 0.9
+     },
+     {
       "id": "logo",
       "type": "logo",
       "x": 0.06,
@@ -499,6 +534,18 @@
       "wide": 2.7
      },
      {
+      "id": "mist",
+      "type": "shape",
+      "x": -0.25,
+      "y": -0.35,
+      "w": 0.76,
+      "h": 1.7,
+      "shape": "ellipse",
+      "color": "ground",
+      "soft": 0.1088,
+      "opacity": 0.9
+     },
+     {
       "id": "bolt",
       "type": "thing",
       "x": 0.486,
@@ -538,18 +585,6 @@
       "art": "piece.1",
       "on": "screen",
       "shadow": true
-     },
-     {
-      "id": "mist",
-      "type": "shape",
-      "x": -0.25,
-      "y": -0.35,
-      "w": 0.76,
-      "h": 1.7,
-      "shape": "ellipse",
-      "color": "ground",
-      "soft": 0.1,
-      "opacity": 0.9
      },
      {
       "id": "logo",

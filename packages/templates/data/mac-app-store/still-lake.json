@@ -24,7 +24,7 @@
       "w": 1,
       "h": 1,
       "set": "lake",
-      "wide": 2.5
+      "wide": 3.2
      },
      {
       "id": "pebbles",
@@ -37,9 +37,9 @@
      {
       "id": "screen",
       "type": "screen",
-      "x": 0.2075,
-      "y": 0.8848,
-      "w": 0.585,
+      "x": 0.1962,
+      "y": 0.91,
+      "w": 0.6075,
       "slot": "screen.1",
       "frame": "window",
       "anchor": "bottom",
@@ -66,7 +66,7 @@
       "h": 1,
       "set": "lake",
       "part": "front",
-      "wide": 2.5
+      "wide": 3.2
      },
      {
       "id": "head",
@@ -101,14 +101,26 @@
       "w": 1,
       "h": 1,
       "set": "lake",
-      "from": 1.4,
-      "wide": 2.5
+      "from": 1.2,
+      "wide": 3.2
+     },
+     {
+      "id": "mist",
+      "type": "shape",
+      "x": -0.2,
+      "y": -0.35,
+      "w": 0.7,
+      "h": 1.25,
+      "shape": "ellipse",
+      "color": "ground",
+      "soft": 0.112,
+      "opacity": 0.54
      },
      {
       "id": "screen",
       "type": "screen",
       "x": 0.42,
-      "y": 0.8848,
+      "y": 0.91,
       "w": 0.62,
       "slot": "screen.2",
       "frame": "window",
@@ -136,15 +148,15 @@
       "h": 1,
       "set": "lake",
       "part": "front",
-      "from": 1.4,
-      "wide": 2.5
+      "from": 1.2,
+      "wide": 3.2
      },
      {
       "id": "piece",
       "type": "art",
-      "x": -0.03,
+      "x": 0.02,
       "y": 0,
-      "w": 1.35,
+      "w": 1.14,
       "art": "piece.2",
       "on": "screen",
       "shadow": true
@@ -153,7 +165,7 @@
       "id": "head",
       "type": "text",
       "x": 0.055,
-      "y": 0.2731,
+      "y": 0.09,
       "w": 0.32,
       "h": 0.2807,
       "text": "head.2",
@@ -173,7 +185,7 @@
       "id": "sub",
       "type": "text",
       "x": 0.055,
-      "y": 0.5658,
+      "y": 0.3827,
       "w": 0.32,
       "h": 0.0966,
       "text": "sub.2",
@@ -196,8 +208,8 @@
       "w": 1,
       "h": 1,
       "set": "lake",
-      "from": 2.8,
-      "wide": 2.5
+      "from": 2.4,
+      "wide": 3.2
      },
      {
       "id": "screen",
@@ -279,14 +291,26 @@
       "w": 1,
       "h": 1,
       "set": "lake",
-      "from": 4.2,
-      "wide": 2.5
+      "from": 3.6,
+      "wide": 3.2
+     },
+     {
+      "id": "mist",
+      "type": "shape",
+      "x": 0.5,
+      "y": -0.35,
+      "w": 0.7,
+      "h": 1.25,
+      "shape": "ellipse",
+      "color": "ground",
+      "soft": 0.112,
+      "opacity": 0.54
      },
      {
       "id": "screen",
       "type": "screen",
       "x": -0.04,
-      "y": 0.8848,
+      "y": 0.91,
       "w": 0.62,
       "slot": "screen.4",
       "frame": "window",
@@ -314,15 +338,15 @@
       "h": 1,
       "set": "lake",
       "part": "front",
-      "from": 4.2,
-      "wide": 2.5
+      "from": 3.6,
+      "wide": 3.2
      },
      {
       "id": "piece",
       "type": "art",
-      "x": 0.03,
+      "x": -0.02,
       "y": 0,
-      "w": 1.35,
+      "w": 1.14,
       "art": "piece.4",
       "on": "screen",
       "shadow": true
@@ -331,7 +355,7 @@
       "id": "head",
       "type": "text",
       "x": 0.625,
-      "y": 0.2731,
+      "y": 0.09,
       "w": 0.32,
       "h": 0.2807,
       "text": "head.4",
@@ -351,7 +375,7 @@
       "id": "sub",
       "type": "text",
       "x": 0.625,
-      "y": 0.5658,
+      "y": 0.3827,
       "w": 0.32,
       "h": 0.0966,
       "text": "sub.4",
@@ -374,9 +398,8 @@
       "w": 1,
       "h": 1,
       "set": "lake",
-      "from": 5.4,
-      "wide": 2.5,
-      "flip": true
+      "from": 4.8,
+      "wide": 3.2
      },
      {
       "id": "screen2",

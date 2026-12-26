@@ -30,6 +30,18 @@
       "wide": 2.7
      },
      {
+      "id": "mist",
+      "type": "shape",
+      "x": -0.25,
+      "y": -0.35,
+      "w": 0.76,
+      "h": 1.7,
+      "shape": "ellipse",
+      "color": "ground",
+      "soft": 0.1216,
+      "opacity": 0.9
+     },
+     {
       "id": "bolt",
       "type": "thing",
       "x": 0.475,
@@ -69,18 +81,6 @@
       "art": "piece.1",
       "on": "screen",
       "shadow": true
-     },
-     {
-      "id": "mist",
-      "type": "shape",
-      "x": -0.25,
-      "y": -0.35,
-      "w": 0.76,
-      "h": 1.7,
-      "shape": "ellipse",
-      "color": "ground",
-      "soft": 0.1,
-      "opacity": 0.9
      },
      {
       "id": "logo",
@@ -141,6 +141,18 @@
       "wide": 2.7
      },
      {
+      "id": "mist",
+      "type": "shape",
+      "x": -0.25,
+      "y": -0.35,
+      "w": 0.76,
+      "h": 1.7,
+      "shape": "ellipse",
+      "color": "ground",
+      "soft": 0.1216,
+      "opacity": 0.9
+     },
+     {
       "id": "bolt",
       "type": "thing",
       "x": 0.4723,
@@ -180,18 +192,6 @@
       "art": "piece.1",
       "on": "screen",
       "shadow": true
-     },
-     {
-      "id": "mist",
-      "type": "shape",
-      "x": -0.25,
-      "y": -0.35,
-      "w": 0.76,
-      "h": 1.7,
-      "shape": "ellipse",
-      "color": "ground",
-      "soft": 0.1,
-      "opacity": 0.9
      },
      {
       "id": "logo",
@@ -246,13 +246,14 @@
       "y": 0,
       "w": 1,
       "h": 1,
-      "set": "nocturne"
+      "set": "nocturne",
+      "wide": 1.552
      },
      {
       "id": "screen",
       "type": "screen",
       "x": 0.1,
-      "y": 0.4048,
+      "y": 0.4617,
       "w": 0.8,
       "h": 0.4352,
       "slot": "screen.1",
@@ -265,8 +266,8 @@
       },
       "cast": {
        "x": 0,
-       "y": 0.1,
-       "blur": 0.05,
+       "y": 0.0644,
+       "blur": 0.0322,
        "strength": 0.5,
        "floor": true
       }
@@ -310,6 +311,18 @@
       "wide": 4.2
      },
      {
+      "id": "mist",
+      "type": "shape",
+      "x": -0.25,
+      "y": -0.35,
+      "w": 0.85,
+      "h": 1.7,
+      "shape": "ellipse",
+      "color": "ground",
+      "soft": 0.0461,
+      "opacity": 0.9
+     },
+     {
       "id": "screen",
       "type": "screen",
       "x": 0.67,
@@ -331,18 +344,6 @@
        "strength": 0.5,
        "floor": false
       }
-     },
-     {
-      "id": "mist",
-      "type": "shape",
-      "x": -0.25,
-      "y": -0.35,
-      "w": 0.85,
-      "h": 1.7,
-      "shape": "ellipse",
-      "color": "ground",
-      "soft": 0.1,
-      "opacity": 0.9
      },
      {
       "id": "logo",

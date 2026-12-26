@@ -72,8 +72,9 @@ function build(world: World, kit: StoreKit) {
     const ink = wordsOn(ground)
     const loud: Name = ground === 'accent' ? (ink === 'ink' ? 'ground' : 'ink') : 'accent'
     const wide = a > 1.15
-    /** Widths of a phone picture that go across. A wide picture shows more of the place. */
-    const across = wide ? Math.min(2.5, 2.18 * a) : 1
+    // Widths of a phone picture that go across. A lower picture shows more of the place, so that it has as much sky for
+    // the words. A set is 2.18 high.
+    const across = wide ? Math.min(3.2, 2.1 * a) : H < 1.6 ? Math.min(2.4, 1.94 / H) : 1
     const k = 1 / across
     return { artifact, a, H, i, n: i + 1, ground, ink, loud, wide, across, k }
   }
@@ -127,7 +128,7 @@ function build(world: World, kit: StoreKit) {
     list
       .filter((p) => !!p.near === near)
       .map((p) => {
-        const by = at.wide ? at.H : 1
+        const by = at.wide ? at.H : Math.min(1, at.H / 1.75)
         const { wide, high } = all[p.thing]!
         const w = p.w * by
         const h = (w * high) / wide
@@ -141,6 +142,24 @@ function build(world: World, kit: StoreKit) {
           ...(p.turn ? { rotation: p.turn } : {}),
         }
       })
+  /** The ground's colour over a part of a lively place, soft at its edge, so that words can be read there. */
+  const mistAt = (at: At, x: number, y: number, w: number, h: number, opacity: number): Loose[] =>
+    set
+      ? [
+          {
+            id: 'mist',
+            type: 'shape',
+            shape: 'ellipse',
+            x,
+            y,
+            w,
+            h,
+            color: at.ground,
+            soft: Math.min(w, h) * 0.16,
+            opacity,
+          },
+        ]
+      : []
   const text = (
     at: At,
     key: string,
@@ -284,7 +303,7 @@ function build(world: World, kit: StoreKit) {
     const things = world.props[i % world.props.length]!
     // A lower picture has no room for a device under the words unless the ground is lower too.
     const up = H > 1.6 && H < 1.9 ? 0.09 : 0
-    const { back, front } = place(at, i, up)
+    const { back, front } = place(at, i * at.across, up)
     const upright = kit.id === 'app-store'
     const far = props(at, things, false)
     const near = props(at, things, true)
@@ -549,7 +568,7 @@ function build(world: World, kit: StoreKit) {
     const { ratio } = deviceFor(kit, at.artifact, true, i)
     const s = 0.052 * Math.min(1, H / 0.6)
     const things = world.wideProps[i % world.wideProps.length]!
-    const { back, front } = place(at, i * 1.4)
+    const { back, front } = place(at, i * 1.2)
     const far = props(at, things, false)
     const near = props(at, things, true)
     const top = 0.05
@@ -560,7 +579,8 @@ function build(world: World, kit: StoreKit) {
       const h = lines * size * (world.type ?? 1) * (world.leading ?? 1.08) + 0.075
       return head(at, {
         x: left ? 0.055 : 0.625,
-        y: Math.max(0.05, (H - h) / 2 - 0.02),
+        // Above what stands about in a place.
+        y: Math.max(0.05, set ? H * 0.09 : (H - h) / 2 - 0.02),
         w: 0.32,
         size,
         lines,
@@ -587,12 +607,14 @@ function build(world: World, kit: StoreKit) {
       const w = 0.62
       const h = Math.min(H * 0.84, w * ratio)
       const y = Math.min(base, H - 0.045)
+      const { mist } = world.banner
       return [
         ...back,
+        ...(mist ? mistAt(at, left ? -0.2 : 0.5, -H * 0.35, 0.7, H * 1.25, mist * 0.9) : []),
         ...far,
         screen(at, n, { x: left ? 0.42 : -0.04, w, foot: y, standing: true, ...(kit.devices ? {} : { h }) }),
         ...front,
-        piece(n, 1, 1.35, left ? -0.03 : 0.03),
+        piece(n, 1, 1.14, left ? 0.02 : -0.02),
         ...near,
         ...words.layers,
       ]
@@ -617,7 +639,7 @@ function build(world: World, kit: StoreKit) {
         ...far,
         screen(at, n, { x: 0.4, w: 0.56, foot: base, standing: true, ...(kit.devices ? {} : { h }) }),
         ...front,
-        piece(n, 1, 1.35, -0.03),
+        piece(n, 1, 1.14, 0.02),
         ...near,
         hung,
         ...words.layers,
@@ -686,7 +708,7 @@ function build(world: World, kit: StoreKit) {
       return [
         card('tile', x1, g, w1, H - g * 2, face),
         screen(at, n, { x: x1 + (w1 - w) / 2, w, top: g + (H - g * 2 - h) / 2, h }),
-        piece(n, 1, 1.45, left ? -0.05 : 0.05),
+        piece(n, 1, 1.12),
         card('tile', x0, g, col, row - g * 2, '#ffffff'),
         card('tile', x0, row, half, small, i % 2 ? 'alt' : 'accent'),
         card('tile', x0 + half + g, row, half, small, 'ink'),
@@ -711,7 +733,7 @@ function build(world: World, kit: StoreKit) {
   /** Where a store wants no words, the screen itself in the place. */
   function quiet(at: At): Loose[] {
     const { H, n, i } = at
-    const { back, front } = place(at, at.wide ? i * 1.4 : i)
+    const { back, front } = place(at, at.wide ? i * 1.2 : i * at.across)
     const list = (at.wide ? world.wideProps : world.props)[i % (at.wide ? world.wideProps : world.props).length]!
     const things = world.set || i % 2 ? list.filter((p) => p.x < 0.2 || p.x > 0.8) : []
     if (world.id === 'pockets') {
@@ -790,25 +812,12 @@ function build(world: World, kit: StoreKit) {
       under.x = x
       under.y = name.y + name.h! + H * 0.015
     }
-    const haze: Loose[] =
-      (mist || (strip && set)) && !small
-        ? [
-            {
-              id: 'mist',
-              type: 'shape',
-              shape: 'ellipse',
-              x: -0.25,
-              y: -H * 0.35,
-              w: strip ? 0.85 : 0.76,
-              h: H * 1.7,
-              color: at.ground,
-              soft: 0.1,
-              opacity: mist ?? 0.7,
-            },
-          ]
+    const haze =
+      mist || strip || small
+        ? mistAt(at, -0.25, -H * 0.35, strip ? 0.85 : small ? 1.05 : 0.76, H * 1.7, mist ?? 0.7)
         : []
-    const words = [...haze, logo, name, under]
-    if (small) return [...back, ...words]
+    const words = [logo, name, under]
+    if (small) return [...back, ...haze, ...words]
     const { ratio } = deviceFor(kit, at.artifact, !forbidden, 0)
     /** A screen beside the words. Without devices it is a sheet of its own. `up` is where its middle is. */
     const shown = (slot: number, x: number, middle: number, w: number, turn = 0): Loose => {
@@ -878,6 +887,7 @@ function build(world: World, kit: StoreKit) {
     })()
     return [
       ...back,
+      ...haze,
       ...props(at, strip ? things.filter((p) => p.x > 0.9) : things, false),
       ...screens,
       ...(strip || show === 'wall' ? [] : front),
@@ -888,7 +898,7 @@ function build(world: World, kit: StoreKit) {
   /** Box art, posters and thumbnails: the logo as a thing in the place. */
   function emblem(at: At, words: boolean): Loose[] {
     const { H } = at
-    const across = at.artifact.size.width < 700 ? 1 : at.wide ? 3 : 1.3
+    const across = at.artifact.size.width < 700 ? 1 : at.wide ? 3 : H < 1.2 ? 2 : 1.4
     const view = { ...at, across, k: 1 / across }
     const { back, front } = place(view, world.banner.from + 0.35, at.wide ? 0.05 : 0)
     const things =
@@ -913,7 +923,16 @@ function build(world: World, kit: StoreKit) {
       lines: 1,
       align: 'center',
     })
-    return [...back, ...props(at, things, false), logo, ...front, ...props(at, things, true), ...(words ? [name] : [])]
+    const haze = words ? mistAt(at, -0.1, y + d - 0.12, 1.2, 0.42, Math.max(0.6, world.banner.mist ?? 0)) : []
+    return [
+      ...back,
+      ...haze,
+      ...props(at, things, false),
+      logo,
+      ...front,
+      ...props(at, things, true),
+      ...(words ? [name] : []),
+    ]
   }
 
   function scene(artifact: Artifact, id: string, i: number, layers: Loose[]): Written {

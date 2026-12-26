@@ -1292,7 +1292,7 @@
       "w": 1,
       "h": 1,
       "set": "tabletop",
-      "wide": 2.5
+      "wide": 3.2
      },
      {
       "id": "screen",
@@ -1334,8 +1334,8 @@
       "w": 1,
       "h": 1,
       "set": "tabletop",
-      "from": 1.4,
-      "wide": 2.5
+      "from": 1.2,
+      "wide": 3.2
      },
      {
       "id": "screen",
@@ -1377,8 +1377,8 @@
       "w": 1,
       "h": 1,
       "set": "tabletop",
-      "from": 2.8,
-      "wide": 2.5
+      "from": 2.4,
+      "wide": 3.2
      },
      {
       "id": "screen",
@@ -1420,8 +1420,8 @@
       "w": 1,
       "h": 1,
       "set": "tabletop",
-      "from": 4.2,
-      "wide": 2.5
+      "from": 3.6,
+      "wide": 3.2
      },
      {
       "id": "screen",
@@ -1463,9 +1463,8 @@
       "w": 1,
       "h": 1,
       "set": "tabletop",
-      "from": 5.4,
-      "wide": 2.5,
-      "flip": true
+      "from": 4.8,
+      "wide": 3.2
      },
      {
       "id": "sprig",
@@ -1523,8 +1522,8 @@
       "w": 1,
       "h": 1,
       "set": "tabletop",
-      "from": 4,
-      "wide": 2.5,
+      "from": 3.6,
+      "wide": 3.2,
       "flip": true
      },
      {
@@ -1567,8 +1566,8 @@
       "w": 1,
       "h": 1,
       "set": "tabletop",
-      "from": 2.6,
-      "wide": 2.5,
+      "from": 2.4,
+      "wide": 3.2,
       "flip": true
      },
      {
@@ -1612,7 +1611,7 @@
       "h": 1,
       "set": "tabletop",
       "from": 1.2,
-      "wide": 2.5,
+      "wide": 3.2,
       "flip": true
      },
      {
@@ -1656,7 +1655,8 @@
       "y": 0,
       "w": 1,
       "h": 1,
-      "set": "tabletop"
+      "set": "tabletop",
+      "wide": 1.94
      },
      {
       "id": "screen",
@@ -1728,14 +1728,15 @@
       "w": 1,
       "h": 1,
       "set": "tabletop",
-      "from": 1
+      "from": 1.94,
+      "wide": 1.94
      },
      {
       "id": "pencil",
       "type": "thing",
-      "x": 0.055,
-      "y": 0.056,
-      "w": 0.21,
+      "x": 0.0743,
+      "y": 0.0753,
+      "w": 0.1714,
       "thing": "pencil"
      },
      {
@@ -1809,13 +1810,13 @@
       "w": 1,
       "h": 1,
       "set": "tabletop",
-      "wide": 2.5
+      "wide": 2.8
      },
      {
       "id": "screen",
       "type": "screen",
       "x": 0.42,
-      "y": 0.936,
+      "y": 0.94,
       "w": 0.62,
       "slot": "screen.1",
       "frame": "phone",
@@ -1837,9 +1838,9 @@
      {
       "id": "piece",
       "type": "art",
-      "x": -0.03,
+      "x": 0.02,
       "y": 0,
-      "w": 1.35,
+      "w": 1.14,
       "art": "piece.1",
       "on": "screen",
       "shadow": true
@@ -1848,7 +1849,7 @@
       "id": "head",
       "type": "text",
       "x": 0.055,
-      "y": 0.311,
+      "y": 0.09,
       "w": 0.32,
       "h": 0.2336,
       "text": "head.1",
@@ -1867,7 +1868,7 @@
       "id": "sub",
       "type": "text",
       "x": 0.055,
-      "y": 0.5547,
+      "y": 0.3337,
       "w": 0.32,
       "h": 0.0805,
       "text": "sub.1",
@@ -1890,8 +1891,8 @@
       "w": 1,
       "h": 1,
       "set": "tabletop",
-      "from": 1.4,
-      "wide": 2.5
+      "from": 1.2,
+      "wide": 2.8
      },
      {
       "id": "screen",
@@ -1972,8 +1973,8 @@
       "w": 1,
       "h": 1,
       "set": "tabletop",
-      "from": 2.8,
-      "wide": 2.5
+      "from": 2.4,
+      "wide": 2.8
      },
      {
       "id": "screen2",
@@ -2158,9 +2159,9 @@
      {
       "id": "pencil",
       "type": "thing",
-      "x": 0.75,
-      "y": 0.3125,
-      "w": 0.3,
+      "x": 0.7629,
+      "y": 0.3714,
+      "w": 0.2743,
       "thing": "pencil"
      },
      {

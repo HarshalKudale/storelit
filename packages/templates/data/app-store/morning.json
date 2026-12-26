@@ -1341,22 +1341,23 @@
       "y": 0,
       "w": 1,
       "h": 1,
-      "set": "window"
+      "set": "window",
+      "wide": 1.455
      },
      {
       "id": "sprig",
       "type": "thing",
-      "x": -0.03,
-      "y": 0.4936,
-      "w": 0.32,
+      "x": 0.0081,
+      "y": 0.6141,
+      "w": 0.2438,
       "thing": "sprig"
      },
      {
       "id": "screen",
       "type": "screen",
-      "x": 0.2069,
-      "y": 0.805,
-      "w": 0.5862,
+      "x": 0.1761,
+      "y": 0.866,
+      "w": 0.6478,
       "slot": "screen.1",
       "frame": "phone",
       "anchor": "bottom",
@@ -1367,9 +1368,9 @@
        "spin": 0
       },
       "cast": {
-       "x": 0.5,
-       "y": -0.07,
-       "blur": 0.05,
+       "x": 0.3436,
+       "y": -0.0481,
+       "blur": 0.0344,
        "strength": 0.3,
        "floor": true
       }
@@ -1407,7 +1408,8 @@
       "w": 1,
       "h": 1,
       "set": "window",
-      "from": 1
+      "from": 1.455,
+      "wide": 1.455
      },
      {
       "id": "screen",
@@ -1485,22 +1487,23 @@
       "w": 1,
       "h": 1,
       "set": "window",
-      "from": 2
+      "from": 2.91,
+      "wide": 1.455
      },
      {
       "id": "pebbles",
       "type": "thing",
-      "x": 0.76,
-      "y": 0.7294,
-      "w": 0.22,
+      "x": 0.7862,
+      "y": 0.7938,
+      "w": 0.1676,
       "thing": "pebbles"
      },
      {
       "id": "screen",
       "type": "screen",
-      "x": 0.2069,
-      "y": 0.805,
-      "w": 0.5862,
+      "x": 0.1761,
+      "y": 0.866,
+      "w": 0.6478,
       "slot": "screen.3",
       "frame": "phone",
       "anchor": "bottom",
@@ -1511,9 +1514,9 @@
        "spin": 0
       },
       "cast": {
-       "x": 0.5,
-       "y": -0.07,
-       "blur": 0.05,
+       "x": 0.3436,
+       "y": -0.0481,
+       "blur": 0.0344,
        "strength": 0.3,
        "floor": true
       }
@@ -1551,7 +1554,8 @@
       "w": 1,
       "h": 1,
       "set": "window",
-      "from": 3
+      "from": 4.365,
+      "wide": 1.455
      },
      {
       "id": "screen",
@@ -1619,22 +1623,23 @@
       "w": 1,
       "h": 1,
       "set": "window",
-      "from": 4
+      "from": 5.82,
+      "wide": 1.455
      },
      {
       "id": "sprig",
       "type": "thing",
-      "x": 0.69,
-      "y": 0.4786,
-      "w": 0.32,
+      "x": 0.7281,
+      "y": 0.6027,
+      "w": 0.2438,
       "thing": "sprig"
      },
      {
       "id": "screen",
       "type": "screen",
-      "x": 0.2612,
-      "y": 0.805,
-      "w": 0.4776,
+      "x": 0.2304,
+      "y": 0.866,
+      "w": 0.5392,
       "slot": "screen.5",
       "frame": "phone",
       "anchor": "bottom",
@@ -1645,9 +1650,9 @@
        "spin": 0
       },
       "cast": {
-       "x": 0.5,
-       "y": -0.07,
-       "blur": 0.05,
+       "x": 0.3436,
+       "y": -0.0481,
+       "blur": 0.0344,
        "strength": 0.3,
        "floor": true
       }
@@ -1685,7 +1690,9 @@
       "w": 1,
       "h": 1,
       "set": "window",
-      "from": 5
+      "from": 5.815,
+      "wide": 1.455,
+      "flip": true
      },
      {
       "id": "screen",
@@ -1763,22 +1770,23 @@
       "y": 0,
       "w": 1,
       "h": 1,
-      "set": "window"
+      "set": "window",
+      "wide": 1.3334
      },
      {
       "id": "sprig",
       "type": "thing",
-      "x": -0.03,
-      "y": 0.5359,
-      "w": 0.32,
+      "x": -0.003,
+      "y": 0.6141,
+      "w": 0.266,
       "thing": "sprig"
      },
      {
       "id": "screen",
       "type": "screen",
-      "x": 0.1891,
-      "y": 0.8213,
-      "w": 0.6218,
+      "x": 0.1665,
+      "y": 0.866,
+      "w": 0.6669,
       "slot": "screen.1",
       "frame": "phone",
       "anchor": "bottom",
@@ -1789,9 +1797,9 @@
        "spin": 0
       },
       "cast": {
-       "x": 0.5,
-       "y": -0.07,
-       "blur": 0.05,
+       "x": 0.375,
+       "y": -0.0525,
+       "blur": 0.0375,
        "strength": 0.3,
        "floor": true
       }
@@ -1829,7 +1837,8 @@
       "w": 1,
       "h": 1,
       "set": "window",
-      "from": 1
+      "from": 1.3334,
+      "wide": 1.3334
      },
      {
       "id": "screen",
@@ -1907,22 +1916,23 @@
       "w": 1,
       "h": 1,
       "set": "window",
-      "from": 2
+      "from": 2.6668,
+      "wide": 1.3334
      },
      {
       "id": "pebbles",
       "type": "thing",
-      "x": 0.76,
-      "y": 0.752,
-      "w": 0.22,
+      "x": 0.7785,
+      "y": 0.7938,
+      "w": 0.1829,
       "thing": "pebbles"
      },
      {
       "id": "screen",
       "type": "screen",
-      "x": 0.1891,
-      "y": 0.8213,
-      "w": 0.6218,
+      "x": 0.1665,
+      "y": 0.866,
+      "w": 0.6669,
       "slot": "screen.3",
       "frame": "phone",
       "anchor": "bottom",
@@ -1933,9 +1943,9 @@
        "spin": 0
       },
       "cast": {
-       "x": 0.5,
-       "y": -0.07,
-       "blur": 0.05,
+       "x": 0.375,
+       "y": -0.0525,
+       "blur": 0.0375,
        "strength": 0.3,
        "floor": true
       }
@@ -1973,7 +1983,8 @@
       "w": 1,
       "h": 1,
       "set": "window",
-      "from": 3
+      "from": 4.0002,
+      "wide": 1.3334
      },
      {
       "id": "screen",
@@ -2041,7 +2052,8 @@
       "w": 1,
       "h": 1,
       "set": "window",
-      "from": 4
+      "from": 5.3336,
+      "wide": 1.3334
      },
      {
       "id": "screen",
@@ -2120,7 +2132,7 @@
       "w": 1,
       "h": 1,
       "set": "window",
-      "wide": 2.5
+      "wide": 2.9852
      },
      {
       "id": "sprig",
@@ -2133,9 +2145,9 @@
      {
       "id": "screen",
       "type": "screen",
-      "x": 0.174,
-      "y": 0.8635,
-      "w": 0.652,
+      "x": 0.163,
+      "y": 0.8857,
+      "w": 0.6739,
       "slot": "screen.1",
       "frame": "phone",
       "anchor": "bottom",
@@ -2146,9 +2158,9 @@
        "spin": 0
       },
       "cast": {
-       "x": 0.2,
-       "y": -0.028,
-       "blur": 0.02,
+       "x": 0.1675,
+       "y": -0.0234,
+       "blur": 0.0167,
        "strength": 0.3,
        "floor": true
       }
@@ -2186,14 +2198,14 @@
       "w": 1,
       "h": 1,
       "set": "window",
-      "from": 1.4,
-      "wide": 2.5
+      "from": 1.2,
+      "wide": 2.9852
      },
      {
       "id": "screen",
       "type": "screen",
       "x": 0.42,
-      "y": 0.8635,
+      "y": 0.8857,
       "w": 0.62,
       "slot": "screen.2",
       "frame": "phone",
@@ -2205,9 +2217,9 @@
        "spin": 0
       },
       "cast": {
-       "x": 0.2,
-       "y": -0.028,
-       "blur": 0.02,
+       "x": 0.1675,
+       "y": -0.0234,
+       "blur": 0.0167,
        "strength": 0.3,
        "floor": true
       }
@@ -2215,9 +2227,9 @@
      {
       "id": "piece",
       "type": "art",
-      "x": -0.03,
+      "x": 0.02,
       "y": 0,
-      "w": 1.35,
+      "w": 1.14,
       "art": "piece.2",
       "on": "screen",
       "shadow": true
@@ -2226,7 +2238,7 @@
       "id": "head",
       "type": "text",
       "x": 0.055,
-      "y": 0.2961,
+      "y": 0.09,
       "w": 0.32,
       "h": 0.2541,
       "text": "head.2",
@@ -2246,7 +2258,7 @@
       "id": "sub",
       "type": "text",
       "x": 0.055,
-      "y": 0.5609,
+      "y": 0.3548,
       "w": 0.32,
       "h": 0.0858,
       "text": "sub.2",
@@ -2269,8 +2281,8 @@
       "w": 1,
       "h": 1,
       "set": "window",
-      "from": 2.8,
-      "wide": 2.5
+      "from": 2.4,
+      "wide": 2.9852
      },
      {
       "id": "screen",
@@ -2352,8 +2364,8 @@
       "w": 1,
       "h": 1,
       "set": "window",
-      "from": 4.2,
-      "wide": 2.5
+      "from": 3.6,
+      "wide": 2.9852
      },
      {
       "id": "pebbles",
@@ -2367,7 +2379,7 @@
       "id": "screen",
       "type": "screen",
       "x": -0.04,
-      "y": 0.8635,
+      "y": 0.8857,
       "w": 0.62,
       "slot": "screen.4",
       "frame": "phone",
@@ -2379,9 +2391,9 @@
        "spin": 0
       },
       "cast": {
-       "x": 0.2,
-       "y": -0.028,
-       "blur": 0.02,
+       "x": 0.1675,
+       "y": -0.0234,
+       "blur": 0.0167,
        "strength": 0.3,
        "floor": true
       }
@@ -2389,9 +2401,9 @@
      {
       "id": "piece",
       "type": "art",
-      "x": 0.03,
+      "x": -0.02,
       "y": 0,
-      "w": 1.35,
+      "w": 1.14,
       "art": "piece.4",
       "on": "screen",
       "shadow": true
@@ -2400,7 +2412,7 @@
       "id": "head",
       "type": "text",
       "x": 0.625,
-      "y": 0.2961,
+      "y": 0.09,
       "w": 0.32,
       "h": 0.2541,
       "text": "head.4",
@@ -2420,7 +2432,7 @@
       "id": "sub",
       "type": "text",
       "x": 0.625,
-      "y": 0.5609,
+      "y": 0.3548,
       "w": 0.32,
       "h": 0.0858,
       "text": "sub.4",
@@ -2443,9 +2455,8 @@
       "w": 1,
       "h": 1,
       "set": "window",
-      "from": 5.4,
-      "wide": 2.5,
-      "flip": true
+      "from": 4.8,
+      "wide": 2.9852
      },
      {
       "id": "sprig",
@@ -2458,9 +2469,9 @@
      {
       "id": "screen",
       "type": "screen",
-      "x": 0.174,
-      "y": 0.8635,
-      "w": 0.652,
+      "x": 0.163,
+      "y": 0.8857,
+      "w": 0.6739,
       "slot": "screen.5",
       "frame": "phone",
       "anchor": "bottom",
@@ -2471,9 +2482,9 @@
        "spin": 0
       },
       "cast": {
-       "x": 0.2,
-       "y": -0.028,
-       "blur": 0.02,
+       "x": 0.1675,
+       "y": -0.0234,
+       "blur": 0.0167,
        "strength": 0.3,
        "floor": true
       }

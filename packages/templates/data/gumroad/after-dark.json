@@ -25,7 +25,7 @@
       "w": 1,
       "h": 1,
       "set": "nocturne",
-      "wide": 2.5
+      "wide": 3.2
      },
      {
       "id": "cube",
@@ -38,10 +38,10 @@
      {
       "id": "screen",
       "type": "screen",
-      "x": 0.2421,
+      "x": 0.2305,
       "y": 0.2485,
-      "w": 0.5158,
-      "h": 0.6235,
+      "w": 0.539,
+      "h": 0.6515,
       "slot": "screen.1",
       "frame": "window",
       "device": "laptop",
@@ -52,8 +52,8 @@
       },
       "cast": {
        "x": 0,
-       "y": 0.04,
-       "blur": 0.02,
+       "y": 0.0313,
+       "blur": 0.0156,
        "strength": 0.5,
        "floor": true
       }
@@ -90,8 +90,20 @@
       "w": 1,
       "h": 1,
       "set": "nocturne",
-      "from": 1.4,
-      "wide": 2.5
+      "from": 1.2,
+      "wide": 3.2
+     },
+     {
+      "id": "mist",
+      "type": "shape",
+      "x": -0.2,
+      "y": -0.35,
+      "w": 0.7,
+      "h": 1.25,
+      "shape": "ellipse",
+      "color": "ground",
+      "soft": 0.112,
+      "opacity": 0.81
      },
      {
       "id": "bolt",
@@ -105,7 +117,7 @@
       "id": "screen",
       "type": "screen",
       "x": 0.42,
-      "y": 0.1225,
+      "y": 0.1505,
       "w": 0.62,
       "h": 0.7495,
       "slot": "screen.2",
@@ -118,8 +130,8 @@
       },
       "cast": {
        "x": 0,
-       "y": 0.04,
-       "blur": 0.02,
+       "y": 0.0313,
+       "blur": 0.0156,
        "strength": 0.5,
        "floor": true
       }
@@ -127,9 +139,9 @@
      {
       "id": "piece",
       "type": "art",
-      "x": -0.03,
+      "x": 0.02,
       "y": 0,
-      "w": 1.35,
+      "w": 1.14,
       "art": "piece.2",
       "on": "screen",
       "shadow": true
@@ -138,7 +150,7 @@
       "id": "head",
       "type": "text",
       "x": 0.055,
-      "y": 0.2574,
+      "y": 0.09,
       "w": 0.32,
       "h": 0.292,
       "text": "head.2",
@@ -157,7 +169,7 @@
       "id": "sub",
       "type": "text",
       "x": 0.055,
-      "y": 0.5628,
+      "y": 0.3954,
       "w": 0.32,
       "h": 0.1073,
       "text": "sub.2",
@@ -180,8 +192,8 @@
       "w": 1,
       "h": 1,
       "set": "nocturne",
-      "from": 2.8,
-      "wide": 2.5
+      "from": 2.4,
+      "wide": 3.2
      },
      {
       "id": "screen",
@@ -262,14 +274,26 @@
       "w": 1,
       "h": 1,
       "set": "nocturne",
-      "from": 4.2,
-      "wide": 2.5
+      "from": 3.6,
+      "wide": 3.2
+     },
+     {
+      "id": "mist",
+      "type": "shape",
+      "x": 0.5,
+      "y": -0.35,
+      "w": 0.7,
+      "h": 1.25,
+      "shape": "ellipse",
+      "color": "ground",
+      "soft": 0.112,
+      "opacity": 0.81
      },
      {
       "id": "screen",
       "type": "screen",
       "x": -0.04,
-      "y": 0.1225,
+      "y": 0.1505,
       "w": 0.62,
       "h": 0.7495,
       "slot": "screen.4",
@@ -282,8 +306,8 @@
       },
       "cast": {
        "x": 0,
-       "y": 0.04,
-       "blur": 0.02,
+       "y": 0.0313,
+       "blur": 0.0156,
        "strength": 0.5,
        "floor": true
       }
@@ -291,9 +315,9 @@
      {
       "id": "piece",
       "type": "art",
-      "x": 0.03,
+      "x": -0.02,
       "y": 0,
-      "w": 1.35,
+      "w": 1.14,
       "art": "piece.4",
       "on": "screen",
       "shadow": true
@@ -302,7 +326,7 @@
       "id": "head",
       "type": "text",
       "x": 0.625,
-      "y": 0.2574,
+      "y": 0.09,
       "w": 0.32,
       "h": 0.292,
       "text": "head.4",
@@ -321,7 +345,7 @@
       "id": "sub",
       "type": "text",
       "x": 0.625,
-      "y": 0.5628,
+      "y": 0.3954,
       "w": 0.32,
       "h": 0.1073,
       "text": "sub.4",
@@ -344,9 +368,8 @@
       "w": 1,
       "h": 1,
       "set": "nocturne",
-      "from": 5.4,
-      "wide": 2.5,
-      "flip": true
+      "from": 4.8,
+      "wide": 3.2
      },
      {
       "id": "screen2",

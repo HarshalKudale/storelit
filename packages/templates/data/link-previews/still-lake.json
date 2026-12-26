@@ -29,6 +29,18 @@
       "wide": 2.7
      },
      {
+      "id": "mist",
+      "type": "shape",
+      "x": -0.25,
+      "y": -0.35,
+      "w": 0.76,
+      "h": 1.7,
+      "shape": "ellipse",
+      "color": "ground",
+      "soft": 0.1216,
+      "opacity": 0.6
+     },
+     {
       "id": "sheet",
       "type": "screen",
       "x": 0.67,
@@ -157,6 +169,18 @@
       "wide": 2.7
      },
      {
+      "id": "mist",
+      "type": "shape",
+      "x": -0.25,
+      "y": -0.35,
+      "w": 0.76,
+      "h": 1.7,
+      "shape": "ellipse",
+      "color": "ground",
+      "soft": 0.1216,
+      "opacity": 0.6
+     },
+     {
       "id": "sheet",
       "type": "screen",
       "x": 0.67,
@@ -279,13 +303,14 @@
       "y": 0,
       "w": 1,
       "h": 1,
-      "set": "lake"
+      "set": "lake",
+      "wide": 1.552
      },
      {
       "id": "screen",
       "type": "screen",
       "x": 0.1,
-      "y": 0.4048,
+      "y": 0.4617,
       "w": 0.8,
       "h": 0.4352,
       "slot": "screen.1",
@@ -312,7 +337,8 @@
       "w": 1,
       "h": 1,
       "set": "lake",
-      "part": "front"
+      "part": "front",
+      "wide": 1.552
      },
      {
       "id": "head",
@@ -352,6 +378,18 @@
       "from": 3.6,
       "up": 0.67,
       "wide": 4.2
+     },
+     {
+      "id": "mist",
+      "type": "shape",
+      "x": -0.25,
+      "y": -0.35,
+      "w": 0.85,
+      "h": 1.7,
+      "shape": "ellipse",
+      "color": "ground",
+      "soft": 0.0461,
+      "opacity": 0.6
      },
      {
       "id": "sheet",
@@ -398,18 +436,6 @@
        "strength": 0.28,
        "floor": false
       }
-     },
-     {
-      "id": "mist",
-      "type": "shape",
-      "x": -0.25,
-      "y": -0.35,
-      "w": 0.85,
-      "h": 1.7,
-      "shape": "ellipse",
-      "color": "ground",
-      "soft": 0.1,
-      "opacity": 0.7
      },
      {
       "id": "logo",

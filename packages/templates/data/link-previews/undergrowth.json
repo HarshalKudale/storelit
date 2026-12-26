@@ -29,6 +29,18 @@
       "wide": 2.7
      },
      {
+      "id": "mist",
+      "type": "shape",
+      "x": -0.25,
+      "y": -0.35,
+      "w": 0.76,
+      "h": 1.7,
+      "shape": "ellipse",
+      "color": "ground",
+      "soft": 0.1216,
+      "opacity": 0.75
+     },
+     {
       "id": "petals",
       "type": "thing",
       "x": 0.48,
@@ -81,18 +93,6 @@
       "from": 2.4,
       "up": 0.42,
       "wide": 2.7
-     },
-     {
-      "id": "mist",
-      "type": "shape",
-      "x": -0.25,
-      "y": -0.35,
-      "w": 0.76,
-      "h": 1.7,
-      "shape": "ellipse",
-      "color": "ground",
-      "soft": 0.1,
-      "opacity": 0.75
      },
      {
       "id": "logo",
@@ -153,6 +153,18 @@
       "wide": 2.7
      },
      {
+      "id": "mist",
+      "type": "shape",
+      "x": -0.25,
+      "y": -0.35,
+      "w": 0.76,
+      "h": 1.7,
+      "shape": "ellipse",
+      "color": "ground",
+      "soft": 0.1216,
+      "opacity": 0.75
+     },
+     {
       "id": "petals",
       "type": "thing",
       "x": 0.4775,
@@ -207,18 +219,6 @@
       "wide": 2.7
      },
      {
-      "id": "mist",
-      "type": "shape",
-      "x": -0.25,
-      "y": -0.35,
-      "w": 0.76,
-      "h": 1.7,
-      "shape": "ellipse",
-      "color": "ground",
-      "soft": 0.1,
-      "opacity": 0.75
-     },
-     {
       "id": "logo",
       "type": "logo",
       "x": 0.06,
@@ -271,14 +271,15 @@
       "y": 0,
       "w": 1,
       "h": 1,
-      "set": "canopy"
+      "set": "canopy",
+      "wide": 1.552
      },
      {
       "id": "petals",
       "type": "thing",
-      "x": 0.8,
-      "y": 0.232,
-      "w": 0.2,
+      "x": 0.8286,
+      "y": 0.4514,
+      "w": 0.1429,
       "thing": "petals"
      },
      {
@@ -312,7 +313,8 @@
       "w": 1,
       "h": 1,
       "set": "canopy",
-      "part": "front"
+      "part": "front",
+      "wide": 1.552
      },
      {
       "id": "head",
@@ -353,6 +355,18 @@
       "wide": 4.2
      },
      {
+      "id": "mist",
+      "type": "shape",
+      "x": -0.25,
+      "y": -0.35,
+      "w": 0.85,
+      "h": 1.7,
+      "shape": "ellipse",
+      "color": "ground",
+      "soft": 0.0461,
+      "opacity": 0.75
+     },
+     {
       "id": "screen",
       "type": "screen",
       "x": 0.67,
@@ -374,18 +388,6 @@
        "strength": 0.3,
        "floor": false
       }
-     },
-     {
-      "id": "mist",
-      "type": "shape",
-      "x": -0.25,
-      "y": -0.35,
-      "w": 0.85,
-      "h": 1.7,
-      "shape": "ellipse",
-      "color": "ground",
-      "soft": 0.1,
-      "opacity": 0.75
      },
      {
       "id": "logo",

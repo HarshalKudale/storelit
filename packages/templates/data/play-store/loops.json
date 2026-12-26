@@ -798,6 +798,18 @@
       "wide": 2.7
      },
      {
+      "id": "mist",
+      "type": "shape",
+      "x": -0.25,
+      "y": -0.35,
+      "w": 0.76,
+      "h": 1.7,
+      "shape": "ellipse",
+      "color": "ground",
+      "soft": 0.1216,
+      "opacity": 0.94
+     },
+     {
       "id": "star",
       "type": "thing",
       "x": 0.4463,
@@ -888,18 +900,6 @@
       "y": 0.64,
       "w": 0.1172,
       "thing": "heart"
-     },
-     {
-      "id": "mist",
-      "type": "shape",
-      "x": -0.25,
-      "y": -0.35,
-      "w": 0.76,
-      "h": 1.7,
-      "shape": "ellipse",
-      "color": "ground",
-      "soft": 0.1,
-      "opacity": 0.94
      },
      {
       "id": "logo",
@@ -1405,7 +1405,7 @@
       "w": 1,
       "h": 1,
       "set": "balloons",
-      "wide": 2.5
+      "wide": 3.2
      },
      {
       "id": "star",
@@ -1463,8 +1463,8 @@
       "w": 1,
       "h": 1,
       "set": "balloons",
-      "from": 1.4,
-      "wide": 2.5
+      "from": 1.2,
+      "wide": 3.2
      },
      {
       "id": "screen",
@@ -1514,8 +1514,8 @@
       "w": 1,
       "h": 1,
       "set": "balloons",
-      "from": 2.8,
-      "wide": 2.5
+      "from": 2.4,
+      "wide": 3.2
      },
      {
       "id": "screen",
@@ -1557,8 +1557,8 @@
       "w": 1,
       "h": 1,
       "set": "balloons",
-      "from": 4.2,
-      "wide": 2.5
+      "from": 3.6,
+      "wide": 3.2
      },
      {
       "id": "spring",
@@ -1608,9 +1608,8 @@
       "w": 1,
       "h": 1,
       "set": "balloons",
-      "from": 5.4,
-      "wide": 2.5,
-      "flip": true
+      "from": 4.8,
+      "wide": 3.2
      },
      {
       "id": "star",
@@ -1660,8 +1659,8 @@
       "w": 1,
       "h": 1,
       "set": "balloons",
-      "from": 4,
-      "wide": 2.5,
+      "from": 3.6,
+      "wide": 3.2,
       "flip": true
      },
      {
@@ -1720,8 +1719,8 @@
       "w": 1,
       "h": 1,
       "set": "balloons",
-      "from": 2.6,
-      "wide": 2.5,
+      "from": 2.4,
+      "wide": 3.2,
       "flip": true
      },
      {
@@ -1773,7 +1772,7 @@
       "h": 1,
       "set": "balloons",
       "from": 1.2,
-      "wide": 2.5,
+      "wide": 3.2,
       "flip": true
      },
      {
@@ -1817,37 +1816,38 @@
       "y": 0,
       "w": 1,
       "h": 1,
-      "set": "balloons"
+      "set": "balloons",
+      "wide": 1.94
      },
      {
       "id": "star",
       "type": "thing",
-      "x": 0.77,
-      "y": -0.13,
-      "w": 0.22,
+      "x": 0.8171,
+      "y": 0.3543,
+      "w": 0.1257,
       "thing": "star"
      },
      {
       "id": "heart",
       "type": "thing",
-      "x": 0.02,
-      "y": 0.05,
-      "w": 0.18,
+      "x": 0.0586,
+      "y": 0.4571,
+      "w": 0.1029,
       "thing": "heart"
      },
      {
       "id": "screen",
       "type": "screen",
-      "x": 0.3332,
+      "x": 0.3169,
       "y": 0.2863,
-      "w": 0.3336,
-      "h": 0.5937,
+      "w": 0.3662,
+      "h": 0.6519,
       "slot": "screen.1",
       "frame": "plain",
       "cast": {
-       "x": 0.12,
-       "y": -0.04,
-       "blur": 0.06,
+       "x": 0.0619,
+       "y": -0.0206,
+       "blur": 0.0309,
        "strength": 0.3,
        "floor": true
       }
@@ -1860,7 +1860,8 @@
       "w": 1,
       "h": 1,
       "set": "balloons",
-      "part": "front"
+      "part": "front",
+      "wide": 1.94
      },
      {
       "id": "head",
@@ -1894,22 +1895,23 @@
       "w": 1,
       "h": 1,
       "set": "balloons",
-      "from": 1
+      "from": 1.94,
+      "wide": 1.94
      },
      {
       "id": "ball",
       "type": "thing",
-      "x": 0.08,
-      "y": 0.081,
-      "w": 0.16,
+      "x": 0.1143,
+      "y": 0.1153,
+      "w": 0.0914,
       "thing": "ball"
      },
      {
       "id": "spring",
       "type": "thing",
-      "x": 0.735,
-      "y": 0.1008,
-      "w": 0.21,
+      "x": 0.76,
+      "y": 0.1258,
+      "w": 0.16,
       "thing": "spring"
      },
      {
@@ -1938,7 +1940,8 @@
       "h": 1,
       "set": "balloons",
       "part": "front",
-      "from": 1
+      "from": 1.94,
+      "wide": 1.94
      },
      {
       "id": "logo",
@@ -1994,7 +1997,7 @@
       "w": 1,
       "h": 1,
       "set": "balloons",
-      "wide": 2.5
+      "wide": 2.8
      },
      {
       "id": "star",
@@ -2016,7 +2019,7 @@
       "id": "screen",
       "type": "screen",
       "x": 0.14,
-      "y": 0.9467,
+      "y": 0.9524,
       "w": 0.72,
       "slot": "screen.1",
       "frame": "phone",
@@ -2028,9 +2031,9 @@
        "spin": 0
       },
       "cast": {
-       "x": 0.048,
-       "y": -0.016,
-       "blur": 0.024,
+       "x": 0.0429,
+       "y": -0.0143,
+       "blur": 0.0214,
        "strength": 0.3,
        "floor": true
       }
@@ -2044,7 +2047,7 @@
       "h": 1,
       "set": "balloons",
       "part": "front",
-      "wide": 2.5
+      "wide": 2.8
      },
      {
       "id": "head",
@@ -2078,8 +2081,20 @@
       "w": 1,
       "h": 1,
       "set": "balloons",
-      "from": 1.4,
-      "wide": 2.5
+      "from": 1.2,
+      "wide": 2.8
+     },
+     {
+      "id": "mist",
+      "type": "shape",
+      "x": 0.5,
+      "y": -0.35,
+      "w": 0.7,
+      "h": 1.25,
+      "shape": "ellipse",
+      "color": "ground",
+      "soft": 0.112,
+      "opacity": 0.846
      },
      {
       "id": "screen",
@@ -2097,9 +2112,9 @@
        "spin": 0
       },
       "cast": {
-       "x": 0.048,
-       "y": -0.016,
-       "blur": 0.024,
+       "x": 0.0429,
+       "y": -0.0143,
+       "blur": 0.0214,
        "strength": 0.3,
        "floor": true
       }
@@ -2113,15 +2128,15 @@
       "h": 1,
       "set": "balloons",
       "part": "front",
-      "from": 1.4,
-      "wide": 2.5
+      "from": 1.2,
+      "wide": 2.8
      },
      {
       "id": "piece",
       "type": "art",
-      "x": 0.03,
+      "x": -0.02,
       "y": 0,
-      "w": 1.35,
+      "w": 1.14,
       "art": "piece.2",
       "on": "screen",
       "shadow": true
@@ -2138,7 +2153,7 @@
       "id": "head",
       "type": "text",
       "x": 0.625,
-      "y": 0.3178,
+      "y": 0.09,
       "w": 0.32,
       "h": 0.2196,
       "text": "head.2",
@@ -2157,7 +2172,7 @@
       "id": "sub",
       "type": "text",
       "x": 0.625,
-      "y": 0.5474,
+      "y": 0.3196,
       "w": 0.32,
       "h": 0.0805,
       "text": "sub.2",
@@ -2180,8 +2195,8 @@
       "w": 1,
       "h": 1,
       "set": "balloons",
-      "from": 2.8,
-      "wide": 2.5
+      "from": 2.4,
+      "wide": 2.8
      },
      {
       "id": "screen",
@@ -2268,17 +2283,17 @@
      {
       "id": "star",
       "type": "thing",
-      "x": 0.77,
-      "y": 0.2938,
-      "w": 0.22,
+      "x": 0.7794,
+      "y": 0.3543,
+      "w": 0.2011,
       "thing": "star"
      },
      {
       "id": "heart",
       "type": "thing",
-      "x": 0.02,
-      "y": 0.4063,
-      "w": 0.18,
+      "x": 0.0277,
+      "y": 0.4571,
+      "w": 0.1646,
       "thing": "heart"
      },
      {
@@ -2365,9 +2380,9 @@
      {
       "id": "ball",
       "type": "thing",
-      "x": 0.85,
-      "y": 0.25,
-      "w": 0.16,
+      "x": 0.8569,
+      "y": 0.3143,
+      "w": 0.1463,
       "thing": "ball"
      },
      {
@@ -2406,9 +2421,9 @@
      {
       "id": "spring",
       "type": "thing",
-      "x": -0.04,
-      "y": 0.65,
-      "w": 0.28,
+      "x": -0.028,
+      "y": 0.68,
+      "w": 0.256,
       "thing": "spring"
      },
      {

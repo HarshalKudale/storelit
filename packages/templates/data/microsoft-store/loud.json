@@ -20,9 +20,9 @@
      {
       "id": "screen",
       "type": "screen",
-      "x": 0.1526,
-      "y": 0.9289,
-      "w": 0.6949,
+      "x": 0.1461,
+      "y": 0.9444,
+      "w": 0.7077,
       "slot": "screen.1",
       "frame": "window",
       "anchor": "bottom",
@@ -74,9 +74,9 @@
      {
       "id": "screen",
       "type": "screen",
-      "x": 0.1526,
-      "y": 0.9289,
-      "w": 0.6949,
+      "x": 0.1461,
+      "y": 0.9444,
+      "w": 0.7077,
       "slot": "screen.3",
       "frame": "window",
       "anchor": "bottom",
@@ -127,9 +127,9 @@
      {
       "id": "screen",
       "type": "screen",
-      "x": 0.1526,
-      "y": 0.9289,
-      "w": 0.6949,
+      "x": 0.1461,
+      "y": 0.9444,
+      "w": 0.7077,
       "slot": "screen.5",
       "frame": "window",
       "anchor": "bottom",
@@ -165,9 +165,9 @@
      {
       "id": "ball",
       "type": "thing",
-      "x": 0.73,
-      "y": 0.57,
-      "w": 0.26,
+      "x": 0.7857,
+      "y": 0.7543,
+      "w": 0.1486,
       "thing": "ball"
      },
      {
@@ -207,9 +207,9 @@
      {
       "id": "ball",
       "type": "thing",
-      "x": 0.73,
-      "y": 0.7133,
-      "w": 0.26,
+      "x": 0.7486,
+      "y": 0.7543,
+      "w": 0.2229,
       "thing": "ball"
      },
      {

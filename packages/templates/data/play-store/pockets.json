@@ -1988,9 +1988,9 @@
      {
       "id": "piece",
       "type": "art",
-      "x": -0.05,
+      "x": 0,
       "y": 0,
-      "w": 1.45,
+      "w": 1.12,
       "art": "piece.1",
       "on": "screen",
       "shadow": true
@@ -2115,9 +2115,9 @@
      {
       "id": "piece",
       "type": "art",
-      "x": 0.05,
+      "x": 0,
       "y": 0,
-      "w": 1.45,
+      "w": 1.12,
       "art": "piece.2",
       "on": "screen",
       "shadow": true
@@ -2239,9 +2239,9 @@
      {
       "id": "piece",
       "type": "art",
-      "x": -0.05,
+      "x": 0,
       "y": 0,
-      "w": 1.45,
+      "w": 1.12,
       "art": "piece.3",
       "on": "screen",
       "shadow": true

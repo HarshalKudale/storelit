@@ -24,7 +24,7 @@
       "w": 1,
       "h": 1,
       "set": "dunes",
-      "wide": 2.5
+      "wide": 3.2
      },
      {
       "id": "ball",
@@ -37,9 +37,9 @@
      {
       "id": "screen",
       "type": "screen",
-      "x": 0.2421,
-      "y": 0.872,
-      "w": 0.5158,
+      "x": 0.2305,
+      "y": 0.9,
+      "w": 0.539,
       "slot": "screen.1",
       "frame": "window",
       "anchor": "bottom",
@@ -50,9 +50,9 @@
        "spin": 0
       },
       "cast": {
-       "x": 0.3,
-       "y": -0.04,
-       "blur": 0.012,
+       "x": 0.2344,
+       "y": -0.0313,
+       "blur": 0.0094,
        "strength": 0.42,
        "floor": true
       }
@@ -66,7 +66,7 @@
       "h": 1,
       "set": "dunes",
       "part": "front",
-      "wide": 2.5
+      "wide": 3.2
      },
      {
       "id": "pebbles",
@@ -108,22 +108,22 @@
       "w": 1,
       "h": 1,
       "set": "dunes",
-      "from": 1.4,
-      "wide": 2.5
+      "from": 1.2,
+      "wide": 3.2
      },
      {
       "id": "ball",
       "type": "thing",
-      "x": 0.055,
-      "y": 0.76,
-      "w": 0.09,
+      "x": 0.8694,
+      "y": 0.73,
+      "w": 0.1012,
       "thing": "ball"
      },
      {
       "id": "screen",
       "type": "screen",
-      "x": 0.42,
-      "y": 0.872,
+      "x": -0.04,
+      "y": 0.9,
       "w": 0.62,
       "slot": "screen.2",
       "frame": "window",
@@ -135,9 +135,9 @@
        "spin": 0
       },
       "cast": {
-       "x": 0.3,
-       "y": -0.04,
-       "blur": 0.012,
+       "x": 0.2344,
+       "y": -0.0313,
+       "blur": 0.0094,
        "strength": 0.42,
        "floor": true
       }
@@ -151,15 +151,15 @@
       "h": 1,
       "set": "dunes",
       "part": "front",
-      "from": 1.4,
-      "wide": 2.5
+      "from": 1.2,
+      "wide": 3.2
      },
      {
       "id": "piece",
       "type": "art",
-      "x": -0.03,
+      "x": -0.02,
       "y": 0,
-      "w": 1.35,
+      "w": 1.14,
       "art": "piece.2",
       "on": "screen",
       "shadow": true
@@ -167,8 +167,8 @@
      {
       "id": "head",
       "type": "text",
-      "x": 0.055,
-      "y": 0.2574,
+      "x": 0.625,
+      "y": 0.09,
       "w": 0.32,
       "h": 0.292,
       "text": "head.2",
@@ -186,8 +186,8 @@
      {
       "id": "sub",
       "type": "text",
-      "x": 0.055,
-      "y": 0.5628,
+      "x": 0.625,
+      "y": 0.3954,
       "w": 0.32,
       "h": 0.1073,
       "text": "sub.2",
@@ -210,8 +210,8 @@
       "w": 1,
       "h": 1,
       "set": "dunes",
-      "from": 2.8,
-      "wide": 2.5
+      "from": 2.4,
+      "wide": 3.2
      },
      {
       "id": "screen",
@@ -292,13 +292,13 @@
       "w": 1,
       "h": 1,
       "set": "dunes",
-      "from": 4.2,
-      "wide": 2.5
+      "from": 3.6,
+      "wide": 3.2
      },
      {
       "id": "pebbles",
       "type": "thing",
-      "x": 0.8638,
+      "x": 0.0438,
       "y": 0.7483,
       "w": 0.1125,
       "thing": "pebbles"
@@ -306,8 +306,8 @@
      {
       "id": "screen",
       "type": "screen",
-      "x": -0.04,
-      "y": 0.872,
+      "x": 0.42,
+      "y": 0.9,
       "w": 0.62,
       "slot": "screen.4",
       "frame": "window",
@@ -319,9 +319,9 @@
        "spin": 0
       },
       "cast": {
-       "x": 0.3,
-       "y": -0.04,
-       "blur": 0.012,
+       "x": 0.2344,
+       "y": -0.0313,
+       "blur": 0.0094,
        "strength": 0.42,
        "floor": true
       }
@@ -335,15 +335,15 @@
       "h": 1,
       "set": "dunes",
       "part": "front",
-      "from": 4.2,
-      "wide": 2.5
+      "from": 3.6,
+      "wide": 3.2
      },
      {
       "id": "piece",
       "type": "art",
-      "x": 0.03,
+      "x": 0.02,
       "y": 0,
-      "w": 1.35,
+      "w": 1.14,
       "art": "piece.4",
       "on": "screen",
       "shadow": true
@@ -351,8 +351,8 @@
      {
       "id": "head",
       "type": "text",
-      "x": 0.625,
-      "y": 0.2574,
+      "x": 0.055,
+      "y": 0.09,
       "w": 0.32,
       "h": 0.292,
       "text": "head.4",
@@ -370,8 +370,8 @@
      {
       "id": "sub",
       "type": "text",
-      "x": 0.625,
-      "y": 0.5628,
+      "x": 0.055,
+      "y": 0.3954,
       "w": 0.32,
       "h": 0.1073,
       "text": "sub.4",
@@ -394,9 +394,8 @@
       "w": 1,
       "h": 1,
       "set": "dunes",
-      "from": 5.4,
-      "wide": 2.5,
-      "flip": true
+      "from": 4.8,
+      "wide": 3.2
      },
      {
       "id": "screen2",

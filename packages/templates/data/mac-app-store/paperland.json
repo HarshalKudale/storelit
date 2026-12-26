@@ -24,13 +24,13 @@
       "w": 1,
       "h": 1,
       "set": "paper",
-      "wide": 2.5
+      "wide": 3.2
      },
      {
       "id": "screen",
       "type": "screen",
       "x": 0.4,
-      "y": 0.936,
+      "y": 0.95,
       "w": 0.56,
       "slot": "screen.1",
       "frame": "window",
@@ -58,14 +58,14 @@
       "h": 1,
       "set": "paper",
       "part": "front",
-      "wide": 2.5
+      "wide": 3.2
      },
      {
       "id": "piece",
       "type": "art",
-      "x": -0.03,
+      "x": 0.02,
       "y": 0,
-      "w": 1.35,
+      "w": 1.14,
       "art": "piece.1",
       "on": "screen",
       "shadow": true
@@ -110,8 +110,8 @@
       "w": 1,
       "h": 1,
       "set": "paper",
-      "from": 1.4,
-      "wide": 2.5
+      "from": 1.2,
+      "wide": 3.2
      },
      {
       "id": "star",
@@ -153,15 +153,15 @@
       "h": 1,
       "set": "paper",
       "part": "front",
-      "from": 1.4,
-      "wide": 2.5
+      "from": 1.2,
+      "wide": 3.2
      },
      {
       "id": "piece",
       "type": "art",
-      "x": -0.03,
+      "x": 0.02,
       "y": 0,
-      "w": 1.35,
+      "w": 1.14,
       "art": "piece.2",
       "on": "screen",
       "shadow": true
@@ -170,7 +170,7 @@
       "id": "head",
       "type": "text",
       "x": 0.055,
-      "y": 0.2732,
+      "y": 0.09,
       "w": 0.32,
       "h": 0.2804,
       "text": "head.2",
@@ -189,7 +189,7 @@
       "id": "sub",
       "type": "text",
       "x": 0.055,
-      "y": 0.5656,
+      "y": 0.3824,
       "w": 0.32,
       "h": 0.0966,
       "text": "sub.2",
@@ -212,8 +212,8 @@
       "w": 1,
       "h": 1,
       "set": "paper",
-      "from": 2.8,
-      "wide": 2.5
+      "from": 2.4,
+      "wide": 3.2
      },
      {
       "id": "paper-cloud",
@@ -234,9 +234,9 @@
      {
       "id": "screen",
       "type": "screen",
-      "x": 0.1846,
-      "y": 0.936,
-      "w": 0.6308,
+      "x": 0.1783,
+      "y": 0.95,
+      "w": 0.6433,
       "slot": "screen.3",
       "frame": "window",
       "anchor": "bottom",
@@ -263,8 +263,8 @@
       "h": 1,
       "set": "paper",
       "part": "front",
-      "from": 2.8,
-      "wide": 2.5
+      "from": 2.4,
+      "wide": 3.2
      },
      {
       "id": "head",
@@ -298,8 +298,8 @@
       "w": 1,
       "h": 1,
       "set": "paper",
-      "from": 4.2,
-      "wide": 2.5
+      "from": 3.6,
+      "wide": 3.2
      },
      {
       "id": "screen",
@@ -380,9 +380,8 @@
       "w": 1,
       "h": 1,
       "set": "paper",
-      "from": 5.4,
-      "wide": 2.5,
-      "flip": true
+      "from": 4.8,
+      "wide": 3.2
      },
      {
       "id": "star",
@@ -424,16 +423,15 @@
       "h": 1,
       "set": "paper",
       "part": "front",
-      "from": 5.4,
-      "wide": 2.5,
-      "flip": true
+      "from": 4.8,
+      "wide": 3.2
      },
      {
       "id": "piece",
       "type": "art",
-      "x": 0.03,
+      "x": -0.02,
       "y": 0,
-      "w": 1.35,
+      "w": 1.14,
       "art": "piece.5",
       "on": "screen",
       "shadow": true
@@ -442,7 +440,7 @@
       "id": "head",
       "type": "text",
       "x": 0.625,
-      "y": 0.2732,
+      "y": 0.09,
       "w": 0.32,
       "h": 0.2804,
       "text": "head.5",
@@ -461,7 +459,7 @@
       "id": "sub",
       "type": "text",
       "x": 0.625,
-      "y": 0.5656,
+      "y": 0.3824,
       "w": 0.32,
       "h": 0.0966,
       "text": "sub.5",

@@ -682,6 +682,18 @@
       "wide": 2.7
      },
      {
+      "id": "mist",
+      "type": "shape",
+      "x": -0.25,
+      "y": -0.35,
+      "w": 0.76,
+      "h": 1.7,
+      "shape": "ellipse",
+      "color": "ground",
+      "soft": 0.1216,
+      "opacity": 0.6
+     },
+     {
       "id": "sheet",
       "type": "screen",
       "x": 0.5075,
@@ -1185,7 +1197,7 @@
       "w": 1,
       "h": 1,
       "set": "atrium",
-      "wide": 2.5
+      "wide": 3.2
      },
      {
       "id": "screen",
@@ -1227,8 +1239,8 @@
       "w": 1,
       "h": 1,
       "set": "atrium",
-      "from": 1.4,
-      "wide": 2.5
+      "from": 1.2,
+      "wide": 3.2
      },
      {
       "id": "screen",
@@ -1270,8 +1282,8 @@
       "w": 1,
       "h": 1,
       "set": "atrium",
-      "from": 2.8,
-      "wide": 2.5
+      "from": 2.4,
+      "wide": 3.2
      },
      {
       "id": "screen",
@@ -1313,13 +1325,13 @@
       "w": 1,
       "h": 1,
       "set": "atrium",
-      "from": 4.2,
-      "wide": 2.5
+      "from": 3.6,
+      "wide": 3.2
      },
      {
       "id": "ball",
       "type": "thing",
-      "x": 0.8794,
+      "x": 0.0194,
       "y": 0.73,
       "w": 0.1012,
       "thing": "ball"
@@ -1364,9 +1376,8 @@
       "w": 1,
       "h": 1,
       "set": "atrium",
-      "from": 5.4,
-      "wide": 2.5,
-      "flip": true
+      "from": 4.8,
+      "wide": 3.2
      },
      {
       "id": "screen",
@@ -1408,8 +1419,8 @@
       "w": 1,
       "h": 1,
       "set": "atrium",
-      "from": 4,
-      "wide": 2.5,
+      "from": 3.6,
+      "wide": 3.2,
       "flip": true
      },
      {
@@ -1452,8 +1463,8 @@
       "w": 1,
       "h": 1,
       "set": "atrium",
-      "from": 2.6,
-      "wide": 2.5,
+      "from": 2.4,
+      "wide": 3.2,
       "flip": true
      },
      {
@@ -1497,7 +1508,7 @@
       "h": 1,
       "set": "atrium",
       "from": 1.2,
-      "wide": 2.5,
+      "wide": 3.2,
       "flip": true
      },
      {
@@ -1541,29 +1552,30 @@
       "y": 0,
       "w": 1,
       "h": 1,
-      "set": "atrium"
+      "set": "atrium",
+      "wide": 1.94
      },
      {
       "id": "sprig",
       "type": "thing",
-      "x": -0.02,
-      "y": 0.4157,
-      "w": 0.3,
+      "x": 0.0443,
+      "y": 0.6661,
+      "w": 0.1714,
       "thing": "sprig"
      },
      {
       "id": "screen",
       "type": "screen",
-      "x": 0.3632,
+      "x": 0.3333,
       "y": 0.2932,
-      "w": 0.2735,
-      "h": 0.4868,
+      "w": 0.3334,
+      "h": 0.5934,
       "slot": "screen.1",
       "frame": "plain",
       "cast": {
-       "x": 0.6,
-       "y": -0.1,
-       "blur": 0.02,
+       "x": 0.3093,
+       "y": -0.0515,
+       "blur": 0.0103,
        "strength": 0.45,
        "floor": true
       }
@@ -1601,7 +1613,8 @@
       "w": 1,
       "h": 1,
       "set": "atrium",
-      "from": 1
+      "from": 1.94,
+      "wide": 1.94
      },
      {
       "id": "screen",
@@ -1675,14 +1688,14 @@
       "w": 1,
       "h": 1,
       "set": "atrium",
-      "wide": 2.5
+      "wide": 2.8
      },
      {
       "id": "screen",
       "type": "screen",
-      "x": 0.1528,
-      "y": 0.8933,
-      "w": 0.6943,
+      "x": 0.1472,
+      "y": 0.9048,
+      "w": 0.7056,
       "slot": "screen.1",
       "frame": "phone",
       "anchor": "bottom",
@@ -1693,9 +1706,9 @@
        "spin": 0
       },
       "cast": {
-       "x": 0.24,
-       "y": -0.04,
-       "blur": 0.008,
+       "x": 0.2143,
+       "y": -0.0357,
+       "blur": 0.0071,
        "strength": 0.45,
        "floor": true
       }
@@ -1733,14 +1746,26 @@
       "w": 1,
       "h": 1,
       "set": "atrium",
-      "from": 1.4,
-      "wide": 2.5
+      "from": 1.2,
+      "wide": 2.8
+     },
+     {
+      "id": "mist",
+      "type": "shape",
+      "x": -0.2,
+      "y": -0.35,
+      "w": 0.7,
+      "h": 1.25,
+      "shape": "ellipse",
+      "color": "ground",
+      "soft": 0.112,
+      "opacity": 0.54
      },
      {
       "id": "screen",
       "type": "screen",
       "x": 0.42,
-      "y": 0.8933,
+      "y": 0.9048,
       "w": 0.62,
       "slot": "screen.2",
       "frame": "phone",
@@ -1752,9 +1777,9 @@
        "spin": 0
       },
       "cast": {
-       "x": 0.24,
-       "y": -0.04,
-       "blur": 0.008,
+       "x": 0.2143,
+       "y": -0.0357,
+       "blur": 0.0071,
        "strength": 0.45,
        "floor": true
       }
@@ -1762,9 +1787,9 @@
      {
       "id": "piece",
       "type": "art",
-      "x": -0.03,
+      "x": 0.02,
       "y": 0,
-      "w": 1.35,
+      "w": 1.14,
       "art": "piece.2",
       "on": "screen",
       "shadow": true
@@ -1773,7 +1798,7 @@
       "id": "head",
       "type": "text",
       "x": 0.055,
-      "y": 0.3131,
+      "y": 0.09,
       "w": 0.32,
       "h": 0.2293,
       "text": "head.2",
@@ -1793,7 +1818,7 @@
       "id": "sub",
       "type": "text",
       "x": 0.055,
-      "y": 0.5524,
+      "y": 0.3293,
       "w": 0.32,
       "h": 0.0805,
       "text": "sub.2",
@@ -1816,8 +1841,8 @@
       "w": 1,
       "h": 1,
       "set": "atrium",
-      "from": 2.8,
-      "wide": 2.5
+      "from": 2.4,
+      "wide": 2.8
      },
      {
       "id": "screen",
@@ -1905,9 +1930,9 @@
      {
       "id": "sprig",
       "type": "thing",
-      "x": -0.02,
-      "y": 0.6348,
-      "w": 0.3,
+      "x": -0.0071,
+      "y": 0.6661,
+      "w": 0.2743,
       "thing": "sprig"
      },
      {
@@ -2067,9 +2092,9 @@
      {
       "id": "ball",
       "type": "thing",
-      "x": 0.07,
-      "y": 0.0594,
-      "w": 0.18,
+      "x": 0.0777,
+      "y": 0.0642,
+      "w": 0.1646,
       "thing": "ball"
      },
      {

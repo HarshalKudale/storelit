@@ -24,13 +24,13 @@
       "w": 1,
       "h": 1,
       "set": "tabletop",
-      "wide": 2.5
+      "wide": 3.2
      },
      {
       "id": "screen",
       "type": "screen",
       "x": 0.42,
-      "y": 0.2153,
+      "y": 0.2203,
       "w": 0.62,
       "h": 0.7045,
       "slot": "screen.1",
@@ -52,9 +52,9 @@
      {
       "id": "piece",
       "type": "art",
-      "x": -0.03,
+      "x": 0.02,
       "y": 0,
-      "w": 1.35,
+      "w": 1.14,
       "art": "piece.1",
       "on": "screen",
       "shadow": true
@@ -63,7 +63,7 @@
       "id": "head",
       "type": "text",
       "x": 0.055,
-      "y": 0.2635,
+      "y": 0.09,
       "w": 0.32,
       "h": 0.292,
       "text": "head.1",
@@ -82,7 +82,7 @@
       "id": "sub",
       "type": "text",
       "x": 0.055,
-      "y": 0.5681,
+      "y": 0.3946,
       "w": 0.32,
       "h": 0.1009,
       "text": "sub.1",
@@ -105,8 +105,8 @@
       "w": 1,
       "h": 1,
       "set": "tabletop",
-      "from": 1.4,
-      "wide": 2.5
+      "from": 1.2,
+      "wide": 3.2
      },
      {
       "id": "screen",
@@ -187,8 +187,8 @@
       "w": 1,
       "h": 1,
       "set": "tabletop",
-      "from": 2.8,
-      "wide": 2.5
+      "from": 2.4,
+      "wide": 3.2
      },
      {
       "id": "screen2",
@@ -278,14 +278,14 @@
       "w": 1,
       "h": 1,
       "set": "tabletop",
-      "from": 4.2,
-      "wide": 2.5
+      "from": 3.6,
+      "wide": 3.2
      },
      {
       "id": "screen",
       "type": "screen",
-      "x": -0.04,
-      "y": 0.2153,
+      "x": 0.42,
+      "y": 0.2203,
       "w": 0.62,
       "h": 0.7045,
       "slot": "screen.4",
@@ -307,9 +307,9 @@
      {
       "id": "piece",
       "type": "art",
-      "x": 0.03,
+      "x": 0.02,
       "y": 0,
-      "w": 1.35,
+      "w": 1.14,
       "art": "piece.4",
       "on": "screen",
       "shadow": true
@@ -317,8 +317,8 @@
      {
       "id": "head",
       "type": "text",
-      "x": 0.625,
-      "y": 0.2635,
+      "x": 0.055,
+      "y": 0.09,
       "w": 0.32,
       "h": 0.292,
       "text": "head.4",
@@ -336,8 +336,8 @@
      {
       "id": "sub",
       "type": "text",
-      "x": 0.625,
-      "y": 0.5681,
+      "x": 0.055,
+      "y": 0.3946,
       "w": 0.32,
       "h": 0.1009,
       "text": "sub.4",
@@ -360,9 +360,8 @@
       "w": 1,
       "h": 1,
       "set": "tabletop",
-      "from": 5.4,
-      "wide": 2.5,
-      "flip": true
+      "from": 4.8,
+      "wide": 3.2
      },
      {
       "id": "sprig",
@@ -383,10 +382,10 @@
      {
       "id": "screen",
       "type": "screen",
-      "x": 0.2006,
+      "x": 0.1929,
       "y": 0.2394,
-      "w": 0.5988,
-      "h": 0.6804,
+      "w": 0.6142,
+      "h": 0.698,
       "slot": "screen.5",
       "frame": "window",
       "device": "window",

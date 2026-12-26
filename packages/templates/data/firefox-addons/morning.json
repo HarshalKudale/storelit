@@ -24,7 +24,7 @@
       "w": 1,
       "h": 1,
       "set": "window",
-      "wide": 2.5
+      "wide": 3.2
      },
      {
       "id": "sprig",
@@ -37,9 +37,9 @@
      {
       "id": "screen",
       "type": "screen",
-      "x": 0.1478,
-      "y": 0.8464,
-      "w": 0.7044,
+      "x": 0.1324,
+      "y": 0.88,
+      "w": 0.7353,
       "slot": "screen.1",
       "frame": "window",
       "anchor": "bottom",
@@ -50,9 +50,9 @@
        "spin": 0
       },
       "cast": {
-       "x": 0.2,
-       "y": -0.028,
-       "blur": 0.02,
+       "x": 0.1563,
+       "y": -0.0219,
+       "blur": 0.0156,
        "strength": 0.3,
        "floor": true
       }
@@ -70,8 +70,8 @@
       "w": 1,
       "h": 1,
       "set": "window",
-      "from": 1.4,
-      "wide": 2.5
+      "from": 1.2,
+      "wide": 3.2
      },
      {
       "id": "screen",
@@ -119,15 +119,15 @@
       "w": 1,
       "h": 1,
       "set": "window",
-      "from": 2.8,
-      "wide": 2.5
+      "from": 2.4,
+      "wide": 3.2
      },
      {
       "id": "screen",
       "type": "screen",
-      "x": 0.1478,
-      "y": 0.8464,
-      "w": 0.7044,
+      "x": 0.1324,
+      "y": 0.88,
+      "w": 0.7353,
       "slot": "screen.3",
       "frame": "window",
       "anchor": "bottom",
@@ -138,9 +138,9 @@
        "spin": 0
       },
       "cast": {
-       "x": 0.2,
-       "y": -0.028,
-       "blur": 0.02,
+       "x": 0.1563,
+       "y": -0.0219,
+       "blur": 0.0156,
        "strength": 0.3,
        "floor": true
       }
@@ -158,8 +158,8 @@
       "w": 1,
       "h": 1,
       "set": "window",
-      "from": 4.2,
-      "wide": 2.5
+      "from": 3.6,
+      "wide": 3.2
      },
      {
       "id": "pebbles",
@@ -215,9 +215,8 @@
       "w": 1,
       "h": 1,
       "set": "window",
-      "from": 5.4,
-      "wide": 2.5,
-      "flip": true
+      "from": 4.8,
+      "wide": 3.2
      },
      {
       "id": "sprig",
@@ -230,9 +229,9 @@
      {
       "id": "screen",
       "type": "screen",
-      "x": 0.1478,
-      "y": 0.8464,
-      "w": 0.7044,
+      "x": 0.1324,
+      "y": 0.88,
+      "w": 0.7353,
       "slot": "screen.5",
       "frame": "window",
       "anchor": "bottom",
@@ -243,9 +242,9 @@
        "spin": 0
       },
       "cast": {
-       "x": 0.2,
-       "y": -0.028,
-       "blur": 0.02,
+       "x": 0.1563,
+       "y": -0.0219,
+       "blur": 0.0156,
        "strength": 0.3,
        "floor": true
       }
