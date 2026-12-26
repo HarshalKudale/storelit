@@ -83,7 +83,10 @@ export const Layer = z.discriminatedUnion('type', [
     panel: Color.optional(),
     /** How the words between two stars stand out, as in `Know your *soil*`. In the accent colour when absent. */
     mark: z
-      .strictObject({ as: z.enum(['color', 'marker', 'underline', 'box']).default('color'), color: Color.default('accent') })
+      .strictObject({
+        as: z.enum(['color', 'marker', 'underline', 'box']).default('color'),
+        color: Color.default('accent'),
+      })
       .optional(),
   }),
   z.strictObject({

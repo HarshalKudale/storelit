@@ -1,6 +1,23 @@
 /** Which device a screenshot is shown on: what suits the kit, the capture and the product. The user's choice comes first. */
 import type { Artifact, Issue, Kit } from '@storelit/kits'
-import { type Asset, DEVICE_IDS, type DeviceId, DEVICES, devicesOfSize, emptyOn, familyOf, isCapture, isFolding, type LayerEdit, type Product, sameScreen, screenOf, type Shape, shapeOf, stands } from '@storelit/schema'
+import {
+  type Asset,
+  DEVICE_IDS,
+  DEVICES,
+  type DeviceId,
+  devicesOfSize,
+  emptyOn,
+  familyOf,
+  isCapture,
+  isFolding,
+  type LayerEdit,
+  type Product,
+  type Shape,
+  sameScreen,
+  screenOf,
+  shapeOf,
+  stands,
+} from '@storelit/schema'
 import type { Layer } from '@storelit/templates'
 import { ofPlatform, shapeOfAsset } from './index'
 
@@ -115,11 +132,7 @@ export function capturesOn(product: Product, all: readonly Asset[], place: Stand
 }
 /** The captures of one device, for a page about it. */
 export const capturesOf = (product: Product, device: DeviceId) =>
-  capturesOn(
-    product,
-    product.assets.filter(isCapture),
-    { own: device, choices: [device], chosen: device },
-  )
+  capturesOn(product, product.assets.filter(isCapture), { own: device, choices: [device], chosen: device })
 /** For people: what to bring for a device that has no capture. */
 export function neededOn(device: DeviceId, what = 'screenshot') {
   const it = DEVICES[device]

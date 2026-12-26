@@ -43,6 +43,7 @@ import {
   type PlannedFilm,
   type PlannedScene,
   type Progress,
+  piecesOf,
   placesOf,
   plan,
   planFilm,
@@ -57,7 +58,6 @@ import {
   type StageId,
   sceneOf,
   shapeOfAsset,
-  piecesOf,
   slugOf,
   stuckInWords,
   templateOf,
@@ -675,10 +675,13 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
       const boxes = rest.slice(2).map((given) => {
         const [x, y, w, h, ...more] = given.split(',').map((v) => (v.trim() ? Number(v) : Number.NaN))
         if (more.length || [x, y, w, h].some((v) => v === undefined || !Number.isFinite(v)))
-          return stop(`"${given}" is not a place. Write x,y,width,height in pixels of the capture, such as 60,420,960,250.`)
+          return stop(
+            `"${given}" is not a place. Write x,y,width,height in pixels of the capture, such as 60,420,960,250.`,
+          )
         return { x: x!, y: y!, w: w!, h: h! }
       })
-      if (!boxes.length) stop(`Say where: x,y,width,height in pixels. ${capture.name} is ${capture.width}×${capture.height}.`)
+      if (!boxes.length)
+        stop(`Say where: x,y,width,height in pixels. ${capture.name} is ${capture.width}×${capture.height}.`)
       const round = o.round === undefined ? undefined : Number(o.round)
       if (round !== undefined && !(round >= 0)) stop('--round is a number of pixels.')
       if (o.name && boxes.length > 1) stop('--name goes with one place at a time.')
@@ -720,7 +723,12 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
           nth = piecesOf({ assets }, capture.id).findIndex((a) => a.id === piece.id) + 1
           return { ...p, assets }
         })
-        made.push({ name, layer: nth === 1 ? 'piece.<n>' : `piece.<n>.${nth}`, size: `${cut.width}×${cut.height}`, round: cut.round })
+        made.push({
+          name,
+          layer: nth === 1 ? 'piece.<n>' : `piece.<n>.${nth}`,
+          size: `${cut.width}×${cut.height}`,
+          round: cut.round,
+        })
         step(`Cut ${name} (${cut.width}×${cut.height}, corners ${cut.round})`)
       }
       give(

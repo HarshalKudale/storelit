@@ -1,0 +1,279 @@
+{
+ "id": "worktable",
+ "kit": "firefox-addons",
+ "name": "Worktable",
+ "order": -28,
+ "theme": {
+  "radius": 0.1,
+  "ground": "#efe6d6",
+  "ink": "#22201a",
+  "accent": "#f6c23c",
+  "alt": "#6f9277",
+  "font": "space-grotesk"
+ },
+ "artifacts": {
+  "screenshot": [
+   {
+    "id": "s1",
+    "layers": [
+     {
+      "id": "place",
+      "type": "set",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "set": "tabletop",
+      "wide": 2.5
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.1125,
+      "y": 0.9232,
+      "w": 0.775,
+      "slot": "screen.1",
+      "frame": "window",
+      "anchor": "bottom",
+      "device": "laptop",
+      "pose": {
+       "yaw": 0,
+       "pitch": -10,
+       "spin": 0
+      },
+      "cast": {
+       "x": 0.0225,
+       "y": 0.025,
+       "blur": 0.015,
+       "strength": 0.42,
+       "floor": false
+      }
+     }
+    ]
+   },
+   {
+    "id": "s2",
+    "layers": [
+     {
+      "id": "place",
+      "type": "set",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "set": "tabletop",
+      "from": 1.4,
+      "wide": 2.5
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.1,
+      "y": 0.08,
+      "w": 0.8,
+      "h": 0.84,
+      "slot": "screen.2",
+      "frame": "window",
+      "device": "window",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      },
+      "cast": {
+       "x": 0.0225,
+       "y": 0.025,
+       "blur": 0.015,
+       "strength": 0.42,
+       "floor": false
+      }
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": 0,
+      "y": 0,
+      "w": 1.15,
+      "art": "piece.2",
+      "on": "screen",
+      "shadow": true
+     }
+    ]
+   },
+   {
+    "id": "s3",
+    "layers": [
+     {
+      "id": "place",
+      "type": "set",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "set": "tabletop",
+      "from": 2.8,
+      "wide": 2.5
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.1125,
+      "y": 0.9232,
+      "w": 0.775,
+      "slot": "screen.3",
+      "frame": "window",
+      "anchor": "bottom",
+      "device": "monitor",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      },
+      "cast": {
+       "x": 0.0225,
+       "y": 0.025,
+       "blur": 0.015,
+       "strength": 0.42,
+       "floor": false
+      }
+     }
+    ]
+   },
+   {
+    "id": "s4",
+    "layers": [
+     {
+      "id": "place",
+      "type": "set",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "set": "tabletop",
+      "from": 4.2,
+      "wide": 2.5
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.1,
+      "y": 0.08,
+      "w": 0.8,
+      "h": 0.84,
+      "slot": "screen.4",
+      "frame": "window",
+      "device": "laptop",
+      "pose": {
+       "yaw": 0,
+       "pitch": -10,
+       "spin": 0
+      },
+      "cast": {
+       "x": 0.0225,
+       "y": 0.025,
+       "blur": 0.015,
+       "strength": 0.42,
+       "floor": false
+      }
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": 0,
+      "y": 0,
+      "w": 1.15,
+      "art": "piece.4",
+      "on": "screen",
+      "shadow": true
+     }
+    ]
+   },
+   {
+    "id": "s5",
+    "layers": [
+     {
+      "id": "place",
+      "type": "set",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "set": "tabletop",
+      "from": 5.4,
+      "wide": 2.5,
+      "flip": true
+     },
+     {
+      "id": "sprig",
+      "type": "thing",
+      "x": -0.065,
+      "y": 0.381,
+      "w": 0.25,
+      "thing": "sprig"
+     },
+     {
+      "id": "pencil",
+      "type": "thing",
+      "x": 0.8237,
+      "y": 0.43,
+      "w": 0.2125,
+      "thing": "pencil"
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.1125,
+      "y": 0.9232,
+      "w": 0.775,
+      "slot": "screen.5",
+      "frame": "window",
+      "anchor": "bottom",
+      "device": "window",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      },
+      "cast": {
+       "x": 0.0225,
+       "y": 0.025,
+       "blur": 0.015,
+       "strength": 0.42,
+       "floor": false
+      }
+     }
+    ]
+   }
+  ],
+  "icon-32": [
+   {
+    "id": "icon",
+    "layers": [
+     {
+      "id": "logo",
+      "type": "logo",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1
+     }
+    ]
+   }
+  ],
+  "icon-64": [
+   {
+    "id": "icon",
+    "layers": [
+     {
+      "id": "logo",
+      "type": "logo",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1
+     }
+    ]
+   }
+  ]
+ }
+}

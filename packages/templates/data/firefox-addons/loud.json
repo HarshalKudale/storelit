@@ -1,0 +1,177 @@
+{
+ "id": "loud",
+ "kit": "firefox-addons",
+ "name": "Loud",
+ "order": -21,
+ "theme": {
+  "radius": 0.1,
+  "ground": "#ffd43a",
+  "ink": "#151515",
+  "accent": "#ff5230",
+  "alt": "#2f5bff",
+  "font": "big-shoulders",
+  "shadow": 0.45
+ },
+ "artifacts": {
+  "screenshot": [
+   {
+    "id": "s1",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.1066,
+      "y": 0.936,
+      "w": 0.7868,
+      "slot": "screen.1",
+      "frame": "window",
+      "anchor": "bottom",
+      "device": "laptop",
+      "pose": {
+       "yaw": 0,
+       "pitch": -10,
+       "spin": 0
+      }
+     }
+    ]
+   },
+   {
+    "id": "s2",
+    "ground": "accent",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.1,
+      "y": 0.08,
+      "w": 0.8,
+      "h": 0.84,
+      "slot": "screen.2",
+      "frame": "window",
+      "device": "window",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": 0,
+      "y": 0,
+      "w": 1.15,
+      "art": "piece.2",
+      "on": "screen",
+      "shadow": true
+     }
+    ]
+   },
+   {
+    "id": "s3",
+    "ground": "ink",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.1066,
+      "y": 0.936,
+      "w": 0.7868,
+      "slot": "screen.3",
+      "frame": "window",
+      "anchor": "bottom",
+      "device": "monitor",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
+     }
+    ]
+   },
+   {
+    "id": "s4",
+    "ground": "alt",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.1,
+      "y": 0.08,
+      "w": 0.8,
+      "h": 0.84,
+      "slot": "screen.4",
+      "frame": "window",
+      "device": "laptop",
+      "pose": {
+       "yaw": 0,
+       "pitch": -10,
+       "spin": 0
+      }
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": 0,
+      "y": 0,
+      "w": 1.15,
+      "art": "piece.4",
+      "on": "screen",
+      "shadow": true
+     }
+    ]
+   },
+   {
+    "id": "s5",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.1066,
+      "y": 0.936,
+      "w": 0.7868,
+      "slot": "screen.5",
+      "frame": "window",
+      "anchor": "bottom",
+      "device": "window",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
+     }
+    ]
+   }
+  ],
+  "icon-32": [
+   {
+    "id": "icon",
+    "layers": [
+     {
+      "id": "logo",
+      "type": "logo",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1
+     }
+    ]
+   }
+  ],
+  "icon-64": [
+   {
+    "id": "icon",
+    "layers": [
+     {
+      "id": "logo",
+      "type": "logo",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1
+     }
+    ]
+   }
+  ]
+ }
+}

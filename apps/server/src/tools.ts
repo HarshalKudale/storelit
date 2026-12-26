@@ -159,7 +159,9 @@ export const tools = (): Tool[] => [
       as: z
         .enum(['logo', 'screenshot', 'recording', 'art'])
         .optional()
-        .describe("What they are, if guessed wrong. art is the product's own material, such as an illustration or icon"),
+        .describe(
+          "What they are, if guessed wrong. art is the product's own material, such as an illustration or icon",
+        ),
       device: z.string().optional().describe('Id of their device, such as samsung-fold, if their size does not tell'),
     },
     {

@@ -1,0 +1,423 @@
+{
+ "id": "after-dark",
+ "kit": "mac-app-store",
+ "name": "After Dark",
+ "order": -26,
+ "theme": {
+  "radius": 0.1,
+  "ground": "#17112e",
+  "ink": "#f7f2ff",
+  "accent": "#ff4d7d",
+  "alt": "#4f7dff",
+  "font": "space-grotesk",
+  "shadow": 0.6
+ },
+ "artifacts": {
+  "screenshot": [
+   {
+    "id": "s1",
+    "layers": [
+     {
+      "id": "place",
+      "type": "set",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "set": "nocturne",
+      "wide": 2.5
+     },
+     {
+      "id": "cube",
+      "type": "thing",
+      "x": 0.045,
+      "y": 0.66,
+      "w": 0.15,
+      "thing": "cube"
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.2074,
+      "y": 0.8848,
+      "w": 0.5851,
+      "slot": "screen.1",
+      "frame": "window",
+      "anchor": "bottom",
+      "device": "macbook-pro",
+      "pose": {
+       "yaw": 0,
+       "pitch": -10,
+       "spin": 0
+      },
+      "cast": {
+       "x": 0,
+       "y": 0.04,
+       "blur": 0.02,
+       "strength": 0.5,
+       "floor": true
+      }
+     },
+     {
+      "id": "head",
+      "type": "text",
+      "x": 0.1,
+      "y": 0.08,
+      "w": 0.8,
+      "h": 0.0935,
+      "text": "head.1",
+      "size": 0.052,
+      "lines": 1,
+      "color": "ink",
+      "weight": 700,
+      "align": "center",
+      "mark": {
+       "as": "color",
+       "color": "accent"
+      }
+     }
+    ]
+   },
+   {
+    "id": "s2",
+    "layers": [
+     {
+      "id": "place",
+      "type": "set",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "set": "nocturne",
+      "from": 1.4,
+      "wide": 2.5
+     },
+     {
+      "id": "bolt",
+      "type": "thing",
+      "x": 0.8875,
+      "y": 0.06,
+      "w": 0.125,
+      "thing": "bolt"
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.42,
+      "y": 0.8848,
+      "w": 0.62,
+      "slot": "screen.2",
+      "frame": "window",
+      "anchor": "bottom",
+      "device": "imac",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      },
+      "cast": {
+       "x": 0,
+       "y": 0.04,
+       "blur": 0.02,
+       "strength": 0.5,
+       "floor": true
+      }
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": -0.03,
+      "y": 0,
+      "w": 1.35,
+      "art": "piece.2",
+      "on": "screen",
+      "shadow": true
+     },
+     {
+      "id": "head",
+      "type": "text",
+      "x": 0.055,
+      "y": 0.2732,
+      "w": 0.32,
+      "h": 0.2804,
+      "text": "head.2",
+      "size": 0.052,
+      "lines": 3,
+      "color": "ink",
+      "weight": 700,
+      "align": "left",
+      "mark": {
+       "as": "color",
+       "color": "accent"
+      }
+     },
+     {
+      "id": "sub",
+      "type": "text",
+      "x": 0.055,
+      "y": 0.5656,
+      "w": 0.32,
+      "h": 0.0966,
+      "text": "sub.2",
+      "size": 0.0215,
+      "lines": 2,
+      "color": "ink",
+      "weight": 500,
+      "align": "left"
+     }
+    ]
+   },
+   {
+    "id": "s3",
+    "layers": [
+     {
+      "id": "place",
+      "type": "set",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "set": "nocturne",
+      "from": 2.8,
+      "wide": 2.5
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.13,
+      "y": 0.3264,
+      "w": 0.92,
+      "h": 1.0304,
+      "slot": "screen.3",
+      "frame": "window",
+      "device": "macbook-air",
+      "pose": {
+       "yaw": 0,
+       "pitch": -10,
+       "spin": 0
+      },
+      "cast": {
+       "x": 0,
+       "y": 0.035,
+       "blur": 0.05,
+       "strength": 0.5,
+       "floor": false
+      }
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": -0.04,
+      "y": 0,
+      "w": 1.5,
+      "art": "piece.3",
+      "on": "screen",
+      "shadow": true
+     },
+     {
+      "id": "head",
+      "type": "text",
+      "x": 0.055,
+      "y": 0.08,
+      "w": 0.62,
+      "h": 0.0935,
+      "text": "head.3",
+      "size": 0.052,
+      "lines": 1,
+      "color": "ink",
+      "weight": 700,
+      "align": "left",
+      "mark": {
+       "as": "color",
+       "color": "accent"
+      }
+     },
+     {
+      "id": "sub",
+      "type": "text",
+      "x": 0.055,
+      "y": 0.1855,
+      "w": 0.62,
+      "h": 0.0966,
+      "text": "sub.3",
+      "size": 0.0215,
+      "lines": 2,
+      "color": "ink",
+      "weight": 500,
+      "align": "left"
+     }
+    ]
+   },
+   {
+    "id": "s4",
+    "layers": [
+     {
+      "id": "place",
+      "type": "set",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "set": "nocturne",
+      "from": 4.2,
+      "wide": 2.5
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": -0.04,
+      "y": 0.8848,
+      "w": 0.62,
+      "slot": "screen.4",
+      "frame": "window",
+      "anchor": "bottom",
+      "device": "macbook-pro",
+      "pose": {
+       "yaw": 0,
+       "pitch": -10,
+       "spin": 0
+      },
+      "cast": {
+       "x": 0,
+       "y": 0.04,
+       "blur": 0.02,
+       "strength": 0.5,
+       "floor": true
+      }
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": 0.03,
+      "y": 0,
+      "w": 1.35,
+      "art": "piece.4",
+      "on": "screen",
+      "shadow": true
+     },
+     {
+      "id": "head",
+      "type": "text",
+      "x": 0.625,
+      "y": 0.2732,
+      "w": 0.32,
+      "h": 0.2804,
+      "text": "head.4",
+      "size": 0.052,
+      "lines": 3,
+      "color": "ink",
+      "weight": 700,
+      "align": "left",
+      "mark": {
+       "as": "color",
+       "color": "accent"
+      }
+     },
+     {
+      "id": "sub",
+      "type": "text",
+      "x": 0.625,
+      "y": 0.5656,
+      "w": 0.32,
+      "h": 0.0966,
+      "text": "sub.4",
+      "size": 0.0215,
+      "lines": 2,
+      "color": "ink",
+      "weight": 500,
+      "align": "left"
+     }
+    ]
+   },
+   {
+    "id": "s5",
+    "layers": [
+     {
+      "id": "place",
+      "type": "set",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "set": "nocturne",
+      "from": 5.4,
+      "wide": 2.5,
+      "flip": true
+     },
+     {
+      "id": "screen2",
+      "type": "screen",
+      "x": 0.44,
+      "y": 0.2455,
+      "w": 0.52,
+      "slot": "screen.4",
+      "frame": "window",
+      "device": "imac",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      },
+      "cast": {
+       "x": 0,
+       "y": 0.035,
+       "blur": 0.05,
+       "strength": 0.5,
+       "floor": false
+      }
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.05,
+      "y": 0.3655,
+      "w": 0.52,
+      "slot": "screen.5",
+      "frame": "window",
+      "device": "imac",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      },
+      "cast": {
+       "x": 0,
+       "y": 0.035,
+       "blur": 0.05,
+       "strength": 0.5,
+       "floor": false
+      }
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": 0.02,
+      "y": 0,
+      "w": 1.4,
+      "art": "piece.5",
+      "on": "screen",
+      "shadow": true
+     },
+     {
+      "id": "head",
+      "type": "text",
+      "x": 0.1,
+      "y": 0.08,
+      "w": 0.8,
+      "h": 0.0935,
+      "text": "head.5",
+      "size": 0.052,
+      "lines": 1,
+      "color": "ink",
+      "weight": 700,
+      "align": "center",
+      "mark": {
+       "as": "color",
+       "color": "accent"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

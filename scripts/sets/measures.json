@@ -1,554 +1,554 @@
 {
- "dunes": {
-  "kind": "set",
-  "about": "Sand to the horizon under a large, low sun.",
-  "wide": 8.0,
-  "high": 2.18,
-  "front": true,
-  "foot": 0.26,
-  "cast": {
-   "x": 0.75,
-   "y": -0.1,
-   "blur": 0.03,
-   "strength": 0.42,
-   "floor": true
+  "dunes": {
+    "kind": "set",
+    "about": "Sand to the horizon under a large, low sun.",
+    "wide": 8.0,
+    "high": 2.18,
+    "front": true,
+    "foot": 0.26,
+    "cast": {
+      "x": 0.75,
+      "y": -0.1,
+      "blur": 0.03,
+      "strength": 0.42,
+      "floor": true
+    },
+    "width": 8640,
+    "height": 2354,
+    "light": 1.311
   },
-  "width": 8640,
-  "height": 2354,
-  "light": 1.311
- },
- "atrium": {
-  "kind": "set",
-  "about": "Plaster rooms in afternoon sun: steps, arches, columns and balls.",
-  "wide": 8.0,
-  "high": 2.18,
-  "front": false,
-  "foot": 0.22,
-  "cast": {
-   "x": 0.6,
-   "y": -0.1,
-   "blur": 0.02,
-   "strength": 0.45,
-   "floor": true
+  "atrium": {
+    "kind": "set",
+    "about": "Plaster rooms in afternoon sun: steps, arches, columns and balls.",
+    "wide": 8.0,
+    "high": 2.18,
+    "front": false,
+    "foot": 0.22,
+    "cast": {
+      "x": 0.6,
+      "y": -0.1,
+      "blur": 0.02,
+      "strength": 0.45,
+      "floor": true
+    },
+    "width": 8640,
+    "height": 2354,
+    "light": 1.393
   },
-  "width": 8640,
-  "height": 2354,
-  "light": 1.393
- },
- "paper": {
-  "kind": "set",
-  "about": "A country cut out of coloured paper, sheet on sheet.",
-  "wide": 8.0,
-  "high": 2.18,
-  "front": true,
-  "foot": 0.12,
-  "cast": {
-   "x": 0.05,
-   "y": 0.05,
-   "blur": 0.035,
-   "strength": 0.38,
-   "floor": false
+  "paper": {
+    "kind": "set",
+    "about": "A country cut out of coloured paper, sheet on sheet.",
+    "wide": 8.0,
+    "high": 2.18,
+    "front": true,
+    "foot": 0.12,
+    "cast": {
+      "x": 0.05,
+      "y": 0.05,
+      "blur": 0.035,
+      "strength": 0.38,
+      "floor": false
+    },
+    "width": 8640,
+    "height": 2354,
+    "light": 1.122
   },
-  "width": 8640,
-  "height": 2354,
-  "light": 1.122
- },
- "tabletop": {
-  "kind": "set",
-  "about": "Seen from above: paper, pencils, clips and a cup on a table, in the shade of a branch.",
-  "wide": 8.0,
-  "high": 2.18,
-  "front": false,
-  "foot": 0.14,
-  "cast": {
-   "x": 0.045,
-   "y": 0.05,
-   "blur": 0.03,
-   "strength": 0.42,
-   "floor": false
+  "tabletop": {
+    "kind": "set",
+    "about": "Seen from above: paper, pencils, clips and a cup on a table, in the shade of a branch.",
+    "wide": 8.0,
+    "high": 2.18,
+    "front": false,
+    "foot": 0.14,
+    "cast": {
+      "x": 0.045,
+      "y": 0.05,
+      "blur": 0.03,
+      "strength": 0.42,
+      "floor": false
+    },
+    "width": 8640,
+    "height": 2354,
+    "light": 1.197
   },
-  "width": 8640,
-  "height": 2354,
-  "light": 1.197
- },
- "nocturne": {
-  "kind": "set",
-  "about": "A dark hall with a polished floor, lit by rings and bars of light.",
-  "wide": 8.0,
-  "high": 2.18,
-  "front": false,
-  "foot": 0.2,
-  "cast": {
-   "x": 0.0,
-   "y": 0.1,
-   "blur": 0.05,
-   "strength": 0.5,
-   "floor": true
+  "nocturne": {
+    "kind": "set",
+    "about": "A dark hall with a polished floor, lit by rings and bars of light.",
+    "wide": 8.0,
+    "high": 2.18,
+    "front": false,
+    "foot": 0.2,
+    "cast": {
+      "x": 0.0,
+      "y": 0.1,
+      "blur": 0.05,
+      "strength": 0.5,
+      "floor": true
+    },
+    "width": 8640,
+    "height": 2354,
+    "light": 4.0
   },
-  "width": 8640,
-  "height": 2354,
-  "light": 4.0
- },
- "balloons": {
-  "kind": "set",
-  "about": "Large soft tubes and balls of shining rubber that wind round what stands between them.",
-  "wide": 8.0,
-  "high": 2.18,
-  "front": true,
-  "foot": 0.12,
-  "cast": {
-   "x": 0.12,
-   "y": -0.04,
-   "blur": 0.06,
-   "strength": 0.3,
-   "floor": true
+  "balloons": {
+    "kind": "set",
+    "about": "Large soft tubes and balls of shining rubber that wind round what stands between them.",
+    "wide": 8.0,
+    "high": 2.18,
+    "front": true,
+    "foot": 0.12,
+    "cast": {
+      "x": 0.12,
+      "y": -0.04,
+      "blur": 0.06,
+      "strength": 0.3,
+      "floor": true
+    },
+    "width": 8640,
+    "height": 2354,
+    "light": 1.222
   },
-  "width": 8640,
-  "height": 2354,
-  "light": 1.222
- },
- "canopy": {
-  "kind": "set",
-  "about": "Large leaves with the sun between them.",
-  "wide": 8.0,
-  "high": 2.18,
-  "front": true,
-  "foot": 0.0,
-  "cast": {
-   "x": 0.08,
-   "y": 0.07,
-   "blur": 0.05,
-   "strength": 0.3,
-   "floor": false
+  "canopy": {
+    "kind": "set",
+    "about": "Large leaves with the sun between them.",
+    "wide": 8.0,
+    "high": 2.18,
+    "front": true,
+    "foot": 0.0,
+    "cast": {
+      "x": 0.08,
+      "y": 0.07,
+      "blur": 0.05,
+      "strength": 0.3,
+      "floor": false
+    },
+    "width": 8640,
+    "height": 2354,
+    "light": 1.654
   },
-  "width": 8640,
-  "height": 2354,
-  "light": 1.654
- },
- "lake": {
-  "kind": "set",
-  "about": "A lake without wind, hills behind it and stones in it, under a low sun.",
-  "wide": 8.0,
-  "high": 2.18,
-  "front": true,
-  "foot": 0.2,
-  "cast": {
-   "x": 0.05,
-   "y": 0.06,
-   "blur": 0.06,
-   "strength": 0.28,
-   "floor": false
+  "lake": {
+    "kind": "set",
+    "about": "A lake without wind, hills behind it and stones in it, under a low sun.",
+    "wide": 8.0,
+    "high": 2.18,
+    "front": true,
+    "foot": 0.2,
+    "cast": {
+      "x": 0.05,
+      "y": 0.06,
+      "blur": 0.06,
+      "strength": 0.28,
+      "floor": false
+    },
+    "width": 8640,
+    "height": 2354,
+    "light": 1.102
   },
-  "width": 8640,
-  "height": 2354,
-  "light": 1.102
- },
- "window": {
-  "kind": "set",
-  "about": "An empty room with the light of a window and the shade of a plant on its wall. The calmest of all.",
-  "wide": 8.0,
-  "high": 2.18,
-  "front": false,
-  "foot": 0.26,
-  "cast": {
-   "x": 0.5,
-   "y": -0.07,
-   "blur": 0.05,
-   "strength": 0.3,
-   "floor": true
+  "window": {
+    "kind": "set",
+    "about": "An empty room with the light of a window and the shade of a plant on its wall. The calmest of all.",
+    "wide": 8.0,
+    "high": 2.18,
+    "front": false,
+    "foot": 0.26,
+    "cast": {
+      "x": 0.5,
+      "y": -0.07,
+      "blur": 0.05,
+      "strength": 0.3,
+      "floor": true
+    },
+    "width": 8640,
+    "height": 2354,
+    "light": 1.319
   },
-  "width": 8640,
-  "height": 2354,
-  "light": 1.319
- },
- "sign": {
-  "kind": "thing",
-  "about": "A paper sign that hangs on two threads, empty, for words.",
-  "wide": 2.0,
-  "high": 1.12,
-  "front": false,
-  "width": 1120,
-  "height": 627,
-  "light": 1.047
- },
- "note": {
-  "kind": "thing",
-  "about": "A square paper note with one corner turned up, empty, for words.",
-  "wide": 1.1,
-  "high": 1.1,
-  "front": false,
-  "width": 616,
-  "height": 616,
-  "light": 1.465
- },
- "tape": {
-  "kind": "thing",
-  "about": "A strip of paper tape, to seem to hold something.",
-  "wide": 1.0,
-  "high": 0.3,
-  "front": false,
-  "width": 560,
-  "height": 168,
-  "light": 1.0
- },
- "ticket": {
-  "kind": "thing",
-  "about": "A paper ticket with a torn-off edge, empty, for words.",
-  "wide": 1.84,
-  "high": 0.92,
-  "front": false,
-  "width": 1030,
-  "height": 515,
-  "light": 1.071
- },
- "ribbon": {
-  "kind": "thing",
-  "about": "A paper ribbon with folded ends, empty, for words.",
-  "wide": 2.12,
-  "high": 0.72,
-  "front": false,
-  "width": 1187,
-  "height": 403,
-  "light": 1.066
- },
- "paper_sun": {
-  "kind": "thing",
-  "about": "A sun of cut paper, sheet on sheet.",
-  "wide": 1.1,
-  "high": 1.1,
-  "front": false,
-  "width": 616,
-  "height": 616,
-  "light": 1.067
- },
- "paper_cloud": {
-  "kind": "thing",
-  "about": "A cloud of cut paper.",
-  "wide": 1.24,
-  "high": 0.72,
-  "front": false,
-  "width": 694,
-  "height": 403,
-  "light": 1.059
- },
- "heart": {
-  "kind": "thing",
-  "about": "A blown-up heart.",
-  "wide": 1.15,
-  "high": 1.15,
-  "front": false,
-  "width": 644,
-  "height": 644,
-  "light": 1.441
- },
- "star": {
-  "kind": "thing",
-  "about": "A blown-up star.",
-  "wide": 1.15,
-  "high": 1.15,
-  "front": false,
-  "width": 644,
-  "height": 644,
-  "light": 1.387
- },
- "tick": {
-  "kind": "thing",
-  "about": "A check mark on a disc.",
-  "wide": 1.15,
-  "high": 1.15,
-  "front": false,
-  "width": 644,
-  "height": 644,
-  "light": 1.449
- },
- "bolt": {
-  "kind": "thing",
-  "about": "A blown-up bolt of lightning.",
-  "wide": 1.15,
-  "high": 1.15,
-  "front": false,
-  "width": 644,
-  "height": 644,
-  "light": 1.317
- },
- "drop": {
-  "kind": "thing",
-  "about": "A drop of water.",
-  "wide": 1.15,
-  "high": 1.15,
-  "front": false,
-  "width": 644,
-  "height": 644,
-  "light": 2.571
- },
- "flame": {
-  "kind": "thing",
-  "about": "A flame.",
-  "wide": 1.15,
-  "high": 1.15,
-  "front": false,
-  "width": 644,
-  "height": 644,
-  "light": 1.584
- },
- "bubble": {
-  "kind": "thing",
-  "about": "A speech bubble with three dots.",
-  "wide": 1.15,
-  "high": 1.15,
-  "front": false,
-  "width": 644,
-  "height": 644,
-  "light": 1.625
- },
- "bell": {
-  "kind": "thing",
-  "about": "A bell with its clapper.",
-  "wide": 1.15,
-  "high": 1.15,
-  "front": false,
-  "width": 644,
-  "height": 644,
-  "light": 1.38
- },
- "pin": {
-  "kind": "thing",
-  "about": "A map pin.",
-  "wide": 1.15,
-  "high": 1.15,
-  "front": false,
-  "width": 644,
-  "height": 644,
-  "light": 1.39
- },
- "lock": {
-  "kind": "thing",
-  "about": "A closed lock.",
-  "wide": 1.15,
-  "high": 1.15,
-  "front": false,
-  "width": 644,
-  "height": 644,
-  "light": 1.394
- },
- "moon": {
-  "kind": "thing",
-  "about": "A crescent moon.",
-  "wide": 1.15,
-  "high": 1.15,
-  "front": false,
-  "width": 644,
-  "height": 644,
-  "light": 1.385
- },
- "clock": {
-  "kind": "thing",
-  "about": "A round clock.",
-  "wide": 1.15,
-  "high": 1.15,
-  "front": false,
-  "width": 644,
-  "height": 644,
-  "light": 1.4
- },
- "calendar": {
-  "kind": "thing",
-  "about": "A calendar page with rings and a marked day.",
-  "wide": 1.15,
-  "high": 1.15,
-  "front": false,
-  "width": 644,
-  "height": 644,
-  "light": 1.42
- },
- "magnifier": {
-  "kind": "thing",
-  "about": "A magnifying glass.",
-  "wide": 1.15,
-  "high": 1.15,
-  "front": false,
-  "width": 644,
-  "height": 644,
-  "light": 1.385
- },
- "gear": {
-  "kind": "thing",
-  "about": "A gear wheel.",
-  "wide": 1.15,
-  "high": 1.15,
-  "front": false,
-  "width": 644,
-  "height": 644,
-  "light": 1.384
- },
- "bars": {
-  "kind": "thing",
-  "about": "Three bars of a chart, each higher than the last.",
-  "wide": 1.15,
-  "high": 1.15,
-  "front": false,
-  "width": 644,
-  "height": 644,
-  "light": 1.356
- },
- "play": {
-  "kind": "thing",
-  "about": "A play button.",
-  "wide": 1.15,
-  "high": 1.15,
-  "front": false,
-  "width": 644,
-  "height": 644,
-  "light": 1.395
- },
- "music": {
-  "kind": "thing",
-  "about": "Two notes with a beam.",
-  "wide": 1.15,
-  "high": 1.15,
-  "front": false,
-  "width": 644,
-  "height": 644,
-  "light": 1.373
- },
- "camera": {
-  "kind": "thing",
-  "about": "A camera.",
-  "wide": 1.15,
-  "high": 1.15,
-  "front": false,
-  "width": 644,
-  "height": 644,
-  "light": 2.998
- },
- "cart": {
-  "kind": "thing",
-  "about": "A shopping bag.",
-  "wide": 1.15,
-  "high": 1.15,
-  "front": false,
-  "width": 644,
-  "height": 644,
-  "light": 1.516
- },
- "coin": {
-  "kind": "thing",
-  "about": "A thick coin, turned a little.",
-  "wide": 1.15,
-  "high": 1.15,
-  "front": false,
-  "width": 644,
-  "height": 644,
-  "light": 1.371
- },
- "gift": {
-  "kind": "thing",
-  "about": "A wrapped present.",
-  "wide": 1.2,
-  "high": 1.2,
-  "front": false,
-  "width": 672,
-  "height": 672,
-  "light": 1.51
- },
- "ball": {
-  "kind": "thing",
-  "about": "A shining ball.",
-  "wide": 1.15,
-  "high": 1.15,
-  "front": false,
-  "width": 644,
-  "height": 644,
-  "light": 1.412
- },
- "ring": {
-  "kind": "thing",
-  "about": "A thick shining ring, turned.",
-  "wide": 1.15,
-  "high": 1.15,
-  "front": false,
-  "width": 644,
-  "height": 644,
-  "light": 1.393
- },
- "cube": {
-  "kind": "thing",
-  "about": "A cube with soft edges, turned.",
-  "wide": 1.15,
-  "high": 1.15,
-  "front": false,
-  "width": 644,
-  "height": 644,
-  "light": 1.383
- },
- "spring": {
-  "kind": "thing",
-  "about": "A shining coil.",
-  "wide": 1.15,
-  "high": 1.15,
-  "front": false,
-  "width": 644,
-  "height": 644,
-  "light": 1.374
- },
- "petals": {
-  "kind": "thing",
-  "about": "A flower with six petals.",
-  "wide": 1.15,
-  "high": 1.15,
-  "front": false,
-  "width": 644,
-  "height": 644,
-  "light": 1.375
- },
- "sprig": {
-  "kind": "thing",
-  "about": "A sprig with round leaves.",
-  "wide": 1.05,
-  "high": 1.15,
-  "front": false,
-  "width": 588,
-  "height": 644,
-  "light": 1.081
- },
- "big_leaf": {
-  "kind": "thing",
-  "about": "One large leaf with veins.",
-  "wide": 1.15,
-  "high": 1.15,
-  "front": false,
-  "width": 644,
-  "height": 644,
-  "light": 1.29
- },
- "pebbles": {
-  "kind": "thing",
-  "about": "Three smooth stones, one on the other.",
-  "wide": 1.2,
-  "high": 1.1,
-  "front": false,
-  "width": 672,
-  "height": 616,
-  "light": 1.069
- },
- "pencil": {
-  "kind": "thing",
-  "about": "A pencil, lying at a slant.",
-  "wide": 1.05,
-  "high": 1.05,
-  "front": false,
-  "width": 588,
-  "height": 588,
-  "light": 1.428
- },
- "plinth": {
-  "kind": "thing",
-  "about": "A round step to stand something on, seen from the front.",
-  "wide": 2.0,
-  "high": 0.62,
-  "front": false,
-  "width": 1120,
-  "height": 347,
-  "light": 1.261
- }
+  "sign": {
+    "kind": "thing",
+    "about": "A paper sign that hangs on two threads, empty, for words.",
+    "wide": 2.0,
+    "high": 1.12,
+    "front": false,
+    "width": 1120,
+    "height": 627,
+    "light": 1.047
+  },
+  "note": {
+    "kind": "thing",
+    "about": "A square paper note with one corner turned up, empty, for words.",
+    "wide": 1.1,
+    "high": 1.1,
+    "front": false,
+    "width": 616,
+    "height": 616,
+    "light": 1.465
+  },
+  "tape": {
+    "kind": "thing",
+    "about": "A strip of paper tape, to seem to hold something.",
+    "wide": 1.0,
+    "high": 0.3,
+    "front": false,
+    "width": 560,
+    "height": 168,
+    "light": 1.0
+  },
+  "ticket": {
+    "kind": "thing",
+    "about": "A paper ticket with a torn-off edge, empty, for words.",
+    "wide": 1.84,
+    "high": 0.92,
+    "front": false,
+    "width": 1030,
+    "height": 515,
+    "light": 1.071
+  },
+  "ribbon": {
+    "kind": "thing",
+    "about": "A paper ribbon with folded ends, empty, for words.",
+    "wide": 2.12,
+    "high": 0.72,
+    "front": false,
+    "width": 1187,
+    "height": 403,
+    "light": 1.066
+  },
+  "paper_sun": {
+    "kind": "thing",
+    "about": "A sun of cut paper, sheet on sheet.",
+    "wide": 1.1,
+    "high": 1.1,
+    "front": false,
+    "width": 616,
+    "height": 616,
+    "light": 1.067
+  },
+  "paper_cloud": {
+    "kind": "thing",
+    "about": "A cloud of cut paper.",
+    "wide": 1.24,
+    "high": 0.72,
+    "front": false,
+    "width": 694,
+    "height": 403,
+    "light": 1.059
+  },
+  "heart": {
+    "kind": "thing",
+    "about": "A blown-up heart.",
+    "wide": 1.15,
+    "high": 1.15,
+    "front": false,
+    "width": 644,
+    "height": 644,
+    "light": 1.441
+  },
+  "star": {
+    "kind": "thing",
+    "about": "A blown-up star.",
+    "wide": 1.15,
+    "high": 1.15,
+    "front": false,
+    "width": 644,
+    "height": 644,
+    "light": 1.387
+  },
+  "tick": {
+    "kind": "thing",
+    "about": "A check mark on a disc.",
+    "wide": 1.15,
+    "high": 1.15,
+    "front": false,
+    "width": 644,
+    "height": 644,
+    "light": 1.449
+  },
+  "bolt": {
+    "kind": "thing",
+    "about": "A blown-up bolt of lightning.",
+    "wide": 1.15,
+    "high": 1.15,
+    "front": false,
+    "width": 644,
+    "height": 644,
+    "light": 1.317
+  },
+  "drop": {
+    "kind": "thing",
+    "about": "A drop of water.",
+    "wide": 1.15,
+    "high": 1.15,
+    "front": false,
+    "width": 644,
+    "height": 644,
+    "light": 2.571
+  },
+  "flame": {
+    "kind": "thing",
+    "about": "A flame.",
+    "wide": 1.15,
+    "high": 1.15,
+    "front": false,
+    "width": 644,
+    "height": 644,
+    "light": 1.584
+  },
+  "bubble": {
+    "kind": "thing",
+    "about": "A speech bubble with three dots.",
+    "wide": 1.15,
+    "high": 1.15,
+    "front": false,
+    "width": 644,
+    "height": 644,
+    "light": 1.625
+  },
+  "bell": {
+    "kind": "thing",
+    "about": "A bell with its clapper.",
+    "wide": 1.15,
+    "high": 1.15,
+    "front": false,
+    "width": 644,
+    "height": 644,
+    "light": 1.38
+  },
+  "pin": {
+    "kind": "thing",
+    "about": "A map pin.",
+    "wide": 1.15,
+    "high": 1.15,
+    "front": false,
+    "width": 644,
+    "height": 644,
+    "light": 1.39
+  },
+  "lock": {
+    "kind": "thing",
+    "about": "A closed lock.",
+    "wide": 1.15,
+    "high": 1.15,
+    "front": false,
+    "width": 644,
+    "height": 644,
+    "light": 1.394
+  },
+  "moon": {
+    "kind": "thing",
+    "about": "A crescent moon.",
+    "wide": 1.15,
+    "high": 1.15,
+    "front": false,
+    "width": 644,
+    "height": 644,
+    "light": 1.385
+  },
+  "clock": {
+    "kind": "thing",
+    "about": "A round clock.",
+    "wide": 1.15,
+    "high": 1.15,
+    "front": false,
+    "width": 644,
+    "height": 644,
+    "light": 1.4
+  },
+  "calendar": {
+    "kind": "thing",
+    "about": "A calendar page with rings and a marked day.",
+    "wide": 1.15,
+    "high": 1.15,
+    "front": false,
+    "width": 644,
+    "height": 644,
+    "light": 1.42
+  },
+  "magnifier": {
+    "kind": "thing",
+    "about": "A magnifying glass.",
+    "wide": 1.15,
+    "high": 1.15,
+    "front": false,
+    "width": 644,
+    "height": 644,
+    "light": 1.385
+  },
+  "gear": {
+    "kind": "thing",
+    "about": "A gear wheel.",
+    "wide": 1.15,
+    "high": 1.15,
+    "front": false,
+    "width": 644,
+    "height": 644,
+    "light": 1.384
+  },
+  "bars": {
+    "kind": "thing",
+    "about": "Three bars of a chart, each higher than the last.",
+    "wide": 1.15,
+    "high": 1.15,
+    "front": false,
+    "width": 644,
+    "height": 644,
+    "light": 1.356
+  },
+  "play": {
+    "kind": "thing",
+    "about": "A play button.",
+    "wide": 1.15,
+    "high": 1.15,
+    "front": false,
+    "width": 644,
+    "height": 644,
+    "light": 1.395
+  },
+  "music": {
+    "kind": "thing",
+    "about": "Two notes with a beam.",
+    "wide": 1.15,
+    "high": 1.15,
+    "front": false,
+    "width": 644,
+    "height": 644,
+    "light": 1.373
+  },
+  "camera": {
+    "kind": "thing",
+    "about": "A camera.",
+    "wide": 1.15,
+    "high": 1.15,
+    "front": false,
+    "width": 644,
+    "height": 644,
+    "light": 2.998
+  },
+  "cart": {
+    "kind": "thing",
+    "about": "A shopping bag.",
+    "wide": 1.15,
+    "high": 1.15,
+    "front": false,
+    "width": 644,
+    "height": 644,
+    "light": 1.516
+  },
+  "coin": {
+    "kind": "thing",
+    "about": "A thick coin, turned a little.",
+    "wide": 1.15,
+    "high": 1.15,
+    "front": false,
+    "width": 644,
+    "height": 644,
+    "light": 1.371
+  },
+  "gift": {
+    "kind": "thing",
+    "about": "A wrapped present.",
+    "wide": 1.2,
+    "high": 1.2,
+    "front": false,
+    "width": 672,
+    "height": 672,
+    "light": 1.51
+  },
+  "ball": {
+    "kind": "thing",
+    "about": "A shining ball.",
+    "wide": 1.15,
+    "high": 1.15,
+    "front": false,
+    "width": 644,
+    "height": 644,
+    "light": 1.412
+  },
+  "ring": {
+    "kind": "thing",
+    "about": "A thick shining ring, turned.",
+    "wide": 1.15,
+    "high": 1.15,
+    "front": false,
+    "width": 644,
+    "height": 644,
+    "light": 1.393
+  },
+  "cube": {
+    "kind": "thing",
+    "about": "A cube with soft edges, turned.",
+    "wide": 1.15,
+    "high": 1.15,
+    "front": false,
+    "width": 644,
+    "height": 644,
+    "light": 1.383
+  },
+  "spring": {
+    "kind": "thing",
+    "about": "A shining coil.",
+    "wide": 1.15,
+    "high": 1.15,
+    "front": false,
+    "width": 644,
+    "height": 644,
+    "light": 1.374
+  },
+  "petals": {
+    "kind": "thing",
+    "about": "A flower with six petals.",
+    "wide": 1.15,
+    "high": 1.15,
+    "front": false,
+    "width": 644,
+    "height": 644,
+    "light": 1.375
+  },
+  "sprig": {
+    "kind": "thing",
+    "about": "A sprig with round leaves.",
+    "wide": 1.05,
+    "high": 1.15,
+    "front": false,
+    "width": 588,
+    "height": 644,
+    "light": 1.081
+  },
+  "big_leaf": {
+    "kind": "thing",
+    "about": "One large leaf with veins.",
+    "wide": 1.15,
+    "high": 1.15,
+    "front": false,
+    "width": 644,
+    "height": 644,
+    "light": 1.29
+  },
+  "pebbles": {
+    "kind": "thing",
+    "about": "Three smooth stones, one on the other.",
+    "wide": 1.2,
+    "high": 1.1,
+    "front": false,
+    "width": 672,
+    "height": 616,
+    "light": 1.069
+  },
+  "pencil": {
+    "kind": "thing",
+    "about": "A pencil, lying at a slant.",
+    "wide": 1.05,
+    "high": 1.05,
+    "front": false,
+    "width": 588,
+    "height": 588,
+    "light": 1.428
+  },
+  "plinth": {
+    "kind": "thing",
+    "about": "A round step to stand something on, seen from the front.",
+    "wide": 2.0,
+    "high": 0.62,
+    "front": false,
+    "width": 1120,
+    "height": 347,
+    "light": 1.261
+  }
 }

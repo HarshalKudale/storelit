@@ -1,0 +1,353 @@
+{
+ "id": "after-dark",
+ "kit": "link-previews",
+ "name": "After Dark",
+ "order": -26,
+ "theme": {
+  "radius": 0.1,
+  "ground": "#17112e",
+  "ink": "#f7f2ff",
+  "accent": "#ff4d7d",
+  "alt": "#4f7dff",
+  "font": "space-grotesk",
+  "shadow": 0.6
+ },
+ "artifacts": {
+  "github": [
+   {
+    "id": "github",
+    "layers": [
+     {
+      "id": "place",
+      "type": "set",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "set": "nocturne",
+      "from": 1.9,
+      "up": 0.12,
+      "wide": 2.7
+     },
+     {
+      "id": "bolt",
+      "type": "thing",
+      "x": 0.465,
+      "y": 0.13,
+      "w": 0.13,
+      "thing": "bolt"
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.53,
+      "y": 0.13,
+      "w": 0.44,
+      "h": 0.74,
+      "slot": "screen.1",
+      "frame": "window",
+      "device": "laptop",
+      "pose": {
+       "yaw": 0,
+       "pitch": -10,
+       "spin": 0
+      },
+      "cast": {
+       "x": 0,
+       "y": 0.035,
+       "blur": 0.05,
+       "strength": 0.5,
+       "floor": false
+      }
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": -0.03,
+      "y": 0,
+      "w": 1.3,
+      "art": "piece.1",
+      "on": "screen",
+      "shadow": true
+     },
+     {
+      "id": "logo",
+      "type": "logo",
+      "x": 0.06,
+      "y": 0.1867,
+      "w": 0.105,
+      "h": 0.21,
+      "radius": 0.23,
+      "plate": "#ffffff",
+      "shadow": true
+     },
+     {
+      "id": "name",
+      "type": "text",
+      "x": 0.06,
+      "y": 0.4467,
+      "w": 0.43,
+      "h": 0.1977,
+      "text": "name",
+      "size": 0.088,
+      "lines": 1,
+      "color": "ink",
+      "weight": 700,
+      "align": "left"
+     },
+     {
+      "id": "tagline",
+      "type": "text",
+      "x": 0.06,
+      "y": 0.6644,
+      "w": 0.4042,
+      "h": 0.1488,
+      "text": "tagline",
+      "size": 0.0265,
+      "lines": 2,
+      "color": "ink",
+      "weight": 500,
+      "align": "left"
+     }
+    ]
+   }
+  ],
+  "website": [
+   {
+    "id": "website",
+    "layers": [
+     {
+      "id": "place",
+      "type": "set",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "set": "nocturne",
+      "from": 1.9,
+      "up": 0.12,
+      "wide": 2.7
+     },
+     {
+      "id": "bolt",
+      "type": "thing",
+      "x": 0.4617,
+      "y": 0.13,
+      "w": 0.1365,
+      "thing": "bolt"
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.53,
+      "y": 0.13,
+      "w": 0.44,
+      "h": 0.74,
+      "slot": "screen.1",
+      "frame": "window",
+      "device": "laptop",
+      "pose": {
+       "yaw": 0,
+       "pitch": -10,
+       "spin": 0
+      },
+      "cast": {
+       "x": 0,
+       "y": 0.035,
+       "blur": 0.05,
+       "strength": 0.5,
+       "floor": false
+      }
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": -0.03,
+      "y": 0,
+      "w": 1.3,
+      "art": "piece.1",
+      "on": "screen",
+      "shadow": true
+     },
+     {
+      "id": "logo",
+      "type": "logo",
+      "x": 0.06,
+      "y": 0.195,
+      "w": 0.1103,
+      "h": 0.21,
+      "radius": 0.23,
+      "plate": "#ffffff",
+      "shadow": true
+     },
+     {
+      "id": "name",
+      "type": "text",
+      "x": 0.06,
+      "y": 0.455,
+      "w": 0.43,
+      "h": 0.1883,
+      "text": "name",
+      "size": 0.088,
+      "lines": 1,
+      "color": "ink",
+      "weight": 700,
+      "align": "left"
+     },
+     {
+      "id": "tagline",
+      "type": "text",
+      "x": 0.06,
+      "y": 0.6633,
+      "w": 0.4042,
+      "h": 0.1417,
+      "text": "tagline",
+      "size": 0.0265,
+      "lines": 2,
+      "color": "ink",
+      "weight": 500,
+      "align": "left"
+     }
+    ]
+   }
+  ],
+  "post": [
+   {
+    "id": "post",
+    "layers": [
+     {
+      "id": "place",
+      "type": "set",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "set": "nocturne"
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.1,
+      "y": 0.4048,
+      "w": 0.8,
+      "h": 0.4352,
+      "slot": "screen.1",
+      "frame": "window",
+      "device": "laptop",
+      "pose": {
+       "yaw": 0,
+       "pitch": -10,
+       "spin": 0
+      },
+      "cast": {
+       "x": 0,
+       "y": 0.1,
+       "blur": 0.05,
+       "strength": 0.5,
+       "floor": true
+      }
+     },
+     {
+      "id": "head",
+      "type": "text",
+      "x": 0.075,
+      "y": 0.068,
+      "w": 0.85,
+      "h": 0.133,
+      "text": "head.1",
+      "size": 0.074,
+      "lines": 2,
+      "color": "ink",
+      "weight": 700,
+      "align": "center",
+      "mark": {
+       "as": "color",
+       "color": "accent"
+      }
+     }
+    ]
+   }
+  ],
+  "cover": [
+   {
+    "id": "cover",
+    "layers": [
+     {
+      "id": "place",
+      "type": "set",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "set": "nocturne",
+      "from": 1.9,
+      "up": 0.12,
+      "wide": 4.2
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.68,
+      "y": 0.14,
+      "w": 0.24,
+      "h": 1.5,
+      "slot": "screen.1",
+      "frame": "window",
+      "device": "laptop",
+      "pose": {
+       "yaw": 0,
+       "pitch": -10,
+       "spin": 0
+      },
+      "cast": {
+       "x": 0,
+       "y": 0.035,
+       "blur": 0.05,
+       "strength": 0.5,
+       "floor": false
+      }
+     },
+     {
+      "id": "logo",
+      "type": "logo",
+      "x": 0.05,
+      "y": 0.25,
+      "w": 0.0847,
+      "h": 0.5,
+      "radius": 0.23,
+      "plate": "#ffffff",
+      "shadow": true
+     },
+     {
+      "id": "name",
+      "type": "text",
+      "x": 0.1547,
+      "y": 0.2075,
+      "w": 0.4,
+      "h": 0.4717,
+      "text": "name",
+      "size": 0.0711,
+      "lines": 1,
+      "color": "ink",
+      "weight": 700,
+      "align": "left"
+     },
+     {
+      "id": "tagline",
+      "type": "text",
+      "x": 0.1547,
+      "y": 0.6793,
+      "w": 0.4,
+      "h": 0.2239,
+      "text": "tagline",
+      "size": 0.0135,
+      "lines": 2,
+      "color": "ink",
+      "weight": 500,
+      "align": "left"
+     }
+    ]
+   }
+  ]
+ }
+}

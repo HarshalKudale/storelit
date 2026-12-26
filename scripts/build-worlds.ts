@@ -2,8 +2,7 @@
 // Run: node scripts/build-worlds.ts [kit ...] [--world=dunes]
 // Every length here is in widths of the picture, from its upper left corner, so that a layout keeps its proportions in
 // pictures of any height. A template file has heights as fractions of the height, which `scene` works out at the end.
-import { mkdirSync, writeFileSync } from 'node:fs'
-import { kits as stores } from '../packages/kits/src/index.ts'
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import type { Artifact, StoreKit } from '../packages/kits/src/schema.ts'
 import { SCENERY, type Scenery } from '../packages/templates/src/scenery.ts'
 import type { Layer, Scene } from '../packages/templates/src/schema.ts'
@@ -33,7 +32,8 @@ const UPRIGHT = { yaw: 0, pitch: 0, spin: 0 }
 function deviceFor(kit: StoreKit, artifact: Artifact, wide: boolean, i: number) {
   const { id } = artifact
   const of = (frame: 'phone' | 'window', device: string, ratio: number) => ({ frame, device, ratio })
-  if (artifact.forbid.includes('device')) return { frame: 'plain' as const, device: undefined, ratio: wide ? 0.62 : 1.78 }
+  if (artifact.forbid.includes('device'))
+    return { frame: 'plain' as const, device: undefined, ratio: wide ? 0.62 : 1.78 }
   if (kit.id === 'app-store') {
     if (id === 'ipad-13') return of('phone', 'ipad', 1.32)
     if (id === 'duo-outer') return of('phone', 'iphone-duo', 1.44)
@@ -54,7 +54,8 @@ function build(world: World, kit: StoreKit) {
   const all = SCENERY as Record<string, Scenery>
   const set = world.set && all[world.set]!
   /** The words that read best on a colour. */
-  const wordsOn = (c: Name): Name => (contrast(theme.ink, theme[c]) >= contrast(theme.ground, theme[c]) ? 'ink' : 'ground')
+  const wordsOn = (c: Name): Name =>
+    contrast(theme.ink, theme[c]) >= contrast(theme.ground, theme[c]) ? 'ink' : 'ground'
 
   function frame(artifact: Artifact, i: number) {
     const a = artifact.size.width / artifact.size.height
@@ -102,7 +103,16 @@ function build(world: World, kit: StoreKit) {
     if (standing && floor) return { cast: { x: x * at.k, y: y * at.k, blur: blur * at.k, strength, floor } }
     // Off the ground, or on a wall, a soft one that falls the same way.
     const by = at.wide ? 0.5 : 1
-    if (floor) return { cast: { x: Math.sign(x) * 0.035 * by, y: 0.07 * by, blur: 0.1 * by, strength: Math.min(0.5, strength * 1.05), floor: false } }
+    if (floor)
+      return {
+        cast: {
+          x: Math.sign(x) * 0.035 * by,
+          y: 0.07 * by,
+          blur: 0.1 * by,
+          strength: Math.min(0.5, strength * 1.05),
+          floor: false,
+        },
+      }
     return { cast: { x: x * by, y: y * by, blur: blur * by, strength, floor } }
   }
   const props = (at: At, list: Prop[], near: boolean): Loose[] =>
@@ -113,14 +123,46 @@ function build(world: World, kit: StoreKit) {
         const { wide, high } = all[p.thing]!
         const w = p.w * by
         const h = (w * high) / wide
-        return { id: p.thing, type: 'thing', thing: p.thing, x: p.x - w / 2, y: at.H - p.up * by - h / 2, w, ...(p.turn ? { rotation: p.turn } : {}) }
+        return {
+          id: p.thing,
+          type: 'thing',
+          thing: p.thing,
+          x: p.x - w / 2,
+          y: at.H - p.up * by - h / 2,
+          w,
+          ...(p.turn ? { rotation: p.turn } : {}),
+        }
       })
-  const text = (at: At, key: string, x: number, y: number, w: number, size: number, more: Record<string, unknown> = {}): Loose => {
+  const text = (
+    at: At,
+    key: string,
+    x: number,
+    y: number,
+    w: number,
+    size: number,
+    more: Record<string, unknown> = {},
+  ): Loose => {
     const lines = (more.lines as number | undefined) ?? 2
     const leading = key.startsWith('sub.') || key === 'tagline' ? 1.35 : (world.leading ?? 1.08)
-    return { id: key.split('.')[0]!, type: 'text', text: key, x, y, w, h: lines * size * leading * 1.04, size, lines, color: at.ink, ...more }
+    return {
+      id: key.split('.')[0]!,
+      type: 'text',
+      text: key,
+      x,
+      y,
+      w,
+      h: lines * size * leading * 1.04,
+      size,
+      lines,
+      color: at.ink,
+      ...more,
+    }
   }
-  const type = { weight: world.weight, ...(world.upper ? { upper: true } : {}), ...(world.leading ? { leading: world.leading } : {}) }
+  const type = {
+    weight: world.weight,
+    ...(world.upper ? { upper: true } : {}),
+    ...(world.leading ? { leading: world.leading } : {}),
+  }
   const markOn = (at: At) => {
     const { as, color } = world.mark
     // A colour that is the ground's own would not be seen.
@@ -129,21 +171,62 @@ function build(world: World, kit: StoreKit) {
     return { as, color: as === 'box' && at.ink !== 'ink' ? at.loud : seen }
   }
   /** Headline, and a line under it. Says where they end. */
-  function head(at: At, given: { x?: number; y: number; w?: number; size: number; lines?: number; align?: 'left' | 'center'; sub?: boolean; n?: number; color?: string }) {
+  function head(
+    at: At,
+    given: {
+      x?: number
+      y: number
+      w?: number
+      size: number
+      lines?: number
+      align?: 'left' | 'center'
+      sub?: boolean
+      n?: number
+      color?: string
+    },
+  ) {
     const { y, lines = 2, sub = false } = given
     const align = given.align ?? world.align ?? 'center'
     const x = given.x ?? 0.075
     const w = given.w ?? 0.85
     const size = given.size * (world.type ?? 1)
     const n = given.n ?? at.n
-    const first = text(at, `head.${n}`, x, y, w, size, { ...type, lines, align, mark: markOn(at), ...(given.color ? { color: given.color } : {}) })
+    const first = text(at, `head.${n}`, x, y, w, size, {
+      ...type,
+      lines,
+      align,
+      mark: markOn(at),
+      ...(given.color ? { color: given.color } : {}),
+    })
     const small = at.wide ? 0.0215 : at.H > 1.6 ? 0.043 : 0.034
     const under = y + first.h! + small * 0.35
-    const second = text(at, `sub.${n}`, align === 'center' ? x + w * 0.05 : x, under, align === 'center' ? w * 0.9 : w, small, { weight: 500, align, ...(given.color ? { color: given.color } : {}) })
+    const second = text(
+      at,
+      `sub.${n}`,
+      align === 'center' ? x + w * 0.05 : x,
+      under,
+      align === 'center' ? w * 0.9 : w,
+      small,
+      { weight: 500, align, ...(given.color ? { color: given.color } : {}) },
+    )
     return { layers: sub ? [first, second] : [first], end: sub ? under + small * 1.35 * 2 : y + first.h! }
   }
   /** A device, by its lower edge or its upper one. */
-  function screen(at: At, slot: number, given: { x: number; w: number; top?: number; foot?: number; h?: number; standing?: boolean; pose?: object; id?: string; turn?: number }): Loose {
+  function screen(
+    at: At,
+    slot: number,
+    given: {
+      x: number
+      w: number
+      top?: number
+      foot?: number
+      h?: number
+      standing?: boolean
+      pose?: object
+      id?: string
+      turn?: number
+    },
+  ): Loose {
     const d = deviceFor(kit, at.artifact, at.wide, at.i)
     const { x, w, standing = false } = given
     const flat = d.frame === 'plain'
@@ -158,14 +241,26 @@ function build(world: World, kit: StoreKit) {
       type: 'screen',
       slot: `screen.${slot}`,
       frame: d.frame,
-      ...(boxed ? { x, y: top, w, h } : given.top === undefined ? { x, y: given.foot!, w, anchor: 'bottom' } : { x, y: top, w }),
+      ...(boxed
+        ? { x, y: top, w, h }
+        : given.top === undefined
+          ? { x, y: given.foot!, w, anchor: 'bottom' }
+          : { x, y: top, w }),
       ...(flat ? {} : { device: d.device, pose: given.pose ?? seen }),
       ...(given.turn ? { rotation: given.turn } : {}),
       ...cast(at, standing),
     }
   }
   /** Something lifted off a screen. `grow` is how many times its size there. */
-  const piece = (at: At, slot: number, nth: number, grow: number, x = 0, y = 0, more: Record<string, unknown> = {}): Loose => ({
+  const piece = (
+    at: At,
+    slot: number,
+    nth: number,
+    grow: number,
+    x = 0,
+    y = 0,
+    more: Record<string, unknown> = {},
+  ): Loose => ({
     id: 'piece',
     type: 'art',
     art: nth === 1 ? `piece.${slot}` : `piece.${slot}.${nth}`,
@@ -189,13 +284,21 @@ function build(world: World, kit: StoreKit) {
     const far = props(at, things, false)
     const near = props(at, things, true)
     const roomy = H > 1.5
-    const say = (more: Parameters<typeof head>[1] extends infer G ? Partial<G> : never = {}) => head(at, { y: top, size: s, sub: roomy, ...more })
+    const say = (more: Parameters<typeof head>[1] extends infer G ? Partial<G> : never = {}) =>
+      head(at, { y: top, size: s, sub: roomy, ...more })
     const middle = (w: number) => (1 - w) / 2
     if (shot === 'stand') {
       const words = say()
       const base = foot(at)
       const w = Math.min(roomy ? 0.74 : 0.8, (base - words.end - 0.045) / ratio)
-      return [...back, ...far, screen(at, n, { x: middle(w), w, foot: base, standing: true }), ...front, ...near, ...words.layers]
+      return [
+        ...back,
+        ...far,
+        screen(at, n, { x: middle(w), w, foot: base, standing: true }),
+        ...front,
+        ...near,
+        ...words.layers,
+      ]
     }
     if (shot === 'sign') {
       // The board of the sign takes 0.85 of its width, and its middle is a little below that of the whole.
@@ -204,41 +307,105 @@ function build(world: World, kit: StoreKit) {
       const mid = y + w * 0.31
       const board = { w: w * 0.78, h: w * 0.36 }
       const size = Math.min(s, board.h / 2.3) * 0.96
-      const words = head(at, { x: 0.5 - board.w / 2, y: mid - (size * 2.16 * (world.type ?? 1)) / 2, w: board.w, size, align: 'center', color: 'ink' })
+      const words = head(at, {
+        x: 0.5 - board.w / 2,
+        y: mid - (size * 2.16 * (world.type ?? 1)) / 2,
+        w: board.w,
+        size,
+        align: 'center',
+        color: 'ink',
+      })
       const base = foot(at)
       const wide = Math.min(0.74, (base - mid - w * 0.27) / ratio)
       const hung: Loose = { id: 'sign', type: 'thing', thing: 'sign', x: 0.5 - w / 2, y, w }
-      return [...back, ...far, screen(at, n, { x: middle(wide), w: wide, foot: base, standing: true }), ...front, ...near, hung, ...words.layers]
+      return [
+        ...back,
+        ...far,
+        screen(at, n, { x: middle(wide), w: wide, foot: base, standing: true }),
+        ...front,
+        ...near,
+        hung,
+        ...words.layers,
+      ]
     }
     if (shot === 'note') {
       const w = roomy ? 0.8 : 0.56
       const y = top - 0.05
       const size = s * 0.98
       const on = wordsOn('accent')
-      const words = head(at, { x: 0.5 - w * 0.37, y: y + w * 0.2, w: w * 0.72, size, lines: 3, align: 'left', color: on })
+      const words = head(at, {
+        x: 0.5 - w * 0.37,
+        y: y + w * 0.2,
+        w: w * 0.72,
+        size,
+        lines: 3,
+        align: 'left',
+        color: on,
+      })
       const wide = roomy ? 0.78 : 0.74
       const down = y + w * 0.88
       const paper: Loose = { id: 'note', type: 'thing', thing: 'note', x: 0.5 - w / 2, y, w, rotation: -3 }
-      const strip: Loose = { id: 'tape', type: 'thing', thing: 'tape', x: 0.36, y: y - 0.02, w: 0.28, rotation: -5, paint: { accent: 'alt' } }
-      return [...back, ...far, screen(at, n, { x: middle(wide), w: wide, top: down }), piece(at, n, 1, 1.16), ...near, paper, strip, ...words.layers.map((l) => ({ ...l, rotation: -3, mark: { as: 'underline', color: on } }))]
+      const strip: Loose = {
+        id: 'tape',
+        type: 'thing',
+        thing: 'tape',
+        x: 0.36,
+        y: y - 0.02,
+        w: 0.28,
+        rotation: -5,
+        paint: { accent: 'alt' },
+      }
+      return [
+        ...back,
+        ...far,
+        screen(at, n, { x: middle(wide), w: wide, top: down }),
+        piece(at, n, 1, 1.16),
+        ...near,
+        paper,
+        strip,
+        ...words.layers.map((l) => ({ ...l, rotation: -3, mark: { as: 'underline', color: on } })),
+      ]
     }
     if (shot === 'lift') {
       const words = say()
       const w = roomy ? 0.8 : 0.78
-      return [...back, ...far, screen(at, n, { x: middle(w), w, top: words.end + 0.075 }), piece(at, n, 1, 1.2, 0, 0, { rotation: -2 }), piece(at, n, 2, 1.12, 0.03), ...near, ...words.layers]
+      return [
+        ...back,
+        ...far,
+        screen(at, n, { x: middle(w), w, top: words.end + 0.075 }),
+        piece(at, n, 1, 1.2, 0, 0, { rotation: -2 }),
+        piece(at, n, 2, 1.12, 0.03),
+        ...near,
+        ...words.layers,
+      ]
     }
     if (shot === 'close') {
       const words = say({ align: 'left' })
       const w = roomy ? 1.16 : 0.98
       const left = i % 4 < 2
-      return [...back, ...far, screen(at, n, { x: left ? 0.12 : 0.88 - w, w, top: words.end + 0.08 }), piece(at, n, 1, 1.06, left ? -0.05 : 0.05, 0, { rotation: left ? -2 : 2 }), ...near, ...words.layers]
+      return [
+        ...back,
+        ...far,
+        screen(at, n, { x: left ? 0.12 : 0.88 - w, w, top: words.end + 0.08 }),
+        piece(at, n, 1, 1.06, left ? -0.05 : 0.05, 0, { rotation: left ? -2 : 2 }),
+        ...near,
+        ...words.layers,
+      ]
     }
     if (shot === 'pair') {
       const words = say({ sub: false })
       const other = n > 1 ? n - 1 : 2
       const [w1, w2] = roomy ? [0.58, 0.66] : [0.52, 0.58]
       const y = words.end + 0.06
-      return [...back, ...far, screen(at, other, { id: 'screen2', x: 0.45, w: w1, top: y }), screen(at, n, { x: 0.03, w: w2, top: y + (roomy ? 0.3 : 0.16) }), piece(at, n, 1, 1.08, 0.03), ...near, ...words.layers]
+      return [
+        ...back,
+        ...far,
+        screen(at, other, { id: 'screen2', x: 0.45, w: w1, top: y }),
+        screen(at, n, { x: 0.03, w: w2, top: y + (roomy ? 0.3 : 0.16) }),
+        piece(at, n, 1, 1.08, 0.03),
+        ...near,
+        ...words.layers,
+      ]
     }
     if (shot === 'low') {
       const lines = 2
@@ -246,30 +413,80 @@ function build(world: World, kit: StoreKit) {
       const room = lines * size * (world.leading ?? 1.08) + 0.17
       const w = roomy ? 0.82 : 0.7
       const words = head(at, { y: H - room, size: s, sub: roomy })
-      return [...back, ...far, screen(at, n, { x: middle(w), w, foot: H - room - 0.07 }), piece(at, n, 1, 1.18, 0, 0, { rotation: 2 }), ...near, ...words.layers]
+      return [
+        ...back,
+        ...far,
+        screen(at, n, { x: middle(w), w, foot: H - room - 0.07 }),
+        piece(at, n, 1, 1.18, 0, 0, { rotation: 2 }),
+        ...near,
+        ...words.layers,
+      ]
     }
     if (shot === 'tilt' && !upright && !at.artifact.forbid.includes('device')) {
       const words = say()
       const w = roomy ? 0.82 : 0.7
       const side = i % 2 ? 1 : -1
-      return [...back, ...far, screen(at, n, { x: middle(w) + 0.02 * side, w, top: words.end + 0.06, pose: { yaw: 24 * side, pitch: 8, spin: -7 * side } }), ...front, ...near, ...words.layers]
+      return [
+        ...back,
+        ...far,
+        screen(at, n, {
+          x: middle(w) + 0.02 * side,
+          w,
+          top: words.end + 0.06,
+          pose: { yaw: 24 * side, pitch: 8, spin: -7 * side },
+        }),
+        ...front,
+        ...near,
+        ...words.layers,
+      ]
     }
     if (shot === 'tiny') {
       const words = say({ size: s * (roomy ? 1.42 : 1.25), lines: 3, sub: false })
       const base = foot(at)
       const w = Math.min(0.56, (base - words.end - 0.04) / ratio)
-      return [...back, ...far, screen(at, n, { x: middle(w), w, foot: base, standing: true }), ...front, ...near, ...words.layers]
+      return [
+        ...back,
+        ...far,
+        screen(at, n, { x: middle(w), w, foot: base, standing: true }),
+        ...front,
+        ...near,
+        ...words.layers,
+      ]
     }
     if (shot === 'tiles') {
-      const words = head(at, { x: 0.115, y: top + 0.05, w: 0.77, size: s * 0.92, sub: roomy, color: wordsOn(i % 2 ? 'alt' : 'ground') })
+      const words = head(at, {
+        x: 0.115,
+        y: top + 0.05,
+        w: 0.77,
+        size: s * 0.92,
+        sub: roomy,
+        color: wordsOn(i % 2 ? 'alt' : 'ground'),
+      })
       const g = 0.045
-      const card = (id: string, x: number, y: number, w: number, h: number, color: string): Loose => ({ id, type: 'shape', shape: 'rect', x, y, w, h, color, radius: 0.055 })
+      const card = (id: string, x: number, y: number, w: number, h: number, color: string): Loose => ({
+        id,
+        type: 'shape',
+        shape: 'rect',
+        x,
+        y,
+        w,
+        h,
+        color,
+        radius: 0.055,
+      })
       const end = words.end + 0.06
       const small = roomy ? 0.36 : 0.26
       const row = H - g - small
       const half = (1 - g * 3) / 2
       const loud: Name = i % 2 ? 'accent' : 'alt'
-      const tile = (p: Prop, x: number): Loose => ({ id: p.thing, type: 'thing', thing: p.thing, x: x + half / 2 - small * 0.36, y: row + small * 0.14, w: small * 0.72 })
+      const tile = (p: Prop, x: number): Loose => ({
+        id: p.thing,
+        type: 'thing',
+        thing: p.thing,
+        x: x + half / 2 - small * 0.36,
+        y: row + small * 0.14,
+        w: small * 0.72,
+      })
       const w = Math.min(0.74, ((row - end) * 1.35) / ratio)
       const on = wordsOn(loud)
       return [
@@ -292,7 +509,10 @@ function build(world: World, kit: StoreKit) {
       const big = (roomy ? 0.125 : 0.09) * Math.min(1.3, world.type ?? 1)
       const y = top + 0.02
       const name = text(at, 'name', 0.08, y + d + 0.04, 0.84, big, { ...type, lines: 1, align: 'center' })
-      const line = text(at, 'tagline', 0.12, y + d + 0.05 + name.h!, 0.76, roomy ? 0.046 : 0.034, { weight: 500, align: 'center' })
+      const line = text(at, 'tagline', 0.12, y + d + 0.05 + name.h!, 0.76, roomy ? 0.046 : 0.034, {
+        weight: 500,
+        align: 'center',
+      })
       const w = roomy ? 0.76 : 0.7
       return [
         ...back,
@@ -323,13 +543,28 @@ function build(world: World, kit: StoreKit) {
       const size = more.size ?? s
       const lines = more.lines ?? 3
       const h = lines * size * (world.type ?? 1) * (world.leading ?? 1.08) + 0.075
-      return head(at, { x: left ? 0.055 : 0.625, y: Math.max(0.05, (H - h) / 2 - 0.02), w: 0.32, size, lines, sub: true, align: 'left' })
+      return head(at, {
+        x: left ? 0.055 : 0.625,
+        y: Math.max(0.05, (H - h) / 2 - 0.02),
+        w: 0.32,
+        size,
+        lines,
+        sub: true,
+        align: 'left',
+      })
     }
     if (shot === 'stand') {
       const words = head(at, { x: 0.1, y: top, w: 0.8, size: s, lines: 1, sub: false, align: 'center' })
       const h = base - words.end - 0.035
       const w = Math.min(0.72, h / ratio)
-      return [...back, ...far, screen(at, n, { x: (1 - w) / 2, w, foot: base, standing: true, ...(kit.devices ? {} : { h }) }), ...front, ...near, ...words.layers]
+      return [
+        ...back,
+        ...far,
+        screen(at, n, { x: (1 - w) / 2, w, foot: base, standing: true, ...(kit.devices ? {} : { h }) }),
+        ...front,
+        ...near,
+        ...words.layers,
+      ]
     }
     if (shot === 'left' || shot === 'right') {
       const left = shot === 'left'
@@ -351,10 +586,26 @@ function build(world: World, kit: StoreKit) {
       const w = 0.42
       const mid = w * 0.31 - 0.01
       const size = Math.min(s * 0.92, 0.05)
-      const words = head(at, { x: 0.075 + w * 0.1, y: mid - (size * 2.2 * (world.type ?? 1)) / 2, w: w * 0.8, size, align: 'center', color: 'ink' })
+      const words = head(at, {
+        x: 0.075 + w * 0.1,
+        y: mid - (size * 2.2 * (world.type ?? 1)) / 2,
+        w: w * 0.8,
+        size,
+        align: 'center',
+        color: 'ink',
+      })
       const h = Math.min(H * 0.8, 0.56 * ratio)
       const hung: Loose = { id: 'sign', type: 'thing', thing: 'sign', x: 0.075, y: -0.01, w }
-      return [...back, ...far, screen(at, n, { x: 0.4, w: 0.56, foot: base, standing: true, ...(kit.devices ? {} : { h }) }), piece(at, n, 1, 1.35, -0.03), ...front, ...near, hung, ...words.layers]
+      return [
+        ...back,
+        ...far,
+        screen(at, n, { x: 0.4, w: 0.56, foot: base, standing: true, ...(kit.devices ? {} : { h }) }),
+        piece(at, n, 1, 1.35, -0.03),
+        ...front,
+        ...near,
+        hung,
+        ...words.layers,
+      ]
     }
     if (shot === 'pair') {
       const words = head(at, { x: 0.1, y: top, w: 0.8, size: s, lines: 1, sub: false, align: 'center' })
@@ -381,14 +632,41 @@ function build(world: World, kit: StoreKit) {
       const small = H * 0.32
       const row = H - g - small
       const half = (col - g) / 2
-      const card = (id: string, x: number, y: number, w: number, h: number, color: string): Loose => ({ id, type: 'shape', shape: 'rect', x, y, w, h, color, radius: 0.022 })
+      const card = (id: string, x: number, y: number, w: number, h: number, color: string): Loose => ({
+        id,
+        type: 'shape',
+        shape: 'rect',
+        x,
+        y,
+        w,
+        h,
+        color,
+        radius: 0.022,
+      })
       const face: Name = i % 2 ? 'accent' : 'alt'
       const lines = 3
       const size = s * 0.84
-      const words = head(at, { x: x0 + 0.03, y: g + 0.035, w: col - 0.055, size, lines, sub: true, align: 'left', color: 'ink' })
+      const words = head(at, {
+        x: x0 + 0.03,
+        y: g + 0.035,
+        w: col - 0.055,
+        size,
+        lines,
+        sub: true,
+        align: 'left',
+        color: 'ink',
+      })
       const w = w1 * 0.94
       const h = Math.min(w * ratio, H - g * 2 - 0.05)
-      const tile = (p: Prop, x: number, more = {}): Loose => ({ id: p.thing, type: 'thing', thing: p.thing, x: x + half / 2 - small * 0.36, y: row + small * 0.14, w: small * 0.72, ...more })
+      const tile = (p: Prop, x: number, more = {}): Loose => ({
+        id: p.thing,
+        type: 'thing',
+        thing: p.thing,
+        x: x + half / 2 - small * 0.36,
+        y: row + small * 0.14,
+        w: small * 0.72,
+        ...more,
+      })
       return [
         card('tile', x1, g, w1, H - g * 2, face),
         screen(at, n, { x: x1 + (w1 - w) / 2, w, top: g + (H - g * 2 - h) / 2, h }),
@@ -404,7 +682,14 @@ function build(world: World, kit: StoreKit) {
     // Close: the screen runs off two edges, under the words.
     const words = head(at, { x: 0.055, y: top, w: 0.62, size: s, lines: 1, sub: true, align: 'left' })
     const w = 0.92
-    return [...back, ...far, screen(at, n, { x: 0.13, w, top: words.end + 0.03, h: w * ratio }), piece(at, n, 1, 1.5, -0.04), ...near, ...words.layers]
+    return [
+      ...back,
+      ...far,
+      screen(at, n, { x: 0.13, w, top: words.end + 0.03, h: w * ratio }),
+      piece(at, n, 1, 1.5, -0.04),
+      ...near,
+      ...words.layers,
+    ]
   }
 
   /** Where a store wants no words, the screen itself in the place. */
@@ -416,7 +701,17 @@ function build(world: World, kit: StoreKit) {
     if (world.id === 'pockets') {
       const g = at.wide ? 0.022 : 0.045
       return [
-        { id: 'tile', type: 'shape', shape: 'rect', x: g, y: g, w: 1 - g * 2, h: H - g * 2, color: i % 2 ? 'accent' : 'alt', radius: at.wide ? 0.022 : 0.055 },
+        {
+          id: 'tile',
+          type: 'shape',
+          shape: 'rect',
+          x: g,
+          y: g,
+          w: 1 - g * 2,
+          h: H - g * 2,
+          color: i % 2 ? 'accent' : 'alt',
+          radius: at.wide ? 0.022 : 0.055,
+        },
         screen(at, n, { x: 0.1, w: 0.8, top: H * 0.09, h: H * 0.82 }),
         piece(at, n, 1, 1.2),
       ]
@@ -426,10 +721,22 @@ function build(world: World, kit: StoreKit) {
       const { ratio } = deviceFor(kit, at.artifact, true, i)
       const h = base - 0.05
       const w = Math.min(0.8, h / ratio)
-      return [...back, ...props(at, things, false), screen(at, n, { x: (1 - w) / 2, w, foot: base, standing: true, ...(kit.devices ? {} : { h }) }), ...front, ...props(at, things, true)]
+      return [
+        ...back,
+        ...props(at, things, false),
+        screen(at, n, { x: (1 - w) / 2, w, foot: base, standing: true, ...(kit.devices ? {} : { h }) }),
+        ...front,
+        ...props(at, things, true),
+      ]
     }
     const [mx, my] = at.wide ? [0.1, H * 0.08] : [0.09, H * 0.07]
-    return [...back, ...props(at, things, false), screen(at, n, { x: mx, w: 1 - mx * 2, top: my, h: H - my * 2 }), piece(at, n, 1, 1.15), ...props(at, things, true)]
+    return [
+      ...back,
+      ...props(at, things, false),
+      screen(at, n, { x: mx, w: 1 - mx * 2, top: my, h: H - my * 2 }),
+      piece(at, n, 1, 1.15),
+      ...props(at, things, true),
+    ]
   }
 
   /** Name, line and a look at the product: tiles, banners and pictures for links. */
@@ -470,12 +777,32 @@ function build(world: World, kit: StoreKit) {
     const w = strip ? 0.24 : 0.44
     // Without devices the screen is a sheet of its own, a little turned.
     const shown = forbidden
-      ? [screen(view, 1, { x: 0.6, w: 0.3, top: H * 0.13, h: H * 1.1, turn: 7 }), piece(at, 1, 1, 1.3, -0.05, 0.02, { rotation: 7 })]
+      ? [
+          screen(view, 1, { x: 0.6, w: 0.3, top: H * 0.13, h: H * 1.1, turn: 7 }),
+          piece(at, 1, 1, 1.3, -0.05, 0.02, { rotation: 7 }),
+        ]
       : [
-          screen(view, 1, { x: strip ? 0.68 : 0.53, w, top: H * (strip ? 0.14 : 0.13), h: H * (strip ? 1.5 : 0.74), standing: false }),
+          screen(view, 1, {
+            x: strip ? 0.68 : 0.53,
+            w,
+            top: H * (strip ? 0.14 : 0.13),
+            h: H * (strip ? 1.5 : 0.74),
+            standing: false,
+          }),
           ...(strip ? [] : [piece(at, 1, 1, 1.3, -0.03)]),
         ]
-    return [...back, ...props(at, things.filter((p) => !strip || p.x > 0.9), false), ...shown, ...(strip ? [] : front), ...props(at, things, true), ...words]
+    return [
+      ...back,
+      ...props(
+        at,
+        things.filter((p) => !strip || p.x > 0.9),
+        false,
+      ),
+      ...shown,
+      ...(strip ? [] : front),
+      ...props(at, things, true),
+      ...words,
+    ]
   }
   /** Box art, posters and thumbnails: the logo as a thing in the place. */
   function emblem(at: At, words: boolean): Loose[] {
@@ -483,11 +810,28 @@ function build(world: World, kit: StoreKit) {
     const across = at.artifact.size.width < 700 ? 1 : at.wide ? 3 : 1.3
     const view = { ...at, across, k: 1 / across }
     const { back, front } = place(view, world.banner.from + 0.35, at.wide ? 0.05 : 0)
-    const things = at.artifact.size.width < 300 ? [] : (world.props.find((p) => p.length > 1) ?? []).filter((p) => p.x < 0.2 || p.x > 0.8)
+    const things =
+      at.artifact.size.width < 300
+        ? []
+        : (world.props.find((p) => p.length > 1) ?? []).filter((p) => p.x < 0.2 || p.x > 0.8)
     const d = at.wide ? H * 0.42 : words ? 0.34 : 0.5
     const y = at.wide ? H * 0.24 : words ? H * 0.14 : H * 0.2
-    const logo: Loose = { id: 'logo', type: 'logo', x: 0.5 - d / 2, y, w: d, h: d, radius: 0.23, plate: '#ffffff', shadow: true }
-    const name = text(at, 'name', 0.08, y + d + 0.05, 0.84, 0.115 * Math.min(1.35, world.type ?? 1), { ...type, lines: 1, align: 'center' })
+    const logo: Loose = {
+      id: 'logo',
+      type: 'logo',
+      x: 0.5 - d / 2,
+      y,
+      w: d,
+      h: d,
+      radius: 0.23,
+      plate: '#ffffff',
+      shadow: true,
+    }
+    const name = text(at, 'name', 0.08, y + d + 0.05, 0.84, 0.115 * Math.min(1.35, world.type ?? 1), {
+      ...type,
+      lines: 1,
+      align: 'center',
+    })
     return [...back, ...props(at, things, false), logo, ...front, ...props(at, things, true), ...(words ? [name] : [])]
   }
 
@@ -501,8 +845,20 @@ function build(world: World, kit: StoreKit) {
       // Beside its place on a screen a piece is moved in fractions of the picture already.
       const by = type === 'art' ? 1 : at.a
       const numbers = (v: unknown): unknown =>
-        typeof v === 'number' ? round(v) : v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).map(([a, b]) => [a, numbers(b)])) : v
-      return { id: count[name]! > 1 ? `${name}${count[name]}` : name, type, x: round(x), y: round(y * by), w: round(w), ...(h === undefined ? {} : { h: round(h * by) }), ...(numbers(rest) as object) }
+        typeof v === 'number'
+          ? round(v)
+          : v && typeof v === 'object' && !Array.isArray(v)
+            ? Object.fromEntries(Object.entries(v).map(([a, b]) => [a, numbers(b)]))
+            : v
+      return {
+        id: count[name]! > 1 ? `${name}${count[name]}` : name,
+        type,
+        x: round(x),
+        y: round(y * by),
+        w: round(w),
+        ...(h === undefined ? {} : { h: round(h * by) }),
+        ...(numbers(rest) as object),
+      }
     })
     const names = new Set(done.map((l) => l.id))
     if (names.size !== done.length) throw new Error(`${world.id}/${artifact.id}/${id}: two layers have one name`)
@@ -514,22 +870,36 @@ function build(world: World, kit: StoreKit) {
     const quietly = artifact.textPolicy === 'avoid'
     if (artifact.role === 'icon') {
       // Icons of an app are its own. Only a shop's thumbnail is a picture.
-      if (['gumroad', 'product-hunt'].includes(kit.id)) return [scene(artifact, 'thumbnail', 0, emblem(frame(artifact, 0), false))]
+      if (['gumroad', 'product-hunt'].includes(kit.id))
+        return [scene(artifact, 'thumbnail', 0, emblem(frame(artifact, 0), false))]
       const play = kit.id === 'play-store'
-      const layer: Loose = play ? { id: 'logo', type: 'logo', x: 0.14, y: 0.14, w: 0.72, h: 0.72, radius: 0.22 } : { id: 'logo', type: 'logo', x: 0, y: 0, w: 1, h: 1 }
+      const layer: Loose = play
+        ? { id: 'logo', type: 'logo', x: 0.14, y: 0.14, w: 0.72, h: 0.72, radius: 0.22 }
+        : { id: 'logo', type: 'logo', x: 0, y: 0, w: 1, h: 1 }
       const icon = scene(artifact, 'icon', 0, [layer])
       return [play ? { ...icon, ground: 'ground' } : { id: icon.id, layers: icon.layers }]
     }
     if (artifact.role === 'graphic') {
       if (kit.id === 'microsoft-store') return [scene(artifact, artifact.id, 0, emblem(frame(artifact, 0), !quietly))]
-      if (artifact.id === 'post') return [scene(artifact, 'post', 0, tall(frame(artifact, 0), world.tall.find((t) => t !== 'close') ?? 'stand'))]
+      if (artifact.id === 'post')
+        return [scene(artifact, 'post', 0, tall(frame(artifact, 0), world.tall.find((t) => t !== 'close') ?? 'stand'))]
       return [scene(artifact, artifact.id, 0, graphic(frame(artifact, 0)))]
     }
-    const most = Math.min(artifact.count.max ?? 5, artifact.id === 'ipad-13' ? 6 : a > 1.15 && !artifact.id.startsWith('tablet') ? 5 : 8)
+    const most = Math.min(
+      artifact.count.max ?? 5,
+      artifact.id === 'ipad-13' ? 6 : a > 1.15 && !artifact.id.startsWith('tablet') ? 5 : 8,
+    )
     return Array.from({ length: most }, (_, i) => {
       const at = frame(artifact, i)
       if (quietly) return scene(artifact, `s${i + 1}`, i, quiet(at))
-      return scene(artifact, `s${i + 1}`, i, a > 1.15 ? wide(at, world.wide[i % world.wide.length]!) : tall(at, i === most - 1 && most < 8 ? 'finale' : world.tall[i % world.tall.length]!))
+      return scene(
+        artifact,
+        `s${i + 1}`,
+        i,
+        a > 1.15
+          ? wide(at, world.wide[i % world.wide.length]!)
+          : tall(at, i === most - 1 && most < 8 ? 'finale' : world.tall[i % world.tall.length]!),
+      )
     })
   }
 
@@ -543,13 +913,17 @@ function build(world: World, kit: StoreKit) {
   }
 }
 
+const KITS = 'packages/kits/data'
+const stores = readdirSync(KITS)
+  .filter((f) => f.endsWith('.json'))
+  .map((f) => JSON.parse(readFileSync(`${KITS}/${f}`, 'utf8')) as StoreKit)
 let n = 0
 for (const kit of stores)
   for (const world of WORLDS) {
     if ((wanted.length && !wanted.includes(kit.id)) || (only && world.id !== only)) continue
     const folder = `packages/templates/data/${kit.id}`
     mkdirSync(folder, { recursive: true })
-    writeFileSync(`${folder}/${world.id}.json`, `${JSON.stringify(build(world, kit), null, 2)}\n`)
+    writeFileSync(`${folder}/${world.id}.json`, `${JSON.stringify(build(world, kit), null, 1)}\n`)
     n++
   }
 console.log(`${n} templates`)

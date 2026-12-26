@@ -56,7 +56,8 @@ export function LayerOptions({
   onReset(): void
 }) {
   const hex = (c: string) => (c.startsWith('#') ? c : theme[c as 'ground' | 'ink' | 'accent' | 'alt'])
-  const ownColour = layer.type === 'logo' ? layer.plate : layer.type === 'screen' ? undefined : layer.color
+  const ownColour =
+    layer.type === 'logo' ? layer.plate : layer.type === 'text' || layer.type === 'shape' ? layer.color : undefined
   const pose = layer.type === 'screen' || layer.type === 'logo' ? layer.pose : undefined
   const device = deviceOf(layer)
   const angles = anglesFor(!!device && stands(device))

@@ -1,0 +1,2330 @@
+{
+ "id": "loud",
+ "kit": "app-store",
+ "name": "Loud",
+ "order": -21,
+ "theme": {
+  "radius": 0.1,
+  "ground": "#ffd43a",
+  "ink": "#151515",
+  "accent": "#ff5230",
+  "alt": "#2f5bff",
+  "font": "big-shoulders",
+  "shadow": 0.45
+ },
+ "artifacts": {
+  "iphone-large": [
+   {
+    "id": "s1",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.12,
+      "y": 0.3173,
+      "w": 1.16,
+      "slot": "screen.1",
+      "frame": "phone",
+      "device": "iphone-pro",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": -0.05,
+      "y": 0,
+      "w": 1.06,
+      "art": "piece.1",
+      "on": "screen",
+      "shadow": true,
+      "rotation": -2
+     },
+     {
+      "id": "star",
+      "type": "thing",
+      "x": -0.03,
+      "y": 0.7653,
+      "w": 0.34,
+      "thing": "star",
+      "rotation": -12
+     },
+     {
+      "id": "head",
+      "type": "text",
+      "x": 0.075,
+      "y": 0.0598,
+      "w": 0.85,
+      "h": 0.1603,
+      "text": "head.1",
+      "size": 0.182,
+      "lines": 2,
+      "color": "ink",
+      "weight": 900,
+      "upper": true,
+      "leading": 0.92,
+      "align": "left",
+      "mark": {
+       "as": "box",
+       "color": "ink"
+      }
+     },
+     {
+      "id": "sub",
+      "type": "text",
+      "x": 0.075,
+      "y": 0.2271,
+      "w": 0.85,
+      "h": 0.0556,
+      "text": "sub.1",
+      "size": 0.043,
+      "lines": 2,
+      "color": "ink",
+      "weight": 500,
+      "align": "left"
+     }
+    ]
+   },
+   {
+    "id": "s2",
+    "ground": "accent",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.1,
+      "y": 0.315,
+      "w": 0.8,
+      "slot": "screen.2",
+      "frame": "phone",
+      "device": "iphone-pro",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": 0,
+      "y": 0,
+      "w": 1.2,
+      "art": "piece.2",
+      "on": "screen",
+      "shadow": true,
+      "rotation": -2
+     },
+     {
+      "id": "piece2",
+      "type": "art",
+      "x": 0.03,
+      "y": 0,
+      "w": 1.12,
+      "art": "piece.2.2",
+      "on": "screen",
+      "shadow": true
+     },
+     {
+      "id": "ring",
+      "type": "thing",
+      "x": -0.04,
+      "y": 0.7883,
+      "w": 0.32,
+      "thing": "ring"
+     },
+     {
+      "id": "head",
+      "type": "text",
+      "x": 0.075,
+      "y": 0.0598,
+      "w": 0.85,
+      "h": 0.1603,
+      "text": "head.2",
+      "size": 0.182,
+      "lines": 2,
+      "color": "ink",
+      "weight": 900,
+      "upper": true,
+      "leading": 0.92,
+      "align": "left",
+      "mark": {
+       "as": "box",
+       "color": "ink"
+      }
+     },
+     {
+      "id": "sub",
+      "type": "text",
+      "x": 0.075,
+      "y": 0.2271,
+      "w": 0.85,
+      "h": 0.0556,
+      "text": "sub.2",
+      "size": 0.043,
+      "lines": 2,
+      "color": "ink",
+      "weight": 500,
+      "align": "left"
+     }
+    ]
+   },
+   {
+    "id": "s3",
+    "ground": "ink",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.09,
+      "y": 0.7354,
+      "w": 0.82,
+      "slot": "screen.3",
+      "frame": "phone",
+      "anchor": "bottom",
+      "device": "iphone-pro",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": 0,
+      "y": 0,
+      "w": 1.18,
+      "art": "piece.3",
+      "on": "screen",
+      "shadow": true,
+      "rotation": 2
+     },
+     {
+      "id": "bolt",
+      "type": "thing",
+      "x": 0.7,
+      "y": 0.687,
+      "w": 0.32,
+      "thing": "bolt",
+      "rotation": 10
+     },
+     {
+      "id": "head",
+      "type": "text",
+      "x": 0.075,
+      "y": 0.7676,
+      "w": 0.85,
+      "h": 0.1603,
+      "text": "head.3",
+      "size": 0.182,
+      "lines": 2,
+      "color": "ground",
+      "weight": 900,
+      "upper": true,
+      "leading": 0.92,
+      "align": "left",
+      "mark": {
+       "as": "box",
+       "color": "accent"
+      }
+     },
+     {
+      "id": "sub",
+      "type": "text",
+      "x": 0.075,
+      "y": 0.9348,
+      "w": 0.85,
+      "h": 0.0556,
+      "text": "sub.3",
+      "size": 0.043,
+      "lines": 2,
+      "color": "ground",
+      "weight": 500,
+      "align": "left"
+     }
+    ]
+   },
+   {
+    "id": "s4",
+    "ground": "alt",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.1,
+      "y": 0.315,
+      "w": 0.8,
+      "slot": "screen.4",
+      "frame": "phone",
+      "device": "iphone-pro",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": 0,
+      "y": 0,
+      "w": 1.2,
+      "art": "piece.4",
+      "on": "screen",
+      "shadow": true,
+      "rotation": -2
+     },
+     {
+      "id": "piece2",
+      "type": "art",
+      "x": 0.03,
+      "y": 0,
+      "w": 1.12,
+      "art": "piece.4.2",
+      "on": "screen",
+      "shadow": true
+     },
+     {
+      "id": "heart",
+      "type": "thing",
+      "x": 0.73,
+      "y": 0.4845,
+      "w": 0.28,
+      "thing": "heart",
+      "rotation": 12
+     },
+     {
+      "id": "head",
+      "type": "text",
+      "x": 0.075,
+      "y": 0.0598,
+      "w": 0.85,
+      "h": 0.1603,
+      "text": "head.4",
+      "size": 0.182,
+      "lines": 2,
+      "color": "ground",
+      "weight": 900,
+      "upper": true,
+      "leading": 0.92,
+      "align": "left",
+      "mark": {
+       "as": "box",
+       "color": "accent"
+      }
+     },
+     {
+      "id": "sub",
+      "type": "text",
+      "x": 0.075,
+      "y": 0.2271,
+      "w": 0.85,
+      "h": 0.0556,
+      "text": "sub.4",
+      "size": 0.043,
+      "lines": 2,
+      "color": "ground",
+      "weight": 500,
+      "align": "left"
+     }
+    ]
+   },
+   {
+    "id": "s5",
+    "layers": [
+     {
+      "id": "cube",
+      "type": "thing",
+      "x": -0.01,
+      "y": 0.6732,
+      "w": 0.42,
+      "thing": "cube"
+     },
+     {
+      "id": "ball",
+      "type": "thing",
+      "x": 0.73,
+      "y": 0.8021,
+      "w": 0.26,
+      "thing": "ball"
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.2231,
+      "y": 0.9448,
+      "w": 0.5538,
+      "slot": "screen.5",
+      "frame": "phone",
+      "anchor": "bottom",
+      "device": "iphone-pro",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
+     },
+     {
+      "id": "head",
+      "type": "text",
+      "x": 0.075,
+      "y": 0.0598,
+      "w": 0.85,
+      "h": 0.3414,
+      "text": "head.5",
+      "size": 0.2584,
+      "lines": 3,
+      "color": "ink",
+      "weight": 900,
+      "upper": true,
+      "leading": 0.92,
+      "align": "left",
+      "mark": {
+       "as": "box",
+       "color": "ink"
+      }
+     }
+    ]
+   },
+   {
+    "id": "s6",
+    "ground": "accent",
+    "layers": [
+     {
+      "id": "screen2",
+      "type": "screen",
+      "x": 0.45,
+      "y": 0.2477,
+      "w": 0.58,
+      "slot": "screen.5",
+      "frame": "phone",
+      "device": "iphone-pro",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.03,
+      "y": 0.3858,
+      "w": 0.66,
+      "slot": "screen.6",
+      "frame": "phone",
+      "device": "iphone-pro",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": 0.03,
+      "y": 0,
+      "w": 1.08,
+      "art": "piece.6",
+      "on": "screen",
+      "shadow": true
+     },
+     {
+      "id": "spring",
+      "type": "thing",
+      "x": 0.71,
+      "y": 0.8021,
+      "w": 0.34,
+      "thing": "spring"
+     },
+     {
+      "id": "head",
+      "type": "text",
+      "x": 0.075,
+      "y": 0.0598,
+      "w": 0.85,
+      "h": 0.1603,
+      "text": "head.6",
+      "size": 0.182,
+      "lines": 2,
+      "color": "ink",
+      "weight": 900,
+      "upper": true,
+      "leading": 0.92,
+      "align": "left",
+      "mark": {
+       "as": "box",
+       "color": "ink"
+      }
+     }
+    ]
+   },
+   {
+    "id": "s7",
+    "ground": "ink",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.09,
+      "y": 0.7354,
+      "w": 0.82,
+      "slot": "screen.7",
+      "frame": "phone",
+      "anchor": "bottom",
+      "device": "iphone-pro",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": 0,
+      "y": 0,
+      "w": 1.18,
+      "art": "piece.7",
+      "on": "screen",
+      "shadow": true,
+      "rotation": 2
+     },
+     {
+      "id": "star",
+      "type": "thing",
+      "x": -0.01,
+      "y": 0.6916,
+      "w": 0.3,
+      "thing": "star",
+      "rotation": -10
+     },
+     {
+      "id": "head",
+      "type": "text",
+      "x": 0.075,
+      "y": 0.7676,
+      "w": 0.85,
+      "h": 0.1603,
+      "text": "head.7",
+      "size": 0.182,
+      "lines": 2,
+      "color": "ground",
+      "weight": 900,
+      "upper": true,
+      "leading": 0.92,
+      "align": "left",
+      "mark": {
+       "as": "box",
+       "color": "accent"
+      }
+     },
+     {
+      "id": "sub",
+      "type": "text",
+      "x": 0.075,
+      "y": 0.9348,
+      "w": 0.85,
+      "h": 0.0556,
+      "text": "sub.7",
+      "size": 0.043,
+      "lines": 2,
+      "color": "ground",
+      "weight": 500,
+      "align": "left"
+     }
+    ]
+   },
+   {
+    "id": "s8",
+    "ground": "alt",
+    "layers": [
+     {
+      "id": "star",
+      "type": "thing",
+      "x": 0.74,
+      "y": 0.6364,
+      "w": 0.26,
+      "thing": "star"
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.12,
+      "y": 0.3289,
+      "w": 0.76,
+      "slot": "screen.8",
+      "frame": "phone",
+      "device": "iphone-pro",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
+     },
+     {
+      "id": "heart",
+      "type": "thing",
+      "x": -0.01,
+      "y": 0.7469,
+      "w": 0.3,
+      "thing": "heart",
+      "rotation": -12
+     },
+     {
+      "id": "logo",
+      "type": "logo",
+      "x": 0.4,
+      "y": 0.069,
+      "w": 0.2,
+      "h": 0.0921,
+      "radius": 0.23,
+      "plate": "#ffffff",
+      "shadow": true
+     },
+     {
+      "id": "name",
+      "type": "text",
+      "x": 0.08,
+      "y": 0.1795,
+      "w": 0.84,
+      "h": 0.0716,
+      "text": "name",
+      "size": 0.1625,
+      "lines": 1,
+      "color": "ground",
+      "weight": 900,
+      "upper": true,
+      "leading": 0.92,
+      "align": "center"
+     },
+     {
+      "id": "tagline",
+      "type": "text",
+      "x": 0.12,
+      "y": 0.2557,
+      "w": 0.76,
+      "h": 0.0594,
+      "text": "tagline",
+      "size": 0.046,
+      "lines": 2,
+      "color": "ground",
+      "weight": 500,
+      "align": "center"
+     }
+    ]
+   }
+  ],
+  "iphone-medium": [
+   {
+    "id": "s1",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.12,
+      "y": 0.3171,
+      "w": 1.16,
+      "slot": "screen.1",
+      "frame": "phone",
+      "device": "iphone-pro",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": -0.05,
+      "y": 0,
+      "w": 1.06,
+      "art": "piece.1",
+      "on": "screen",
+      "shadow": true,
+      "rotation": -2
+     },
+     {
+      "id": "star",
+      "type": "thing",
+      "x": -0.03,
+      "y": 0.7654,
+      "w": 0.34,
+      "thing": "star",
+      "rotation": -12
+     },
+     {
+      "id": "head",
+      "type": "text",
+      "x": 0.075,
+      "y": 0.0598,
+      "w": 0.85,
+      "h": 0.1602,
+      "text": "head.1",
+      "size": 0.182,
+      "lines": 2,
+      "color": "ink",
+      "weight": 900,
+      "upper": true,
+      "leading": 0.92,
+      "align": "left",
+      "mark": {
+       "as": "box",
+       "color": "ink"
+      }
+     },
+     {
+      "id": "sub",
+      "type": "text",
+      "x": 0.075,
+      "y": 0.2269,
+      "w": 0.85,
+      "h": 0.0555,
+      "text": "sub.1",
+      "size": 0.043,
+      "lines": 2,
+      "color": "ink",
+      "weight": 500,
+      "align": "left"
+     }
+    ]
+   },
+   {
+    "id": "s2",
+    "ground": "accent",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.1,
+      "y": 0.3148,
+      "w": 0.8,
+      "slot": "screen.2",
+      "frame": "phone",
+      "device": "iphone-pro",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": 0,
+      "y": 0,
+      "w": 1.2,
+      "art": "piece.2",
+      "on": "screen",
+      "shadow": true,
+      "rotation": -2
+     },
+     {
+      "id": "piece2",
+      "type": "art",
+      "x": 0.03,
+      "y": 0,
+      "w": 1.12,
+      "art": "piece.2.2",
+      "on": "screen",
+      "shadow": true
+     },
+     {
+      "id": "ring",
+      "type": "thing",
+      "x": -0.04,
+      "y": 0.7884,
+      "w": 0.32,
+      "thing": "ring"
+     },
+     {
+      "id": "head",
+      "type": "text",
+      "x": 0.075,
+      "y": 0.0598,
+      "w": 0.85,
+      "h": 0.1602,
+      "text": "head.2",
+      "size": 0.182,
+      "lines": 2,
+      "color": "ink",
+      "weight": 900,
+      "upper": true,
+      "leading": 0.92,
+      "align": "left",
+      "mark": {
+       "as": "box",
+       "color": "ink"
+      }
+     },
+     {
+      "id": "sub",
+      "type": "text",
+      "x": 0.075,
+      "y": 0.2269,
+      "w": 0.85,
+      "h": 0.0555,
+      "text": "sub.2",
+      "size": 0.043,
+      "lines": 2,
+      "color": "ink",
+      "weight": 500,
+      "align": "left"
+     }
+    ]
+   },
+   {
+    "id": "s3",
+    "ground": "ink",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.09,
+      "y": 0.7356,
+      "w": 0.82,
+      "slot": "screen.3",
+      "frame": "phone",
+      "anchor": "bottom",
+      "device": "iphone-pro",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": 0,
+      "y": 0,
+      "w": 1.18,
+      "art": "piece.3",
+      "on": "screen",
+      "shadow": true,
+      "rotation": 2
+     },
+     {
+      "id": "bolt",
+      "type": "thing",
+      "x": 0.7,
+      "y": 0.6872,
+      "w": 0.32,
+      "thing": "bolt",
+      "rotation": 10
+     },
+     {
+      "id": "head",
+      "type": "text",
+      "x": 0.075,
+      "y": 0.7678,
+      "w": 0.85,
+      "h": 0.1602,
+      "text": "head.3",
+      "size": 0.182,
+      "lines": 2,
+      "color": "ground",
+      "weight": 900,
+      "upper": true,
+      "leading": 0.92,
+      "align": "left",
+      "mark": {
+       "as": "box",
+       "color": "accent"
+      }
+     },
+     {
+      "id": "sub",
+      "type": "text",
+      "x": 0.075,
+      "y": 0.9349,
+      "w": 0.85,
+      "h": 0.0555,
+      "text": "sub.3",
+      "size": 0.043,
+      "lines": 2,
+      "color": "ground",
+      "weight": 500,
+      "align": "left"
+     }
+    ]
+   },
+   {
+    "id": "s4",
+    "ground": "alt",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.1,
+      "y": 0.3148,
+      "w": 0.8,
+      "slot": "screen.4",
+      "frame": "phone",
+      "device": "iphone-pro",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": 0,
+      "y": 0,
+      "w": 1.2,
+      "art": "piece.4",
+      "on": "screen",
+      "shadow": true,
+      "rotation": -2
+     },
+     {
+      "id": "piece2",
+      "type": "art",
+      "x": 0.03,
+      "y": 0,
+      "w": 1.12,
+      "art": "piece.4.2",
+      "on": "screen",
+      "shadow": true
+     },
+     {
+      "id": "heart",
+      "type": "thing",
+      "x": 0.73,
+      "y": 0.4849,
+      "w": 0.28,
+      "thing": "heart",
+      "rotation": 12
+     },
+     {
+      "id": "head",
+      "type": "text",
+      "x": 0.075,
+      "y": 0.0598,
+      "w": 0.85,
+      "h": 0.1602,
+      "text": "head.4",
+      "size": 0.182,
+      "lines": 2,
+      "color": "ground",
+      "weight": 900,
+      "upper": true,
+      "leading": 0.92,
+      "align": "left",
+      "mark": {
+       "as": "box",
+       "color": "accent"
+      }
+     },
+     {
+      "id": "sub",
+      "type": "text",
+      "x": 0.075,
+      "y": 0.2269,
+      "w": 0.85,
+      "h": 0.0555,
+      "text": "sub.4",
+      "size": 0.043,
+      "lines": 2,
+      "color": "ground",
+      "weight": 500,
+      "align": "left"
+     }
+    ]
+   },
+   {
+    "id": "s5",
+    "layers": [
+     {
+      "id": "cube",
+      "type": "thing",
+      "x": -0.01,
+      "y": 0.6734,
+      "w": 0.42,
+      "thing": "cube"
+     },
+     {
+      "id": "ball",
+      "type": "thing",
+      "x": 0.73,
+      "y": 0.8022,
+      "w": 0.26,
+      "thing": "ball"
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.2227,
+      "y": 0.9448,
+      "w": 0.5545,
+      "slot": "screen.5",
+      "frame": "phone",
+      "anchor": "bottom",
+      "device": "iphone-pro",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
+     },
+     {
+      "id": "head",
+      "type": "text",
+      "x": 0.075,
+      "y": 0.0598,
+      "w": 0.85,
+      "h": 0.3412,
+      "text": "head.5",
+      "size": 0.2584,
+      "lines": 3,
+      "color": "ink",
+      "weight": 900,
+      "upper": true,
+      "leading": 0.92,
+      "align": "left",
+      "mark": {
+       "as": "box",
+       "color": "ink"
+      }
+     }
+    ]
+   },
+   {
+    "id": "s6",
+    "ground": "accent",
+    "layers": [
+     {
+      "id": "screen2",
+      "type": "screen",
+      "x": 0.45,
+      "y": 0.2476,
+      "w": 0.58,
+      "slot": "screen.5",
+      "frame": "phone",
+      "device": "iphone-pro",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.03,
+      "y": 0.3856,
+      "w": 0.66,
+      "slot": "screen.6",
+      "frame": "phone",
+      "device": "iphone-pro",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": 0.03,
+      "y": 0,
+      "w": 1.08,
+      "art": "piece.6",
+      "on": "screen",
+      "shadow": true
+     },
+     {
+      "id": "spring",
+      "type": "thing",
+      "x": 0.71,
+      "y": 0.8022,
+      "w": 0.34,
+      "thing": "spring"
+     },
+     {
+      "id": "head",
+      "type": "text",
+      "x": 0.075,
+      "y": 0.0598,
+      "w": 0.85,
+      "h": 0.1602,
+      "text": "head.6",
+      "size": 0.182,
+      "lines": 2,
+      "color": "ink",
+      "weight": 900,
+      "upper": true,
+      "leading": 0.92,
+      "align": "left",
+      "mark": {
+       "as": "box",
+       "color": "ink"
+      }
+     }
+    ]
+   },
+   {
+    "id": "s7",
+    "ground": "ink",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.09,
+      "y": 0.7356,
+      "w": 0.82,
+      "slot": "screen.7",
+      "frame": "phone",
+      "anchor": "bottom",
+      "device": "iphone-pro",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": 0,
+      "y": 0,
+      "w": 1.18,
+      "art": "piece.7",
+      "on": "screen",
+      "shadow": true,
+      "rotation": 2
+     },
+     {
+      "id": "star",
+      "type": "thing",
+      "x": -0.01,
+      "y": 0.6918,
+      "w": 0.3,
+      "thing": "star",
+      "rotation": -10
+     },
+     {
+      "id": "head",
+      "type": "text",
+      "x": 0.075,
+      "y": 0.7678,
+      "w": 0.85,
+      "h": 0.1602,
+      "text": "head.7",
+      "size": 0.182,
+      "lines": 2,
+      "color": "ground",
+      "weight": 900,
+      "upper": true,
+      "leading": 0.92,
+      "align": "left",
+      "mark": {
+       "as": "box",
+       "color": "accent"
+      }
+     },
+     {
+      "id": "sub",
+      "type": "text",
+      "x": 0.075,
+      "y": 0.9349,
+      "w": 0.85,
+      "h": 0.0555,
+      "text": "sub.7",
+      "size": 0.043,
+      "lines": 2,
+      "color": "ground",
+      "weight": 500,
+      "align": "left"
+     }
+    ]
+   },
+   {
+    "id": "s8",
+    "ground": "alt",
+    "layers": [
+     {
+      "id": "star",
+      "type": "thing",
+      "x": 0.74,
+      "y": 0.6366,
+      "w": 0.26,
+      "thing": "star"
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.12,
+      "y": 0.3287,
+      "w": 0.76,
+      "slot": "screen.8",
+      "frame": "phone",
+      "device": "iphone-pro",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
+     },
+     {
+      "id": "heart",
+      "type": "thing",
+      "x": -0.01,
+      "y": 0.747,
+      "w": 0.3,
+      "thing": "heart",
+      "rotation": -12
+     },
+     {
+      "id": "logo",
+      "type": "logo",
+      "x": 0.4,
+      "y": 0.069,
+      "w": 0.2,
+      "h": 0.092,
+      "radius": 0.23,
+      "plate": "#ffffff",
+      "shadow": true
+     },
+     {
+      "id": "name",
+      "type": "text",
+      "x": 0.08,
+      "y": 0.1794,
+      "w": 0.84,
+      "h": 0.0715,
+      "text": "name",
+      "size": 0.1625,
+      "lines": 1,
+      "color": "ground",
+      "weight": 900,
+      "upper": true,
+      "leading": 0.92,
+      "align": "center"
+     },
+     {
+      "id": "tagline",
+      "type": "text",
+      "x": 0.12,
+      "y": 0.2555,
+      "w": 0.76,
+      "h": 0.0594,
+      "text": "tagline",
+      "size": 0.046,
+      "lines": 2,
+      "color": "ground",
+      "weight": 500,
+      "align": "center"
+     }
+    ]
+   }
+  ],
+  "ipad-13": [
+   {
+    "id": "s1",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.12,
+      "y": 0.3096,
+      "w": 0.98,
+      "slot": "screen.1",
+      "frame": "phone",
+      "device": "ipad",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": -0.05,
+      "y": 0,
+      "w": 1.06,
+      "art": "piece.1",
+      "on": "screen",
+      "shadow": true,
+      "rotation": -2
+     },
+     {
+      "id": "star",
+      "type": "thing",
+      "x": -0.03,
+      "y": 0.6175,
+      "w": 0.34,
+      "thing": "star",
+      "rotation": -12
+     },
+     {
+      "id": "head",
+      "type": "text",
+      "x": 0.075,
+      "y": 0.0638,
+      "w": 0.85,
+      "h": 0.1859,
+      "text": "head.1",
+      "size": 0.1295,
+      "lines": 2,
+      "color": "ink",
+      "weight": 900,
+      "upper": true,
+      "leading": 0.92,
+      "align": "left",
+      "mark": {
+       "as": "box",
+       "color": "ink"
+      }
+     }
+    ]
+   },
+   {
+    "id": "s2",
+    "ground": "accent",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.11,
+      "y": 0.3059,
+      "w": 0.78,
+      "slot": "screen.2",
+      "frame": "phone",
+      "device": "ipad",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": 0,
+      "y": 0,
+      "w": 1.2,
+      "art": "piece.2",
+      "on": "screen",
+      "shadow": true,
+      "rotation": -2
+     },
+     {
+      "id": "piece2",
+      "type": "art",
+      "x": 0.03,
+      "y": 0,
+      "w": 1.12,
+      "art": "piece.2.2",
+      "on": "screen",
+      "shadow": true
+     },
+     {
+      "id": "ring",
+      "type": "thing",
+      "x": -0.04,
+      "y": 0.655,
+      "w": 0.32,
+      "thing": "ring"
+     },
+     {
+      "id": "head",
+      "type": "text",
+      "x": 0.075,
+      "y": 0.0638,
+      "w": 0.85,
+      "h": 0.1859,
+      "text": "head.2",
+      "size": 0.1295,
+      "lines": 2,
+      "color": "ink",
+      "weight": 900,
+      "upper": true,
+      "leading": 0.92,
+      "align": "left",
+      "mark": {
+       "as": "box",
+       "color": "ink"
+      }
+     }
+    ]
+   },
+   {
+    "id": "s3",
+    "ground": "ink",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.15,
+      "y": 0.6413,
+      "w": 0.7,
+      "slot": "screen.3",
+      "frame": "phone",
+      "anchor": "bottom",
+      "device": "ipad",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": 0,
+      "y": 0,
+      "w": 1.18,
+      "art": "piece.3",
+      "on": "screen",
+      "shadow": true,
+      "rotation": 2
+     },
+     {
+      "id": "bolt",
+      "type": "thing",
+      "x": 0.7,
+      "y": 0.49,
+      "w": 0.32,
+      "thing": "bolt",
+      "rotation": 10
+     },
+     {
+      "id": "head",
+      "type": "text",
+      "x": 0.075,
+      "y": 0.6938,
+      "w": 0.85,
+      "h": 0.1859,
+      "text": "head.3",
+      "size": 0.1295,
+      "lines": 2,
+      "color": "ground",
+      "weight": 900,
+      "upper": true,
+      "leading": 0.92,
+      "align": "left",
+      "mark": {
+       "as": "box",
+       "color": "accent"
+      }
+     }
+    ]
+   },
+   {
+    "id": "s4",
+    "ground": "alt",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.11,
+      "y": 0.3059,
+      "w": 0.78,
+      "slot": "screen.4",
+      "frame": "phone",
+      "device": "ipad",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": 0,
+      "y": 0,
+      "w": 1.2,
+      "art": "piece.4",
+      "on": "screen",
+      "shadow": true,
+      "rotation": -2
+     },
+     {
+      "id": "piece2",
+      "type": "art",
+      "x": 0.03,
+      "y": 0,
+      "w": 1.12,
+      "art": "piece.4.2",
+      "on": "screen",
+      "shadow": true
+     },
+     {
+      "id": "heart",
+      "type": "thing",
+      "x": 0.73,
+      "y": 0.16,
+      "w": 0.28,
+      "thing": "heart",
+      "rotation": 12
+     },
+     {
+      "id": "head",
+      "type": "text",
+      "x": 0.075,
+      "y": 0.0638,
+      "w": 0.85,
+      "h": 0.1859,
+      "text": "head.4",
+      "size": 0.1295,
+      "lines": 2,
+      "color": "ground",
+      "weight": 900,
+      "upper": true,
+      "leading": 0.92,
+      "align": "left",
+      "mark": {
+       "as": "box",
+       "color": "accent"
+      }
+     }
+    ]
+   },
+   {
+    "id": "s5",
+    "layers": [
+     {
+      "id": "cube",
+      "type": "thing",
+      "x": -0.01,
+      "y": 0.4675,
+      "w": 0.42,
+      "thing": "cube"
+     },
+     {
+      "id": "ball",
+      "type": "thing",
+      "x": 0.73,
+      "y": 0.6775,
+      "w": 0.26,
+      "thing": "ball"
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.2638,
+      "y": 0.91,
+      "w": 0.4725,
+      "slot": "screen.5",
+      "frame": "phone",
+      "anchor": "bottom",
+      "device": "ipad",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
+     },
+     {
+      "id": "head",
+      "type": "text",
+      "x": 0.075,
+      "y": 0.0638,
+      "w": 0.85,
+      "h": 0.3485,
+      "text": "head.5",
+      "size": 0.1619,
+      "lines": 3,
+      "color": "ink",
+      "weight": 900,
+      "upper": true,
+      "leading": 0.92,
+      "align": "left",
+      "mark": {
+       "as": "box",
+       "color": "ink"
+      }
+     }
+    ]
+   },
+   {
+    "id": "s6",
+    "ground": "accent",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.15,
+      "y": 0.3993,
+      "w": 0.7,
+      "slot": "screen.6",
+      "frame": "phone",
+      "device": "ipad",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
+     },
+     {
+      "id": "spring",
+      "type": "thing",
+      "x": 0.71,
+      "y": 0.6775,
+      "w": 0.34,
+      "thing": "spring"
+     },
+     {
+      "id": "logo",
+      "type": "logo",
+      "x": 0.43,
+      "y": 0.0788,
+      "w": 0.14,
+      "h": 0.105,
+      "radius": 0.23,
+      "plate": "#ffffff",
+      "shadow": true
+     },
+     {
+      "id": "name",
+      "type": "text",
+      "x": 0.08,
+      "y": 0.2138,
+      "w": 0.84,
+      "h": 0.084,
+      "text": "name",
+      "size": 0.117,
+      "lines": 1,
+      "color": "ink",
+      "weight": 900,
+      "upper": true,
+      "leading": 0.92,
+      "align": "center"
+     },
+     {
+      "id": "tagline",
+      "type": "text",
+      "x": 0.12,
+      "y": 0.3052,
+      "w": 0.76,
+      "h": 0.0716,
+      "text": "tagline",
+      "size": 0.034,
+      "lines": 2,
+      "color": "ink",
+      "weight": 500,
+      "align": "center"
+     }
+    ]
+   }
+  ],
+  "duo-outer": [
+   {
+    "id": "s1",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.12,
+      "y": 0.2837,
+      "w": 0.98,
+      "slot": "screen.1",
+      "frame": "phone",
+      "device": "iphone-duo",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": -0.05,
+      "y": 0,
+      "w": 1.06,
+      "art": "piece.1",
+      "on": "screen",
+      "shadow": true,
+      "rotation": -2
+     },
+     {
+      "id": "star",
+      "type": "thing",
+      "x": -0.03,
+      "y": 0.6495,
+      "w": 0.34,
+      "thing": "star",
+      "rotation": -12
+     },
+     {
+      "id": "head",
+      "type": "text",
+      "x": 0.075,
+      "y": 0.0584,
+      "w": 0.85,
+      "h": 0.1703,
+      "text": "head.1",
+      "size": 0.1295,
+      "lines": 2,
+      "color": "ink",
+      "weight": 900,
+      "upper": true,
+      "leading": 0.92,
+      "align": "left",
+      "mark": {
+       "as": "box",
+       "color": "ink"
+      }
+     }
+    ]
+   },
+   {
+    "id": "s2",
+    "ground": "accent",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.11,
+      "y": 0.2803,
+      "w": 0.78,
+      "slot": "screen.2",
+      "frame": "phone",
+      "device": "iphone-duo",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": 0,
+      "y": 0,
+      "w": 1.2,
+      "art": "piece.2",
+      "on": "screen",
+      "shadow": true,
+      "rotation": -2
+     },
+     {
+      "id": "piece2",
+      "type": "art",
+      "x": 0.03,
+      "y": 0,
+      "w": 1.12,
+      "art": "piece.2.2",
+      "on": "screen",
+      "shadow": true
+     },
+     {
+      "id": "ring",
+      "type": "thing",
+      "x": -0.04,
+      "y": 0.6838,
+      "w": 0.32,
+      "thing": "ring"
+     },
+     {
+      "id": "head",
+      "type": "text",
+      "x": 0.075,
+      "y": 0.0584,
+      "w": 0.85,
+      "h": 0.1703,
+      "text": "head.2",
+      "size": 0.1295,
+      "lines": 2,
+      "color": "ink",
+      "weight": 900,
+      "upper": true,
+      "leading": 0.92,
+      "align": "left",
+      "mark": {
+       "as": "box",
+       "color": "ink"
+      }
+     }
+    ]
+   },
+   {
+    "id": "s3",
+    "ground": "ink",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.15,
+      "y": 0.6713,
+      "w": 0.7,
+      "slot": "screen.3",
+      "frame": "phone",
+      "anchor": "bottom",
+      "device": "iphone-duo",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": 0,
+      "y": 0,
+      "w": 1.18,
+      "art": "piece.3",
+      "on": "screen",
+      "shadow": true,
+      "rotation": 2
+     },
+     {
+      "id": "bolt",
+      "type": "thing",
+      "x": 0.7,
+      "y": 0.5326,
+      "w": 0.32,
+      "thing": "bolt",
+      "rotation": 10
+     },
+     {
+      "id": "head",
+      "type": "text",
+      "x": 0.075,
+      "y": 0.7194,
+      "w": 0.85,
+      "h": 0.1703,
+      "text": "head.3",
+      "size": 0.1295,
+      "lines": 2,
+      "color": "ground",
+      "weight": 900,
+      "upper": true,
+      "leading": 0.92,
+      "align": "left",
+      "mark": {
+       "as": "box",
+       "color": "accent"
+      }
+     }
+    ]
+   },
+   {
+    "id": "s4",
+    "ground": "alt",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.11,
+      "y": 0.2803,
+      "w": 0.78,
+      "slot": "screen.4",
+      "frame": "phone",
+      "device": "iphone-duo",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": 0,
+      "y": 0,
+      "w": 1.2,
+      "art": "piece.4",
+      "on": "screen",
+      "shadow": true,
+      "rotation": -2
+     },
+     {
+      "id": "piece2",
+      "type": "art",
+      "x": 0.03,
+      "y": 0,
+      "w": 1.12,
+      "art": "piece.4.2",
+      "on": "screen",
+      "shadow": true
+     },
+     {
+      "id": "heart",
+      "type": "thing",
+      "x": 0.73,
+      "y": 0.2302,
+      "w": 0.28,
+      "thing": "heart",
+      "rotation": 12
+     },
+     {
+      "id": "head",
+      "type": "text",
+      "x": 0.075,
+      "y": 0.0584,
+      "w": 0.85,
+      "h": 0.1703,
+      "text": "head.4",
+      "size": 0.1295,
+      "lines": 2,
+      "color": "ground",
+      "weight": 900,
+      "upper": true,
+      "leading": 0.92,
+      "align": "left",
+      "mark": {
+       "as": "box",
+       "color": "accent"
+      }
+     }
+    ]
+   },
+   {
+    "id": "s5",
+    "layers": [
+     {
+      "id": "cube",
+      "type": "thing",
+      "x": -0.01,
+      "y": 0.512,
+      "w": 0.42,
+      "thing": "cube"
+     },
+     {
+      "id": "ball",
+      "type": "thing",
+      "x": 0.73,
+      "y": 0.7045,
+      "w": 0.26,
+      "thing": "ball"
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.15,
+      "y": 0.3659,
+      "w": 0.7,
+      "slot": "screen.5",
+      "frame": "phone",
+      "device": "iphone-duo",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
+     },
+     {
+      "id": "logo",
+      "type": "logo",
+      "x": 0.43,
+      "y": 0.0722,
+      "w": 0.14,
+      "h": 0.0962,
+      "radius": 0.23,
+      "plate": "#ffffff",
+      "shadow": true
+     },
+     {
+      "id": "name",
+      "type": "text",
+      "x": 0.08,
+      "y": 0.1959,
+      "w": 0.84,
+      "h": 0.0769,
+      "text": "name",
+      "size": 0.117,
+      "lines": 1,
+      "color": "ink",
+      "weight": 900,
+      "upper": true,
+      "leading": 0.92,
+      "align": "center"
+     },
+     {
+      "id": "tagline",
+      "type": "text",
+      "x": 0.12,
+      "y": 0.2797,
+      "w": 0.76,
+      "h": 0.0656,
+      "text": "tagline",
+      "size": 0.034,
+      "lines": 2,
+      "color": "ink",
+      "weight": 500,
+      "align": "center"
+     }
+    ]
+   }
+  ],
+  "duo-inner": [
+   {
+    "id": "s1",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.42,
+      "y": 0.936,
+      "w": 0.62,
+      "slot": "screen.1",
+      "frame": "phone",
+      "anchor": "bottom",
+      "device": "iphone-duo-open",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": -0.03,
+      "y": 0,
+      "w": 1.35,
+      "art": "piece.1",
+      "on": "screen",
+      "shadow": true
+     },
+     {
+      "id": "star",
+      "type": "thing",
+      "x": 0.8445,
+      "y": 0.01,
+      "w": 0.211,
+      "thing": "star",
+      "rotation": 12
+     },
+     {
+      "id": "head",
+      "type": "text",
+      "x": 0.055,
+      "y": 0.2397,
+      "w": 0.32,
+      "h": 0.3713,
+      "text": "head.1",
+      "size": 0.091,
+      "lines": 3,
+      "color": "ink",
+      "weight": 900,
+      "upper": true,
+      "leading": 0.92,
+      "align": "left",
+      "mark": {
+       "as": "box",
+       "color": "ink"
+      }
+     },
+     {
+      "id": "sub",
+      "type": "text",
+      "x": 0.055,
+      "y": 0.6218,
+      "w": 0.32,
+      "h": 0.0858,
+      "text": "sub.1",
+      "size": 0.0215,
+      "lines": 2,
+      "color": "ink",
+      "weight": 500,
+      "align": "left"
+     }
+    ]
+   },
+   {
+    "id": "s2",
+    "ground": "accent",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.13,
+      "y": 0.3307,
+      "w": 0.92,
+      "h": 0.9285,
+      "slot": "screen.2",
+      "frame": "phone",
+      "device": "iphone-duo-open",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": -0.04,
+      "y": 0,
+      "w": 1.5,
+      "art": "piece.2",
+      "on": "screen",
+      "shadow": true
+     },
+     {
+      "id": "head",
+      "type": "text",
+      "x": 0.055,
+      "y": 0.0711,
+      "w": 0.62,
+      "h": 0.1238,
+      "text": "head.2",
+      "size": 0.091,
+      "lines": 1,
+      "color": "ink",
+      "weight": 900,
+      "upper": true,
+      "leading": 0.92,
+      "align": "left",
+      "mark": {
+       "as": "box",
+       "color": "ink"
+      }
+     },
+     {
+      "id": "sub",
+      "type": "text",
+      "x": 0.055,
+      "y": 0.2055,
+      "w": 0.62,
+      "h": 0.0858,
+      "text": "sub.2",
+      "size": 0.0215,
+      "lines": 2,
+      "color": "ink",
+      "weight": 500,
+      "align": "left"
+     }
+    ]
+   },
+   {
+    "id": "s3",
+    "ground": "ink",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": -0.04,
+      "y": 0.936,
+      "w": 0.62,
+      "slot": "screen.3",
+      "frame": "phone",
+      "anchor": "bottom",
+      "device": "iphone-duo-open",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": 0.03,
+      "y": 0,
+      "w": 1.35,
+      "art": "piece.3",
+      "on": "screen",
+      "shadow": true
+     },
+     {
+      "id": "bolt",
+      "type": "thing",
+      "x": -0.0455,
+      "y": 0.05,
+      "w": 0.211,
+      "thing": "bolt",
+      "rotation": -10
+     },
+     {
+      "id": "head",
+      "type": "text",
+      "x": 0.625,
+      "y": 0.2397,
+      "w": 0.32,
+      "h": 0.3713,
+      "text": "head.3",
+      "size": 0.091,
+      "lines": 3,
+      "color": "ground",
+      "weight": 900,
+      "upper": true,
+      "leading": 0.92,
+      "align": "left",
+      "mark": {
+       "as": "box",
+       "color": "accent"
+      }
+     },
+     {
+      "id": "sub",
+      "type": "text",
+      "x": 0.625,
+      "y": 0.6218,
+      "w": 0.32,
+      "h": 0.0858,
+      "text": "sub.3",
+      "size": 0.0215,
+      "lines": 2,
+      "color": "ground",
+      "weight": 500,
+      "align": "left"
+     }
+    ]
+   },
+   {
+    "id": "s4",
+    "ground": "alt",
+    "layers": [
+     {
+      "id": "screen2",
+      "type": "screen",
+      "x": 0.44,
+      "y": 0.2588,
+      "w": 0.52,
+      "slot": "screen.3",
+      "frame": "phone",
+      "device": "iphone-duo-open",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.05,
+      "y": 0.3654,
+      "w": 0.52,
+      "slot": "screen.4",
+      "frame": "phone",
+      "device": "iphone-duo-open",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": 0.02,
+      "y": 0,
+      "w": 1.4,
+      "art": "piece.4",
+      "on": "screen",
+      "shadow": true
+     },
+     {
+      "id": "ring",
+      "type": "thing",
+      "x": 0.3945,
+      "y": 0.69,
+      "w": 0.211,
+      "thing": "ring"
+     },
+     {
+      "id": "head",
+      "type": "text",
+      "x": 0.1,
+      "y": 0.0711,
+      "w": 0.8,
+      "h": 0.1238,
+      "text": "head.4",
+      "size": 0.091,
+      "lines": 1,
+      "color": "ground",
+      "weight": 900,
+      "upper": true,
+      "leading": 0.92,
+      "align": "center",
+      "mark": {
+       "as": "box",
+       "color": "accent"
+      }
+     }
+    ]
+   },
+   {
+    "id": "s5",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.42,
+      "y": 0.936,
+      "w": 0.62,
+      "slot": "screen.5",
+      "frame": "phone",
+      "anchor": "bottom",
+      "device": "iphone-duo-open",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": -0.03,
+      "y": 0,
+      "w": 1.35,
+      "art": "piece.5",
+      "on": "screen",
+      "shadow": true
+     },
+     {
+      "id": "heart",
+      "type": "thing",
+      "x": 0.8515,
+      "y": 0.06,
+      "w": 0.197,
+      "thing": "heart",
+      "rotation": 12
+     },
+     {
+      "id": "head",
+      "type": "text",
+      "x": 0.055,
+      "y": 0.2397,
+      "w": 0.32,
+      "h": 0.3713,
+      "text": "head.5",
+      "size": 0.091,
+      "lines": 3,
+      "color": "ink",
+      "weight": 900,
+      "upper": true,
+      "leading": 0.92,
+      "align": "left",
+      "mark": {
+       "as": "box",
+       "color": "ink"
+      }
+     },
+     {
+      "id": "sub",
+      "type": "text",
+      "x": 0.055,
+      "y": 0.6218,
+      "w": 0.32,
+      "h": 0.0858,
+      "text": "sub.5",
+      "size": 0.0215,
+      "lines": 2,
+      "color": "ink",
+      "weight": 500,
+      "align": "left"
+     }
+    ]
+   }
+  ]
+ }
+}

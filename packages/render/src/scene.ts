@@ -1,6 +1,6 @@
 import type { SceneJob } from '@storelit/core'
 import { contrast, type DeviceId, hexToRgb, isTurned, luminance, type Rgb, screenOf, stripOf } from '@storelit/schema'
-import { type Layer, type Scenery, SCENERY, type Theme } from '@storelit/templates'
+import { type Layer, SCENERY, type Scenery, type Theme } from '@storelit/templates'
 import { FONTS, type FontId, fontId } from '@storelit/templates/fonts'
 import { DROP, paintBlank } from './blank'
 import { faceOf, frontOf, SPECS } from './devices'
@@ -315,15 +315,20 @@ function castOnFloor(ctx: Ctx, foot: Rect, cast: Cast, W: number) {
   const SLICES = 7
   for (let i = SLICES; i > 0; i--) {
     const to = (i / SLICES) ** 1.5
-    shadowOnly(ctx, `rgba(0,0,0,${(cast.strength * 1.7) / SLICES})`, Math.max(1, cast.blur * W * (0.25 + 0.75 * to)), (c) => {
-      c.beginPath()
-      c.moveTo(left, y)
-      c.lineTo(right, y)
-      c.lineTo(right + dx * to, y + dy * to)
-      c.lineTo(left + dx * to, y + dy * to)
-      c.closePath()
-      c.fill()
-    })
+    shadowOnly(
+      ctx,
+      `rgba(0,0,0,${(cast.strength * 1.7) / SLICES})`,
+      Math.max(1, cast.blur * W * (0.25 + 0.75 * to)),
+      (c) => {
+        c.beginPath()
+        c.moveTo(left, y)
+        c.lineTo(right, y)
+        c.lineTo(right + dx * to, y + dy * to)
+        c.lineTo(left + dx * to, y + dy * to)
+        c.closePath()
+        c.fill()
+      },
+    )
   }
   // Where it touches the ground hardly any light comes in.
   shadowOnly(ctx, `rgba(0,0,0,${Math.min(1, cast.strength * 1.3)})`, foot.w * 0.035, (c) =>
@@ -332,7 +337,13 @@ function castOnFloor(ctx: Ctx, foot: Rect, cast: Cast, W: number) {
 }
 
 /** Where a piece of a capture is on its screen, larger by `grow` and moved, inside the picture. All in pixels. */
-function liftedFrom(place: Rect, at: readonly number[], layer: Extract<Layer, { type: 'art' }>, frame: Rect, ratio: number): Rect {
+function liftedFrom(
+  place: Rect,
+  at: readonly number[],
+  layer: Extract<Layer, { type: 'art' }>,
+  frame: Rect,
+  ratio: number,
+): Rect {
   const [x, y, w, h] = at as [number, number, number, number]
   const middle = { x: place.x + (x + w / 2) * place.w, y: place.y + (y + h / 2) * place.h }
   // Never wider than the picture.
@@ -708,13 +719,23 @@ function drawPhoto(ctx: Ctx, theme: Theme, layer: SetLayer | ThingLayer, local: 
   const straight = !m.b && !m.c
   // Whole pixels, and only those that are seen: a large set would take long, and most of it is outside.
   const place = straight
-    ? { x0: Math.max(0, Math.floor(local.x + m.e)), y0: Math.max(0, Math.floor(local.y + m.f)), x1: Math.min(ctx.canvas.width, Math.ceil(local.x + local.w + m.e)), y1: Math.min(ctx.canvas.height, Math.ceil(local.y + local.h + m.f)) }
+    ? {
+        x0: Math.max(0, Math.floor(local.x + m.e)),
+        y0: Math.max(0, Math.floor(local.y + m.f)),
+        x1: Math.min(ctx.canvas.width, Math.ceil(local.x + local.w + m.e)),
+        y1: Math.min(ctx.canvas.height, Math.ceil(local.y + local.h + m.f)),
+      }
     : { x0: local.x + m.e, y0: local.y + m.f, x1: local.x + local.w + m.e, y1: local.y + local.h + m.f }
   const [w, h] = [Math.round(place.x1 - place.x0), Math.round(place.y1 - place.y0)]
   if (w < 1 || h < 1) return
   const [sx, sy] = [seen.w / local.w, seen.h / local.h]
   const left = place.x0 - (local.x + m.e)
-  const part = { x: seen.x + (layer.flip ? local.w - left - w : left) * sx, y: seen.y + (place.y0 - (local.y + m.f)) * sy, w: w * sx, h: h * sy }
+  const part = {
+    x: seen.x + (layer.flip ? local.w - left - w : left) * sx,
+    y: seen.y + (place.y0 - (local.y + m.f)) * sy,
+    w: w * sx,
+    h: h * sy,
+  }
   const picture = developPhoto(photo, layer, theme, part, w, h)
   ctx.save()
   ctx.globalAlpha = layer.opacity

@@ -1,0 +1,331 @@
+{
+ "id": "dunes",
+ "kit": "firefox-addons",
+ "name": "Dunes",
+ "order": -30,
+ "theme": {
+  "radius": 0.1,
+  "ground": "#f8dfc4",
+  "ink": "#34190f",
+  "accent": "#f0562b",
+  "alt": "#dc8d55",
+  "font": "bricolage-grotesque"
+ },
+ "artifacts": {
+  "screenshot": [
+   {
+    "id": "s1",
+    "layers": [
+     {
+      "id": "place",
+      "type": "set",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "set": "dunes",
+      "wide": 2.5
+     },
+     {
+      "id": "ball",
+      "type": "thing",
+      "x": 0.0675,
+      "y": 0.68,
+      "w": 0.125,
+      "thing": "ball"
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.1478,
+      "y": 0.8464,
+      "w": 0.7044,
+      "slot": "screen.1",
+      "frame": "window",
+      "anchor": "bottom",
+      "device": "laptop",
+      "pose": {
+       "yaw": 0,
+       "pitch": -10,
+       "spin": 0
+      },
+      "cast": {
+       "x": 0.3,
+       "y": -0.04,
+       "blur": 0.012,
+       "strength": 0.42,
+       "floor": true
+      }
+     },
+     {
+      "id": "before",
+      "type": "set",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "set": "dunes",
+      "part": "front",
+      "wide": 2.5
+     },
+     {
+      "id": "pebbles",
+      "type": "thing",
+      "x": 0.8175,
+      "y": 0.7483,
+      "w": 0.125,
+      "thing": "pebbles"
+     }
+    ]
+   },
+   {
+    "id": "s2",
+    "layers": [
+     {
+      "id": "place",
+      "type": "set",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "set": "dunes",
+      "from": 1.4,
+      "wide": 2.5
+     },
+     {
+      "id": "ball",
+      "type": "thing",
+      "x": 0.05,
+      "y": 0.76,
+      "w": 0.1,
+      "thing": "ball"
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.1,
+      "y": 0.08,
+      "w": 0.8,
+      "h": 0.84,
+      "slot": "screen.2",
+      "frame": "window",
+      "device": "window",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      },
+      "cast": {
+       "x": 0.0175,
+       "y": 0.035,
+       "blur": 0.05,
+       "strength": 0.441,
+       "floor": false
+      }
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": 0,
+      "y": 0,
+      "w": 1.15,
+      "art": "piece.2",
+      "on": "screen",
+      "shadow": true
+     }
+    ]
+   },
+   {
+    "id": "s3",
+    "layers": [
+     {
+      "id": "place",
+      "type": "set",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "set": "dunes",
+      "from": 2.8,
+      "wide": 2.5
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.1478,
+      "y": 0.8464,
+      "w": 0.7044,
+      "slot": "screen.3",
+      "frame": "window",
+      "anchor": "bottom",
+      "device": "monitor",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      },
+      "cast": {
+       "x": 0.3,
+       "y": -0.04,
+       "blur": 0.012,
+       "strength": 0.42,
+       "floor": true
+      }
+     },
+     {
+      "id": "before",
+      "type": "set",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "set": "dunes",
+      "part": "front",
+      "from": 2.8,
+      "wide": 2.5
+     }
+    ]
+   },
+   {
+    "id": "s4",
+    "layers": [
+     {
+      "id": "place",
+      "type": "set",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "set": "dunes",
+      "from": 4.2,
+      "wide": 2.5
+     },
+     {
+      "id": "pebbles",
+      "type": "thing",
+      "x": 0.8575,
+      "y": 0.7483,
+      "w": 0.125,
+      "thing": "pebbles"
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.1,
+      "y": 0.08,
+      "w": 0.8,
+      "h": 0.84,
+      "slot": "screen.4",
+      "frame": "window",
+      "device": "laptop",
+      "pose": {
+       "yaw": 0,
+       "pitch": -10,
+       "spin": 0
+      },
+      "cast": {
+       "x": 0.0175,
+       "y": 0.035,
+       "blur": 0.05,
+       "strength": 0.441,
+       "floor": false
+      }
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": 0,
+      "y": 0,
+      "w": 1.15,
+      "art": "piece.4",
+      "on": "screen",
+      "shadow": true
+     }
+    ]
+   },
+   {
+    "id": "s5",
+    "layers": [
+     {
+      "id": "place",
+      "type": "set",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "set": "dunes",
+      "from": 5.4,
+      "wide": 2.5,
+      "flip": true
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.1478,
+      "y": 0.8464,
+      "w": 0.7044,
+      "slot": "screen.5",
+      "frame": "window",
+      "anchor": "bottom",
+      "device": "window",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      },
+      "cast": {
+       "x": 0.3,
+       "y": -0.04,
+       "blur": 0.012,
+       "strength": 0.42,
+       "floor": true
+      }
+     },
+     {
+      "id": "before",
+      "type": "set",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "set": "dunes",
+      "part": "front",
+      "from": 5.4,
+      "wide": 2.5,
+      "flip": true
+     }
+    ]
+   }
+  ],
+  "icon-32": [
+   {
+    "id": "icon",
+    "layers": [
+     {
+      "id": "logo",
+      "type": "logo",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1
+     }
+    ]
+   }
+  ],
+  "icon-64": [
+   {
+    "id": "icon",
+    "layers": [
+     {
+      "id": "logo",
+      "type": "logo",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1
+     }
+    ]
+   }
+  ]
+ }
+}

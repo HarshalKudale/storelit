@@ -16,7 +16,7 @@ import {
   withoutAngles,
 } from '@storelit/core'
 import { bothBy, calledIn, canLean, type Film, sideOf } from '@storelit/films'
-import { deviceBy, DEVICES, hingeOf, isCapture, OPENS, shutOf } from '@storelit/schema'
+import { DEVICES, deviceBy, hingeOf, isCapture, OPENS, shutOf } from '@storelit/schema'
 import { useEffect, useRef } from 'react'
 import { newGesture, useStore } from '../store'
 import { useHere } from './here'

@@ -4,7 +4,7 @@
  */
 import type { SceneJob } from '@storelit/core'
 import { hexToRgb } from '@storelit/schema'
-import { type Layer, type Scenery, SCENERY, type SceneryId, type Theme } from '@storelit/templates'
+import { type Layer, SCENERY, type Scenery, type SceneryId, type Theme } from '@storelit/templates'
 
 /** One photograph as two pictures. Red, green and blue are the light on ground, accent and alt; then on white, ink, and what it covers. */
 export interface Photo {
@@ -114,7 +114,14 @@ export interface Seen {
   h: number
 }
 /** The photograph in the theme's colours, `width` by `height` pixels. */
-export function developPhoto(photo: Photo, layer: SetLayer | ThingLayer, theme: Theme, seen: Seen, width: number, height: number) {
+export function developPhoto(
+  photo: Photo,
+  layer: SetLayer | ThingLayer,
+  theme: Theme,
+  seen: Seen,
+  width: number,
+  height: number,
+) {
   const { light: most, width: whole } = SCENERY[sceneryOf(layer)] as Scenery
   // What stands in front, and a thing, has nothing round it.
   const cut = layer.type === 'thing' || layer.part === 'front'

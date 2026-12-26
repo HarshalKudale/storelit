@@ -47,7 +47,10 @@ export async function cutOut(file: Blob, box: Box, round?: number) {
   const y = Math.max(0, Math.round(box.y))
   const w = Math.min(image.width - x, Math.round(box.w))
   const h = Math.min(image.height - y, Math.round(box.h))
-  if (w < 8 || h < 8) throw new Error(`There is nothing at ${box.x},${box.y},${box.w},${box.h}: the capture is ${image.width}×${image.height}.`)
+  if (w < 8 || h < 8)
+    throw new Error(
+      `There is nothing at ${box.x},${box.y},${box.w},${box.h}: the capture is ${image.width}×${image.height}.`,
+    )
   const canvas = new OffscreenCanvas(w, h)
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!
   ctx.drawImage(image, -x, -y)

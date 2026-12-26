@@ -18,7 +18,33 @@ import {
   slotBy,
 } from '@storelit/films'
 import { type Artifact, type Kit, kitById, kits, MOCKUPS, productTypes } from '@storelit/kits'
-import { anglesOf, type Asset, DEVICE_IDS, DEVICE_NAMES, type DeviceId, deviceNamed, DEVICES, emptyOn, Fold, foldingOf, foldOf, hingeOf, isCapture, isFolding, type KitDocument, LayerEdit, LISTED, NO_EDIT, type Product, publicId, SCREENS, type Shape, shapeOf, type Side, sideAt } from '@storelit/schema'
+import {
+  type Asset,
+  anglesOf,
+  DEVICE_IDS,
+  DEVICE_NAMES,
+  DEVICES,
+  type DeviceId,
+  deviceNamed,
+  emptyOn,
+  Fold,
+  foldingOf,
+  foldOf,
+  hingeOf,
+  isCapture,
+  isFolding,
+  type KitDocument,
+  LayerEdit,
+  LISTED,
+  NO_EDIT,
+  type Product,
+  publicId,
+  SCREENS,
+  type Shape,
+  type Side,
+  shapeOf,
+  sideAt,
+} from '@storelit/schema'
 import { type Layer, type Scene, type Template, TemplateSchema, Theme, templatesFor } from '@storelit/templates'
 import { FONT_IDS } from '@storelit/templates/fonts'
 import { z } from 'zod'

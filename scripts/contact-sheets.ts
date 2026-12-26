@@ -123,11 +123,11 @@ async function sheet(page: Page, { kit, id }: { kit: string; id: string }) {
     const assets = product.assets
       .filter((a) => a.kind !== 'art')
       .map((a) => {
-      if (a.kind === 'logo') return a
-      const [width, height] = SHAPES[shape][kindOf(a.name)]
-      urls[a.hash] = awkward ? flat('#ffffff', width, height) : `fit:${urls[a.hash]}:${width}:${height}`
-      return { ...a, width, height }
-    })
+        if (a.kind === 'logo') return a
+        const [width, height] = SHAPES[shape][kindOf(a.name)]
+        urls[a.hash] = awkward ? flat('#ffffff', width, height) : `fit:${urls[a.hash]}:${width}:${height}`
+        return { ...a, width, height }
+      })
     product = { ...product, assets }
   }
   if (swap) {

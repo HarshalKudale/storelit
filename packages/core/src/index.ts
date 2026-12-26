@@ -15,16 +15,16 @@ import {
   type LayerEdit,
   NO_EDIT,
   type Product,
+  plainWords,
   type Shape,
   type Side,
   shapeOf,
-  plainWords,
   sideAt,
   stands,
 } from '@storelit/schema'
 import { type Scene, type Template, type Theme, templatesFor } from '@storelit/templates'
-import { artFor } from './art'
 import { folderOf, stemOf } from './address'
+import { artFor } from './art'
 import {
   alikeIn3d,
   appleNote,

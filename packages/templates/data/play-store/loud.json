@@ -1,0 +1,1731 @@
+{
+ "id": "loud",
+ "kit": "play-store",
+ "name": "Loud",
+ "order": -21,
+ "theme": {
+  "radius": 0.1,
+  "ground": "#ffd43a",
+  "ink": "#151515",
+  "accent": "#ff5230",
+  "alt": "#2f5bff",
+  "font": "big-shoulders",
+  "shadow": 0.45
+ },
+ "artifacts": {
+  "phone": [
+   {
+    "id": "s1",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.12,
+      "y": 0.3437,
+      "w": 1.16,
+      "slot": "screen.1",
+      "frame": "phone",
+      "device": "android-round",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": -0.05,
+      "y": 0,
+      "w": 1.06,
+      "art": "piece.1",
+      "on": "screen",
+      "shadow": true,
+      "rotation": -2
+     },
+     {
+      "id": "star",
+      "type": "thing",
+      "x": -0.03,
+      "y": 0.7131,
+      "w": 0.34,
+      "thing": "star",
+      "rotation": -12
+     },
+     {
+      "id": "head",
+      "type": "text",
+      "x": 0.075,
+      "y": 0.0478,
+      "w": 0.85,
+      "h": 0.1771,
+      "text": "head.1",
+      "size": 0.1645,
+      "lines": 2,
+      "color": "ink",
+      "weight": 900,
+      "upper": true,
+      "leading": 0.92,
+      "align": "left",
+      "mark": {
+       "as": "box",
+       "color": "ink"
+      }
+     },
+     {
+      "id": "sub",
+      "type": "text",
+      "x": 0.075,
+      "y": 0.2333,
+      "w": 0.85,
+      "h": 0.0679,
+      "text": "sub.1",
+      "size": 0.043,
+      "lines": 2,
+      "color": "ink",
+      "weight": 500,
+      "align": "left"
+     }
+    ]
+   },
+   {
+    "id": "s2",
+    "ground": "accent",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.11,
+      "y": 0.3324,
+      "w": 0.82,
+      "slot": "screen.2",
+      "frame": "phone",
+      "device": "android-round",
+      "pose": {
+       "yaw": 24,
+       "pitch": 8,
+       "spin": -7
+      }
+     },
+     {
+      "id": "ring",
+      "type": "thing",
+      "x": -0.04,
+      "y": 0.7412,
+      "w": 0.32,
+      "thing": "ring"
+     },
+     {
+      "id": "head",
+      "type": "text",
+      "x": 0.075,
+      "y": 0.0478,
+      "w": 0.85,
+      "h": 0.1771,
+      "text": "head.2",
+      "size": 0.1645,
+      "lines": 2,
+      "color": "ink",
+      "weight": 900,
+      "upper": true,
+      "leading": 0.92,
+      "align": "left",
+      "mark": {
+       "as": "box",
+       "color": "ink"
+      }
+     },
+     {
+      "id": "sub",
+      "type": "text",
+      "x": 0.075,
+      "y": 0.2333,
+      "w": 0.85,
+      "h": 0.0679,
+      "text": "sub.2",
+      "size": 0.043,
+      "lines": 2,
+      "color": "ink",
+      "weight": 500,
+      "align": "left"
+     }
+    ]
+   },
+   {
+    "id": "s3",
+    "ground": "ink",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.09,
+      "y": 0.6947,
+      "w": 0.82,
+      "slot": "screen.3",
+      "frame": "phone",
+      "anchor": "bottom",
+      "device": "android-round",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": 0,
+      "y": 0,
+      "w": 1.18,
+      "art": "piece.3",
+      "on": "screen",
+      "shadow": true,
+      "rotation": 2
+     },
+     {
+      "id": "bolt",
+      "type": "thing",
+      "x": 0.7,
+      "y": 0.6175,
+      "w": 0.32,
+      "thing": "bolt",
+      "rotation": 10
+     },
+     {
+      "id": "head",
+      "type": "text",
+      "x": 0.075,
+      "y": 0.7341,
+      "w": 0.85,
+      "h": 0.1771,
+      "text": "head.3",
+      "size": 0.1645,
+      "lines": 2,
+      "color": "ground",
+      "weight": 900,
+      "upper": true,
+      "leading": 0.92,
+      "align": "left",
+      "mark": {
+       "as": "box",
+       "color": "accent"
+      }
+     },
+     {
+      "id": "sub",
+      "type": "text",
+      "x": 0.075,
+      "y": 0.9197,
+      "w": 0.85,
+      "h": 0.0679,
+      "text": "sub.3",
+      "size": 0.043,
+      "lines": 2,
+      "color": "ground",
+      "weight": 500,
+      "align": "left"
+     }
+    ]
+   },
+   {
+    "id": "s4",
+    "ground": "alt",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.1,
+      "y": 0.3408,
+      "w": 0.8,
+      "slot": "screen.4",
+      "frame": "phone",
+      "device": "android-round",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": 0,
+      "y": 0,
+      "w": 1.2,
+      "art": "piece.4",
+      "on": "screen",
+      "shadow": true,
+      "rotation": -2
+     },
+     {
+      "id": "piece2",
+      "type": "art",
+      "x": 0.03,
+      "y": 0,
+      "w": 1.12,
+      "art": "piece.4.2",
+      "on": "screen",
+      "shadow": true
+     },
+     {
+      "id": "heart",
+      "type": "thing",
+      "x": 0.73,
+      "y": 0.37,
+      "w": 0.28,
+      "thing": "heart",
+      "rotation": 12
+     },
+     {
+      "id": "head",
+      "type": "text",
+      "x": 0.075,
+      "y": 0.0478,
+      "w": 0.85,
+      "h": 0.1771,
+      "text": "head.4",
+      "size": 0.1645,
+      "lines": 2,
+      "color": "ground",
+      "weight": 900,
+      "upper": true,
+      "leading": 0.92,
+      "align": "left",
+      "mark": {
+       "as": "box",
+       "color": "accent"
+      }
+     },
+     {
+      "id": "sub",
+      "type": "text",
+      "x": 0.075,
+      "y": 0.2333,
+      "w": 0.85,
+      "h": 0.0679,
+      "text": "sub.4",
+      "size": 0.043,
+      "lines": 2,
+      "color": "ground",
+      "weight": 500,
+      "align": "left"
+     }
+    ]
+   },
+   {
+    "id": "s5",
+    "layers": [
+     {
+      "id": "cube",
+      "type": "thing",
+      "x": -0.01,
+      "y": 0.6006,
+      "w": 0.42,
+      "thing": "cube"
+     },
+     {
+      "id": "ball",
+      "type": "thing",
+      "x": 0.73,
+      "y": 0.7581,
+      "w": 0.26,
+      "thing": "ball"
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.2976,
+      "y": 0.9325,
+      "w": 0.4048,
+      "slot": "screen.5",
+      "frame": "phone",
+      "anchor": "bottom",
+      "device": "android-round",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
+     },
+     {
+      "id": "head",
+      "type": "text",
+      "x": 0.075,
+      "y": 0.0478,
+      "w": 0.85,
+      "h": 0.3772,
+      "text": "head.5",
+      "size": 0.2336,
+      "lines": 3,
+      "color": "ink",
+      "weight": 900,
+      "upper": true,
+      "leading": 0.92,
+      "align": "left",
+      "mark": {
+       "as": "box",
+       "color": "ink"
+      }
+     }
+    ]
+   },
+   {
+    "id": "s6",
+    "ground": "accent",
+    "layers": [
+     {
+      "id": "screen2",
+      "type": "screen",
+      "x": 0.45,
+      "y": 0.2586,
+      "w": 0.58,
+      "slot": "screen.5",
+      "frame": "phone",
+      "device": "android-round",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.03,
+      "y": 0.4274,
+      "w": 0.66,
+      "slot": "screen.6",
+      "frame": "phone",
+      "device": "android-round",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": 0.03,
+      "y": 0,
+      "w": 1.08,
+      "art": "piece.6",
+      "on": "screen",
+      "shadow": true
+     },
+     {
+      "id": "spring",
+      "type": "thing",
+      "x": 0.71,
+      "y": 0.7581,
+      "w": 0.34,
+      "thing": "spring"
+     },
+     {
+      "id": "head",
+      "type": "text",
+      "x": 0.075,
+      "y": 0.0478,
+      "w": 0.85,
+      "h": 0.1771,
+      "text": "head.6",
+      "size": 0.1645,
+      "lines": 2,
+      "color": "ink",
+      "weight": 900,
+      "upper": true,
+      "leading": 0.92,
+      "align": "left",
+      "mark": {
+       "as": "box",
+       "color": "ink"
+      }
+     }
+    ]
+   },
+   {
+    "id": "s7",
+    "ground": "ink",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.09,
+      "y": 0.6947,
+      "w": 0.82,
+      "slot": "screen.7",
+      "frame": "phone",
+      "anchor": "bottom",
+      "device": "android-round",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": 0,
+      "y": 0,
+      "w": 1.18,
+      "art": "piece.7",
+      "on": "screen",
+      "shadow": true,
+      "rotation": 2
+     },
+     {
+      "id": "star",
+      "type": "thing",
+      "x": -0.01,
+      "y": 0.6231,
+      "w": 0.3,
+      "thing": "star",
+      "rotation": -10
+     },
+     {
+      "id": "head",
+      "type": "text",
+      "x": 0.075,
+      "y": 0.7341,
+      "w": 0.85,
+      "h": 0.1771,
+      "text": "head.7",
+      "size": 0.1645,
+      "lines": 2,
+      "color": "ground",
+      "weight": 900,
+      "upper": true,
+      "leading": 0.92,
+      "align": "left",
+      "mark": {
+       "as": "box",
+       "color": "accent"
+      }
+     },
+     {
+      "id": "sub",
+      "type": "text",
+      "x": 0.075,
+      "y": 0.9197,
+      "w": 0.85,
+      "h": 0.0679,
+      "text": "sub.7",
+      "size": 0.043,
+      "lines": 2,
+      "color": "ground",
+      "weight": 500,
+      "align": "left"
+     }
+    ]
+   },
+   {
+    "id": "s8",
+    "ground": "alt",
+    "layers": [
+     {
+      "id": "star",
+      "type": "thing",
+      "x": 0.74,
+      "y": 0.5556,
+      "w": 0.26,
+      "thing": "star"
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.12,
+      "y": 0.3767,
+      "w": 0.76,
+      "slot": "screen.8",
+      "frame": "phone",
+      "device": "android-round",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
+     },
+     {
+      "id": "heart",
+      "type": "thing",
+      "x": -0.01,
+      "y": 0.6906,
+      "w": 0.3,
+      "thing": "heart",
+      "rotation": -12
+     },
+     {
+      "id": "logo",
+      "type": "logo",
+      "x": 0.4,
+      "y": 0.0591,
+      "w": 0.2,
+      "h": 0.1125,
+      "radius": 0.23,
+      "plate": "#ffffff",
+      "shadow": true
+     },
+     {
+      "id": "name",
+      "type": "text",
+      "x": 0.08,
+      "y": 0.1941,
+      "w": 0.84,
+      "h": 0.0875,
+      "text": "name",
+      "size": 0.1625,
+      "lines": 1,
+      "color": "ground",
+      "weight": 900,
+      "upper": true,
+      "leading": 0.92,
+      "align": "center"
+     },
+     {
+      "id": "tagline",
+      "type": "text",
+      "x": 0.12,
+      "y": 0.2871,
+      "w": 0.76,
+      "h": 0.0727,
+      "text": "tagline",
+      "size": 0.046,
+      "lines": 2,
+      "color": "ground",
+      "weight": 500,
+      "align": "center"
+     }
+    ]
+   }
+  ],
+  "feature": [
+   {
+    "id": "feature",
+    "layers": [
+     {
+      "id": "star",
+      "type": "thing",
+      "x": 0.457,
+      "y": 0.11,
+      "w": 0.166,
+      "thing": "star"
+     },
+     {
+      "id": "bolt",
+      "type": "thing",
+      "x": 0.867,
+      "y": 0.57,
+      "w": 0.166,
+      "thing": "bolt"
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.6,
+      "y": 0.13,
+      "w": 0.3,
+      "h": 1.1,
+      "slot": "screen.1",
+      "frame": "plain",
+      "rotation": 7
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": -0.05,
+      "y": 0.02,
+      "w": 1.3,
+      "art": "piece.1",
+      "on": "screen",
+      "shadow": true,
+      "rotation": 7
+     },
+     {
+      "id": "logo",
+      "type": "logo",
+      "x": 0.06,
+      "y": 0.1653,
+      "w": 0.1025,
+      "h": 0.21,
+      "radius": 0.23,
+      "plate": "#ffffff",
+      "shadow": true
+     },
+     {
+      "id": "name",
+      "type": "text",
+      "x": 0.06,
+      "y": 0.4253,
+      "w": 0.43,
+      "h": 0.2371,
+      "text": "name",
+      "size": 0.121,
+      "lines": 1,
+      "color": "ink",
+      "weight": 900,
+      "upper": true,
+      "leading": 0.92,
+      "align": "left"
+     },
+     {
+      "id": "tagline",
+      "type": "text",
+      "x": 0.06,
+      "y": 0.6824,
+      "w": 0.4042,
+      "h": 0.1524,
+      "text": "tagline",
+      "size": 0.0265,
+      "lines": 2,
+      "color": "ink",
+      "weight": 500,
+      "align": "left"
+     }
+    ]
+   }
+  ],
+  "icon": [
+   {
+    "id": "icon",
+    "layers": [
+     {
+      "id": "logo",
+      "type": "logo",
+      "x": 0.14,
+      "y": 0.14,
+      "w": 0.72,
+      "h": 0.72,
+      "radius": 0.22
+     }
+    ],
+    "ground": "ground"
+   }
+  ],
+  "tablet": [
+   {
+    "id": "s1",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.09,
+      "y": 0.07,
+      "w": 0.82,
+      "h": 0.86,
+      "slot": "screen.1",
+      "frame": "plain"
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": 0,
+      "y": 0,
+      "w": 1.15,
+      "art": "piece.1",
+      "on": "screen",
+      "shadow": true
+     }
+    ]
+   },
+   {
+    "id": "s2",
+    "ground": "accent",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.09,
+      "y": 0.07,
+      "w": 0.82,
+      "h": 0.86,
+      "slot": "screen.2",
+      "frame": "plain"
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": 0,
+      "y": 0,
+      "w": 1.15,
+      "art": "piece.2",
+      "on": "screen",
+      "shadow": true
+     },
+     {
+      "id": "ring",
+      "type": "thing",
+      "x": -0.04,
+      "y": 0.7412,
+      "w": 0.32,
+      "thing": "ring"
+     }
+    ]
+   },
+   {
+    "id": "s3",
+    "ground": "ink",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.09,
+      "y": 0.07,
+      "w": 0.82,
+      "h": 0.86,
+      "slot": "screen.3",
+      "frame": "plain"
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": 0,
+      "y": 0,
+      "w": 1.15,
+      "art": "piece.3",
+      "on": "screen",
+      "shadow": true
+     }
+    ]
+   },
+   {
+    "id": "s4",
+    "ground": "alt",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.09,
+      "y": 0.07,
+      "w": 0.82,
+      "h": 0.86,
+      "slot": "screen.4",
+      "frame": "plain"
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": 0,
+      "y": 0,
+      "w": 1.15,
+      "art": "piece.4",
+      "on": "screen",
+      "shadow": true
+     },
+     {
+      "id": "heart",
+      "type": "thing",
+      "x": 0.73,
+      "y": 0.37,
+      "w": 0.28,
+      "thing": "heart",
+      "rotation": 12
+     }
+    ]
+   },
+   {
+    "id": "s5",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.09,
+      "y": 0.07,
+      "w": 0.82,
+      "h": 0.86,
+      "slot": "screen.5",
+      "frame": "plain"
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": 0,
+      "y": 0,
+      "w": 1.15,
+      "art": "piece.5",
+      "on": "screen",
+      "shadow": true
+     }
+    ]
+   },
+   {
+    "id": "s6",
+    "ground": "accent",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.09,
+      "y": 0.07,
+      "w": 0.82,
+      "h": 0.86,
+      "slot": "screen.6",
+      "frame": "plain"
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": 0,
+      "y": 0,
+      "w": 1.15,
+      "art": "piece.6",
+      "on": "screen",
+      "shadow": true
+     },
+     {
+      "id": "spring",
+      "type": "thing",
+      "x": 0.71,
+      "y": 0.7581,
+      "w": 0.34,
+      "thing": "spring"
+     }
+    ]
+   },
+   {
+    "id": "s7",
+    "ground": "ink",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.09,
+      "y": 0.07,
+      "w": 0.82,
+      "h": 0.86,
+      "slot": "screen.7",
+      "frame": "plain"
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": 0,
+      "y": 0,
+      "w": 1.15,
+      "art": "piece.7",
+      "on": "screen",
+      "shadow": true
+     }
+    ]
+   },
+   {
+    "id": "s8",
+    "ground": "alt",
+    "layers": [
+     {
+      "id": "star",
+      "type": "thing",
+      "x": 0.74,
+      "y": 0.5556,
+      "w": 0.26,
+      "thing": "star"
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.09,
+      "y": 0.07,
+      "w": 0.82,
+      "h": 0.86,
+      "slot": "screen.8",
+      "frame": "plain"
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": 0,
+      "y": 0,
+      "w": 1.15,
+      "art": "piece.8",
+      "on": "screen",
+      "shadow": true
+     },
+     {
+      "id": "heart",
+      "type": "thing",
+      "x": -0.01,
+      "y": 0.6906,
+      "w": 0.3,
+      "thing": "heart",
+      "rotation": -12
+     }
+    ]
+   }
+  ],
+  "tablet-wide": [
+   {
+    "id": "s1",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.1,
+      "y": 0.08,
+      "w": 0.8,
+      "h": 0.84,
+      "slot": "screen.1",
+      "frame": "plain"
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": 0,
+      "y": 0,
+      "w": 1.15,
+      "art": "piece.1",
+      "on": "screen",
+      "shadow": true
+     }
+    ]
+   },
+   {
+    "id": "s2",
+    "ground": "accent",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.1,
+      "y": 0.08,
+      "w": 0.8,
+      "h": 0.84,
+      "slot": "screen.2",
+      "frame": "plain"
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": 0,
+      "y": 0,
+      "w": 1.15,
+      "art": "piece.2",
+      "on": "screen",
+      "shadow": true
+     }
+    ]
+   },
+   {
+    "id": "s3",
+    "ground": "ink",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.1,
+      "y": 0.08,
+      "w": 0.8,
+      "h": 0.84,
+      "slot": "screen.3",
+      "frame": "plain"
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": 0,
+      "y": 0,
+      "w": 1.15,
+      "art": "piece.3",
+      "on": "screen",
+      "shadow": true
+     }
+    ]
+   },
+   {
+    "id": "s4",
+    "ground": "alt",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.1,
+      "y": 0.08,
+      "w": 0.8,
+      "h": 0.84,
+      "slot": "screen.4",
+      "frame": "plain"
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": 0,
+      "y": 0,
+      "w": 1.15,
+      "art": "piece.4",
+      "on": "screen",
+      "shadow": true
+     }
+    ]
+   },
+   {
+    "id": "s5",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.1,
+      "y": 0.08,
+      "w": 0.8,
+      "h": 0.84,
+      "slot": "screen.5",
+      "frame": "plain"
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": 0,
+      "y": 0,
+      "w": 1.15,
+      "art": "piece.5",
+      "on": "screen",
+      "shadow": true
+     }
+    ]
+   },
+   {
+    "id": "s6",
+    "ground": "accent",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.1,
+      "y": 0.08,
+      "w": 0.8,
+      "h": 0.84,
+      "slot": "screen.6",
+      "frame": "plain"
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": 0,
+      "y": 0,
+      "w": 1.15,
+      "art": "piece.6",
+      "on": "screen",
+      "shadow": true
+     },
+     {
+      "id": "star",
+      "type": "thing",
+      "x": 0.8656,
+      "y": 0.01,
+      "w": 0.1687,
+      "thing": "star",
+      "rotation": 12
+     }
+    ]
+   },
+   {
+    "id": "s7",
+    "ground": "ink",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.1,
+      "y": 0.08,
+      "w": 0.8,
+      "h": 0.84,
+      "slot": "screen.7",
+      "frame": "plain"
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": 0,
+      "y": 0,
+      "w": 1.15,
+      "art": "piece.7",
+      "on": "screen",
+      "shadow": true
+     }
+    ]
+   },
+   {
+    "id": "s8",
+    "ground": "alt",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.1,
+      "y": 0.08,
+      "w": 0.8,
+      "h": 0.84,
+      "slot": "screen.8",
+      "frame": "plain"
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": 0,
+      "y": 0,
+      "w": 1.15,
+      "art": "piece.8",
+      "on": "screen",
+      "shadow": true
+     },
+     {
+      "id": "bolt",
+      "type": "thing",
+      "x": -0.0244,
+      "y": 0.05,
+      "w": 0.1687,
+      "thing": "bolt",
+      "rotation": -10
+     }
+    ]
+   }
+  ],
+  "fold-square": [
+   {
+    "id": "s1",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.12,
+      "y": 0.4128,
+      "w": 0.98,
+      "h": 1.7444,
+      "slot": "screen.1",
+      "frame": "plain"
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": -0.05,
+      "y": 0,
+      "w": 1.06,
+      "art": "piece.1",
+      "on": "screen",
+      "shadow": true,
+      "rotation": -2
+     },
+     {
+      "id": "star",
+      "type": "thing",
+      "x": -0.03,
+      "y": 0.49,
+      "w": 0.34,
+      "thing": "star",
+      "rotation": -12
+     },
+     {
+      "id": "head",
+      "type": "text",
+      "x": 0.075,
+      "y": 0.085,
+      "w": 0.85,
+      "h": 0.2478,
+      "text": "head.1",
+      "size": 0.1295,
+      "lines": 2,
+      "color": "ink",
+      "weight": 900,
+      "upper": true,
+      "leading": 0.92,
+      "align": "left",
+      "mark": {
+       "as": "box",
+       "color": "ink"
+      }
+     }
+    ]
+   },
+   {
+    "id": "s2",
+    "ground": "accent",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.15,
+      "y": 0.5324,
+      "w": 0.7,
+      "h": 1.246,
+      "slot": "screen.2",
+      "frame": "plain"
+     },
+     {
+      "id": "ring",
+      "type": "thing",
+      "x": -0.04,
+      "y": 0.54,
+      "w": 0.32,
+      "thing": "ring"
+     },
+     {
+      "id": "logo",
+      "type": "logo",
+      "x": 0.43,
+      "y": 0.105,
+      "w": 0.14,
+      "h": 0.14,
+      "radius": 0.23,
+      "plate": "#ffffff",
+      "shadow": true
+     },
+     {
+      "id": "name",
+      "type": "text",
+      "x": 0.08,
+      "y": 0.285,
+      "w": 0.84,
+      "h": 0.1119,
+      "text": "name",
+      "size": 0.117,
+      "lines": 1,
+      "color": "ink",
+      "weight": 900,
+      "upper": true,
+      "leading": 0.92,
+      "align": "center"
+     },
+     {
+      "id": "tagline",
+      "type": "text",
+      "x": 0.12,
+      "y": 0.4069,
+      "w": 0.76,
+      "h": 0.0955,
+      "text": "tagline",
+      "size": 0.034,
+      "lines": 2,
+      "color": "ink",
+      "weight": 500,
+      "align": "center"
+     }
+    ]
+   }
+  ],
+  "fold-wide": [
+   {
+    "id": "s1",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.42,
+      "y": 0.94,
+      "w": 0.62,
+      "slot": "screen.1",
+      "frame": "phone",
+      "anchor": "bottom",
+      "device": "android-fold-open",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": -0.03,
+      "y": 0,
+      "w": 1.35,
+      "art": "piece.1",
+      "on": "screen",
+      "shadow": true
+     },
+     {
+      "id": "star",
+      "type": "thing",
+      "x": 0.8375,
+      "y": 0.01,
+      "w": 0.225,
+      "thing": "star",
+      "rotation": 12
+     },
+     {
+      "id": "head",
+      "type": "text",
+      "x": 0.055,
+      "y": 0.2559,
+      "w": 0.32,
+      "h": 0.3483,
+      "text": "head.1",
+      "size": 0.091,
+      "lines": 3,
+      "color": "ink",
+      "weight": 900,
+      "upper": true,
+      "leading": 0.92,
+      "align": "left",
+      "mark": {
+       "as": "box",
+       "color": "ink"
+      }
+     },
+     {
+      "id": "sub",
+      "type": "text",
+      "x": 0.055,
+      "y": 0.6142,
+      "w": 0.32,
+      "h": 0.0805,
+      "text": "sub.1",
+      "size": 0.0215,
+      "lines": 2,
+      "color": "ink",
+      "weight": 500,
+      "align": "left"
+     }
+    ]
+   },
+   {
+    "id": "s2",
+    "ground": "accent",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.13,
+      "y": 0.3102,
+      "w": 0.92,
+      "h": 0.9323,
+      "slot": "screen.2",
+      "frame": "phone",
+      "device": "android-fold-open",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": -0.04,
+      "y": 0,
+      "w": 1.5,
+      "art": "piece.2",
+      "on": "screen",
+      "shadow": true
+     },
+     {
+      "id": "head",
+      "type": "text",
+      "x": 0.055,
+      "y": 0.0667,
+      "w": 0.62,
+      "h": 0.1161,
+      "text": "head.2",
+      "size": 0.091,
+      "lines": 1,
+      "color": "ink",
+      "weight": 900,
+      "upper": true,
+      "leading": 0.92,
+      "align": "left",
+      "mark": {
+       "as": "box",
+       "color": "ink"
+      }
+     },
+     {
+      "id": "sub",
+      "type": "text",
+      "x": 0.055,
+      "y": 0.1928,
+      "w": 0.62,
+      "h": 0.0805,
+      "text": "sub.2",
+      "size": 0.0215,
+      "lines": 2,
+      "color": "ink",
+      "weight": 500,
+      "align": "left"
+     }
+    ]
+   },
+   {
+    "id": "s3",
+    "ground": "ink",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": -0.04,
+      "y": 0.94,
+      "w": 0.62,
+      "slot": "screen.3",
+      "frame": "phone",
+      "anchor": "bottom",
+      "device": "android-fold-open",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": 0.03,
+      "y": 0,
+      "w": 1.35,
+      "art": "piece.3",
+      "on": "screen",
+      "shadow": true
+     },
+     {
+      "id": "bolt",
+      "type": "thing",
+      "x": -0.0525,
+      "y": 0.05,
+      "w": 0.225,
+      "thing": "bolt",
+      "rotation": -10
+     },
+     {
+      "id": "head",
+      "type": "text",
+      "x": 0.625,
+      "y": 0.2559,
+      "w": 0.32,
+      "h": 0.3483,
+      "text": "head.3",
+      "size": 0.091,
+      "lines": 3,
+      "color": "ground",
+      "weight": 900,
+      "upper": true,
+      "leading": 0.92,
+      "align": "left",
+      "mark": {
+       "as": "box",
+       "color": "accent"
+      }
+     },
+     {
+      "id": "sub",
+      "type": "text",
+      "x": 0.625,
+      "y": 0.6142,
+      "w": 0.32,
+      "h": 0.0805,
+      "text": "sub.3",
+      "size": 0.0215,
+      "lines": 2,
+      "color": "ground",
+      "weight": 500,
+      "align": "left"
+     }
+    ]
+   }
+  ],
+  "fold-outer": [
+   {
+    "id": "s1",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.12,
+      "y": 0.3228,
+      "w": 1.16,
+      "slot": "screen.1",
+      "frame": "phone",
+      "device": "android-fold",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": -0.05,
+      "y": 0,
+      "w": 1.06,
+      "art": "piece.1",
+      "on": "screen",
+      "shadow": true,
+      "rotation": -2
+     },
+     {
+      "id": "star",
+      "type": "thing",
+      "x": -0.03,
+      "y": 0.6813,
+      "w": 0.34,
+      "thing": "star",
+      "rotation": -12
+     },
+     {
+      "id": "head",
+      "type": "text",
+      "x": 0.075,
+      "y": 0.0531,
+      "w": 0.85,
+      "h": 0.1549,
+      "text": "head.1",
+      "size": 0.1295,
+      "lines": 2,
+      "color": "ink",
+      "weight": 900,
+      "upper": true,
+      "leading": 0.92,
+      "align": "left",
+      "mark": {
+       "as": "box",
+       "color": "ink"
+      }
+     },
+     {
+      "id": "sub",
+      "type": "text",
+      "x": 0.075,
+      "y": 0.2154,
+      "w": 0.85,
+      "h": 0.0597,
+      "text": "sub.1",
+      "size": 0.034,
+      "lines": 2,
+      "color": "ink",
+      "weight": 500,
+      "align": "left"
+     }
+    ]
+   },
+   {
+    "id": "s2",
+    "ground": "accent",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.11,
+      "y": 0.3103,
+      "w": 0.82,
+      "slot": "screen.2",
+      "frame": "phone",
+      "device": "android-fold",
+      "pose": {
+       "yaw": 24,
+       "pitch": 8,
+       "spin": -7
+      }
+     },
+     {
+      "id": "ring",
+      "type": "thing",
+      "x": -0.04,
+      "y": 0.7125,
+      "w": 0.32,
+      "thing": "ring"
+     },
+     {
+      "id": "head",
+      "type": "text",
+      "x": 0.075,
+      "y": 0.0531,
+      "w": 0.85,
+      "h": 0.1549,
+      "text": "head.2",
+      "size": 0.1295,
+      "lines": 2,
+      "color": "ink",
+      "weight": 900,
+      "upper": true,
+      "leading": 0.92,
+      "align": "left",
+      "mark": {
+       "as": "box",
+       "color": "ink"
+      }
+     },
+     {
+      "id": "sub",
+      "type": "text",
+      "x": 0.075,
+      "y": 0.2154,
+      "w": 0.85,
+      "h": 0.0597,
+      "text": "sub.2",
+      "size": 0.034,
+      "lines": 2,
+      "color": "ink",
+      "weight": 500,
+      "align": "left"
+     }
+    ]
+   },
+   {
+    "id": "s3",
+    "ground": "ink",
+    "layers": [
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.12,
+      "y": 0.4185,
+      "w": 0.76,
+      "slot": "screen.3",
+      "frame": "phone",
+      "device": "android-fold",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      }
+     },
+     {
+      "id": "bolt",
+      "type": "thing",
+      "x": 0.7,
+      "y": 0.575,
+      "w": 0.32,
+      "thing": "bolt",
+      "rotation": 10
+     },
+     {
+      "id": "logo",
+      "type": "logo",
+      "x": 0.4,
+      "y": 0.0656,
+      "w": 0.2,
+      "h": 0.125,
+      "radius": 0.23,
+      "plate": "#ffffff",
+      "shadow": true
+     },
+     {
+      "id": "name",
+      "type": "text",
+      "x": 0.08,
+      "y": 0.2156,
+      "w": 0.84,
+      "h": 0.0972,
+      "text": "name",
+      "size": 0.1625,
+      "lines": 1,
+      "color": "ground",
+      "weight": 900,
+      "upper": true,
+      "leading": 0.92,
+      "align": "center"
+     },
+     {
+      "id": "tagline",
+      "type": "text",
+      "x": 0.12,
+      "y": 0.3191,
+      "w": 0.76,
+      "h": 0.0807,
+      "text": "tagline",
+      "size": 0.046,
+      "lines": 2,
+      "color": "ground",
+      "weight": 500,
+      "align": "center"
+     }
+    ]
+   }
+  ]
+ }
+}

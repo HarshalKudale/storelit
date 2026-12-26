@@ -1,0 +1,528 @@
+{
+ "id": "paperland",
+ "kit": "gumroad",
+ "name": "Paperland",
+ "order": -29,
+ "theme": {
+  "radius": 0.12,
+  "ground": "#cfe6ee",
+  "ink": "#12333f",
+  "accent": "#ff7647",
+  "alt": "#3f9187",
+  "font": "nunito"
+ },
+ "artifacts": {
+  "cover": [
+   {
+    "id": "s1",
+    "layers": [
+     {
+      "id": "place",
+      "type": "set",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "set": "paper",
+      "wide": 2.5
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.4,
+      "y": 0.2519,
+      "w": 0.56,
+      "h": 0.677,
+      "slot": "screen.1",
+      "frame": "window",
+      "device": "laptop",
+      "pose": {
+       "yaw": 0,
+       "pitch": -10,
+       "spin": 0
+      },
+      "cast": {
+       "x": 0.025,
+       "y": 0.025,
+       "blur": 0.0175,
+       "strength": 0.38,
+       "floor": false
+      }
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": -0.03,
+      "y": 0,
+      "w": 1.35,
+      "art": "piece.1",
+      "on": "screen",
+      "shadow": true
+     },
+     {
+      "id": "before",
+      "type": "set",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "set": "paper",
+      "part": "front",
+      "wide": 2.5
+     },
+     {
+      "id": "sign",
+      "type": "thing",
+      "x": 0.075,
+      "y": -0.0178,
+      "w": 0.42,
+      "thing": "sign"
+     },
+     {
+      "id": "head",
+      "type": "text",
+      "x": 0.117,
+      "y": 0.126,
+      "w": 0.336,
+      "h": 0.1791,
+      "text": "head.1",
+      "size": 0.0448,
+      "lines": 2,
+      "color": "ink",
+      "weight": 900,
+      "align": "center",
+      "mark": {
+       "as": "underline",
+       "color": "accent"
+      }
+     }
+    ]
+   },
+   {
+    "id": "s2",
+    "layers": [
+     {
+      "id": "place",
+      "type": "set",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "set": "paper",
+      "from": 1.4,
+      "wide": 2.5
+     },
+     {
+      "id": "star",
+      "type": "thing",
+      "x": 0.9006,
+      "y": 0.07,
+      "w": 0.0788,
+      "thing": "star"
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.42,
+      "y": 0.1705,
+      "w": 0.62,
+      "h": 0.7495,
+      "slot": "screen.2",
+      "frame": "window",
+      "device": "window",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      },
+      "cast": {
+       "x": 0.025,
+       "y": 0.025,
+       "blur": 0.0175,
+       "strength": 0.38,
+       "floor": false
+      }
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": -0.03,
+      "y": 0,
+      "w": 1.35,
+      "art": "piece.2",
+      "on": "screen",
+      "shadow": true
+     },
+     {
+      "id": "before",
+      "type": "set",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "set": "paper",
+      "part": "front",
+      "from": 1.4,
+      "wide": 2.5
+     },
+     {
+      "id": "head",
+      "type": "text",
+      "x": 0.055,
+      "y": 0.2574,
+      "w": 0.32,
+      "h": 0.292,
+      "text": "head.2",
+      "size": 0.0487,
+      "lines": 3,
+      "color": "ink",
+      "weight": 900,
+      "align": "left",
+      "mark": {
+       "as": "underline",
+       "color": "accent"
+      }
+     },
+     {
+      "id": "sub",
+      "type": "text",
+      "x": 0.055,
+      "y": 0.5628,
+      "w": 0.32,
+      "h": 0.1073,
+      "text": "sub.2",
+      "size": 0.0215,
+      "lines": 2,
+      "color": "ink",
+      "weight": 500,
+      "align": "left"
+     }
+    ]
+   },
+   {
+    "id": "s3",
+    "layers": [
+     {
+      "id": "place",
+      "type": "set",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "set": "paper",
+      "from": 2.8,
+      "wide": 2.5
+     },
+     {
+      "id": "paper-cloud",
+      "type": "thing",
+      "x": 0.03,
+      "y": 0.2871,
+      "w": 0.18,
+      "thing": "paper-cloud"
+     },
+     {
+      "id": "paper-cloud2",
+      "type": "thing",
+      "x": 0.8325,
+      "y": 0.2303,
+      "w": 0.135,
+      "thing": "paper-cloud"
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.2186,
+      "y": 0.2485,
+      "w": 0.5629,
+      "h": 0.6804,
+      "slot": "screen.3",
+      "frame": "window",
+      "device": "monitor",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      },
+      "cast": {
+       "x": 0.025,
+       "y": 0.025,
+       "blur": 0.0175,
+       "strength": 0.38,
+       "floor": false
+      }
+     },
+     {
+      "id": "before",
+      "type": "set",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "set": "paper",
+      "part": "front",
+      "from": 2.8,
+      "wide": 2.5
+     },
+     {
+      "id": "head",
+      "type": "text",
+      "x": 0.1,
+      "y": 0.0889,
+      "w": 0.8,
+      "h": 0.0973,
+      "text": "head.3",
+      "size": 0.0487,
+      "lines": 1,
+      "color": "ink",
+      "weight": 900,
+      "align": "center",
+      "mark": {
+       "as": "underline",
+       "color": "accent"
+      }
+     }
+    ]
+   },
+   {
+    "id": "s4",
+    "layers": [
+     {
+      "id": "place",
+      "type": "set",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "set": "paper",
+      "from": 4.2,
+      "wide": 2.5
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": 0.13,
+      "y": 0.3561,
+      "w": 0.92,
+      "h": 1.1122,
+      "slot": "screen.4",
+      "frame": "window",
+      "device": "laptop",
+      "pose": {
+       "yaw": 0,
+       "pitch": -10,
+       "spin": 0
+      },
+      "cast": {
+       "x": 0.025,
+       "y": 0.025,
+       "blur": 0.0175,
+       "strength": 0.38,
+       "floor": false
+      }
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": -0.04,
+      "y": 0,
+      "w": 1.5,
+      "art": "piece.4",
+      "on": "screen",
+      "shadow": true
+     },
+     {
+      "id": "head",
+      "type": "text",
+      "x": 0.055,
+      "y": 0.0889,
+      "w": 0.62,
+      "h": 0.0973,
+      "text": "head.4",
+      "size": 0.0487,
+      "lines": 1,
+      "color": "ink",
+      "weight": 900,
+      "align": "left",
+      "mark": {
+       "as": "underline",
+       "color": "accent"
+      }
+     },
+     {
+      "id": "sub",
+      "type": "text",
+      "x": 0.055,
+      "y": 0.1996,
+      "w": 0.62,
+      "h": 0.1073,
+      "text": "sub.4",
+      "size": 0.0215,
+      "lines": 2,
+      "color": "ink",
+      "weight": 500,
+      "align": "left"
+     }
+    ]
+   },
+   {
+    "id": "s5",
+    "layers": [
+     {
+      "id": "place",
+      "type": "set",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "set": "paper",
+      "from": 5.4,
+      "wide": 2.5,
+      "flip": true
+     },
+     {
+      "id": "star",
+      "type": "thing",
+      "x": 0.0306,
+      "y": 0.07,
+      "w": 0.0788,
+      "thing": "star"
+     },
+     {
+      "id": "screen",
+      "type": "screen",
+      "x": -0.04,
+      "y": 0.1705,
+      "w": 0.62,
+      "h": 0.7495,
+      "slot": "screen.5",
+      "frame": "window",
+      "device": "window",
+      "pose": {
+       "yaw": 0,
+       "pitch": 0,
+       "spin": 0
+      },
+      "cast": {
+       "x": 0.025,
+       "y": 0.025,
+       "blur": 0.0175,
+       "strength": 0.38,
+       "floor": false
+      }
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": 0.03,
+      "y": 0,
+      "w": 1.35,
+      "art": "piece.5",
+      "on": "screen",
+      "shadow": true
+     },
+     {
+      "id": "before",
+      "type": "set",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "set": "paper",
+      "part": "front",
+      "from": 5.4,
+      "wide": 2.5,
+      "flip": true
+     },
+     {
+      "id": "head",
+      "type": "text",
+      "x": 0.625,
+      "y": 0.2574,
+      "w": 0.32,
+      "h": 0.292,
+      "text": "head.5",
+      "size": 0.0487,
+      "lines": 3,
+      "color": "ink",
+      "weight": 900,
+      "align": "left",
+      "mark": {
+       "as": "underline",
+       "color": "accent"
+      }
+     },
+     {
+      "id": "sub",
+      "type": "text",
+      "x": 0.625,
+      "y": 0.5628,
+      "w": 0.32,
+      "h": 0.1073,
+      "text": "sub.5",
+      "size": 0.0215,
+      "lines": 2,
+      "color": "ink",
+      "weight": 500,
+      "align": "left"
+     }
+    ]
+   }
+  ],
+  "thumbnail": [
+   {
+    "id": "thumbnail",
+    "layers": [
+     {
+      "id": "place",
+      "type": "set",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "set": "paper",
+      "from": 1.7
+     },
+     {
+      "id": "star",
+      "type": "thing",
+      "x": 0.03,
+      "y": 0.28,
+      "w": 0.2,
+      "thing": "star"
+     },
+     {
+      "id": "heart",
+      "type": "thing",
+      "x": 0.8,
+      "y": 0.18,
+      "w": 0.16,
+      "thing": "heart"
+     },
+     {
+      "id": "logo",
+      "type": "logo",
+      "x": 0.25,
+      "y": 0.2,
+      "w": 0.5,
+      "h": 0.5,
+      "radius": 0.23,
+      "plate": "#ffffff",
+      "shadow": true
+     },
+     {
+      "id": "before",
+      "type": "set",
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 1,
+      "set": "paper",
+      "part": "front",
+      "from": 1.7
+     }
+    ]
+   }
+  ]
+ }
+}

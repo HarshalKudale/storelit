@@ -29,7 +29,10 @@ const cardWith = (words: string) => {
   throw new Error(`No card says "${words}"`)
 }
 /** Cut from the capture, with nothing in its corners. */
-const cutOut = async ([from, at]: [string, { x: number; y: number; width: number; height: number; radius: number }]) => {
+const cutOut = async ([from, at]: [
+  string,
+  { x: number; y: number; width: number; height: number; radius: number },
+]) => {
   const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${from}`)).blob())
   const canvas = new OffscreenCanvas(at.width, at.height)
   const ctx = canvas.getContext('2d')!
