@@ -486,7 +486,7 @@
       "w": 1,
       "h": 1,
       "set": "paper",
-      "from": 1.7
+      "from": 0.8
      },
      {
       "id": "star",
@@ -524,7 +524,7 @@
       "h": 1,
       "set": "paper",
       "part": "front",
-      "from": 1.7
+      "from": 0.8
      }
     ]
    }

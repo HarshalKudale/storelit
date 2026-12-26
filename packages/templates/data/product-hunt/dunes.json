@@ -488,7 +488,7 @@
       "w": 1,
       "h": 1,
       "set": "dunes",
-      "from": 1.35
+      "from": 1.55
      },
      {
       "id": "logo",
@@ -510,7 +510,7 @@
       "h": 1,
       "set": "dunes",
       "part": "front",
-      "from": 1.35
+      "from": 1.55
      }
     ]
    }

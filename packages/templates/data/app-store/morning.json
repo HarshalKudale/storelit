@@ -607,14 +607,6 @@
       "from": 7
      },
      {
-      "id": "pebbles",
-      "type": "thing",
-      "x": 0.055,
-      "y": 0.0616,
-      "w": 0.21,
-      "thing": "pebbles"
-     },
-     {
       "id": "screen",
       "type": "screen",
       "x": 0.12,
@@ -1272,14 +1264,6 @@
       "h": 1,
       "set": "window",
       "from": 7
-     },
-     {
-      "id": "pebbles",
-      "type": "thing",
-      "x": 0.055,
-      "y": 0.0615,
-      "w": 0.21,
-      "thing": "pebbles"
      },
      {
       "id": "screen",
@@ -2058,14 +2042,6 @@
       "h": 1,
       "set": "window",
       "from": 4
-     },
-     {
-      "id": "sprig",
-      "type": "thing",
-      "x": 0.055,
-      "y": 0.0316,
-      "w": 0.21,
-      "thing": "sprig"
      },
      {
       "id": "screen",

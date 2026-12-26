@@ -594,14 +594,6 @@
       "up": 0.09
      },
      {
-      "id": "pebbles",
-      "type": "thing",
-      "x": 0.055,
-      "y": 0.0499,
-      "w": 0.21,
-      "thing": "pebbles"
-     },
-     {
       "id": "screen",
       "type": "screen",
       "x": 0.12,
@@ -693,10 +685,10 @@
      {
       "id": "screen",
       "type": "screen",
-      "x": 0.6,
-      "y": 0.13,
-      "w": 0.3,
-      "h": 1.1,
+      "x": 0.605,
+      "y": 0.1314,
+      "w": 0.29,
+      "h": 1.0572,
       "slot": "screen.1",
       "frame": "plain",
       "rotation": 7,
@@ -722,7 +714,7 @@
       "id": "logo",
       "type": "logo",
       "x": 0.06,
-      "y": 0.1844,
+      "y": 0.1919,
       "w": 0.1025,
       "h": 0.21,
       "radius": 0.23,
@@ -733,7 +725,7 @@
       "id": "name",
       "type": "text",
       "x": 0.06,
-      "y": 0.4444,
+      "y": 0.4419,
       "w": 0.43,
       "h": 0.1988,
       "text": "name",
@@ -748,7 +740,7 @@
       "id": "tagline",
       "type": "text",
       "x": 0.06,
-      "y": 0.6632,
+      "y": 0.6557,
       "w": 0.4042,
       "h": 0.1524,
       "text": "tagline",
@@ -2079,14 +2071,6 @@
       "h": 1,
       "set": "window",
       "from": 2
-     },
-     {
-      "id": "pebbles",
-      "type": "thing",
-      "x": 0.055,
-      "y": 0.0555,
-      "w": 0.21,
-      "thing": "pebbles"
      },
      {
       "id": "screen",

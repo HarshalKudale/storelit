@@ -94,7 +94,7 @@ def atrium():
         return [(x - r, foot)] + [(x - r * math.cos(a), foot + h - r + r * math.sin(a)) for a in t] + [(x + r, foot)]
 
     # The long wall, with openings into a second room.
-    doors = [arch(0.98, 0.6, 1.08, zf - 0.02), circle(3.52, zf + 0.78, 0.3), arch(5.5, 0.44, 1.0, zf - 0.02), arch(6.08, 0.44, 1.0, zf - 0.02)]
+    doors = [arch(0.98, 0.6, 0.84, zf - 0.02), circle(3.52, zf + 0.56, 0.26), arch(5.5, 0.44, 0.8, zf - 0.02), arch(6.08, 0.44, 0.8, zf - 0.02)]
     s.slab([(-1.5, zf - 0.4), (W + 1.5, zf - 0.4), (W + 1.5, top), (-1.5, top)], 0.22, wall, (0, back, 0), 0.006, [d[::-1] for d in map(list, doors)])
     s.mesh("far", [(-3, 5.2, -3), (W + 3, 5.2, -3), (W + 3, 5.2, 6), (-3, 5.2, 6)], [(0, 1, 2, 3)], plaster({"accent": 0.85, "ground": 0.15}), False)
     s.box(W / 2, 1.2, zf - 1.0, W + 4, 12.0, 1.0, floor, 0)
@@ -105,8 +105,8 @@ def atrium():
     s.drum(2.02, 1.25, zf, 0.36, 0.16, alt, 0.012)
     s.drum(2.02, 1.25, zf + 0.16, 0.24, 0.14, pale, 0.012)
     s.ball(2.36, 0.62, zf + 0.12, 0.12, accent)
-    s.box(2.98, 1.5, zf, 0.34, 0.34, 0.62, alt, 0.01, 0)
-    s.ball(2.98, 1.5, zf + 0.62 + 0.15, 0.15, pale)
+    s.box(2.98, 1.5, zf, 0.34, 0.34, 0.46, alt, 0.01, 0)
+    s.ball(2.98, 1.5, zf + 0.46 + 0.15, 0.15, pale)
     for i in range(6):
         s.box(4.35 + i * 0.1, 1.55, zf, 0.1, 0.62, 0.11 * (i + 1), alt if i % 2 else deep, 0.004)
     s.drum(5.02, 1.55, zf, 0.085, H + 0.6, pale, 0)
@@ -114,8 +114,8 @@ def atrium():
     s.ball(6.08, 1.35, zf + 0.17, 0.17, accent)
     s.drum(6.86, 1.55, zf, 0.085, H + 0.6, pale, 0)
     s.drum(6.86, 1.55, zf, 0.13, 0.08, pale, 0.01)
-    half = [(x, z) for x, z in arch(7.45, 0.86, 1.0, zf)]
-    inner = [(x, z) for x, z in arch(7.45, 0.52, 0.83, zf)]
+    half = [(x, z) for x, z in arch(7.45, 0.86, 0.8, zf)]
+    inner = [(x, z) for x, z in arch(7.45, 0.52, 0.63, zf)]
     s.slab(half + inner[::-1], 0.3, alt, (0, 1.4, 0), 0.006)
     s.ball(7.45, 1.4, zf + 0.12, 0.12, accent)
     s.ball(0.33, 0.95, zf + 0.09, 0.09, accent)
@@ -331,7 +331,7 @@ def nocturne():
     t = np.linspace(0, math.pi, 40)
     for r, mix, y in ((0.62, warm, 2.1), (0.5, cool, 1.7), (0.38, hot, 1.3)):
         foot = v.z(0.27 + y * math.sin(v.p), y)
-        s.tube([(3.55 - r, y, foot)] * 2 + [(3.55 - r * math.cos(a), y, foot + 0.42 + r * math.sin(a)) for a in t] + [(3.55 + r, y, foot)] * 2, 0.014, light(mix, 6))
+        s.tube([(3.55 - r, y, foot)] * 2 + [(3.55 - r * math.cos(a), y, foot + 0.16 + r * math.sin(a)) for a in t] + [(3.55 + r, y, foot)] * 2, 0.014, light(mix, 6))
     ring(4.6, 0.92, 0.38, hot, 7, 1.6)
     for i, (h, mix) in enumerate([(1.3, warm), (1.1, cool), (0.9, hot)]):
         bar(5.1 + i * 0.14, 0.42, h, mix, 6)
@@ -339,7 +339,7 @@ def nocturne():
     ring(6.36, 0.98, 0.28, hot, 7, 1.3)
     for r, mix, y in ((0.56, cool, 1.9), (0.4, hot, 1.4)):
         foot = v.z(0.27 + y * math.sin(v.p), y)
-        s.tube([(7.45 - r, y, foot)] * 2 + [(7.45 - r * math.cos(a), y, foot + 0.5 + r * math.sin(a)) for a in t] + [(7.45 + r, y, foot)] * 2, 0.014, light(mix, 6))
+        s.tube([(7.45 - r, y, foot)] * 2 + [(7.45 - r * math.cos(a), y, foot + 0.2 + r * math.sin(a)) for a in t] + [(7.45 + r, y, foot)] * 2, 0.014, light(mix, 6))
     for x in (0.5, 2.5, 4.5, 6.5):
         s.lamp((x, -2.5, v.z(3.4, -2.5)), (x, 1, zf), (1.2, 0.5), 9)
     return v
@@ -476,8 +476,8 @@ def lake():
 def window():
     """An empty room with the light of a window and the shade of a plant on its wall. The calmest of all."""
     v = s.View(W, H, 8, foot=0.26, cast=stands(0.5, -0.07, 0.05, 0.3, True))
-    s.sky(0.5)
-    s.sun(-40, 27, 3.4, 1.0)
+    s.sky(0.85)
+    s.sun(-40, 27, 2.9, 1.0)
     zf, back = v.z(0.3, 0), 1.6
     t = np.linspace(-math.pi / 2, 0, 24)
     plaster = s.paint("ground", 0.95, bump=(16, 0.12, 6))

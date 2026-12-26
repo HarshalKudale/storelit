@@ -721,20 +721,55 @@
       "w": 1,
       "h": 1,
       "set": "lake",
-      "from": 4.1,
-      "up": 0.25,
+      "from": 3.6,
+      "up": 0.42,
       "wide": 2.7
+     },
+     {
+      "id": "sheet",
+      "type": "screen",
+      "x": 0.5075,
+      "y": 0.3828,
+      "w": 0.185,
+      "h": 0.6744,
+      "slot": "screen.2",
+      "frame": "plain",
+      "rotation": -9,
+      "cast": {
+       "x": 0.025,
+       "y": 0.03,
+       "blur": 0.03,
+       "strength": 0.28,
+       "floor": false
+      }
+     },
+     {
+      "id": "sheet2",
+      "type": "screen",
+      "x": 0.8075,
+      "y": 0.3828,
+      "w": 0.185,
+      "h": 0.6744,
+      "slot": "screen.3",
+      "frame": "plain",
+      "rotation": 9,
+      "cast": {
+       "x": 0.025,
+       "y": 0.03,
+       "blur": 0.03,
+       "strength": 0.28,
+       "floor": false
+      }
      },
      {
       "id": "screen",
       "type": "screen",
-      "x": 0.6,
-      "y": 0.13,
-      "w": 0.3,
-      "h": 1.1,
+      "x": 0.6375,
+      "y": 0.2099,
+      "w": 0.225,
+      "h": 0.8202,
       "slot": "screen.1",
       "frame": "plain",
-      "rotation": 7,
       "cast": {
        "x": 0.025,
        "y": 0.03,
@@ -746,9 +781,9 @@
      {
       "id": "piece",
       "type": "art",
-      "x": -0.05,
-      "y": 0.02,
-      "w": 1.3,
+      "x": 0,
+      "y": 0,
+      "w": 1.25,
       "art": "piece.1",
       "on": "screen",
       "shadow": true
@@ -762,15 +797,15 @@
       "h": 1,
       "set": "lake",
       "part": "front",
-      "from": 4.1,
-      "up": 0.25,
+      "from": 3.6,
+      "up": 0.42,
       "wide": 2.7
      },
      {
       "id": "logo",
       "type": "logo",
       "x": 0.06,
-      "y": 0.1853,
+      "y": 0.1,
       "w": 0.1025,
       "h": 0.21,
       "radius": 0.23,
@@ -781,7 +816,7 @@
       "id": "name",
       "type": "text",
       "x": 0.06,
-      "y": 0.4453,
+      "y": 0.35,
       "w": 0.43,
       "h": 0.1969,
       "text": "name",
@@ -796,7 +831,7 @@
       "id": "tagline",
       "type": "text",
       "x": 0.06,
-      "y": 0.6623,
+      "y": 0.5619,
       "w": 0.4042,
       "h": 0.1524,
       "text": "tagline",
@@ -1618,14 +1653,6 @@
       "h": 1,
       "set": "lake",
       "from": 1
-     },
-     {
-      "id": "pebbles",
-      "type": "thing",
-      "x": 0.055,
-      "y": 0.0648,
-      "w": 0.21,
-      "thing": "pebbles"
      },
      {
       "id": "screen",

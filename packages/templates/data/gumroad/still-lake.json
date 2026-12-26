@@ -469,7 +469,7 @@
       "w": 1,
       "h": 1,
       "set": "lake",
-      "from": 4.45
+      "from": 3.95
      },
      {
       "id": "logo",
@@ -491,7 +491,7 @@
       "h": 1,
       "set": "lake",
       "part": "front",
-      "from": 4.45
+      "from": 3.95
      }
     ]
    }

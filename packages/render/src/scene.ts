@@ -336,14 +336,17 @@ function castOnFloor(ctx: Ctx, foot: Rect, cast: Cast, W: number) {
   )
 }
 
-/** Where a piece of a capture is on its screen, larger by `grow` and moved, inside the picture. All in pixels. */
+/**
+ * Where a piece of a capture is on its screen, larger by `w` and moved, inside the picture. All in pixels. Undefined for
+ * a small one whose place is outside the picture: it would lie on something it has nothing to do with.
+ */
 function liftedFrom(
   place: Rect,
   at: readonly number[],
   layer: Extract<Layer, { type: 'art' }>,
   frame: Rect,
   ratio: number,
-): Rect {
+): Rect | undefined {
   const [x, y, w, h] = at as [number, number, number, number]
   const middle = { x: place.x + (x + w / 2) * place.w, y: place.y + (y + h / 2) * place.h }
   // Never wider than the picture.
@@ -356,12 +359,12 @@ function liftedFrom(
     const edge = Math.min(room / 2, frame.w * 0.03 + size / 2)
     return Math.min(Math.max(at, from + edge), from + room - edge)
   }
-  return {
-    x: (Math.abs(layer.x) > 0.2 ? cx : within(cx, width, frame.x, frame.w)) - width / 2,
-    y: (Math.abs(layer.y) > 0.2 ? cy : within(cy, height, frame.y, frame.h)) - height / 2,
-    w: width,
-    h: height,
+  const to = {
+    x: Math.abs(layer.x) > 0.2 ? cx : within(cx, width, frame.x, frame.w),
+    y: Math.abs(layer.y) > 0.2 ? cy : within(cy, height, frame.y, frame.h),
   }
+  if (width < frame.w * 0.5 && Math.abs(to.y - cy) > height * 0.35) return undefined
+  return { x: to.x - width / 2, y: to.y - height / 2, w: width, h: height }
 }
 
 /**
@@ -418,7 +421,9 @@ export function renderScene(
       // Its screen is hidden, or it is no piece of what is on it.
       if (!from || !at || !image) continue
       const frame = Math.min(scene.span - 1, Math.max(0, Math.floor(from.cx / W)))
-      box = liftedFrom(from.on, at, layer, { x: frame * W, y: 0, w: W, h: H }, image.height / image.width)
+      const place = liftedFrom(from.on, at, layer, { x: frame * W, y: 0, w: W, h: H }, image.height / image.width)
+      if (!place) continue
+      box = place
       const turn = (from.rotation * Math.PI) / 180
       const [mx, my] = [box.x + box.w / 2 - from.cx, box.y + box.h / 2 - from.cy]
       box.x += mx * Math.cos(turn) - my * Math.sin(turn) - mx

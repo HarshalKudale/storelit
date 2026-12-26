@@ -44,8 +44,20 @@ export interface World {
   props: Prop[][]
   /** The same for wide pictures, in shares of the height. */
   wideProps: Prop[][]
-  /** Which part of the set very wide pictures and graphics show. */
-  banner: { from: number; up: number; props: Prop[] }
+  /** Very wide pictures and graphics. */
+  banner: {
+    /** Which part of the set they show, and how much of it across. */
+    from: number
+    up: number
+    wide?: number
+    props: Prop[]
+    /** How the product is shown: one screen, three side by side, or a wall of them that runs off the picture. */
+    show: 'one' | 'fan' | 'wall'
+    /** Words begin at the top, above what stands on the ground, instead of in the middle. */
+    top?: boolean
+    /** The ground's colour lies over the set where the words are, for one that is lively all over. */
+    mist?: number
+  }
 }
 
 const P = (thing: ThingId, x: number, up: number, w: number, more: Partial<Prop> = {}): Prop => ({
@@ -84,7 +96,7 @@ export const WORLDS: World[] = [
       [P('pebbles', 0.92, 0.16, 0.2)],
       [],
     ],
-    banner: { from: 1, up: 0.1, props: [P('pebbles', 0.52, 0.2, 0.3), P('ball', 0.94, 0.22, 0.2)] },
+    banner: { from: 1.2, up: 0.05, show: 'one', top: true, props: [P('ball', 0.94, 0.2, 0.2, { near: true })] },
   },
   {
     id: 'paperland',
@@ -113,7 +125,7 @@ export const WORLDS: World[] = [
       [],
       [P('star', 0.07, 0.86, 0.14)],
     ],
-    banner: { from: 1.35, up: 0.3, props: [P('paper-cloud', 0.5, 0.78, 0.3)] },
+    banner: { from: 0.45, up: 0.2, show: 'fan', top: true, props: [] },
   },
   {
     id: 'worktable',
@@ -124,7 +136,7 @@ export const WORLDS: World[] = [
     weight: 700,
     align: 'left',
     mark: { as: 'marker', color: 'accent' },
-    tall: ['lift', 'note', 'low', 'pair', 'close', 'lift', 'note', 'finale'],
+    tall: ['lift', 'note', 'tilt', 'pair', 'close', 'lift', 'note', 'finale'],
     wide: ['left', 'close', 'pair', 'right', 'stand'],
     props: [
       [],
@@ -137,7 +149,7 @@ export const WORLDS: World[] = [
       [P('pencil', 0.88, 0.5, 0.34), P('tick', 0.12, 0.52, 0.2)],
     ],
     wideProps: [[], [], [], [], [P('sprig', 0.06, 0.4, 0.4), P('pencil', 0.93, 0.4, 0.34)]],
-    banner: { from: 2.1, up: 0.35, props: [P('pencil', 0.54, 0.2, 0.4)] },
+    banner: { from: 2.1, up: 0.86, show: 'wall', props: [] },
   },
   {
     id: 'loops',
@@ -167,7 +179,13 @@ export const WORLDS: World[] = [
       [P('spring', 0.94, 0.8, 0.24)],
       [P('star', 0.93, 0.8, 0.2)],
     ],
-    banner: { from: 2.0, up: 0, props: [P('star', 0.53, 0.76, 0.26), P('heart', 0.95, 0.24, 0.26)] },
+    banner: {
+      from: 2.0,
+      up: 0.1,
+      show: 'fan',
+      mist: 0.94,
+      props: [P('star', 0.5, 0.8, 0.22), P('heart', 0.95, 0.24, 0.24, { near: true })],
+    },
   },
   {
     id: 'after-dark',
@@ -190,7 +208,7 @@ export const WORLDS: World[] = [
       [],
     ],
     wideProps: [[P('cube', 0.12, 0.22, 0.24)], [P('bolt', 0.95, 0.84, 0.2)], [], [], []],
-    banner: { from: 1.9, up: 0.12, props: [P('bolt', 0.53, 0.74, 0.26)] },
+    banner: { from: 2.9, up: 0.05, show: 'one', mist: 0.9, props: [P('bolt', 0.53, 0.8, 0.22)] },
   },
   {
     id: 'plaster',
@@ -214,7 +232,7 @@ export const WORLDS: World[] = [
       [P('ball', 0.13, 0.24, 0.2, { near: true })],
     ],
     wideProps: [[], [], [], [P('ball', 0.93, 0.18, 0.18)], []],
-    banner: { from: 1.5, up: 0, props: [P('ball', 0.53, 0.18, 0.2)] },
+    banner: { from: 1.3, up: 0, show: 'fan', top: true, props: [] },
   },
   {
     id: 'undergrowth',
@@ -237,7 +255,7 @@ export const WORLDS: World[] = [
       [P('petals', 0.88, 0.82, 0.22)],
     ],
     wideProps: [[P('petals', 0.1, 0.6, 0.24)], [], [], [P('drop', 0.95, 0.84, 0.18)], []],
-    banner: { from: 2.4, up: 0.12, props: [P('petals', 0.53, 0.76, 0.24)] },
+    banner: { from: 2.4, up: 0.42, show: 'one', top: true, mist: 0.75, props: [P('petals', 0.53, 0.76, 0.2)] },
   },
   {
     id: 'still-lake',
@@ -253,7 +271,7 @@ export const WORLDS: World[] = [
     wide: ['stand', 'left', 'close', 'right', 'pair'],
     props: [[], [P('pebbles', 0.15, 0.24, 0.24)], [], [], [], [P('pebbles', 0.87, 0.2, 0.26, { near: true })], [], []],
     wideProps: [[P('pebbles', 0.1, 0.2, 0.24)], [], [], [], []],
-    banner: { from: 4.1, up: 0.25, props: [] },
+    banner: { from: 3.6, up: 0.42, show: 'fan', top: true, props: [] },
   },
   {
     id: 'morning',
@@ -279,7 +297,7 @@ export const WORLDS: World[] = [
       [P('pebbles', 0.13, 0.28, 0.24)],
     ],
     wideProps: [[P('sprig', 0.1, 0.4, 0.5)], [], [], [P('pebbles', 0.94, 0.2, 0.22)], [P('sprig', 0.9, 0.4, 0.5)]],
-    banner: { from: 1.7, up: 0.3, props: [P('sprig', 0.53, 0.36, 0.5)] },
+    banner: { from: 1.7, up: 0.3, show: 'one', props: [P('sprig', 0.53, 0.36, 0.5)] },
   },
   {
     id: 'loud',
@@ -297,7 +315,7 @@ export const WORLDS: World[] = [
     weight: 900,
     upper: true,
     leading: 0.94,
-    type: 1.5,
+    type: 1.44,
     lines: 3,
     align: 'left',
     mark: { as: 'box', color: 'ink' },
@@ -320,7 +338,7 @@ export const WORLDS: World[] = [
       [P('ring', 0.5, 0.16, 0.3, { near: true })],
       [P('heart', 0.95, 0.8, 0.28, { near: true, turn: 12 })],
     ],
-    banner: { from: 0, up: 0, props: [P('star', 0.54, 0.72, 0.34), P('bolt', 0.95, 0.26, 0.34)] },
+    banner: { from: 0, up: 0, show: 'wall', props: [P('star', 0.53, 0.24, 0.32, { near: true, turn: -12 })] },
   },
   {
     id: 'pockets',
@@ -350,6 +368,11 @@ export const WORLDS: World[] = [
       [P('calendar', 0, 0, 1), P('clock', 0, 0, 1)],
       [P('magnifier', 0, 0, 1), P('heart', 0, 0, 1)],
     ],
-    banner: { from: 0, up: 0, props: [P('star', 0.54, 0.74, 0.28), P('heart', 0.95, 0.24, 0.26)] },
+    banner: {
+      from: 0,
+      up: 0,
+      show: 'wall',
+      props: [P('star', 0.53, 0.76, 0.24), P('heart', 0.54, 0.24, 0.2, { near: true })],
+    },
   },
 ]

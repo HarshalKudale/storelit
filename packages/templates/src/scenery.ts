@@ -121,7 +121,7 @@ export const SCENERY = {
     height: 2354,
     wide: 8.0,
     high: 2.18,
-    light: 1.319,
+    light: 1.513,
     front: false,
     foot: 0.26,
     cast: { x: 0.5, y: -0.07, blur: 0.05, strength: 0.3, floor: true },

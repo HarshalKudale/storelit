@@ -1783,14 +1783,6 @@
       "from": 5
      },
      {
-      "id": "pebbles",
-      "type": "thing",
-      "x": 0.055,
-      "y": 0.0486,
-      "w": 0.21,
-      "thing": "pebbles"
-     },
-     {
       "id": "screen",
       "type": "screen",
       "x": 0.15,

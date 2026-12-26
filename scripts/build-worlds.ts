@@ -32,6 +32,8 @@ interface Written {
   ground?: string
   layers: object[]
 }
+/** Things that need something to stand on. */
+const GROUNDED = ['pebbles', 'sprig', 'plinth']
 const UPRIGHT = { yaw: 0, pitch: 0, spin: 0 }
 
 /** Which device a picture shows, and how high one is for its width. */
@@ -338,9 +340,9 @@ function build(world: World, kit: StoreKit) {
       const size = s * 1.06
       const on = wordsOn('accent')
       const words = head(at, {
-        x: 0.5 - w * 0.37,
+        x: 0.5 - w * 0.325,
         y: y + w * 0.47 - size * 1.66,
-        w: w * 0.75,
+        w: w * 0.66,
         size,
         lines: 3,
         align: 'left',
@@ -520,11 +522,14 @@ function build(world: World, kit: StoreKit) {
       })
       const w = roomy ? 0.76 : 0.7
       // What stands about is on both sides of the logo here.
-      const around = [...far, ...near].slice(0, 2).map((l, j) => {
-        const wide = Math.min(l.w, 0.21)
-        const high = (wide * all[l.thing as Prop['thing']]!.high) / all[l.thing as Prop['thing']]!.wide
-        return { ...l, w: wide, x: (j ? 0.84 : 0.16) - wide / 2, y: y + d * (j ? 0.72 : 0.4) - high / 2 }
-      })
+      const around = [...far, ...near]
+        .filter((l) => !GROUNDED.includes(l.thing as string))
+        .slice(0, 2)
+        .map((l, j) => {
+          const wide = Math.min(l.w, 0.21)
+          const high = (wide * all[l.thing as Prop['thing']]!.high) / all[l.thing as Prop['thing']]!.wide
+          return { ...l, w: wide, x: (j ? 0.84 : 0.16) - wide / 2, y: y + d * (j ? 0.72 : 0.4) - high / 2 }
+        })
       return [
         ...back,
         ...around,
@@ -756,9 +761,11 @@ function build(world: World, kit: StoreKit) {
     const strip = a > 4
     const small = at.artifact.size.width < 600
     const forbidden = at.artifact.forbid.includes('device')
+    const { show, top, mist } = world.banner
     const wide = Math.min(strip ? 4.2 : 2.7, 2.18 * a)
     const view = { ...at, across: wide, k: 1 / wide }
-    const { back, front } = place(view, Math.min(world.banner.from, 8 - wide), world.banner.up)
+    // Very flat pictures show the ground alone, where the set would be all legs and no heads.
+    const { back, front } = place(view, Math.min(world.banner.from, 8 - wide), world.banner.up + (strip ? 0.25 : 0))
     const things = small ? [] : world.banner.props
     const d = strip ? H * 0.5 : H * (small ? 0.34 : 0.21)
     const x = strip ? 0.05 : 0.06
@@ -768,9 +775,9 @@ function build(world: World, kit: StoreKit) {
     const wordsW = strip ? 0.4 : small ? 0.6 : 0.43
     const name = text(at, 'name', 0, 0, wordsW, size, { ...type, lines: 1, align: 'left' })
     const under = text(at, 'tagline', 0, 0, wordsW * (strip ? 1 : 0.94), line, { weight: 500, align: 'left' })
-    const gap = strip ? 0 : H * 0.05
-    const total = strip ? 0 : d + gap + name.h! + H * 0.02 + under.h!
-    const y0 = strip ? (H - d) / 2 : (H - total) / 2
+    const gap = strip ? 0 : H * 0.04
+    const total = strip ? 0 : d + gap + name.h! + H * 0.015 + under.h!
+    const y0 = strip ? (H - d) / 2 : top && !small ? Math.min(H * 0.1, (H - total) / 2) : (H - total) / 2
     const logo: Loose = { id: 'logo', type: 'logo', x, y: y0, w: d, h: d, radius: 0.23, plate: '#ffffff', shadow: true }
     if (strip) {
       name.x = x + d + 0.02
@@ -781,34 +788,100 @@ function build(world: World, kit: StoreKit) {
       name.x = x
       name.y = y0 + d + gap
       under.x = x
-      under.y = name.y + name.h! + H * 0.02
+      under.y = name.y + name.h! + H * 0.015
     }
-    const words = [logo, name, under]
+    const haze: Loose[] =
+      (mist || (strip && set)) && !small
+        ? [
+            {
+              id: 'mist',
+              type: 'shape',
+              shape: 'ellipse',
+              x: -0.25,
+              y: -H * 0.35,
+              w: strip ? 0.85 : 0.76,
+              h: H * 1.7,
+              color: at.ground,
+              soft: 0.1,
+              opacity: mist ?? 0.7,
+            },
+          ]
+        : []
+    const words = [...haze, logo, name, under]
     if (small) return [...back, ...words]
-    const w = strip ? 0.24 : 0.44
-    // Without devices the screen is a sheet of its own, a little turned.
-    const shown = forbidden
-      ? [screen(view, 1, { x: 0.6, w: 0.3, top: H * 0.13, h: H * 1.1, turn: 7 }), piece(1, 1, 1.3, -0.05, 0.02)]
-      : [
-          screen(view, 1, {
-            x: strip ? 0.68 : 0.53,
+    const { ratio } = deviceFor(kit, at.artifact, !forbidden, 0)
+    /** A screen beside the words. Without devices it is a sheet of its own. `up` is where its middle is. */
+    const shown = (slot: number, x: number, middle: number, w: number, turn = 0): Loose => {
+      const h = w * ratio
+      return screen(view, slot, {
+        id: show !== 'wall' && slot === 1 ? 'screen' : 'sheet',
+        x: x - w / 2,
+        w,
+        top: H * middle - h / 2,
+        h,
+        turn,
+      })
+    }
+    const screens = ((): Loose[] => {
+      if (show === 'wall') {
+        // Rows that run off the picture on three sides, all turned the same way.
+        const turn = forbidden ? 14 : -8
+        const w = strip ? 0.13 : forbidden ? 0.165 : 0.3
+        const step = { x: w * 1.1, y: w * ratio * 1.08 }
+        const t = (turn * Math.PI) / 180
+        const spots = forbidden
+          ? [
+              [0, 0],
+              [1, 0.18],
+              [2, 0.36],
+              [0, 1],
+              [1, -0.82],
+              [2, -0.64],
+            ]
+          : [
+              [0, 0],
+              [1, 0.3],
+              [0, 1],
+              [1, -0.7],
+            ]
+        const c = { x: strip ? 0.72 : forbidden ? 0.655 : 0.7, y: H * (forbidden ? 0.42 : 0.4) }
+        return spots.map(([i, j], n) => {
+          const [dx, dy] = [i! * step.x, j! * step.y]
+          return shown(
+            (n % 4) + 1,
+            c.x + dx * Math.cos(t) - dy * Math.sin(t),
+            (c.y + dx * Math.sin(t) + dy * Math.cos(t)) / H,
             w,
-            top: H * (strip ? 0.14 : 0.13),
-            h: H * (strip ? 1.5 : 0.74),
-            standing: false,
-          }),
-          ...(strip ? [] : [piece(1, 1, 1.3, -0.03)]),
-        ]
+            turn,
+          )
+        })
+      }
+      if (show === 'fan')
+        return forbidden
+          ? [
+              shown(2, strip ? 0.66 : 0.6, 0.72, strip ? 0.1 : 0.185, -9),
+              shown(3, strip ? 0.88 : 0.9, 0.72, strip ? 0.1 : 0.185, 9),
+              shown(1, strip ? 0.77 : 0.75, 0.62, strip ? 0.12 : 0.225),
+              piece(1, 1, 1.25),
+            ]
+          : [
+              shown(2, strip ? 0.88 : 0.86, 0.44, strip ? 0.18 : 0.38),
+              shown(1, strip ? 0.72 : 0.68, strip ? 0.8 : 0.6, strip ? 0.22 : 0.42),
+              ...(strip ? [] : [piece(1, 1, 1.35, -0.03)]),
+            ]
+      return forbidden
+        ? [shown(1, 0.75, 0.66, 0.29, 7), piece(1, 1, 1.3, -0.05, 0.02)]
+        : [
+            shown(1, strip ? 0.79 : 0.76, strip ? 0.85 : 0.52, strip ? 0.24 : 0.45),
+            ...(strip ? [] : [piece(1, 1, 1.35, -0.03)]),
+          ]
+    })()
     return [
       ...back,
-      ...props(
-        at,
-        things.filter((p) => !strip || p.x > 0.9),
-        false,
-      ),
-      ...shown,
-      ...(strip ? [] : front),
-      ...props(at, things, true),
+      ...props(at, strip ? things.filter((p) => p.x > 0.9) : things, false),
+      ...screens,
+      ...(strip || show === 'wall' ? [] : front),
+      ...props(at, strip ? [] : things, true),
       ...words,
     ]
   }
