@@ -369,14 +369,14 @@ export function layOut(design: Design, kit: Kit, scenery: Readonly<Record<string
       ...cast(at, standing),
     }
   }
-  /** Something lifted off a screen. `grow` is how many times its size there. */
-  const piece = (slot: number, nth: number, grow: number, x = 0, y = 0, more: Record<string, unknown> = {}): Loose => ({
+  /** Something lifted off a screen, `grow` times its size there. Right over its place, or that would be seen beside it. */
+  const piece = (slot: number, nth: number, grow: number, more: Record<string, unknown> = {}): Loose => ({
     id: 'piece',
     type: 'art',
     art: nth === 1 ? `piece.${slot}` : `piece.${slot}.${nth}`,
     on: 'screen',
-    x,
-    y,
+    x: 0,
+    y: 0,
     w: grow,
     shadow: true,
     ...more,
@@ -487,8 +487,8 @@ export function layOut(design: Design, kit: Kit, scenery: Readonly<Record<string
         ...back,
         ...far,
         screen(at, n, { x: middle(w), w, top: words.end + 0.075 }),
-        piece(n, 1, 1.2, 0, 0, { rotation: -2 }),
-        piece(n, 2, 1.12, 0.03),
+        piece(n, 1, 1.2, { rotation: -2 }),
+        piece(n, 2, 1.12),
         ...near,
         ...words.layers,
       ]
@@ -501,7 +501,7 @@ export function layOut(design: Design, kit: Kit, scenery: Readonly<Record<string
         ...back,
         ...far,
         screen(at, n, { x: left ? 0.1 : 0.05, w, top: words.end + 0.08 }),
-        piece(n, 1, 1.06, -0.05, 0, { rotation: left ? -2 : 2 }),
+        piece(n, 1, 1.08, { rotation: left ? -2 : 2 }),
         ...near,
         ...words.layers,
       ]
@@ -516,7 +516,7 @@ export function layOut(design: Design, kit: Kit, scenery: Readonly<Record<string
         ...far,
         screen(at, other, { id: 'screen2', optional: true, x: 0.45, w: w1, top: y }),
         screen(at, n, { x: 0.03, w: w2, top: y + (roomy ? 0.3 : 0.16) }),
-        piece(n, 1, 1.08, 0.03),
+        piece(n, 1, 1.12),
         ...near,
         ...words.layers,
       ]
@@ -531,7 +531,7 @@ export function layOut(design: Design, kit: Kit, scenery: Readonly<Record<string
         ...back,
         ...far,
         screen(at, n, { x: middle(w), w, foot: H - room - 0.07 }),
-        piece(n, 1, 1.18, 0, 0, { rotation: 2 }),
+        piece(n, 1, 1.18, { rotation: 2 }),
         ...near,
         ...words.layers,
       ]
@@ -734,7 +734,7 @@ export function layOut(design: Design, kit: Kit, scenery: Readonly<Record<string
           ...(kit.devices ? {} : { h }),
         }),
         ...front,
-        piece(n, 1, 1.14, left ? 0.02 : -0.02),
+        piece(n, 1, 1.16),
         ...near,
         ...words.layers,
       ]
@@ -759,7 +759,7 @@ export function layOut(design: Design, kit: Kit, scenery: Readonly<Record<string
         ...far,
         screen(at, n, { x: 0.4, w: 0.56, foot: base, standing: true, ...(kit.devices ? {} : { h }) }),
         ...front,
-        piece(n, 1, 1.14, 0.02),
+        piece(n, 1, 1.16),
         ...near,
         hung,
         ...words.layers,
@@ -782,7 +782,7 @@ export function layOut(design: Design, kit: Kit, scenery: Readonly<Record<string
           ...(kit.devices ? {} : { h }),
         }),
         screen(at, n, { x: 0.05, w, top: words.end + 0.12, ...(kit.devices ? {} : { h }) }),
-        piece(n, 1, 1.4, 0.02),
+        piece(n, 1, 1.4),
         ...near,
         ...words.layers,
       ]
@@ -815,7 +815,7 @@ export function layOut(design: Design, kit: Kit, scenery: Readonly<Record<string
           ...(kit.devices ? {} : { h: high }),
         }),
         ...front,
-        piece(n, 1, 1.12, 0.02),
+        piece(n, 1, 1.14),
         ...near,
         {
           id: 'shade',
@@ -881,7 +881,7 @@ export function layOut(design: Design, kit: Kit, scenery: Readonly<Record<string
       ...back,
       ...far,
       screen(at, n, { x: 0.13, w, top: words.end + 0.03, h: w * ratio }),
-      piece(n, 1, 1.5, -0.04),
+      piece(n, 1, 1.5),
       ...near,
       ...words.layers,
     ]
@@ -1028,13 +1028,13 @@ export function layOut(design: Design, kit: Kit, scenery: Readonly<Record<string
           : [
               shown(2, strip ? 0.88 : 0.86, 0.44, strip ? 0.18 : 0.38),
               shown(1, strip ? 0.72 : 0.68, strip ? 0.8 : 0.6, strip ? 0.22 : 0.42),
-              ...(strip ? [] : [piece(1, 1, 1.35, -0.03)]),
+              ...(strip ? [] : [piece(1, 1, 1.35)]),
             ]
       return forbidden
-        ? [shown(1, 0.75, 0.66, 0.29, 7), piece(1, 1, 1.3, -0.05, 0.02)]
+        ? [shown(1, 0.75, 0.66, 0.29, 7), piece(1, 1, 1.3)]
         : [
             shown(1, strip ? 0.79 : 0.76, strip ? 0.85 : 0.52, strip ? 0.24 : 0.45),
-            ...(strip ? [] : [piece(1, 1, 1.35, -0.03)]),
+            ...(strip ? [] : [piece(1, 1, 1.35)]),
           ]
     })()
     return [

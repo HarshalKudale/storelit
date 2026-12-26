@@ -47,13 +47,13 @@ describe('a piece lifted off a capture', () => {
     expect(box.x + box.w / 2).toBeCloseTo(100 + 0.35 * 800)
     expect(box.y + box.h / 2).toBeCloseTo(400 + 0.435 * 1760)
   })
-  it('is whole inside the picture where its place is not', () => {
+  it('is all but whole inside the picture where its place is not', () => {
     const box = lift([0.02, 0.9, 0.96, 0.1])!
     expect(box.x).toBeGreaterThan(0)
     expect(box.x + box.w).toBeLessThan(1000)
-    expect(box.y + box.h).toBeLessThan(2000)
-    // So low that nothing of the card itself is seen under it.
-    expect(2000 - box.y - box.h).toBeLessThan(20)
+    // So low that nothing of the capture is seen under it: only its own margin is outside.
+    expect(box.y + box.h).toBeGreaterThan(2000)
+    expect(box.y + box.h).toBeLessThan(2020)
   })
   it('is left out when it is small and its place is far outside', () => {
     expect(lift([0.1, 0.97, 0.2, 0.05])).toBeUndefined()

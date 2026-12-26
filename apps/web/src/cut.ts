@@ -28,11 +28,21 @@ function roundOf(data: Uint8ClampedArray, w: number, h: number): number {
     [0, h - 1, 1, -1],
     [w - 1, h - 1, -1, -1],
   ] as const
+  // What the card is along its edges, where at least two of them agree: one may have a photograph, or a line of the ring.
+  const sides = [at(w >> 1, 0), at(w >> 1, h - 1), at(0, h >> 1), at(w - 1, h >> 1)]
+  const own = sides.filter((c) => sides.filter((other) => far(c, other) < 14).length > 1)
   const found = corners.map(([x, y, right, down]) => {
     const ground = at(x, y)
     // Straight in from the corner a circle begins after 0.293 of its radius, which is seen more exactly than along the edge.
     let n = 0
     while (n < most && far(at(x + right * n, y + down * n), ground) < 14) n++
+    // A ring round the card, such as a chosen one has, lies outside its box and shows only in the corners. It ends where
+    // the colour begins that the card has along its edges.
+    const isOwn = (k: number) => own.some((c) => far(at(x + right * k, y + down * k), c) < 14)
+    // The first two are only the soft edge that every corner has.
+    let ring = 0
+    while (ring < Math.max(10, most * 0.06) && n + ring < most && !isOwn(n + ring)) ring++
+    if (ring > 2 && n + ring < most && isOwn(n + ring)) n += ring
     return n >= most ? 0 : n / (1 - Math.SQRT1_2)
   })
   const sorted = found.sort((a, b) => a - b)

@@ -372,15 +372,15 @@ export function liftedFrom(
   const cx = middle.x + layer.x * frame.w
   const cy = middle.y + layer.y * frame.h
   // Whole, also where its place on the screen is outside the picture. Only one put far off on purpose may run off it.
-  // Where its place runs off too, it is close to the edge, or its own lower lines would be seen again under it.
-  const within = (at: number, size: number, from: number, room: number) => {
+  // Where its place runs off below or above, its own margin does too, or lines of the capture would be seen again there.
+  const within = (at: number, size: number, from: number, room: number, off: number) => {
     const over = at + size / 2 > from + room || at - size / 2 < from
-    const edge = Math.min(room / 2, frame.w * (over ? 0.014 : 0.03) + size / 2)
+    const edge = Math.min(room / 2, frame.w * (over ? off : 0.03) + size / 2)
     return Math.min(Math.max(at, from + edge), from + room - edge)
   }
   const to = {
-    x: Math.abs(layer.x) > 0.2 ? cx : within(cx, width, frame.x, frame.w),
-    y: Math.abs(layer.y) > 0.2 ? cy : within(cy, height, frame.y, frame.h),
+    x: Math.abs(layer.x) > 0.2 ? cx : within(cx, width, frame.x, frame.w, 0.014),
+    y: Math.abs(layer.y) > 0.2 ? cy : within(cy, height, frame.y, frame.h, -0.018),
   }
   if (width < frame.w * 0.5 && Math.abs(to.y - cy) > height * 0.35) return undefined
   return { x: to.x - width / 2, y: to.y - height / 2, w: width, h: height }
