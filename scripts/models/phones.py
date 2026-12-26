@@ -133,14 +133,14 @@ def iphone_pro():
     return {"size": [w, h, d], "edge": edge, "corner": s.corner, "rim": 1.2, "cut": [15.9, 6.1, 5.3]}, [(FLAT, s.parts)]
 
 
-def iphone_buttons(s, control=None):
+def iphone_buttons(s, control=None, role="body"):
     """Action, louder and quieter on the left, the switch on the right. `control` is where the camera's button is, level
     with the metal in a hollow of its own."""
     y = s.h / 2
-    s.left(button(6.6, 2.8, 0.6), y - 34.5)
-    s.left(button(11.0, 2.8, 0.6), y - 48.5)
-    s.left(button(11.0, 2.8, 0.6), y - 63.0)
-    s.right(button(17.8, 2.8, 0.6), y - 55.0)
+    s.left(button(6.6, 2.8, 0.6, role=role), y - 34.5)
+    s.left(button(11.0, 2.8, 0.6, role=role), y - 48.5)
+    s.left(button(11.0, 2.8, 0.6, role=role), y - 63.0)
+    s.right(button(17.8, 2.8, 0.6, role=role), y - 55.0)
     if control:
         s.right(plate("well", pill(17.9, 4.2).p, 0.012, [pill(16.9, 3.1).p]) + plate("back", pill(16.9, 3.1).p, 0.02), y - control)
 
@@ -170,6 +170,29 @@ def iphone():
     pro_below(s)
     s.add(plate("dark", pill(22, 0.5, 0, y - 1.2).p, 0.03))
     return {"size": [w, h, d], "edge": edge, "corner": s.corner, "rim": 1.25, "cut": [20.8, 6.0, 5.55]}, [(FLAT, s.parts)]
+
+
+def iphone_air():
+    """Thin, with everything that needs room in one step at the top. Its frame is polished, unlike that of the others."""
+    w, h, d = 74.7, 156.2, 5.64
+    edge = screen_in(w, h, (1260, 2736), 460)
+    s = Slab(w, h, d, 12.9)
+    s.body((0.9, 0.9), (0.9, 0.9), s.seams([("l", 15.2), ("r", 15.2), ("l", h - 14.8), ("r", h - 14.8)], 1.1), role="ring")
+    # The step runs from side to side and grows out of the glass in a wide hollow curve.
+    x, y, at, high = -w / 2, h / 2, h / 2 - 15.5, 2.9
+    step = pill(64.6, 22.8, 0, at, 24)
+    s.glass([mirror(step.at(-2.2))])
+    s.behind(raised("back", step, foot_of(2.2, high, 0.6)))
+    s.behind(lens(7.85, 2.6, x + 15.75, at, 0.85, 0.3, 0.62, deep=1.7), high)
+    s.behind(dot("dark", 0.9, x + 51.5, at, 0.03) + flash(3.0, x + 58.8, at), high)
+    iphone_buttons(s, 104.2, "ring")
+    # The lower edge, from a photograph in iFixit's repair guide.
+    port(s, 8.4, 2.6, 0.3)
+    screws(s, 7.8, 0.72)
+    holes_below(s, [side * n for side in (-1, 1) for n in (11.7, 13.9)], 0.62)
+    s.add(plate("dark", pill(22, 0.5, 0, y - 1.2).p, 0.03))
+    # Its island is a little lower than on the other iPhones.
+    return {"size": [w, h, d], "edge": edge, "corner": s.corner, "rim": 1.2, "cut": [20.8, 6.0, 6.4]}, [(FLAT, s.parts)]
 
 
 def iphone_notch():
@@ -235,6 +258,31 @@ def galaxy():
     s.below(plate("well", circle(3.1, steps=32).p, 0.02, [circle(2.85, steps=32).p]), -29.5)
     holes_below(s, [-11.5], 0.6)
     return {"size": [w, h, d], "edge": edge, "corner": s.corner, "rim": 0.95, "cut": [3.9, 3.9, 3.4]}, [(FLAT, s.parts)]
+
+
+def galaxy_base():
+    w, h, d = 71.7, 149.6, 7.2
+    # The maker gives the diagonal and no density. With this one the edge is the same all round.
+    edge = screen_in(w, h, (1080, 2340), 411)
+    s = Slab(w, h, d, 8.8)
+    s.body((0.6, 0.6), (0.7, 0.7), s.seams([("l", 13.7), ("r", 13.4), ("l", h - 12.8), ("t", 26.5), ("b", 9.4), ("b", w - 9.4)], 1.0))
+    x, y, high = -w / 2, h / 2, 1.1
+    island = pill(19.0, 51.0, x + 13.1, y - 29.6, 22)
+    s.glass([mirror(island.at(-0.7))])
+    s.behind(raised("back", island, foot_of(0.7, high, 0.4, 0.5)))
+    for cy, eye, clear in ((13.5, 0.2, 0.5), (29.6, 0.26, 0.48), (45.7, 0.18, 0.42)):
+        s.behind(lens(7.35, 1.8, x + 13.1, y - cy, 0.55, eye, clear, deep=1.45), high)
+    s.behind(flash(2.1, x + 28.9, y - 21.6))
+    s.right(button(19.6, 2.4, 0.6), y - 36.4)
+    s.right(button(13.2, 2.4, 0.6), y - 63.1)
+    port(s, 9.0, 3.0)
+    s.below(slot(10.8, 1.5), 18.5)
+    # The card sits in a drawer, with a hole to push it out.
+    s.below(plate("well", pill(15.4, 2.9).p, 0.02, [pill(15.15, 2.65).p]), -17.6)
+    holes_below(s, [-7.3, -23.8], 0.55)
+    for at in (9.0, 11.5):
+        s.above(dot("dark", 0.55, 0, 0, 0.02, 16), at)
+    return {"size": [w, h, d], "edge": edge, "corner": s.corner, "rim": 0.95, "cut": [3.9, 3.9, 3.95]}, [(FLAT, s.parts)]
 
 
 def plain():
@@ -406,10 +454,12 @@ def fold():
 DEVICES = {
     "iphone-pro": iphone_pro,
     "iphone": iphone,
+    "iphone-air": iphone_air,
     "iphone-notch": iphone_notch,
     "phone": plain,
     "android-round": pixel,
     "android-square": galaxy,
+    "samsung-base": galaxy_base,
     "ipad": ipad,
     "android-tablet": tablet,
     "iphone-duo": duo,

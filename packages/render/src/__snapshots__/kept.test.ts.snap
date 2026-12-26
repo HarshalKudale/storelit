@@ -37,6 +37,7 @@ exports[`mockups have the devices they had 1`] = `
   "imac": "b00f2a701974b3f0",
   "ipad": "677726bf2cb5e456",
   "iphone": "877c1602c66b7737",
+  "iphone-air": "bc69070515465e9c",
   "iphone-duo": "7d9016881fe678ac",
   "iphone-duo-open": "4df1a91d0ff6e827",
   "iphone-notch": "31c13a77b960bf4d",
@@ -47,6 +48,7 @@ exports[`mockups have the devices they had 1`] = `
   "macbook-pro": "a7e79b58081e732e",
   "monitor": "9db65ff7e06c2000",
   "phone": "2c43f2b9fbb0f437",
+  "samsung-base": "855b406d64de5621",
   "window": "7ec54cd3ab9088b6",
 }
 `;

@@ -132,7 +132,9 @@ test('a wrong address says what there is', async ({ page }) => {
   const base = page.url().replace(/assets$/, '')
   const main = page.getByRole('main')
   await page.goto(`${base}mockups/nokia-3310`)
-  await expect(main).toContainText('There is no device "nokia-3310". There are: samsung-ultra, google-pixel,')
+  await expect(main).toContainText(
+    'There is no device "nokia-3310". There are: samsung-ultra, samsung-base, google-pixel,',
+  )
   await page.goto(`${base}mockups/google-pixel/under-leaves`)
   await expect(main).toContainText('It is at mockups/apple-duo/under-leaves.')
   await main.getByRole('link', { name: 'Show all devices' }).click()

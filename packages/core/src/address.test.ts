@@ -153,7 +153,7 @@ describe('an address', () => {
   it('answers a wrong name with the right ones', () => {
     expect(() => readAddress('posters/iphone')).toThrow(/is no address.*mockups or cinematics/)
     expect(() => readAddress('mockups/nokia')).toThrow(/no device "nokia".*samsung-ultra.*sets/)
-    expect(() => readAddress('mockups/nokia')).not.toThrow(/iphone-notch|android-round/)
+    expect(() => readAddress('mockups/nokia')).not.toThrow(/android-round|laptop-dark/)
     expect(() => readAddress('mockups/iphone/plinth')).toThrow(/no preset "plinth".*leaf-shade.*It is at mockups\//)
   })
 })

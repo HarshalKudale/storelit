@@ -278,6 +278,7 @@
  "devices": [
   "android-round",
   "android-square",
+  "samsung-base",
   "phone",
   "android-fold",
   "android-fold-open",

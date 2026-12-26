@@ -106,18 +106,18 @@ describe('a new capture', () => {
     expect(desk.assets.map((a) => a.device)).toEqual(['laptop', 'monitor', 'window'])
   })
   it('never lands on a device of another platform', () => {
-    // An iPhone 12 mini and many Android phones have 1080 × 2340.
+    // An iPhone 13 mini and a Galaxy S26 both have 1080 × 2340.
     const same = [1080, 2340] as const
-    expect(bring(empty('ios'), file('a.png', same)).assets[0]!.device).toBe('iphone')
-    expect(bring(empty('android'), file('a.png', same)).assets[0]!.device).toBe('android-round')
+    expect(bring(empty('ios'), file('a.png', same)).assets[0]!.device).toBe('iphone-notch')
+    expect(bring(empty('android'), file('a.png', same)).assets[0]!.device).toBe('samsung-base')
     const both = bring(
       empty('android', 'ios'),
       file('a.png', same, { platform: 'android' }),
       file('b.png', same, { platform: 'ios' }),
     )
-    expect(both.assets.map((a) => a.device)).toEqual(['android-round', 'iphone'])
+    expect(both.assets.map((a) => a.device)).toEqual(['samsung-base', 'iphone-notch'])
   })
-  it('is never for a device that is no longer offered, and fills the one it goes to', () => {
+  it('of an older iPhone fills the one with a notch', () => {
     for (const [w, h] of [
       [1170, 2532],
       [1284, 2778],
@@ -126,10 +126,30 @@ describe('a new capture', () => {
       [1080, 2340],
       [828, 1792],
     ] as const) {
-      expect(bring(empty('ios'), file('a.png', [w, h])).assets[0]!.device, `${w}×${h}`).toBe('iphone')
-      expect(emptyOn('iphone', w / h), `${w}×${h}`).toBeLessThan(0.005)
+      expect(bring(empty('ios'), file('a.png', [w, h])).assets[0]!.device, `${w}×${h}`).toBe('iphone-notch')
+      expect(emptyOn('iphone-notch', w / h), `${w}×${h}`).toBeLessThan(0.005)
     }
+  })
+  it('is never for a device that is no longer offered', () => {
+    for (const id of DEVICE_IDS.filter((d) => isHidden(d) && size(d)))
+      for (const type of ['android', 'ios', 'web'])
+        expect(isHidden(bring(empty(type), file('a.png', size(id))).assets[0]!.device!), `${id} ${type}`).toBe(false)
     expect(bring(empty('android'), file('a.png', size('phone'))).assets[0]!.device).toBe('android-round')
+  })
+  it('goes with those of its size where all of them are for another device', () => {
+    // As 0.2.0 saved them: there was no device with a notch, and none of this size.
+    for (const wh of [size('iphone-notch'), size('iphone-air')]) {
+      const saved = ['a.png', 'b.png'].map((name) => file(name, wh, { device: 'iphone' }))
+      const next = bring({ ...empty('ios'), assets: saved }, file('c.png', wh))
+      expect(next.assets.map((a) => a.device)).toEqual(['iphone', 'iphone', 'iphone'])
+    }
+    // Nobody moved the whole set here, so the size decides as before.
+    const wh = size('iphone-air')
+    const some = [file('a.png', wh, { device: 'iphone' }), file('b.png', wh, { device: 'iphone-air' })]
+    expect(bring({ ...empty('ios'), assets: some }, file('c.png', wh)).assets[2]!.device).toBe('iphone-air')
+    // Nor where it was dropped on that very device.
+    const saved = { ...empty('ios'), assets: [some[0]!] }
+    expect(withAsset(saved, file('c.png', wh), saved.assets, 'iphone-air').product.assets[1]!.device).toBe('iphone-air')
   })
   it('keeps its kind of screen, so stores get what they got before', () => {
     for (const types of [['ios'], ['android'], ['web'], ['android', 'web'], ['web', 'ios']])

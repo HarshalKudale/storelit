@@ -141,6 +141,8 @@ const names = (ids: readonly DeviceId[]) => [...new Set(ids.map(publicId))].join
 const Device = z
   .enum(DEVICE_NAMES, { error: () => `Invalid option. The devices are ${names(LISTED)}.` })
   .meta({ enum: [...new Set(LISTED.map(publicId))] })
+/** The same everywhere else. The tools that an agent reads list the names once, in `captures`. */
+const NamedDevice = Device.meta({ enum: undefined, description: 'A device, named as in captures' })
 /** The device that a name stands for on a kind of screen: both screens of a folding phone have one name. */
 const asked = (name: string, shape?: Shape) => deviceNamed(name, shape === 'inner')!
 /** The same for a capture, whose shape says which screen it came from. */
@@ -149,8 +151,8 @@ export function deviceFor(name: string, { width, height }: Pick<Asset, 'width' |
   return shut && open && emptyOn(open, width / height) < emptyOn(shut, width / height) ? open : shut
 }
 /** Kind of screen to the device that shows it, everywhere in a kit or film. `cover` and `inner` are those of foldables. */
-const Devices = z.partialRecord(z.enum(SCREENS), Device, {
-  // A record and not an object, so that the tools an agent reads list the devices once and not for each kind.
+const Devices = z.partialRecord(z.enum(SCREENS), NamedDevice, {
+  // A record and not an object, so that the tools an agent reads describe a device once and not for each kind.
   error: (e) => {
     // Zod's types do not say that a record can refuse a name, which it does.
     const { keys } = e as { keys?: string[] }
@@ -194,7 +196,7 @@ const Staged = {
   /** The same to the second its recording starts at. */
   starts: z.record(z.string(), z.number().nonnegative()).optional(),
   devices: z
-    .record(z.string(), only({ device: Device.optional(), body: Color.optional(), fold: Fold.optional() }))
+    .record(z.string(), only({ device: NamedDevice.optional(), body: Color.optional(), fold: Fold.optional() }))
     .optional(),
 }
 /** How it is exported. A preset stands for all of it, and what is named beside one changes only that. */
@@ -213,7 +215,7 @@ const SceneChange = only({
     .record(
       z.string(),
       only({
-        device: Device.optional(),
+        device: NamedDevice.optional(),
         body: Color.optional(),
         fold: Fold.optional(),
         moved: only(Moved.shape).nullable().optional(),
