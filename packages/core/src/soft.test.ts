@@ -9,6 +9,7 @@ import {
   parseProduct,
   recordOf,
   SCHEMA_VERSION,
+  shapeOf,
 } from '@storelit/schema'
 import { templatesFor } from '@storelit/templates'
 import { describe, expect, it } from 'vitest'
@@ -64,9 +65,12 @@ describe('a capture that is drawn larger than it is', () => {
     )
     expect(two!.message).toContain('Use a larger recording')
   })
-  it('is never said of captures in the usual sizes in a kit or a simple mockup', () => {
-    const p = project(ALL, ...LISTED.map((id) => from(id)))
-    const all = plans(p)
+  it.each([
+    ['their own', (id: DeviceId) => from(id)],
+    // The one that is most common on Android, on phones with more pixels.
+    ['1080 × 2340', (id: DeviceId) => (shapeOf(id) === 'phone' ? file(1080, 2340, { device: id }) : from(id))],
+  ])('is never said of captures in the usual sizes in a kit or a simple mockup: %s', (_, capture) => {
+    const all = plans(project(ALL, ...LISTED.map(capture)))
     expect(all.length).toBeGreaterThan(50)
     expect(
       all.flatMap(({ where, planned }) =>

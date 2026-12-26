@@ -691,7 +691,13 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
           const run = filmRun(product, own)
           const film = describeFilm(run)
           bad ||= !!film.problem
-          const faults = !film.problem ? (await faultsIn(product, run)).problems : []
+          const looked = async () => (film.problem ? [] : (await faultsIn(product, run)).problems)
+          const faults = await looked().catch((e: Error) => {
+            if (run.job.say || run.job.base) throw e
+            // Without words or anything moved only the size of its captures was looked at, which is no reason to fail.
+            step(`The size of its screenshots was not measured. ${e.message}`)
+            return []
+          })
           return { kit: id, ...film, faults }
         }
         const { kit, template, doc, planned: kitPlan } = kitRun(product, id, own)

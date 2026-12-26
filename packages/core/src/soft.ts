@@ -5,8 +5,8 @@ import type { ScreenLayer } from './devices'
 import { isVideo, type PlannedFilm } from './film'
 
 /**
- * Up to here few people notice. Captures in the usual sizes stay below it in the store kits, in mockups and in films at
- * 1080p. Close-ups at 4K go over it.
+ * Up to here few people notice. Captures from phones, tablets and laptops in the usual sizes stay below it in the store
+ * kits, in mockups and in films at 1080p. Close-ups at 4K go over it, and so does a small browser window in a film.
  */
 export const SOFT = 1.5
 /** One in a picture, where a pixel of it is `by` pixels long. */

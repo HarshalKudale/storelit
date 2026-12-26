@@ -332,6 +332,10 @@ test('one frame is tried in the quality of the export, which the project can kee
     /drawn [\d.]+ times as large here, so it looks soft.* or export in a lower resolution/,
   )
   expect((await json('check', ...film))[0].faults).toEqual([])
+  // It is only a note, so a computer without a browser that can draw checks the rest as before.
+  const without = await storelit(['check', ...film, '--quality', 'best', '--json'], { STORELIT_BROWSER: '/no/browser' })
+  expect(JSON.parse(without.out)[0]).toEqual({ ...checked, faults: [] })
+  expect(without.err).toContain('The size of its screenshots was not measured.')
 
   // Also for a mockup that is only named here, while the project shows a simple one.
   const named = await json('check', 'Fine', 'mockups', '--template', 'leaf-shade', '--quality', 'best')

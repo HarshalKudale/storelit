@@ -12,6 +12,7 @@ import {
   recordOf,
   SCHEMA_VERSION,
   type Side,
+  shapeOf,
 } from '@storelit/schema'
 import { templatesFor } from '@storelit/templates'
 import { describe, expect, it, vi } from 'vitest'
@@ -35,7 +36,7 @@ await modelsFromDisk()
 type Size = readonly [number, number]
 const usual = (id: DeviceId): Size => recordOf(id).screen ?? [2880, 1800]
 /** With a capture from each of its devices, `part` as large as usual. */
-function measured(film: Film, sizes: readonly { width: number; height: number }[], part = 1) {
+function measured(film: Film, sizes: readonly { width: number; height: number }[], part = 1, sizeOf = usual) {
   const deviceOf = (slot: string) => {
     const [kind, place] = slot.split('.')
     const its = (d: Film['devices'][number]) => [d.slot, ...film.shots.flatMap((s) => s.slots[d.id] ?? [])]
@@ -45,12 +46,12 @@ function measured(film: Film, sizes: readonly { width: number; height: number }[
     return foldingOf(device) ? deviceBy(device, kind as Side) : device
   }
   const shown = (slot: string) => {
-    const [width, height] = usual(deviceOf(slot))
+    const [width, height] = sizeOf(deviceOf(slot))
     return { width: width * part, height: height * part }
   }
   const aspects = Object.fromEntries(
     film.devices.map(({ id, device }) => {
-      const [w, h] = usual(device)
+      const [w, h] = sizeOf(device)
       return [id, w / h]
     }),
   )
@@ -59,16 +60,26 @@ function measured(film: Film, sizes: readonly { width: number; height: number }[
 const HD = Object.values(FORMATS)
 
 describe('films and scenes', () => {
-  it('show captures in the usual sizes sharp, as films at 1080p and as pictures in their full size', () => {
-    const soft = [...allFilms.map((f) => [f, HD] as const), ...scenes.map((f) => [f, Object.values(PICTURES)] as const)]
-      .flatMap(([film, sizes]) => {
-        const found = measured(film, sizes)
-        expect(found.length, film.id).toBeGreaterThan(0)
-        return found.map(({ slot, by }) => ({ at: `${film.id} ${slot}`, by }))
-      })
-      .filter(({ by }) => by > SOFT)
-    expect(soft).toEqual([])
-  }, 60_000)
+  it.each([
+    ['their own', usual],
+    ['1080 × 2340', (id: DeviceId): Size => (shapeOf(id) === 'phone' ? [1080, 2340] : usual(id))],
+  ])(
+    'show usual captures sharp, as films at 1080p and as pictures in their full size: %s',
+    (_, sizeOf) => {
+      const soft = [
+        ...allFilms.map((f) => [f, HD] as const),
+        ...scenes.map((f) => [f, Object.values(PICTURES)] as const),
+      ]
+        .flatMap(([film, sizes]) => {
+          const found = measured(film, sizes, 1, sizeOf)
+          expect(found.length, film.id).toBeGreaterThan(0)
+          return found.map(({ slot, by }) => ({ at: `${film.id} ${slot}`, by }))
+        })
+        .filter(({ by }) => by > SOFT)
+      expect(soft).toEqual([])
+    },
+    60_000,
+  )
   it('are twice as large in 4K, and so are the captures of half the size', () => {
     const film = allFilms.find((f) => f.devices.length > 1)!
     const [one, large, small] = [
