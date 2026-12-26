@@ -33,8 +33,8 @@ Open your agent in your app's folder and say what you want:
 Both were made that way, for a small test app of ours. The film is an MP4 in 1920×1080 or 4K; this is a small copy.
 
 **The first request** reads your app's name, colours and font from its code, takes screenshots of the running app, and makes a
-project in Storelit with them and your logo. The agent picks a template, or writes one that suits your app, writes the headlines,
-looks at the result and exports it.
+project in Storelit with them and your logo. The agent then designs templates for your app alone, from its colours, shapes, icons and
+cards, or takes one of ours if you prefer. It writes the headlines, looks at the result and exports it.
 
 **Every later request** uses the same project. The agent adds only what is missing, such as a screen recording for a film,
 and keeps what you changed by hand.
@@ -120,7 +120,7 @@ pnpm start:web    # build the web version and serve it at http://127.0.0.1:4180/
 
 A release is that file on GitHub, under the tag `v<version>`. The version is in `package.json` and in `skills/storelit/SKILL.md`; a
 test keeps them equal. Publish the release first and push to `main` after it: `npx skills` reads `main`, and the skill
-there asks for the release it names. How to add kits, templates, scenes, films and fonts: [docs/extending.md](docs/extending.md).
+there asks for the release it names. How to add kits, designs, templates, films and fonts: [docs/extending.md](docs/extending.md).
 
 The web version is the same code: `vite build --mode web` takes `x.web.ts` where there is one beside `x.ts`. A push does not publish
 it. `gh workflow run pages.yml` does, from `main`, or with `-f from=v<version>` from a release. Projects belong to the address, so
@@ -150,12 +150,12 @@ graphics card, so run `pnpm check` on your own computer before a merge.
 
 ## Status
 
-`PLAN.md` section 0 has every milestone. There are eleven kits with 8 to 18 templates each, 30 mockups, 14 of
+`PLAN.md` section 0 has every milestone. There are eleven kits with 19 to 29 templates each, 30 mockups, 14 of
 them realistic, six promo films, 17 films without words, and a command line with a skill and an MCP server for agents.
 
 - Approved by eye: the mockups, traced light, and the styles Press, Cutout, Ledger, Signal, Toybox, Horizon, Arcade and
   Close Up.
-- Waiting for approval by eye: the styles Billboard, Blueprint, Gumdrop, Groove and Ticket, the new fonts in Cutout,
+- Waiting for approval by eye: the eleven designs with photographed sets, the styles Billboard, Blueprint, Gumdrop, Groove and Ticket, the new fonts in Cutout,
   Ledger, Arcade and Field Notes, the seven newer kits, the films and promo films, the command line, the MCP server, the work on projects,
   assets and presets, headlines on screenshots, the tablet pictures of Google Play, and SVG logos.
 

@@ -33,9 +33,10 @@ terminal cannot take screenshots of your app, so tell it where they are.
 | `create`, `add`, `show`          | A project, its captures and logo, what is in it                           |
 | `set`                            | Changes words, colours, templates, devices, layers, scenes, films         |
 | `check`                          | What an export would write, and what is missing                           |
+| `cut`                            | Cuts a card or button out of a capture, for templates to show larger      |
 | `preview`                        | Draws the pictures and hands them to the agent                            |
 | `export`                         | Writes the files to `~/Storelit/<project>/exports/`                       |
-| `template_show`, `template_save` | Templates, mockups and films of your own                                  |
+| `template_show`, `template_save` | Designs, templates, mockups and films of your own                         |
 | `job`                            | Waits for work that takes long, such as a film in real light, or stops it |
 | `doctor`                         | Which browser draws, and what it can do                                   |
 

@@ -1,4 +1,4 @@
-# Kits, templates, scenes, films and fonts
+# Kits, designs, templates, films and fonts
 
 All but the fonts are JSON files. No code changes are needed; rebuild and they appear.
 
@@ -18,8 +18,13 @@ All but the fonts are JSON files. No code changes are needed; rebuild and they a
   few and many captures, long words and none, and fails where words touch a device or are cut off.
 - **Realistic mockup** (`packages/films/studio/<name>.json`): a film of one shot that stands still, marked `"kit": "studio"`, with
   real materials, focus and looks that films do not have. How to build one: `skills/storelit/mockups.md`.
+- **Design** (`packages/templates/designs/<name>.json`): the look of one template in every kit at once. It names colours, a headline
+  font, a photographed set, how each picture is put together and which things stand in it, and says nothing about sizes.
+  `packages/templates/src/layout.ts` lays it out for a kit when the app starts, with one screenshot as well as with ten. The eleven
+  newest templates are designs. `packages/templates/src/design.ts` lists every field, and `skills/storelit/design.md` explains them.
+  People and agents make their own with `storelit template save <file>`.
 - **Template** (`packages/templates/data/<kit>/<name>.json`): theme colours and headline font, and for every artifact of the kit a
-  list of scenes made of `screen`, `text`, `logo` and `shape` layers. A scene with `span: 2` is one picture cut
+  list of scenes made of `screen`, `text`, `logo`, `shape`, `set`, `thing` and `art` layers. A scene with `span: 2` is one picture cut
   into two frames. `head.2` and `sub.2` are about the capture in `screen.2`, so keep them on one picture.
   `packages/templates/src/schema.ts` lists every field.
 
@@ -37,7 +42,7 @@ node scripts/contact-sheets.ts mockups/ --size=420  # the mockup presets, larger
 node scripts/contact-sheets.ts link-previews/ --bytes  # also how close files come to the store's size limit
 ```
 
-Eight styles in `scripts/templates/styles.ts` are laid out for any kit, as a start for a new one. This replaces the kit's
+Eight of the older styles in `scripts/templates/styles.ts` are laid out for any kit, as a start for a new one. This replaces the kit's
 files of the same names:
 
 ```sh
@@ -84,6 +89,22 @@ only offers it when started with `--enable-unsafe-webgpu --enable-features=Vulka
 
 The contact sheets also list text that is hard to read, text that does not fit, and frames that break a store rule.
 
+## Sets and things
+
+A set is a photographed place, as wide as eight phone pictures, so that a row of store pictures is one place that goes on from
+picture to picture. A thing is one object with its shadow, such as a pencil or a map pin. Both are in `packages/render/sets/`.
+They hold light and not colours: the theme's colours are laid in when a picture is drawn, so one photograph fits any brand.
+
+We build and light them ourselves in [Blender](https://www.blender.org/), in `scripts/sets/worlds.py` and `things.py`. Use no
+downloaded model, picture or light there. This is needed only to add or change one, with Python, numpy, scipy and Pillow:
+
+```sh
+python3 scripts/sets/make.py --draft=out/sets dunes   # small and quick, in three palettes, to look at
+python3 scripts/sets/make.py dunes                    # as the app uses it
+```
+
+It also writes `packages/templates/src/scenery.ts`: where a set has its floor, how bright it is behind words, and so on.
+
 ## Device models
 
 The devices in `packages/render/models/` are drawn by `scripts/models/draw.py`, which needs [Blender](https://www.blender.org/) and runs
@@ -122,6 +143,8 @@ To add one: install its `@fontsource-variable` package in `apps/web`, then add i
 | Loam     | Play Store                           | 8 phone              |
 | Halfpace | App Store                            | 8 phone and 8 tablet |
 | Penmark  | Chrome Web Store and Firefox Add-ons | 8 desktop            |
+
+`fixtures/pieces/` holds cards cut from their screens, which the contact sheets lift off the devices.
 
 Drop a folder's PNG files into a new product, or run `node scripts/add-samples.ts` to add all three to the app
 with their words filled in. `node scripts/make-samples.ts` draws them again. `fixtures/recordings/` holds a recording of
