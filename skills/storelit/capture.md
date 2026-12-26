@@ -59,8 +59,8 @@ Write the places down while the screen is open: after the next tap they are gone
 | Browser extensions         | Pages it works on, in a window about 900 wide at three times its size; the popup alone at 2 to 3 times |
 | Films                      | A recording at least as long as the film, one clear action at a calm pace. Screenshots work too        |
 
-**Each device has captures of its own.** In mockups and films a device shows nothing that was taken for another, so take a set in the size
-of each device they want to see. `storelit list devices` prints the sizes: 1440×3120 for the Samsung Ultra style, 2064×2752 for the
+**Each device has captures of its own.** In mockups and films a device shows its own captures first, then those of a device with
+nearly the same shape of screen, and nothing else. So take a set in the size of each device they want to see. `storelit list devices` prints the sizes: 1440×3120 for the Samsung Ultra style, 2064×2752 for the
 iPad. On an emulator `adb shell wm size 1280x2856` sets it; `wm size reset` afterwards. An ordinary capture, such as 1080×2400, goes to the usual phone
 by itself. Where they name another device, add it with `--device <id>`, if its screen has about that shape.
 
