@@ -364,6 +364,8 @@ test('devices are drawn in 3D and can be swapped, turned, kept and exported', as
   expect(await device.locator('option:not([value="flat"])').allTextContents()).toEqual([
     'iPhone Pro Model',
     'iPhone Base Model',
+    'iPhone Air Model',
+    'iPhone Notch Model',
   ])
   await expect(page.getByText('Its marketing guidelines do not permit drawn or 3D Apple devices')).toBeVisible()
 })
