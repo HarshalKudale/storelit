@@ -185,7 +185,7 @@ export function layOut(design: Design, kit: Kit, scenery: Readonly<Record<string
   }
   /** The ground's colour over a part of a lively place, soft at its edge, so that words can be read there. */
   const mistAt = (at: At, x: number, y: number, w: number, h: number, opacity: number): Loose[] =>
-    set
+    set || design.row.length
       ? [
           {
             id: 'mist',
@@ -231,12 +231,17 @@ export function layOut(design: Design, kit: Kit, scenery: Readonly<Record<string
     ...(design.upper ? { upper: true } : {}),
     ...(design.leading ? { leading: design.leading } : {}),
   }
-  const markOn = (at: At) => {
+  /** For words of a colour on a surface. */
+  const markOn = (at: At, words: string = at.ink, on: string = at.ground) => {
     const { as, color } = design.mark
     // A colour that is the ground's own would not be seen.
-    const seen = color === at.ground ? at.loud : color
-    if (as === 'color' && contrast(hex(seen), hex(at.ground)) < 2.4) return { as: 'underline', color: seen }
-    return { as, color: as === 'box' && at.ink !== 'ink' ? at.loud : seen }
+    const seen = color === on ? at.loud : color
+    const apart = contrast(hex(seen), hex(on))
+    // Words lie half on a marker and half beside it, and have to be read on both.
+    if (as === 'marker' && contrast(hex(words), hex(seen)) < 3)
+      return { as: apart < 3 ? 'underline' : 'color', color: seen }
+    if (as === 'color' && apart < 2.4) return { as: 'underline', color: seen }
+    return { as, color: as === 'box' && words !== 'ink' ? at.loud : seen }
   }
   /** Headline, and a line under it. Says where they end. */
   function head(
@@ -251,6 +256,8 @@ export function layOut(design: Design, kit: Kit, scenery: Readonly<Record<string
       sub?: boolean
       n?: number
       color?: string
+      /** What the words are on, if not on the ground. */
+      on?: string
       valign?: 'top' | 'middle' | 'bottom'
     },
   ) {
@@ -266,7 +273,7 @@ export function layOut(design: Design, kit: Kit, scenery: Readonly<Record<string
       align,
       // A short headline stays with the line under it, not with the edge above.
       valign: given.valign ?? 'bottom',
-      mark: markOn(at),
+      mark: markOn(at, given.color, given.on),
       ...(given.color ? { color: given.color } : {}),
     })
     const small = at.wide ? 0.0215 : at.H > 1.6 ? 0.043 : 0.034
@@ -296,6 +303,8 @@ export function layOut(design: Design, kit: Kit, scenery: Readonly<Record<string
       pose?: object
       id?: string
       turn?: number
+      /** How far up it may reach. Where a kit takes captures of any shape, an upright one fills that. */
+      from?: number
       /** It may be missing, and then the picture is there all the same. */
       optional?: boolean
     },
@@ -305,7 +314,15 @@ export function layOut(design: Design, kit: Kit, scenery: Readonly<Record<string
     const flat = d.frame === 'plain'
     // A phone's picture may go in a kit that is for every platform, so there a box says how high it can be.
     const boxed = given.h !== undefined || !kit.devices || flat
-    const h = given.h ?? w * d.ratio
+    const free = !kit.devices && !at.wide && !flat && given.h === undefined
+    const room = !free
+      ? 0
+      : given.top !== undefined
+        ? at.H - given.top - 0.05
+        : given.from !== undefined
+          ? given.foot! - given.from
+          : 0
+    const h = given.h ?? Math.max(w * d.ratio, room)
     const top = given.top ?? given.foot! - h
     // Things on a desk are seen from a little above.
     const seen = d.device?.startsWith('macbook') || d.device === 'laptop' ? { yaw: 0, pitch: -10, spin: 0 } : UPRIGHT
@@ -315,7 +332,7 @@ export function layOut(design: Design, kit: Kit, scenery: Readonly<Record<string
       slot: `screen.${slot}`,
       frame: d.frame,
       ...(boxed
-        ? { x, y: top, w, h }
+        ? { x, y: top, w, h, ...(room && given.top === undefined ? { anchor: 'bottom' } : {}) }
         : given.top === undefined
           ? { x, y: given.foot!, w, anchor: 'bottom' }
           : { x, y: top, w }),
@@ -362,7 +379,7 @@ export function layOut(design: Design, kit: Kit, scenery: Readonly<Record<string
       return [
         ...back,
         ...far,
-        screen(at, n, { x: middle(w), w, foot: base, standing: true }),
+        screen(at, n, { x: middle(w), w, foot: base, from: words.end + 0.045, standing: true }),
         ...front,
         ...near,
         ...words.layers,
@@ -517,7 +534,7 @@ export function layOut(design: Design, kit: Kit, scenery: Readonly<Record<string
       return [
         ...back,
         ...far,
-        screen(at, n, { x: middle(w), w, foot: base, standing: true }),
+        screen(at, n, { x: middle(w), w, foot: base, from: words.end + 0.045, standing: true }),
         ...front,
         ...near,
         ...words.layers,
@@ -529,7 +546,15 @@ export function layOut(design: Design, kit: Kit, scenery: Readonly<Record<string
       const lift = roomy ? 0.05 : 0.04
       const high = size * design.type * (design.leading ?? 1.08) * design.lines + (roomy ? 0.29 : 0.12)
       const y = H - high
-      const words = head(at, { x: 0.1, w: 0.8, y: y + lift + 0.025, size, sub: roomy, color: wordsOn(card.color) })
+      const words = head(at, {
+        x: 0.1,
+        w: 0.8,
+        y: y + lift + 0.025,
+        size,
+        sub: roomy,
+        on: card.color,
+        color: wordsOn(card.color),
+      })
       const w = roomy ? 0.82 : 0.76
       return [
         ...back,
@@ -561,6 +586,7 @@ export function layOut(design: Design, kit: Kit, scenery: Readonly<Record<string
         w: 0.77,
         size: s * 0.92,
         sub: roomy,
+        on: i % 2 ? 'alt' : card.color,
         color: wordsOn(i % 2 ? 'alt' : card.color),
       })
       const g = 0.045
@@ -746,6 +772,7 @@ export function layOut(design: Design, kit: Kit, scenery: Readonly<Record<string
         size,
         sub: true,
         align: 'left',
+        on: card.color,
         color: wordsOn(card.color),
       })
       const w = 0.6
@@ -801,6 +828,7 @@ export function layOut(design: Design, kit: Kit, scenery: Readonly<Record<string
         lines,
         sub: true,
         align: 'left',
+        on: card.color,
         color: wordsOn(card.color),
       })
       const w = w1 * 0.94

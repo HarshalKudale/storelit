@@ -101,7 +101,7 @@ export const Layer = z.discriminatedUnion('type', [
     /** `phone` draws a generic device, `window` a browser bar, `plain` only rounds the corners. */
     frame: z.enum(['phone', 'window', 'plain']),
     shadow: z.boolean().default(true),
-    /** `bottom` makes `y` the lower edge, so taller and shorter captures both end there. Without `h` only. */
+    /** `bottom` makes `y` the lower edge, so taller and shorter captures both end there. With `h` they do at the lower edge of the box. */
     anchor: z.enum(['top', 'bottom']).default('top'),
     /** Multiplies the theme's corner radius. */
     round: z.number().default(1),

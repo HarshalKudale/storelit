@@ -255,7 +255,9 @@ export function boxOf(layer: Layer, image: Size | undefined, frame: Rect, made?:
   // A screen with a fixed box shows the whole device or capture inside it, whatever its shape.
   if (layer.h !== undefined) {
     const box = { x, y, w, h: layer.h * frame.h }
-    return free && !deviceOf(layer) ? box : contain(1, face.h, box, 'center', 'center')
+    return free && !deviceOf(layer)
+      ? box
+      : contain(1, face.h, box, 'center', layer.anchor === 'bottom' ? 'end' : 'center')
   }
   // A popup in place of a window is as tall as the window was. As wide, it would run off the picture.
   const narrow = layer.frame === 'window' && !!image && 1 / face.h < NARROW
@@ -340,7 +342,7 @@ function castOnFloor(ctx: Ctx, foot: Rect, cast: Cast, W: number) {
  * Where a piece of a capture is on its screen, larger by `w` and moved, inside the picture. All in pixels. Undefined for
  * a small one whose place is outside the picture: it would lie on something it has nothing to do with.
  */
-function liftedFrom(
+export function liftedFrom(
   place: Rect,
   at: readonly number[],
   layer: Extract<Layer, { type: 'art' }>,

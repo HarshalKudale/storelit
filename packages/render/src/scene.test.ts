@@ -1,6 +1,6 @@
 import type { Layer } from '@storelit/templates'
 import { describe, expect, it } from 'vitest'
-import { boxOf } from './scene'
+import { boxOf, liftedFrom } from './scene'
 
 type Screen = Extract<Layer, { type: 'screen' }>
 const frame = { x: 0, y: 0, w: 1280, h: 800 }
@@ -29,5 +29,33 @@ describe('the box of a capture', () => {
   })
   it('leaves phones alone, which are upright anyway', () => {
     expect(boxOf(layer({ frame: 'phone' }), { width: 1080, height: 2400 }, frame).w).toBe(640)
+  })
+})
+
+describe('a piece lifted off a capture', () => {
+  const picture = { x: 0, y: 0, w: 1000, h: 2000 }
+  const screen = { x: 100, y: 400, w: 800, h: 1760 }
+  const piece = (more: object = {}) =>
+    ({ id: 'p', type: 'art', art: 'piece.1', on: 'screen', x: 0, y: 0, w: 1.2, ...more }) as Extract<
+      Layer,
+      { type: 'art' }
+    >
+  const lift = (at: number[], more: object = {}) => liftedFrom(screen, at, piece(more), picture, 0.3)
+  it('is larger, around its own place', () => {
+    const box = lift([0.1, 0.4, 0.5, 0.07])!
+    expect(box.w).toBeCloseTo(480)
+    expect(box.x + box.w / 2).toBeCloseTo(100 + 0.35 * 800)
+    expect(box.y + box.h / 2).toBeCloseTo(400 + 0.435 * 1760)
+  })
+  it('is whole inside the picture where its place is not', () => {
+    const box = lift([0.02, 0.9, 0.96, 0.1])!
+    expect(box.x).toBeGreaterThan(0)
+    expect(box.x + box.w).toBeLessThan(1000)
+    expect(box.y + box.h).toBeLessThan(2000)
+    // So low that nothing of the card itself is seen under it.
+    expect(2000 - box.y - box.h).toBeLessThan(20)
+  })
+  it('is left out when it is small and its place is far outside', () => {
+    expect(lift([0.1, 0.97, 0.2, 0.05])).toBeUndefined()
   })
 })
