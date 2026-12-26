@@ -5,12 +5,15 @@ import {
   DEVICE_IDS,
   DEVICES,
   type DeviceId,
+  deviceOfFrame,
   devicesOfSize,
   emptyOn,
   familyOf,
   isFolding,
+  isWindow,
   type LayerEdit,
   type Product,
+  recordOf,
   type Shape,
   sameScreen,
   screenOf,
@@ -22,7 +25,8 @@ import { ofPlatform, shapeOfAsset } from './index'
 
 export type ScreenLayer = Extract<Layer, { type: 'screen' }>
 /** The device a screenshot layer stands for, also while it is drawn flat. */
-export const deviceIn = (layer: ScreenLayer): DeviceId => layer.device ?? (layer.frame === 'phone' ? 'phone' : 'window')
+export const deviceIn = (layer: ScreenLayer): DeviceId =>
+  layer.device ?? deviceOfFrame(layer.frame === 'phone' ? 'phone' : 'window')
 
 /** Devices a kit's pictures may show, best first. With a kind of screen, only those that can take the place of one such. */
 export function devicesFor(kit: Pick<Kit, 'devices'>, shape?: Shape): DeviceId[] {
@@ -36,6 +40,8 @@ export const neededFor = (shape: Shape, what = 'screenshot') =>
     : `needs a ${shape} ${what}`
 
 const isApple = (id: DeviceId) => DEVICES[id].of === 'apple'
+/** Those that stand for their kind where nothing says which one it is. */
+const USUAL = DEVICE_IDS.filter((id) => recordOf(id).usual)
 /** The phone or tablet of the platform a capture came from: an iPhone's never lands on an Android phone by itself. */
 export function handheldFor(
   product: Pick<Product, 'types'>,
@@ -46,11 +52,11 @@ export function handheldFor(
   const ios = asset?.platform
     ? asset.platform === 'ios'
     : product.types.includes('ios') && !product.types.includes('android')
-  if (shape === 'phone') return ios ? 'iphone-pro' : 'android-round'
-  if (shape === 'cover') return ios ? 'iphone-duo' : 'android-fold'
-  if (shape === 'inner') return ios ? 'iphone-duo-open' : 'android-fold-open'
-  return ios ? 'ipad' : 'android-tablet'
+  return USUAL.find((id) => shapeOf(id) === shape && isApple(id) === ios)!
 }
+/** The computer for a capture of this shape, or a window where it is that of no screen. */
+const deskFor = (aspect: number) =>
+  USUAL.find((id) => stands(id) && Math.abs(aspect / screenOf(id) - 1) < 0.01) ?? USUAL.find(isWindow)!
 /**
  * The device as it comes, before any choice: the one that the capture is for, where it can be there. Without a capture, or
  * with one that names no device, Android ones make way for Apple-style ones where it is from iOS.
@@ -112,7 +118,7 @@ export interface Standing3d {
  */
 export const suits = (product: Pick<Product, 'types'>, asset: Asset, device: DeviceId) =>
   asset.device
-    ? device === 'window'
+    ? isWindow(device)
       ? shapeOf(asset.device) === 'desktop'
       : sameScreen(asset.device, device)
     : shapeOfAsset(product, asset) === shapeOf(device)
@@ -138,17 +144,10 @@ export const capturesOf = (product: Product, device: DeviceId) =>
   )
 /** For people: what to bring for a device that has no capture. */
 export function neededOn(device: DeviceId, what = 'screenshot') {
-  const it = DEVICES[device]
-  return 'screen' in it
-    ? `needs a ${what} for “${it.name}”, ${it.screen[0]} × ${it.screen[1]}`
-    : `needs a computer ${what}`
+  const { name, screen } = recordOf(device)
+  return screen ? `needs a ${what} for “${name}”, ${screen[0]} × ${screen[1]}` : `needs a computer ${what}`
 }
 
-/** Widths to heights of what most computers show, and what stands for them when nothing else is known. */
-const DESKS: readonly (readonly [number, DeviceId])[] = [
-  [16 / 10, 'laptop'],
-  [16 / 9, 'monitor'],
-]
 /** The device whose captures have exactly this size, if the product can have one from it. */
 export function deviceBySize(product: Pick<Product, 'types'>, asset: Asset): DeviceId | undefined {
   const shape = shapeOfAsset(product, asset)
@@ -183,10 +182,7 @@ export function withItsDevice(product: Product, asset: Asset, to?: DeviceId): As
   )
   // Beside files from before devices had captures of their own, it goes wherever they do.
   if (alike && !alike.device && !to) return asset
-  const usual =
-    shape === 'desktop'
-      ? (DESKS.find(([ratio]) => Math.abs(asset.width / asset.height / ratio - 1) < 0.01)?.[1] ?? 'window')
-      : handheldFor(product, asset, shape)
+  const usual = shape === 'desktop' ? deskFor(asset.width / asset.height) : handheldFor(product, asset, shape)
   const device =
     deviceBySize(product, asset) ?? (to && canCome(asset, shape, to) ? to : undefined) ?? alike?.device ?? usual
   return { ...asset, device }
@@ -200,8 +196,8 @@ export function misfits(shown: Iterable<{ asset: Asset; device: DeviceId }>): Is
     const left = emptyOn(device, aspect)
     // A desk's screen shows windows of any shape.
     if (shapeOf(device) === 'desktop' || left <= EMPTY || said.has(asset.id)) continue
-    const { name, screen } = DEVICES[device] as { name: string; screen: readonly [number, number] }
-    const [w, h] = screenOf(device, aspect) > 1 ? [screen[1], screen[0]] : screen
+    const { name, screen } = recordOf(device)
+    const [w, h] = screenOf(device, aspect) > 1 ? [screen![1], screen![0]] : screen!
     said.set(asset.id, {
       level: 'warning',
       rule: 'screen-shape',
@@ -227,7 +223,9 @@ export const shownOn = (layers: readonly Layer[], hidden: readonly string[] = []
   bare
     ? []
     : layers.flatMap((l) =>
-        l.type === 'screen' && l.frame !== 'plain' && !hidden.includes(l.id) ? [l.pose ? deviceIn(l) : l.frame] : [],
+        l.type === 'screen' && l.frame !== 'plain' && !hidden.includes(l.id)
+          ? [l.pose ? deviceIn(l) : deviceOfFrame(l.frame)]
+          : [],
       )
 export const mayShowDevice = (artifact: Pick<Artifact, 'forbid'>) => !artifact.forbid.includes('device')
 /**

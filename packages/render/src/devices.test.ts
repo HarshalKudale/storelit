@@ -1,7 +1,7 @@
 import { DEVICE_IDS, DEVICES, screenOf, shapeOf, stripOf } from '@storelit/schema'
 import { describe, expect, it } from 'vitest'
 import { faceOf, frontOf } from './devices'
-import { MODEL_IDS } from './models'
+import { MODEL_IDS, shapeOfModel } from './models'
 import { boxOf } from './scene'
 import { SHAPES } from './shapes'
 import { wholeOn } from './whole'
@@ -37,16 +37,20 @@ describe('a device keeps its shape', () => {
     }
   })
   it('and the models are made for those screens', () => {
-    for (const id of MODEL_IDS) {
-      const { size, edge } = SHAPES[id]
+    for (const id of real) {
+      const { size, edge } = shapeOfModel(id)!
       const ratio = (size[0] - edge[0] * 2) / (size[1] - edge[1] - edge[2])
       expect(ratio / screenOf(id), id).toBeCloseTo(1, 2)
     }
-    expect(real.filter((id) => !(id in SHAPES))).toEqual([])
+  })
+  it('and no model or measure is there that no device is drawn from', () => {
+    const used = real.map((id) => shapeOfModel(id))
+    for (const [name, shape] of Object.entries(SHAPES)) expect(used, name).toContain(shape)
+    expect(MODEL_IDS.filter((name) => !(name in SHAPES))).toEqual([])
   })
   it('and phones and tablets have the same edge all round, as the makers’ sizes give it', () => {
     for (const id of real.filter((id) => shapeOf(id) !== 'desktop')) {
-      const [side, above, below] = SHAPES[id as keyof typeof SHAPES].edge
+      const [side, above, below] = shapeOfModel(id)!.edge
       expect(above, id).toBe(below)
       expect(Math.abs(side - above), id).toBeLessThan(0.3)
     }

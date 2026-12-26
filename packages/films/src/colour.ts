@@ -1,4 +1,4 @@
-import { shapeOf } from '@storelit/schema'
+import { familyOf, shapeOf } from '@storelit/schema'
 import type { Film, FilmDevice, FilmTheme, LookId, Shot } from './schema'
 
 /** A theme colour by its name, or the fixed one itself. */
@@ -17,7 +17,7 @@ export function calledIn({ id, device }: Pick<FilmDevice, 'id' | 'device'>): str
   const shape = shapeOf(device)
   const kind = shape === 'tablet' ? 'tablet' : shape === 'desktop' ? 'computer' : 'phone'
   if (PLACES.test(id)) return `${id} ${kind}`
-  if (KINDS.test(id)) return device === 'imac' || device === 'monitor' ? 'display' : kind === 'computer' ? id : kind
+  if (KINDS.test(id)) return familyOf(device) === 'monitor' ? 'display' : kind === 'computer' ? id : kind
   return id.replace(/-/g, ' ')
 }
 /** Lights whose lamps have some of the accent colour in them. */

@@ -1289,10 +1289,11 @@ export function readTemplate(input: unknown): Template {
         if (l.type !== 'screen') continue
         if (artifact.forbid.includes('device') && (l.frame !== 'plain' || l.pose || l.device))
           stop(`${at}/${l.id}: ${kit.name} does not allow devices here. Use "frame": "plain".`)
-        if (l.device) belongs(kit, l.device, `${at}/${l.id}`)
+        if (!l.device) continue
+        belongs(kit, l.device, `${at}/${l.id}`)
         // A phone's picture may show a tablet in a template from before devices had categories, but never a foldable.
-        const shape = shapeOf(l.device ?? 'phone')
-        if (l.device && artifact.screen && shape !== artifact.screen && [shape, artifact.screen].some(isFolding))
+        const shape = shapeOf(l.device)
+        if (artifact.screen && shape !== artifact.screen && [shape, artifact.screen].some(isFolding))
           suitsPlace(artifact.screen, l.device, devicesFor(kit, artifact.screen), `${at}/${l.id}`, 'kit')
       }
     }
