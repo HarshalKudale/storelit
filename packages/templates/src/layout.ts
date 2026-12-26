@@ -43,7 +43,12 @@ const heightOf = (id: DeviceId) => TALLER[familyOf(id)] ?? (1 / screenOf(id) + 0
 /** Which device a picture shows, and how high one is for its width. Those that the store takes stand in its rules. */
 function deviceFor(kit: Kit, artifact: Artifact, wide: boolean, i: number) {
   if (artifact.forbid.includes('device'))
-    return { frame: 'plain' as const, device: undefined, ratio: wide ? 0.62 : 1.78 }
+    // A foldable's inner screen is about square, whatever the picture is.
+    return {
+      frame: 'plain' as const,
+      device: undefined,
+      ratio: artifact.screen === 'inner' ? 0.77 : wide ? 0.62 : 1.78,
+    }
   const listed = kit.devices as DeviceId[] | undefined
   const shape = artifact.screen ?? (listed ? shapeOf(listed[0]!) : 'desktop')
   const fit = (listed ?? DEVICE_IDS).filter((id) => shapeOf(id) === shape && !isHidden(id))
@@ -1108,6 +1113,18 @@ export function layOut(design: Design, kit: Kit, scenery: Readonly<Record<string
     return { id, ...(at.ground === 'ground' ? {} : { ground: at.ground }), layers: done }
   }
 
+  /** In a low picture the words stand where the scenery is busiest, so it steps back behind them. */
+  function calm(at: At, layers: Loose[]): Loose[] {
+    const { mist } = design.banner
+    const words = layers.filter((l) => l.type === 'text')
+    const onPaper = layers.some((l) => l.thing === 'note' || l.thing === 'sign')
+    if (at.H > 1.7 || !mist || onPaper || !words.length) return layers
+    const top = Math.min(...words.map((l) => l.y)) - 0.2
+    const end = Math.max(...words.map((l) => l.y + l.h!)) + 0.16
+    const behind = layers.findIndex((l) => l.type !== 'set' && l.type !== 'art')
+    return [...layers.slice(0, behind), ...mistAt(at, -0.25, top, 1.5, end - top, mist * 0.9), ...layers.slice(behind)]
+  }
+
   function pictures(artifact: Artifact): Written[] {
     const a = artifact.size.width / artifact.size.height
     const quietly = artifact.textPolicy === 'avoid'
@@ -1124,8 +1141,10 @@ export function layOut(design: Design, kit: Kit, scenery: Readonly<Record<string
     }
     if (artifact.role === 'graphic') {
       if (kit.id === 'microsoft-store') return [scene(artifact, artifact.id, 0, emblem(frame(artifact, 0), !quietly))]
-      if (artifact.id === 'post')
-        return [scene(artifact, 'post', 0, tall(frame(artifact, 0), design.tall.find((t) => t !== 'close') ?? 'stand'))]
+      if (artifact.id === 'post') {
+        const at = frame(artifact, 0)
+        return [scene(artifact, 'post', 0, calm(at, tall(at, design.tall.find((t) => t !== 'close') ?? 'stand')))]
+      }
       return [scene(artifact, artifact.id, 0, graphic(frame(artifact, 0)))]
     }
     const most = Math.min(
@@ -1141,7 +1160,7 @@ export function layOut(design: Design, kit: Kit, scenery: Readonly<Record<string
         i,
         a > 1.15
           ? wide(at, design.wide[i % design.wide.length]!)
-          : tall(at, i === most - 1 && most < 8 ? 'finale' : design.tall[i % design.tall.length]!),
+          : calm(at, tall(at, i === most - 1 && most < 8 ? 'finale' : design.tall[i % design.tall.length]!)),
       )
     })
   }
