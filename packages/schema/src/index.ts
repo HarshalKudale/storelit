@@ -34,6 +34,9 @@ export const AssetKind = z.enum(['logo', 'screenshot', 'recording', 'art'])
 export type AssetKind = z.infer<typeof AssetKind>
 /** Whether a file shows the product in use, and so belongs on a device. */
 export const isCapture = (a: { kind: AssetKind }) => a.kind === 'screenshot' || a.kind === 'recording'
+/** How a capture lies on a screen of another shape: all of it with bars beside it, or over all of the screen and trimmed. */
+export const Fit = z.enum(['whole', 'fill'])
+export type Fit = z.infer<typeof Fit>
 
 export const Asset = z.strictObject({
   id: Id,
@@ -54,13 +57,15 @@ export const Asset = z.strictObject({
   /** The kind of screen it came from, where someone said so. Otherwise its size and the product tell. */
   screen: z.enum(SCREENS).optional(),
   /**
-   * The device it is for. Mockups and films show it on that one alone. Files from before devices had captures of their own
-   * have none, and go on every device of their kind.
+   * The device it is for. Mockups and films show it there first, and on others of that kind that have none. Files from
+   * before devices had captures of their own have none, and go on every device of their kind.
    */
   device: z.enum(DEVICE_IDS).optional(),
   /** Of a piece: the capture it was cut from, and where it is on that: left, top, width and height as fractions. */
   from: Id.optional(),
   at: z.tuple([z.number(), z.number(), z.number().positive(), z.number().positive()]).optional(),
+  /** How it lies on a device whose screen has another shape, where someone said so. Otherwise that shape decides. */
+  fit: Fit.optional(),
 })
 export type Asset = z.infer<typeof Asset>
 

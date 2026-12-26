@@ -115,7 +115,8 @@ only when a device is added or changed. All of them take two seconds:
 
 What a device looks like is in `phones.py`, `laptops.py` and `screens.py`, in millimetres; what they are made from (outlines, edges,
 lenses, keys, letters) is in `shapes.py`. The script writes the model and its measures (`packages/render/src/shapes.ts`). Then give the
-device its screen in `packages/schema/src/devices.ts` and its colours in `packages/render/src/devices.ts`. To look at one from every side:
+device its record in `packages/schema/src/devices.ts` (name, screen, sizes, colours) and put it in the kits it belongs in
+(`packages/kits/data/`). The tests say what is missing. To look at one from every side:
 
     STORELIT_BROWSER=/usr/bin/brave node scripts/models/look.ts macbook-pro --sides=front,left,back,behind,top
     STORELIT_BROWSER=/usr/bin/brave node scripts/models/look.ts iphone-pro --pose=156,8,0 --size=3600 --crop=0,0,1,0.34

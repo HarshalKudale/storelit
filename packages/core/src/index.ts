@@ -6,6 +6,7 @@ import {
   DEVICES,
   type DeviceId,
   deviceBy,
+  type Fit,
   foldingCapture,
   foldingOf,
   hingeOf,
@@ -28,6 +29,7 @@ import { artFor } from './art'
 import {
   alikeIn3d,
   appleNote,
+  areLent,
   belonging,
   capturesOn,
   deviceIn,
@@ -35,6 +37,7 @@ import {
   mayBeOn,
   misfits,
   neededOn,
+  otherSystems,
   type ScreenLayer,
   type Standing3d,
   shownOn,
@@ -42,6 +45,7 @@ import {
 } from './devices'
 import { editedScene } from './edit'
 import { type Hinge, hingeWith } from './film'
+import { type Enlarged, enlargedOn, softNotes } from './soft'
 import { slotAbout, wordsAbout } from './words'
 
 export * from './address'
@@ -61,6 +65,7 @@ export * from './quality'
 export * from './refuse'
 export * from './rows'
 export * from './scenes'
+export * from './soft'
 export * from './state'
 export * from './story'
 export * from './studio'
@@ -77,6 +82,8 @@ export interface SceneJob {
   texts: Record<string, string>
   /** Screen layer id to asset hash. */
   screens: Record<string, string>
+  /** Screen layer id to how its capture lies there, where someone said so. */
+  fits?: Record<string, Fit>
   /** The product's own material, by layer. */
   art?: Record<string, string>
   /** Of pieces that lie over their place on a screen: where that is on the capture, by layer. */
@@ -116,6 +123,8 @@ export interface PlannedScene {
   hinges?: Record<string, Hinge>
   /** What is on the screen of each that is off. */
   behind?: Record<string, Asset | undefined>
+  /** Something in it is of another device than the one that shows it. */
+  lent: boolean
 }
 export interface PlannedArtifact {
   artifact: Artifact
@@ -341,8 +350,8 @@ export function assetForLayer(
 ) {
   if (artifact.role === 'mockup') {
     const chosen = doc.slots[key] && product.assets.find((a) => a.id === doc.slots[key])
-    // One for another device waits until that is chosen again.
-    if (!(key in doc.slots) || (chosen && !mayBeOn(product, chosen, placeOfLayer(layer, edit))))
+    // One that this screen does not take waits for a device that does.
+    if (!(key in doc.slots) || (chosen && !mayBeOn(chosen, placeOfLayer(layer, edit))))
       return forDevice(product, layer, edit)
   }
   return assetForSlot(kit, product, artifact, doc, layer.slot, key)
@@ -408,6 +417,7 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
     /** How many times its own size the logo is drawn at. */
     let largest = 0
     const on: { asset: Asset; device: DeviceId }[] = []
+    const large: Enlarged[] = []
     /** Devices of another kind than the store asks for here. */
     const others = new Set<DeviceId>()
     const originals = template.artifacts[artifact.id] ?? []
@@ -441,6 +451,7 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
         transparent: artifact.role === 'icon' && !scene.ground,
       }
       let missing: string | undefined
+      let lent = false
       const captions: PlannedScene['captions'] = {}
       const editOf = (layer: ScreenLayer) => doc.layers[template.id]?.[`${job.key}/${layer.id}`]
       const captures = new Map<string, Asset>()
@@ -501,6 +512,9 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
           if (as !== layer) job.scene = { ...job.scene, layers: job.scene.layers.map((l) => (l === layer ? as : l)) }
           if (asset) {
             job.screens[layer.id] = asset.hash
+            if (asset.fit) job.fits = { ...job.fits, [layer.id]: asset.fit }
+            lent ||= areLent(product, [{ asset, device: deviceIn(as) }])
+            large.push(enlargedOn(as, asset, artifact.size, deviceIn(as), swings[layer.id]))
             if (as.type === 'screen' && as.frame !== 'plain' && (as.pose || as.frame === 'phone') && !job.bare)
               on.push({ asset, device: deviceIn(as) })
           } else missing = artifact.role === 'mockup' ? neededOn(deviceIn(as)) : 'needs a screenshot'
@@ -544,9 +558,14 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
           }
         }
       }
-      return { job, frames, captions, art, ...(folds ? { hinges, behind } : {}) }
+      return { job, frames, captions, art, lent, ...(folds ? { hinges, behind } : {}) }
     })
-    for (const issue of [...validateCount(artifact, ready), ...misfits(on)])
+    for (const issue of [
+      ...validateCount(artifact, ready),
+      ...misfits(on),
+      ...softNotes(large),
+      ...(artifact.role === 'mockup' ? otherSystems(on) : []),
+    ])
       issues.push({ ...issue, artifactId: artifact.id })
     if (others.size)
       issues.push({
@@ -613,9 +632,12 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
 export function templatesOf(product: Product, kit: Kit, mine: readonly Template[] = []): Template[] {
   const supplied = templatesFor(kit.id)
   if (kit.id !== MOCKUPS.id) return [...supplied, ...templatesFor(kit.id, mine)]
-  // Mockups this product has the captures for come first. Judged as they come, so that editing one never moves it.
-  const gaps = (t: Template) =>
-    plan(product, kit, t, emptyDocument(t.id)).artifacts[0]!.scenes.filter((s) => s.frames[0]!.missing).length
+  // Mockups this product has the captures for come first, then those that show the captures of another device. Judged as
+  // they come, so that editing one never moves it.
+  const gaps = (t: Template) => {
+    const { scenes } = plan(product, kit, t, emptyDocument(t.id)).artifacts[0]!
+    return scenes.reduce((n, { frames, lent }) => n + (frames[0]!.missing ? 2 : Number(lent)), 0)
+  }
   const listed = supplied.map((t) => ({ t, n: gaps(t) })).sort((a, b) => a.n - b.n)
   return [...listed.map(({ t }) => t), ...templatesFor(kit.id, mine)]
 }
@@ -658,7 +680,7 @@ export function withAsset(
       assets: product.assets.map((a) => {
         if (a.id !== id) return a
         const { device: _, ...rest } = asset
-        return { ...rest, id, ...(a.device ? { device: a.device } : {}) }
+        return { ...rest, id, ...(a.device ? { device: a.device } : {}), ...(a.fit ? { fit: a.fit } : {}) }
       }),
     },
     replaced: true,

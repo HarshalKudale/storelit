@@ -28,6 +28,7 @@ import {
   type DeviceId,
   deviceNamed,
   emptyOn,
+  Fit,
   Fold,
   foldingOf,
   foldOf,
@@ -82,7 +83,7 @@ import {
   withChosen,
 } from './address'
 import { pieceSlot } from './art'
-import { withAssetAt, withDevice, withLogo, withoutAsset, withScreenKind } from './assets'
+import { withAssetAt, withDevice, withFit, withLogo, withoutAsset, withScreenKind } from './assets'
 import {
   choicesFor,
   filmOnOther,
@@ -95,7 +96,16 @@ import {
   sourceOf,
   withDevices,
 } from './choose'
-import { deviceIn, devicesFor, mayBeOn, neededOn, type ScreenLayer, type Standing3d } from './devices'
+import {
+  capturesToPick,
+  deviceIn,
+  devicesFor,
+  mayBeOn,
+  neededOn,
+  type ScreenLayer,
+  type Standing3d,
+  unfitOn,
+} from './devices'
 import { colourOf, editedLayer } from './edit'
 import {
   choicesAt,
@@ -144,6 +154,8 @@ const names = (ids: readonly DeviceId[]) => [...new Set(ids.map(publicId))].join
 const Device = z
   .enum(DEVICE_NAMES, { error: () => `Invalid option. The devices are ${names(LISTED)}.` })
   .meta({ enum: [...new Set(LISTED.map(publicId))] })
+/** The same everywhere else. The tools that an agent reads list the names once, in `captures`. */
+const NamedDevice = Device.meta({ enum: undefined, description: 'A device, named as in captures' })
 /** The device that a name stands for on a kind of screen: both screens of a folding phone have one name. */
 const asked = (name: string, shape?: Shape) => deviceNamed(name, shape === 'inner')!
 /** The same for a capture, whose shape says which screen it came from. */
@@ -152,8 +164,8 @@ export function deviceFor(name: string, { width, height }: Pick<Asset, 'width' |
   return shut && open && emptyOn(open, width / height) < emptyOn(shut, width / height) ? open : shut
 }
 /** Kind of screen to the device that shows it, everywhere in a kit or film. `cover` and `inner` are those of foldables. */
-const Devices = z.partialRecord(z.enum(SCREENS), Device, {
-  // A record and not an object, so that the tools an agent reads list the devices once and not for each kind.
+const Devices = z.partialRecord(z.enum(SCREENS), NamedDevice, {
+  // A record and not an object, so that the tools an agent reads describe a device once and not for each kind.
   error: (e) => {
     // Zod's types do not say that a record can refuse a name, which it does.
     const { keys } = e as { keys?: string[] }
@@ -197,7 +209,7 @@ const Staged = {
   /** The same to the second its recording starts at. */
   starts: z.record(z.string(), z.number().nonnegative()).optional(),
   devices: z
-    .record(z.string(), only({ device: Device.optional(), body: Color.optional(), fold: Fold.optional() }))
+    .record(z.string(), only({ device: NamedDevice.optional(), body: Color.optional(), fold: Fold.optional() }))
     .optional(),
 }
 /** How it is exported. A preset stands for all of it, and what is named beside one changes only that. */
@@ -216,7 +228,7 @@ const SceneChange = only({
     .record(
       z.string(),
       only({
-        device: Device.optional(),
+        device: NamedDevice.optional(),
         body: Color.optional(),
         fold: Fold.optional(),
         moved: only(Moved.shape).nullable().optional(),
@@ -239,7 +251,7 @@ const FilmChange = only({
   /** Words of this film alone, by `title.` or `line.` and the shot. null goes back to those of the project, "" says nothing. */
   words: z.record(z.string(), z.string().nullable()).optional(),
   font: z.enum(FONT_IDS).optional(),
-  /** Shot to the point of its screen that is tapped, 0 to 1 from its upper left corner. null takes it out. */
+  /** Shot to the point of its capture that is tapped, 0 to 1 from its upper left corner. null takes it out. */
   taps: z.record(z.string(), z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]).nullable()).optional(),
 })
 export const Change = only({
@@ -262,8 +274,10 @@ export const Change = only({
         subline: z.string().nullable().optional(),
         /** The kind of screen it came from, where the size was taken for another. null goes by the size again. */
         screen: z.enum(SCREENS).nullable().optional(),
-        /** The device it is for, the only one that mockups and films show it on. null goes by the size again. */
+        /** The device it is for, which mockups and films show it on first. null goes by the size again. */
         device: Device.nullable().optional(),
+        /** How it lies on a screen of another shape: all of it, or trimmed to fill it. null lets the shape decide. */
+        fit: Fit.nullable().optional(),
       }),
     )
     .optional(),
@@ -328,11 +342,12 @@ function madeFor(what: What, shape: Shape): string {
 const kindOfPlace = (kit: Kit): What => (kit.id === MOCKUPS.id ? 'mockup' : 'kit')
 const called = (id: DeviceId) =>
   `"${publicId(id)}"${foldingOf(id) ? ` (${foldingOf(id)!.isOpen ? 'inner' : 'outer'} screen)` : ''}`
-/** Refuses a capture that is for another device than the one it is asked on. */
-export function suitsDevice(product: Product, asset: Asset, place: Standing3d, at: string) {
-  if (mayBeOn(product, asset, place)) return
+/** Refuses a capture that the screen it is asked on does not take. */
+export function suitsDevice(asset: Asset, place: Standing3d, at: string) {
+  if (mayBeOn(asset, place)) return
+  const device = place.chosen ?? place.own
   stop(
-    `${at}: "${asset.name}" is for ${called(asset.device!)}, not for ${called(place.chosen ?? place.own)}. Bring one of that device, or say in "captures" which device it is for.`,
+    `${at}: "${asset.name}" ${unfitOn(asset, device)}. Bring one of about that shape, or say in "captures" that it is for ${called(device)}.`,
   )
 }
 /** Refuses a device that a place was not made for. */
@@ -429,7 +444,7 @@ function changeKit(
       const now = artifact.role === 'mockup' ? layerBy(placed, screenFor(product, asset)) : placed
       // Its device may only be chosen further on.
       if (last && asset && artifact.role === 'mockup')
-        suitsDevice(product, asset, placeOfLayer(now, own.layers[template.id]?.[key]), key)
+        suitsDevice(asset, placeOfLayer(now, own.layers[template.id]?.[key]), key)
       const id = name === null ? null : asset?.id
       next = withScreen(kit, next, artifact, now.slot, placeKey(template, artifact, scene.id, now.slot), id)
     }
@@ -802,6 +817,7 @@ export function applyChange(product: Product, input: unknown, mine: Partial<Own>
     if (said.screen !== undefined) next = withScreenKind(next, asset.id, said.screen ?? undefined)
     if (said.device !== undefined)
       next = withDevice(next, asset.id, said.device === null ? undefined : deviceFor(said.device, asset))
+    if (said.fit !== undefined) next = withFit(next, asset.id, said.fit ?? undefined)
     if (said.headline === undefined && said.subline === undefined) continue
     if (asset.kind !== 'screenshot') stop(`"${file}" is a ${asset.kind}. Only screenshots have a headline.`)
     for (const field of ['headline', 'subline'] as const)
@@ -1046,7 +1062,7 @@ export function describeAt(
   const { kit, device, made } = at
   const there = inside(product, at)
   const captures = there.assets.filter(isCapture)
-  const fits = (place: Standing3d) => captures.filter((a) => mayBeOn(there, a, place)).map((a) => a.name)
+  const fits = (place: Standing3d) => capturesToPick(there, captures, place).map((a) => a.name)
   const head = {
     address: addressOf(asked),
     name: titleOf(made),
@@ -1351,10 +1367,11 @@ export function readTemplate(input: unknown): Template {
         if (l.type !== 'screen') continue
         if (artifact.forbid.includes('device') && (l.frame !== 'plain' || l.pose || l.device))
           stop(`${at}/${l.id}: ${kit.name} does not allow devices here. Use "frame": "plain".`)
-        if (l.device) belongs(kit, l.device, `${at}/${l.id}`)
+        if (!l.device) continue
+        belongs(kit, l.device, `${at}/${l.id}`)
         // A phone's picture may show a tablet in a template from before devices had categories, but never a foldable.
-        const shape = shapeOf(l.device ?? 'phone')
-        if (l.device && artifact.screen && shape !== artifact.screen && [shape, artifact.screen].some(isFolding))
+        const shape = shapeOf(l.device)
+        if (artifact.screen && shape !== artifact.screen && [shape, artifact.screen].some(isFolding))
           suitsPlace(artifact.screen, l.device, devicesFor(kit, artifact.screen), `${at}/${l.id}`, 'kit')
       }
     }

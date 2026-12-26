@@ -75,7 +75,9 @@ describe('planFilm', () => {
     expect(files.map((f) => f.name)).toEqual(['f-wide.mp4', 'f-square.mp4', 'f-tall.mp4'])
   })
   it('says what is missing', () =>
-    expect(planFilm(product([shot]), film, doc()).missing).toMatch(/recording or screenshot for “.*”, \d+ × \d+/))
+    expect(planFilm(product([shot]), film, doc()).missing).toMatch(
+      /^needs a computer recording or screenshot, ideally \d+ × \d+$/,
+    ))
   it('keeps to what was chosen', () => {
     const { job } = planFilm(
       product([shot, gif, video, desk]),
@@ -202,10 +204,14 @@ describe('planPortrait', () => {
     const others = every.assets.filter((a) => a.device !== id)
     expect(planPortrait({ ...every, assets: others }, id, '#ffffff').job.film.devices[0]!.device).toBe(id)
   })
-  it('stays empty rather than showing what is for another phone', () => {
-    const { job, media } = planPortrait(product([on('iphone-pro', 1)]), 'android-round', '#ffffff')
-    expect(job.film.devices[0]!.device).toBe('android-round')
-    expect(Object.values(media)).toEqual([undefined])
+  it('shows what another one of its kind has, and nothing of any other kind', () => {
+    const shown = (from: DeviceId) => {
+      const { job, media } = planPortrait(product([on(from, 1)]), 'android-round', '#ffffff')
+      expect(job.film.devices[0]!.device).toBe('android-round')
+      return Object.values(media).map((a) => a?.device)
+    }
+    expect(shown('iphone-pro')).toEqual(['iphone-pro'])
+    expect(shown('android-tablet')).toEqual([undefined])
   })
   it('shows a screenshot rather than a recording, which may begin on an empty screen', () => {
     const both = product([on('iphone', 1, 'video/mp4'), on('iphone', 2)])

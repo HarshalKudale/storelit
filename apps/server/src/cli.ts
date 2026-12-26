@@ -11,6 +11,7 @@ import {
   applyChange,
   applyChangeAt,
   byName,
+  capturesLent,
   describeAt,
   describeFilm,
   describePlan,
@@ -105,6 +106,7 @@ import {
   OPENS,
   type Product,
   publicId,
+  recordOf,
   shutOf,
   typeOfFile,
 } from '@storelit/schema'
@@ -338,12 +340,13 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
       name: a.name,
       id: a.id,
       kind: a.kind,
-      ...(a.kind === 'logo' ? {} : { screen: shapeOfAsset(product, a) }),
+      ...(isCapture(a) ? { screen: shapeOfAsset(product, a) } : {}),
       ...(a.device ? { device: publicId(a.device) } : {}),
       ...(a.platform ? { platform: a.platform } : {}),
       size: `${a.width}×${a.height}`,
       ...(a.headline ? { headline: a.headline } : {}),
       ...(a.subline ? { subline: a.subline } : {}),
+      ...(a.fit ? { fit: a.fit } : {}),
     })),
     kits: kitsFor(product.types).map((k) => k.id),
   })
@@ -461,7 +464,7 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
     const scene = id === MOCKUPS.id ? sceneOf(product, own.scenes) : undefined
     return scene && planScene(product, scene)
   }
-  /** What is wrong with a scene, or with a film that has words, seen by the page that draws it. */
+  /** What is wrong with a scene or a film, seen by the page that draws it. */
   const faultsIn = async (product: Product, planned: PlannedFilm) =>
     (await browser()).ask<Faults>({ do: 'faults', product, planned, formats: planned.files.map((f) => f.format) })
   /** A film as it is drawn, where someone moved something in it: less far than asked for, if something is in the way. */
@@ -805,7 +808,13 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
           const run = filmRun(product, own)
           const film = describeFilm(run)
           bad ||= !!film.problem
-          const faults = (run.job.say || run.job.base) && !film.problem ? (await faultsIn(product, run)).problems : []
+          const looked = async () => (film.problem ? [] : (await faultsIn(product, run)).problems)
+          const faults = await looked().catch((e: Error) => {
+            if (run.job.say || run.job.base) throw e
+            // Without words or anything moved only the size of its captures was looked at, which is no reason to fail.
+            step(`The size of its screenshots was not measured. ${e.message}`)
+            return []
+          })
           return { kit: id, ...film, faults }
         }
         const { kit, template, doc, planned: kitPlan } = kitRun(product, id, own)
@@ -904,7 +913,7 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
         way.show?.(views)
         files.push(join(folder, 'exports', 'previews', name))
         const film = id === FILMS && !all ? filmRun(product, own) : undefined
-        const seen = scene ?? (film?.job.say && !film.missing ? film : undefined)
+        const seen = scene ?? (film?.missing ? undefined : film)
         if (seen && !all) {
           looked = true
           faults.push(...(await faultsIn(product, seen)).problems)
@@ -1044,11 +1053,16 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
               const d = DEVICES[one]
               return 'screen' in d ? `${d.screen[0]}×${d.screen[1]}` : 'any size'
             }
+            const takenBy = (one: DeviceId) => {
+              const { takes } = recordOf(one)
+              return takes ? `width / height from ${takes[0]} to ${takes[1]}` : 'any shape'
+            }
             const [out, in_] = [anglesOf(id), folding && anglesOf(folding.open)]
             return {
               id: publicId(id),
               name: DEVICES[id].name,
               captures: folding ? `${sizeOf(id)} outer screen, ${sizeOf(folding.open)} inner screen` : sizeOf(id),
+              takes: folding ? `${takenBy(id)} outer screen, ${takenBy(folding.open)} inner screen` : takenBy(id),
               shares: alikeIn3d(id)
                 .filter((other) => other !== id && !isHidden(other))
                 .map(publicId),
@@ -1171,6 +1185,13 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
     const link = `http://127.0.0.1:${Number(process.env.STORELIT_PORT || 4178)}/#/p/${product.id}`
     const captured = (id: At['device']) =>
       id === SETS ? [] : product.assets.filter((a) => a.device && shutOf(a.device) === shutOf(id)).map((a) => a.name)
+    /** The devices whose captures it shows, as it has none of its own. */
+    const shownFrom = (id: At['device']) => {
+      if (id === SETS || captured(id).length) return []
+      const lent = [id, ...(foldingOf(id) ? [foldingOf(id)!.open] : [])].flatMap((d) => capturesLent(product, d))
+      return [...new Set(lent.flatMap((a) => (a.device ? [publicId(a.device)] : [])))]
+    }
+    const lentInWords = (from: readonly string[]) => (from.length ? `, shows those of ${from.join(' and ')}` : '')
     if (!device) {
       // One that is no longer offered is there while the project has captures for it.
       const all: At['device'][] = [...LISTED, ...DEVICE_IDS.filter((id) => isHidden(id) && captured(id).length), SETS]
@@ -1181,6 +1202,7 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
           name: id === SETS ? 'Device Sets' : DEVICES[id].name,
           presets: presets.length,
           captures: captured(id).length,
+          shows: shownFrom(id),
           changed: presets.filter((m) => isChangedAt(product, laidOut(product, { kit, device: id, made: m }))).length,
         }
       })
@@ -1189,7 +1211,7 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
         rows
           .map(
             (r) =>
-              `${r.address}  ${r.name}  ${r.presets} presets${r.address.endsWith(SETS) ? '' : `, ${r.captures} captures`}${r.changed ? `, ${r.changed} changed` : ''}`,
+              `${r.address}  ${r.name}  ${r.presets} presets${r.address.endsWith(SETS) ? '' : `, ${r.captures} captures${lentInWords(r.shows)}`}${r.changed ? `, ${r.changed} changed` : ''}`,
           )
           .join('\n'),
       )
@@ -1207,15 +1229,15 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
           changed: isChangedAt(product, at),
         }
       })
-      const captures = captured(device)
+      const [captures, shows] = [captured(device), shownFrom(device)]
       give(
-        { link: `${link}/${kit}/${deviceAt(device)}`, captures, presets },
+        { link: `${link}/${kit}/${deviceAt(device)}`, captures, shows, presets },
         [
           ...presets.map(
             (p) =>
               `${p.address}  ${p.name}  ${p.kind}${p.changed ? ', changed' : ''}${p.problem ? `  ${p.problem}` : ''}`,
           ),
-          ...(device === SETS ? [] : [`Captures: ${captures.join(', ') || 'none'}`]),
+          ...(device === SETS ? [] : [`Captures: ${captures.join(', ') || 'none'}${lentInWords(shows)}`]),
         ].join('\n'),
       )
       return 0

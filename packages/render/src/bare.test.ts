@@ -47,9 +47,7 @@ it.each(DEVICE_IDS)('without its frame, what %s shows stays where it is', (kind)
     const size = on.getSize(new THREE.Vector3())
     const at = wholeOn(width, height, { x: 0, y: 0, w: size.x, h: size.y }, stripOf(kind))
     const [left, right, top, low] = [at.x, at.x + at.w, at.y, at.y + at.h]
-    // A shape that differs by less than a fiftieth is stretched to fill, with a frame and without.
-    const slack = 0.02 * Math.max(size.x, size.y)
-    const near = Math.min(at.w / size.x, at.h / size.y) < 0.98 ? 0.01 : slack
+    const near = 0.01
     expect(Math.abs(off.min.x - (on.min.x + left))).toBeLessThan(near)
     expect(Math.abs(off.max.x - (on.min.x + right))).toBeLessThan(near)
     expect(Math.abs(off.max.y - (on.max.y - top))).toBeLessThan(near)

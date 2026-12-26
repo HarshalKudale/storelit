@@ -78,7 +78,7 @@ const quality = {
     .enum([...PRESET_IDS, 'custom', 'traced'])
     .optional()
     .describe(
-      'For films and realistic mockups. "quick" takes seconds. "standard", "high" and "best" follow real light, each longer than the one before; a film takes minutes to hours. Without it, the project\'s own',
+      'For films and realistic mockups. "quick" takes seconds. "standard", "high" and "best" follow real light and take ever longer; a film takes minutes to hours. Without it, the project\'s own',
     ),
   samples: z
     .number()
@@ -87,10 +87,7 @@ const quality = {
     .max(SAMPLES.most)
     .optional()
     .describe('Paths of light for each pixel. More are smoother and slower'),
-  resolution: z
-    .enum(RESOLUTION_IDS)
-    .optional()
-    .describe('4k has four times the pixels of 1080p, and takes four times as long'),
+  resolution: z.enum(RESOLUTION_IDS).optional().describe('4k takes four times as long as 1080p'),
   fps: z.literal(SPEEDS).optional().describe('Frames a second of a film'),
 }
 
@@ -259,7 +256,7 @@ export const tools = (): Tool[] => [
       project: Project,
       kits: Kits,
       all: z.boolean().optional().describe('Every template, mockup or film, to choose from'),
-      picture: z.string().optional().describe('Id of one kind of picture, drawn larger. The ids are in "check"'),
+      picture: z.string().optional().describe('Id of one kind of picture, from "check", drawn larger'),
       still: z
         .number()
         .nonnegative()

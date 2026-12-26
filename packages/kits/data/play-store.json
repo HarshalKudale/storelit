@@ -121,7 +121,7 @@
    "checkedOn": "2026-12-23",
    "maxBytes": 8388608,
    "screenAspect": [
-    0.62,
+    0.6,
     0.85
    ],
    "whenCaptured": true,
@@ -278,6 +278,7 @@
  "devices": [
   "android-round",
   "android-square",
+  "samsung-base",
   "phone",
   "android-fold",
   "android-fold-open",

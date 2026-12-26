@@ -5,6 +5,7 @@ import {
   type AssetPlatform,
   DEVICES,
   type DeviceId,
+  type Fit,
   isCapture,
   type Product,
   type Shape,
@@ -131,6 +132,12 @@ export function withDevice(product: Product, id: string, device: DeviceId | unde
   }
 }
 
+/** The product with a file that lies on every screen of another shape as someone wants it. Without `fit` the shape decides. */
+export const withFit = (product: Product, id: string, fit: Fit | undefined): Product => ({
+  ...product,
+  assets: changed(product, id, ({ fit: _, ...a }) => ({ ...a, ...(fit ? { fit } : {}) })),
+})
+
 /** The product with another file in the place of one: same order, same words, same choices, on every picture and film. */
 export function withFile(product: Product, id: string, file: Asset): Product {
   const old = product.assets.find((a) => a.id === id)
@@ -149,6 +156,7 @@ export function withFile(product: Product, id: string, file: Asset): Product {
       ...(old.platform ? { platform: old.platform } : {}),
       ...(old.screen ? { screen: old.screen } : {}),
       ...(old.device ? { device: old.device } : {}),
+      ...(old.fit ? { fit: old.fit } : {}),
       ...(old.headline ? { headline: old.headline } : {}),
       ...(old.subline ? { subline: old.subline } : {}),
     })),

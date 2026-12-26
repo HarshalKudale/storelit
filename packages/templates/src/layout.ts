@@ -4,7 +4,18 @@
  * height, which `scene` works out at the end.
  */
 import type { Artifact, Kit } from '@storelit/kits'
-import { contrast as between, hexToRgb } from '@storelit/schema'
+import {
+  contrast as between,
+  DEVICE_IDS,
+  type DeviceId,
+  type Family,
+  familyOf,
+  hexToRgb,
+  isHidden,
+  recordOf,
+  screenOf,
+  shapeOf,
+} from '@storelit/schema'
 import type { Behind, Design, Prop, Tall, Wide } from './design'
 import { FONTS } from './fonts'
 import type { Scenery } from './scenery'
@@ -25,25 +36,23 @@ interface Written {
 const GROUNDED = ['pebbles', 'sprig', 'plinth']
 const UPRIGHT = { yaw: 0, pitch: 0, spin: 0 }
 
-/** Which device a picture shows, and how high one is for its width. */
+/** How high the front of a device is for its width, about: with an edge round the screen, and under a laptop its base. */
+const TALLER: Partial<Record<Family, number>> = { laptop: 0.68, monitor: 0.68, window: 0.68 }
+const heightOf = (id: DeviceId) => TALLER[familyOf(id)] ?? (1 / screenOf(id) + 0.1) / 1.1
+
+/** Which device a picture shows, and how high one is for its width. Those that the store takes stand in its rules. */
 function deviceFor(kit: Kit, artifact: Artifact, wide: boolean, i: number) {
-  const { id } = artifact
-  const of = (frame: 'phone' | 'window', device: string, ratio: number) => ({ frame, device, ratio })
   if (artifact.forbid.includes('device'))
     return { frame: 'plain' as const, device: undefined, ratio: wide ? 0.62 : 1.78 }
-  if (kit.id === 'app-store') {
-    if (id === 'ipad-13') return of('phone', 'ipad', 1.32)
-    if (id === 'duo-outer') return of('phone', 'iphone-duo', 1.44)
-    if (id === 'duo-inner') return of('phone', 'iphone-duo-open', 0.71)
-    return of('phone', 'iphone-pro', 2.06)
-  }
-  if (kit.id === 'play-store') {
-    if (id === 'fold-outer') return of('phone', 'android-fold', 1.58)
-    if (id === 'fold-wide') return of('phone', 'android-fold-open', 0.76)
-    return of('phone', 'android-round', 2.13)
-  }
-  if (kit.id === 'mac-app-store') return of('window', (['macbook-pro', 'imac', 'macbook-air'] as const)[i % 3]!, 0.7)
-  return of('window', (['laptop', 'window', 'monitor'] as const)[i % 3]!, 0.68)
+  const listed = kit.devices as DeviceId[] | undefined
+  const shape = artifact.screen ?? (listed ? shapeOf(listed[0]!) : 'desktop')
+  const fit = (listed ?? DEVICE_IDS).filter((id) => shapeOf(id) === shape && !isHidden(id))
+  const usual = fit.filter((id) => recordOf(id).usual)
+  // Of phones there is one. Computers take turns: the first, then the last, as neighbours on the list look alike.
+  const few = usual.length ? usual : fit
+  const turns = shape === 'desktop' ? [few[0]!, few.at(-1)!, ...few.slice(1, -1)] : few.slice(0, 1)
+  const device = turns[i % turns.length]!
+  return { frame: shape === 'desktop' ? ('window' as const) : ('phone' as const), device, ratio: heightOf(device) }
 }
 
 /** The template of a kit, as a file would have it: without what the schema fills in. */
@@ -338,7 +347,7 @@ export function layOut(design: Design, kit: Kit, scenery: Readonly<Record<string
     const h = given.h ?? Math.max(w * d.ratio, room)
     const top = given.top ?? given.foot! - h
     // Things on a desk are seen from a little above.
-    const seen = d.device?.startsWith('macbook') || d.device === 'laptop' ? { yaw: 0, pitch: -10, spin: 0 } : UPRIGHT
+    const seen = d.device && familyOf(d.device) === 'laptop' ? { yaw: 0, pitch: -10, spin: 0 } : UPRIGHT
     return {
       id: given.id ?? 'screen',
       type: 'screen',

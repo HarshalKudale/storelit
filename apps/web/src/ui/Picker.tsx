@@ -1,5 +1,5 @@
 /** The captures that can be on the screen that is being changed. */
-import { type Asset, type DeviceId, foldingOf, shutOf } from '@storelit/schema'
+import { type Asset, DEVICES, type DeviceId, foldingOf, shutOf } from '@storelit/schema'
 import { useEffect, useRef } from 'react'
 import { ACCEPT } from '../files'
 import { label } from './Assets'
@@ -25,7 +25,7 @@ export function Picker({
   /** Every capture there is. Those that this screen cannot show are only counted. */
   all: Asset[]
   used: string | undefined
-  /** What is shown on. New files are for it, unless their size is that of another. */
+  /** What is shown on. New files are for it, as far as its screen takes them. */
   device: DeviceId
   disabled?: boolean
   /** Where a screen can fill itself: whether it does, and what lets it. */
@@ -76,7 +76,11 @@ export function Picker({
           <button
             key={a.id}
             type="button"
-            title={`${a.name} · ${label(a)}`}
+            title={[
+              a.name,
+              label(a),
+              ...(a.device && a.device !== device ? [`from ${DEVICES[a.device].name}`] : []),
+            ].join(' · ')}
             aria-label={`Use ${a.name}`}
             aria-pressed={used === a.id}
             disabled={disabled}
@@ -110,9 +114,9 @@ export function Picker({
       </fieldset>
       {(assets.length === 0 || left.length > (both ? onOther : 0)) && (
         <p className="text-[11px] text-dim">
-          {assets.length === 0 && `No captures for ${name} yet. Add some of ${sizeOf(device)}. `}
+          {assets.length === 0 && `No capture has the shape of this screen yet. Ideal is ${sizeOf(device)}. `}
           {onOther > 0 && !both && `${onOther} ${onOther === 1 ? 'is' : 'are'} for its other screen. `}
-          {others > 0 && `${others} ${others === 1 ? 'is' : 'are'} for other devices.`}
+          {others > 0 && `${others} ${others === 1 ? 'does' : 'do'} not have the shape of this screen.`}
         </p>
       )}
     </div>

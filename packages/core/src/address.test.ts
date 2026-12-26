@@ -29,6 +29,7 @@ import {
   inForce,
   inside,
   isChangedAt,
+  isFor,
   laidOut,
   type Made,
   mockupOnDevice,
@@ -41,6 +42,7 @@ import {
   readAddress,
   SETS,
   STAGES,
+  screensOf,
   slugOf,
   stemOf,
   twinOf,
@@ -151,7 +153,7 @@ describe('an address', () => {
   it('answers a wrong name with the right ones', () => {
     expect(() => readAddress('posters/iphone')).toThrow(/is no address.*mockups or cinematics/)
     expect(() => readAddress('mockups/nokia')).toThrow(/no device "nokia".*samsung-ultra.*sets/)
-    expect(() => readAddress('mockups/nokia')).not.toThrow(/iphone-notch|android-round/)
+    expect(() => readAddress('mockups/nokia')).not.toThrow(/android-round|laptop-dark/)
     expect(() => readAddress('mockups/iphone/plinth')).toThrow(/no preset "plinth".*leaf-shade.*It is at mockups\//)
   })
 })
@@ -203,6 +205,45 @@ describe('changes to a preset', () => {
     expect(planScene(next, scenes.find((s) => s.id === 'leaf-shade')!)).toEqual(
       planScene(old, scenes.find((s) => s.id === 'leaf-shade')!),
     )
+  })
+  it('from before keep a picked capture on every device that has none of its own, and give way where one has', () => {
+    const show = (p: Product, address: string) => {
+      const a = at(address)
+      return planScene(inside(p, a), a.made as never).media['phone.1']?.name
+    }
+    const p = project(
+      ...(['iphone', 'iphone-pro', 'iphone-pro'] as const).map((id, n) => file(id, { name: `${id} ${n}` })),
+    )
+    const leaf = 'mockups/iphone-pro/leaf-shade'
+    const old = applyChange(p, {
+      kits: {
+        mockups: { template: 'leaf-shade', use: { phone: 'iphone-pro' }, screens: { 'phone.1': 'iphone-pro 2' } },
+      },
+    })
+    expect([show(p, leaf), show(old, leaf)]).toEqual(['iphone-pro 1', 'iphone-pro 2'])
+    // It never was on this one, which has its own.
+    expect(show(old, 'mockups/iphone/leaf-shade')).toBe('iphone 0')
+    expect(show(old, 'mockups/samsung-ultra/leaf-shade')).toBe('iphone-pro 2')
+    // Looking at it writes nothing, and what is changed there leaves the others as they are.
+    const small = at('mockups/iphone/leaf-shade')
+    expect(outside(old, small, inside(old, small))).toEqual(old)
+    expect(show(paint(old, small, '#123456'), leaf)).toBe('iphone-pro 2')
+    // One with exactly the same proportions is as good as its own, and always was seen there.
+    const desk = project(
+      ...(['laptop', 'laptop-dark', 'laptop-dark'] as const).map((id, n) => file(id, { name: `${id} ${n}` })),
+    )
+    const [night] = scenes.filter((x) => isFor(x, 'laptop') && isFor(x, 'laptop-dark'))
+    const slot = screensOf(night!)[0]!
+    const picked = applyChange(desk, {
+      kits: { mockups: { template: night!.id, screens: { [slot]: 'laptop-dark 2' } } },
+    })
+    for (const device of ['laptop', 'laptop-dark'] as const) {
+      const a: At = { kit: 'mockups', device, made: night! }
+      expect(
+        Object.values(planScene(inside(picked, a), night!).media).map((x) => x?.name),
+        device,
+      ).toEqual(['laptop-dark 2'])
+    }
   })
   it('can be taken back to nothing, also over those from before', () => {
     const a = at('mockups/iphone-pro/leaf-shade')
@@ -536,7 +577,7 @@ describe('a change at an address', () => {
     expect(no(scene, { phone: { wobble: 1 } })).toThrow(/no "wobble" here.*turn, lean/)
     expect(no(scene, { phone: { screen: 'nobody.png' } })).toThrow(/no file "nobody.png"/)
     expect(no(scene, { phone: { screen: full.assets.find((x) => x.device === 'ipad')!.name } })).toThrow(
-      /is for "ipad", not for "iphone"/,
+      /is 2064 × 2752, which is not the shape of the screen of “iPhone Base Model” \(1206 × 2622\)\..*captures.*"iphone"/,
     )
   })
   it('gives two devices of one preset two folders, and each its own files', () => {

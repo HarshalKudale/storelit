@@ -28,17 +28,12 @@ import { bendOf, type Foot, type Footing, footingOf, footOf, settled } from './f
 import { LOOKS, type Look, mirrorFloor, spot } from './looks'
 import { buildSolid, type Edges, type ScreenOn, switched } from './solid'
 import { rock, shade as shadeOf, surfaceOf, turnOf, wrapped } from './surfaces'
-import { paintPicture } from './whole'
+import { canvasFor, type Picture, paintPicture } from './whole'
 
 /** What a screen shows. `stamp` says when it is another picture than before. */
-export interface ScreenPicture {
-  /** Draws it whole into a rectangle. */
-  paint(ctx: OffscreenCanvasRenderingContext2D, x: number, y: number, w: number, h: number): void
-  width: number
-  height: number
+export interface ScreenPicture extends Picture {
+  /** Another one has another stamp. */
   stamp: string
-  /** A frame of a recording. */
-  moves?: boolean
 }
 /** By device id. A folding phone has a picture for each of its screens that is on: see `screenOn`. */
 export type Screens = Record<string, ScreenPicture>
@@ -604,7 +599,7 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
     return foot
   }
 
-  /** Puts a picture on a screen, whole. Where the shapes differ, dark bars fill the rest. */
+  /** Puts a picture on a screen. */
   function show(d: Lit, picture: ScreenPicture | undefined, strip: number) {
     const stamp = picture ? picture.stamp : ''
     if (stamp === d.stamp) return
@@ -616,8 +611,7 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
     }
     // As sharp as the capture is, in the shape of the screen.
     const k = Math.min(1, LARGEST / Math.max(picture.width, picture.height))
-    const w = Math.round(Math.max(picture.width, (picture.height * d.aspect) / (1 - strip)) * k)
-    const h = Math.round(w / d.aspect)
+    const [w, h] = canvasFor(picture, d.aspect, strip, k)
     let c = d.texture?.image as OffscreenCanvas | undefined
     if (!c || c.width !== w || c.height !== h) {
       d.texture?.dispose()
@@ -630,7 +624,7 @@ export function createSets(room: (look?: Look) => THREE.Texture, anisotropy: num
     // Kept in ordinary memory: some cards start drawing before a picture has arrived from another canvas on the card.
     const ctx = c.getContext('2d', { willReadFrequently: true })!
     ctx.imageSmoothingQuality = 'high'
-    paintPicture(ctx, picture, { x: 0, y: 0, w, h }, picture.moves, strip)
+    paintPicture(ctx, picture, { x: 0, y: 0, w, h }, strip)
     d.texture!.needsUpdate = true
     if (d.lamp) {
       dot.drawImage(c, 0, 0, 4, 4)

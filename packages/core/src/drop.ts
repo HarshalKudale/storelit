@@ -1,9 +1,9 @@
 /** Files dropped in the editor join the project and are shown where they were dropped, as far as they can be. */
 import type { Film } from '@storelit/films'
 import type { Artifact, Kit } from '@storelit/kits'
-import { type Asset, DEVICES, type Product } from '@storelit/schema'
+import type { Asset, Product } from '@storelit/schema'
 import { withLogo } from './assets'
-import { mayBeOn, type Standing3d } from './devices'
+import { mayBeOn, type Standing3d, unfitOn } from './devices'
 import { onScreen } from './film'
 import { allowedOn, emptyDocument, withAsset, withScreen } from './index'
 
@@ -36,10 +36,9 @@ function against(product: Product, target: Target, asset: Asset): string | undef
     return `${name} looks like a logo, so it was not put on a screen. If it is a screenshot, say so on the Assets page.`
   if (asset.kind === 'art')
     return `${name} is material for templates, so it was not put on a screen. If it is a screenshot, say so on the Assets page.`
-  if (target.place && !mayBeOn(product, asset, target.place) && asset.device) {
+  if (target.place && !mayBeOn(asset, target.place)) {
     const { chosen, shown, own } = target.place
-    const [is, wants] = [DEVICES[asset.device].name, DEVICES[chosen ?? shown ?? own].name]
-    return `${name} is for “${is}”, so it is not shown on “${wants}”. It is in the assets, and the Assets page can give it to another device.`
+    return `${name} ${unfitOn(asset, chosen ?? shown ?? own)}, so it is not shown there. It is in the assets. If it is from that device after all, say so on the Assets page.`
   }
   if (target.on === 'film' || allowedOn(target.kit, product, asset)) return undefined
   if (asset.kind === 'recording')

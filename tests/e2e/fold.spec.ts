@@ -138,7 +138,7 @@ test('a foldable is one device, and how far it is open says which screen is on',
   // The captures of its inner screen are not called those of another device.
   await cell(page, 'Phone, outer screen,', 'Turn').click()
   await expect(screenOf(page, 'Outer screen')).toContainText(
-    /\d+ are for its other screen\. \d+ are for other devices\./,
+    /\d+ are for its other screen\. \d+ do not have the shape of this screen\./,
   )
   await page.keyboard.press('Escape')
   for (const [angle, name] of [
@@ -197,7 +197,7 @@ test('a foldable with captures of its inner screen alone comes open, and there i
   await expect(page.getByRole('button', { name: 'Reset this device' })).toBeDisabled()
   // It goes no further than there is something to show, and says what would let it.
   const hinge = page.getByRole('region', { name: 'Hinge' })
-  await expect(hinge).toContainText('add a capture of 1248 × 1972')
+  await expect(hinge).toContainText('add a capture of it, ideally 1248 × 1972')
   const opened = number(page, 'Opened')
   await expect(opened).toHaveValue('140')
   await opened.fill('20')

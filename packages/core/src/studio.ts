@@ -20,7 +20,7 @@ import {
 import { MOCKUPS } from '@storelit/kits'
 import { type KitDocument, LayerEdit, type Product } from '@storelit/schema'
 import type { StageId } from './address'
-import { type FilmChanges, inFilm, onScreen, type PlannedFilm, planFilm } from './film'
+import { byReady, type FilmChanges, inFilm, onScreen, type PlannedFilm, planFilm } from './film'
 import { emptyDocument } from './index'
 import { qualityOf, withQuality } from './quality'
 
@@ -281,11 +281,14 @@ export function withStudioDocument(before: Product, doc: FilmChanges): Product {
 export const planScene = (product: Product, scene: Film): PlannedFilm =>
   planFilm(product, scene, studioDocument(product))
 
-/** Every scene, ours and the user's own, with what this product lacks for it; those that lack nothing come first. */
+/** Every scene, ours and the user's own, with what this product lacks for it; those that it is ready for come first. */
 export const listScenes = (product: Product, mine: readonly Film[] = []) =>
   [...scenes, ...mine]
-    .map((film) => ({ film, missing: planFilm(product, film, { ...studioDocument(product), slots: {} }).missing }))
-    .sort((a, b) => Number(!!a.missing) - Number(!!b.missing))
+    .map((film) => {
+      const { missing, lent } = planFilm(product, film, { ...studioDocument(product), slots: {} })
+      return { film, missing, lent }
+    })
+    .sort(byReady)
 /** The canvases that an export of mockups leaves out. Flat ones are planned like a kit, which keeps that by picture. */
 export const skippedIn = (product: Product, kit: StageId, isFlat = false): FormatId[] =>
   FORMAT_IDS.filter((f) =>

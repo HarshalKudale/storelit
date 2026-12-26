@@ -1,4 +1,13 @@
-import { kitState, withArt, withAssetAt, withCaption, withDevice, withoutAsset, withPlatform } from '@storelit/core'
+import {
+  kitState,
+  withArt,
+  withAssetAt,
+  withCaption,
+  withDevice,
+  withFit,
+  withoutAsset,
+  withPlatform,
+} from '@storelit/core'
 import { kitsFor, productTypes } from '@storelit/kits'
 import {
   type Asset,
@@ -6,6 +15,7 @@ import {
   DEVICE_GROUPS,
   DEVICES,
   type DeviceId,
+  type Fit,
   foldingOf,
   isCapture,
   isHidden,
@@ -115,7 +125,7 @@ function Use({ asset, types }: { asset: Asset; types: Product['types'] }) {
   )
 }
 
-/** The device a capture is for, the only one that mockups and films show it on. Its size says which, until someone does. */
+/** The device a capture is for, which mockups and films show it on first. Its size says which, until someone does. */
 function ForDevice({ asset }: { asset: Asset }) {
   const { update } = useStore.getState()
   if (!isCapture(asset)) return null
@@ -148,6 +158,25 @@ function ForDevice({ asset }: { asset: Asset }) {
             })}
         </optgroup>
       ))}
+    </select>
+  )
+}
+
+/** How a capture lies on a device whose screen has another shape. */
+function OnOthers({ asset }: { asset: Asset }) {
+  const { update } = useStore.getState()
+  if (!isCapture(asset)) return null
+  return (
+    <select
+      aria-label={`Fit of ${asset.name}`}
+      title="On a device whose screen has another shape. It is never stretched."
+      className="field px-1.5 py-0.5 text-xs"
+      value={asset.fit ?? ''}
+      onChange={(e) => update((p) => withFit(p, asset.id, (e.target.value || undefined) as Fit | undefined))}
+    >
+      <option value="">Trim up to 5%, or show whole</option>
+      <option value="whole">Always show whole</option>
+      <option value="fill">Always fill the screen</option>
     </select>
   )
 }
@@ -281,6 +310,7 @@ export function Assets() {
                   {asset.kind === 'screenshot' && <Caption asset={asset} onTyping={setTyping} />}
                   <Use asset={asset} types={product.types} />
                   <ForDevice asset={asset} />
+                  <OnOthers asset={asset} />
                   <div className="flex gap-1">
                     <label className="btn focus-within:border-pick">
                       Replace…
@@ -330,7 +360,8 @@ export function Assets() {
             {!isWeb && (
               <>
                 <p className="text-xs text-dim">
-                  Mockups and films need no kit. They show each screenshot on the device it is for.
+                  Mockups and films need no kit. A device shows its own screenshots, or else those of another one of its
+                  kind.
                 </p>
                 <div className="grid grid-cols-2 gap-2">
                   <a className="btn py-2 text-center" href={areaPath(product.id, 'mockups')}>

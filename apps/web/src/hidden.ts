@@ -8,6 +8,7 @@ import {
   type PlannedFilm,
   type PlannedScene,
   type Progress,
+  softIn,
   wholeTime,
 } from '@storelit/core'
 import { encodePng } from '@storelit/export'
@@ -232,7 +233,10 @@ async function work(task: Task): Promise<unknown> {
     await supplyFilm(task.product, task.planned)
     if (task.do === 'fit') return filmWorker().fit(task.planned.job) satisfies Promise<Fitted>
     if (task.do === 'look') return filmWorker().look(task.planned.job, task.formats) satisfies Promise<Looked>
-    return filmWorker().faults(task.planned.job, task.formats) satisfies Promise<Faults>
+    const { job, files } = task.planned
+    const { seen, problems } = await filmWorker().faults(job, task.formats)
+    const soft = softIn(task.planned, await filmWorker().large(job, files))
+    return { seen, problems: [...problems, ...soft.map((i) => i.message)] } satisfies Faults
   }
   if (task.do === 'trial') return trial(task)
   const { product, planned, folder, still } = task

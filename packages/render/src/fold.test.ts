@@ -1,19 +1,22 @@
-import { type DeviceId, FOLDING, type FoldingId } from '@storelit/schema'
+import { DEVICE_IDS, type DeviceId, foldingOf } from '@storelit/schema'
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 import { modelsFromDisk } from '../../../scripts/models/read'
 import { cornerOf, faceOf } from './devices'
 import { BENDS, foldedAt, lyingAt, STRIPS, stripAt } from './fold'
-import { SHAPES } from './shapes'
+import { shapeOfModel } from './models'
 import { buildSolid, type Solid } from './solid'
 
 await modelsFromDisk()
-const PHONES = Object.entries(FOLDING) as [FoldingId, (typeof FOLDING)[FoldingId]][]
+const PHONES = DEVICE_IDS.flatMap((id) => {
+  const folding = foldingOf(id)
+  return folding && !folding.isOpen ? [[folding.shut, folding.open] as const] : []
+})
 const ANGLES = [180, 170, 135, 120, 90, 60, 40]
 const at = (m: THREE.Matrix4, x: number, z = 0) => new THREE.Vector3(x, 0, z).applyMatrix4(m)
 
 describe.each(PHONES)('the hinge of %s', (shut, open) => {
-  const flat = SHAPES[open]
+  const flat = shapeOfModel(open)!
   it('lies flat when it is open', () => {
     const { pieces, strips, wide } = foldedAt(flat, 180, 0)
     for (const m of [pieces[0], pieces[1], ...strips]) {
@@ -123,7 +126,7 @@ describe.each(PHONES)('the hinge of %s', (shut, open) => {
   }
   it('shut, is as wide, high and thick as its maker says', () => {
     const { size } = build(shut)
-    const [w, h, deep] = SHAPES[shut].size
+    const [w, h, deep] = shapeOfModel(shut)!.size
     const k = w / 1000
     expect(Math.abs(size.x * k - w)).toBeLessThan(2.5)
     expect(Math.abs(size.y * k - h)).toBeLessThan(1.5)
@@ -146,7 +149,7 @@ describe.each(PHONES)('the hinge of %s', (shut, open) => {
       }
   })
   it('gives every part of the screen its part of the capture, upright and turned', () => {
-    for (const aspect of [undefined, SHAPES[open].size[1] / SHAPES[open].size[0]])
+    for (const aspect of [undefined, shapeOfModel(open)!.size[1] / shapeOfModel(open)!.size[0]])
       for (const fold of [180, 120]) {
         const picture = new THREE.MeshBasicMaterial()
         const { h } = faceOf(open, aspect)
