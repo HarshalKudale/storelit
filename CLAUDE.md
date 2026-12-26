@@ -2,7 +2,7 @@
 
 - Read PLAN.md before starting. Section 0 overrides older sections. Work on one milestone at a time and stop at its "Done when".
 - Stop and show Harshal where the plan says so. Do not continue on your own.
-- The only server is the local one, bound to 127.0.0.1. No requests to other machines, no accounts, no analytics.
+- The only server is the local one, bound to 127.0.0.1. No requests to other machines, no accounts, no analytics. The web version (`*.web.ts` in apps/web) is static files on GitHub Pages: no server of ours, and nothing is uploaded.
 - packages/render, export, schema, kits and templates must not import React, the DOM or storage.
 - render() is deterministic: no clock, no unseeded randomness.
 - Store rules live only in packages/kits, each with a source URL and checkedOn date.
