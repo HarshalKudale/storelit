@@ -18,10 +18,12 @@ import {
   type Shape,
   type Side,
   shapeOf,
+  plainWords,
   sideAt,
   stands,
 } from '@storelit/schema'
 import { type Scene, type Template, type Theme, templatesFor } from '@storelit/templates'
+import { artFor } from './art'
 import { folderOf, stemOf } from './address'
 import {
   alikeIn3d,
@@ -43,6 +45,7 @@ import { type Hinge, hingeWith } from './film'
 import { slotAbout, wordsAbout } from './words'
 
 export * from './address'
+export * from './art'
 export * from './assets'
 export * from './change'
 export * from './choose'
@@ -74,6 +77,10 @@ export interface SceneJob {
   texts: Record<string, string>
   /** Screen layer id to asset hash. */
   screens: Record<string, string>
+  /** The product's own material, by layer. */
+  art?: Record<string, string>
+  /** Of pieces that lie over their place on a screen: where that is on the capture, by layer. */
+  lifted?: Record<string, [number, number, number, number]>
   logo?: string
   /** Folding phones that open and close here, by layer, with the half whose size their place was made for. */
   swings?: Record<string, DeviceId>
@@ -370,7 +377,7 @@ function wordsBeside(product: Product, doc: KitDocument, scenes: PlannedScene[])
       if (seen.has(slot) || seen.has(job.screens[id]!)) continue
       seen.add(slot).add(job.screens[id]!)
       const said = ['head.', 'sub.'].map((kind) => wordsAbout(doc, slot.replace('screen.', kind), about))
-      if (said.some((w) => w.trim())) told.push(said.filter((w) => w.trim()).join('\n   '))
+      if (said.some((w) => w.trim())) told.push(plainWords(said.filter((w) => w.trim()).join('\n   ')))
     }
   }
   return told
@@ -441,6 +448,18 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
         if (layer.type !== 'screen') continue
         const asset = assetOn(layer)
         if (asset) captures.set(layer.slot, asset)
+      }
+      // The product's own material. A place for some that it does not have is not there at all.
+      const pieces = scene.layers.flatMap((l) => {
+        const found = l.type === 'art' ? artFor(product, l.art, (slot) => captures.get(slot)) : undefined
+        return found ? [[l, found] as const] : []
+      })
+      const without = scene.layers.filter((l) => l.type !== 'art' || pieces.some(([p]) => p === l))
+      if (without.length < scene.layers.length) job.scene = { ...job.scene, layers: without }
+      if (pieces.length) {
+        job.art = Object.fromEntries(pieces.map(([l, a]) => [l.id, a.hash]))
+        const lifted = pieces.flatMap(([l, a]) => (l.type === 'art' && l.on && a.at ? [[l.id, a.at] as const] : []))
+        if (lifted.length) job.lifted = Object.fromEntries(lifted)
       }
       for (const layer of scene.layers) {
         if (hidden.includes(layer.id)) continue

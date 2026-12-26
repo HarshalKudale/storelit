@@ -1,22 +1,6 @@
 /** Which device a screenshot is shown on: what suits the kit, the capture and the product. The user's choice comes first. */
 import type { Artifact, Issue, Kit } from '@storelit/kits'
-import {
-  type Asset,
-  DEVICE_IDS,
-  DEVICES,
-  type DeviceId,
-  devicesOfSize,
-  emptyOn,
-  familyOf,
-  isFolding,
-  type LayerEdit,
-  type Product,
-  type Shape,
-  sameScreen,
-  screenOf,
-  shapeOf,
-  stands,
-} from '@storelit/schema'
+import { type Asset, DEVICE_IDS, type DeviceId, DEVICES, devicesOfSize, emptyOn, familyOf, isCapture, isFolding, type LayerEdit, type Product, sameScreen, screenOf, type Shape, shapeOf, stands } from '@storelit/schema'
 import type { Layer } from '@storelit/templates'
 import { ofPlatform, shapeOfAsset } from './index'
 
@@ -133,7 +117,7 @@ export function capturesOn(product: Product, all: readonly Asset[], place: Stand
 export const capturesOf = (product: Product, device: DeviceId) =>
   capturesOn(
     product,
-    product.assets.filter((a) => a.kind !== 'logo'),
+    product.assets.filter(isCapture),
     { own: device, choices: [device], chosen: device },
   )
 /** For people: what to bring for a device that has no capture. */
@@ -171,11 +155,11 @@ export const canCome = ({ platform, width, height }: Asset, shape: Shape, device
  * the same size, to the device it was brought `to`, or to the usual one of its kind. Anyone can change it.
  */
 export function withItsDevice(product: Product, asset: Asset, to?: DeviceId): Asset {
-  if (asset.kind === 'logo' || asset.device) return asset
+  if (!isCapture(asset) || asset.device) return asset
   const shape = shapeOfAsset(product, asset)
   const alike = product.assets.find(
     (a) =>
-      a.kind !== 'logo' &&
+      isCapture(a) &&
       a.width === asset.width &&
       a.height === asset.height &&
       a.platform === asset.platform &&

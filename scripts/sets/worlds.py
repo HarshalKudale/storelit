@@ -63,7 +63,7 @@ def dunes():
     def near(x, y):
         """The sand in front of what stands in it."""
         edge = np.clip((y + 5.4) / 1.5, 0, 1)
-        crest = 0.13 + 0.07 * k.many(x * 0.8, 0, 2) + 0.018 * k.many(x * 6, y * 3, 2)
+        crest = 0.13 + 0.06 * k(x * 0.7, 0) + 0.02 * k(x * 1.9 + 3, 0)
         return v.z(0.10, -5.2) - 0.12 + (0.12 + crest) * np.sin(np.pi * 0.5 * edge) + ripple(x, y)
 
     front(s.sheet("front", np.linspace(-0.4, W + 0.4, 2600), np.linspace(-6.4, -3.9, 400), near, s.paint("alt", rough=1.0, bump=(420, 0.1, 3))))
@@ -92,7 +92,7 @@ def atrium():
     doors = [arch(0.98, 0.62, 1.42, zf - 0.02), circle(3.55, zf + 1.02, 0.34), arch(5.5, 0.44, 1.22, zf - 0.02), arch(6.08, 0.44, 1.22, zf - 0.02)]
     s.slab([(-1.5, zf - 0.4), (W + 1.5, zf - 0.4), (W + 1.5, top), (-1.5, top)], 0.22, wall, (0, back, 0), 0.006, [d[::-1] for d in map(list, doors)])
     s.mesh("far", [(-3, 5.2, -3), (W + 3, 5.2, -3), (W + 3, 5.2, 6), (-3, 5.2, 6)], [(0, 1, 2, 3)], plaster({"accent": 0.85, "ground": 0.15}), False)
-    s.box(W / 2, 1.2, zf - 1.0, W + 4, 9.0, 1.0, floor, 0)
+    s.box(W / 2, 1.2, zf - 1.0, W + 4, 12.0, 1.0, floor, 0)
     # Steps up to the first door.
     for i in range(4):
         s.box(0.98, back - 0.28 - i * 0.0 - (3 - i) * 0.13, zf + 0.0, 0.92 - 0.0 * i, 0.26 + (3 - i) * 0.0, 0.055 * (i + 1), pale, 0.006)
@@ -163,7 +163,7 @@ def paper():
         return s.slab(pts, 0.012, fibre(mix), (0, y, 0), 0.0015)
 
     white = {"white": 0.95, "ground": 0.05}
-    for x, up, w, y in [(0.42, 1.72, 0.7, 0.9), (3.55, 1.55, 0.95, 0.72), (4.75, 1.84, 0.6, 0.95), (6.1, 1.5, 0.8, 0.8), (7.5, 1.78, 0.85, 0.7)]:
+    for x, up, w, y in [(0.12, 1.22, 0.62, 0.9), (3.02, 1.2, 0.72, 0.72), (4.05, 1.34, 0.5, 0.95), (5.04, 1.12, 0.66, 0.8), (6.02, 1.3, 0.56, 0.9), (7.0, 1.16, 0.74, 0.7), (7.92, 1.32, 0.5, 0.92)]:
         cloud(x, up, w, y, white)
         # On threads.
         for dx in (-0.18, 0.2):
@@ -300,8 +300,8 @@ def tabletop():
 
 def nocturne():
     """A dark hall with a polished floor, lit by rings and bars of light."""
-    v = s.View(W, H, 6)
-    s.sky(0.02)
+    v = s.View(W, H, 6, bloom=0.55)
+    s.sky(0.03)
     zf = v.z(0.27, 0)
     floor = s.paint({"ground": 0.55}, 0.16, 0.9, bump=(9, 0.02, 3))
     wall = s.paint("ground", 0.8, 0.0, bump=(3, 0.05, 3))
@@ -318,20 +318,20 @@ def nocturne():
     def bar(x, up0, up1, mix, g, y=1.6, thick=0.012):
         s.drum(x, y, v.z(up0, y), thick, up1 - up0, light(mix, g), 0)
 
-    ring(0.5, 1.0, 0.56, hot, 7)
+    ring(0.5, 1.06, 0.47, hot, 7)
     for i in range(7):
         bar(1.14 + i * 0.12, 0.5, 0.95 + 0.62 * math.sin(0.5 + i * 0.42), warm if i % 2 else cool, 6)
-    ring(2.5, 1.05, 0.62, cool, 6, 1.9)
-    ring(2.5, 1.05, 0.44, hot, 6, 1.3)
+    ring(2.36, 1.12, 0.5, cool, 6, 1.9)
+    ring(2.36, 1.12, 0.35, hot, 6, 1.3)
     t = np.linspace(0, math.pi, 40)
     for r, mix, y in ((0.62, warm, 2.1), (0.5, cool, 1.7), (0.38, hot, 1.3)):
         foot = v.z(0.27 + y * math.sin(v.p), y)
         s.tube([(3.55 - r, y, foot)] * 2 + [(3.55 - r * math.cos(a), y, foot + 0.62 + r * math.sin(a)) for a in t] + [(3.55 + r, y, foot)] * 2, 0.014, light(mix, 6))
     ring(4.62, 1.18, 0.4, hot, 7, 1.6)
     for i, (h, mix) in enumerate([(1.62, warm), (1.36, cool), (1.12, hot)]):
-        bar(5.2 + i * 0.16, 0.5, h, mix, 6)
-    ring(6.05, 1.02, 0.6, cool, 6, 1.9)
-    ring(6.35, 1.2, 0.3, hot, 7, 1.3)
+        bar(5.1 + i * 0.14, 0.5, h, mix, 6)
+    ring(6.06, 1.08, 0.5, cool, 6, 1.9)
+    ring(6.4, 1.2, 0.3, hot, 7, 1.3)
     for r, mix, y in ((0.56, cool, 1.9), (0.4, hot, 1.4)):
         foot = v.z(0.27 + y * math.sin(v.p), y)
         s.tube([(7.45 - r, y, foot)] * 2 + [(7.45 - r * math.cos(a), y, foot + 0.7 + r * math.sin(a)) for a in t] + [(7.45 + r, y, foot)] * 2, 0.014, light(mix, 6))
@@ -343,10 +343,10 @@ def nocturne():
 def balloons():
     """Large soft tubes and balls of shining rubber that wind round what stands between them."""
     v = s.View(W, H, 6)
-    s.sky(0.55)
-    s.lamp((-3, -7, 7), (3, 0, 0.8), (6, 4), 900)
-    s.lamp((11, -5, 5), (5, 0, 0.8), (3, 5), 380)
-    s.lamp((4, -2, 9), (4, 1, 0), (9, 2), 420)
+    s.sky(0.45)
+    s.lamp((-3, -7, 7), (3, 0, 0.8), (6, 4), 640)
+    s.lamp((11, -5, 5), (5, 0, 0.8), (3, 5), 270)
+    s.lamp((4, -2, 9), (4, 1, 0), (9, 2), 300)
     v.wall(2.6, s.paint("ground"))
     zf = v.z(0.1, 0)
     s.mesh("floor", [(-3, -9, zf), (W + 3, -9, zf), (W + 3, 1.6, zf), (-3, 1.6, zf)], [(0, 1, 2, 3)], s.paint("ground"), False)
@@ -367,7 +367,7 @@ def balloons():
     f = lambda up: v.z(up, y2)
     front(
         s.tube([(-0.5, y2, f(0.02)), (0.02, y2, f(0.3)), (0.4, y2, f(0.12)), (0.9, y2, f(-0.05)), (1.35, y2, f(0.08)), (1.98, y2, f(0.34)), (2.3, y2, f(0.05)), (3.0, y2, f(-0.08)), (3.6, y2, f(0.1)), (4.02, y2, f(0.36)), (4.4, y2, f(0.08)), (5.0, y2, f(-0.06)), (5.6, y2, f(0.1)), (6.0, y2, f(0.32)), (6.45, y2, f(0.05)), (7.1, y2, f(-0.06)), (7.6, y2, f(0.12)), (8.0, y2, f(0.34)), (8.6, y2, f(0.1))], 0.105, b),
-        s.ball(0.86, y2, f(0.13), 0.12, a), s.ball(2.86, y2, f(0.12), 0.1, c), s.ball(4.86, y2, f(0.13), 0.12, a), s.ball(5.22, y2, f(0.07), 0.07, c), s.ball(6.9, y2, f(0.13), 0.12, a),
+        s.ball(0.86, y2, f(0.13), 0.12, a), s.ball(2.86, y2, f(0.12), 0.1, c), s.ball(4.86, y2, f(0.13), 0.12, a), s.ball(6.9, y2, f(0.13), 0.12, a),
     )
     return v
 
@@ -404,66 +404,106 @@ def canopy():
     # Shade of leaves above the picture.
     dark = s.paint("ink")
     for i in range(26):
-        ob = s.leaf(1.0, 0.34, dark, (-3.0 + i * 0.42, -1.6 - 0.5 * g.random(), 3.5 + 0.5 * g.normal()), (90 + 20 * g.normal(), 40 + 70 * g.random(), 0), 0.5, 0.1, "blade" if i % 2 else "plain", i)
+        ob = s.leaf(1.0, 0.34, dark, (-3.4 + i * 0.42, -1.0 - 0.5 * g.random(), 4.0 + 0.55 * g.normal()), (90 + 20 * g.normal(), 40 + 70 * g.random(), 0), 0.5, 0.1, "blade" if i % 2 else "plain", i)
         ob.visible_camera = ob.visible_diffuse = ob.visible_glossy = False
         ob["unseen"] = True
     return v
 
 
-def clouds():
-    """Above a sea of clouds."""
-    import bmesh
-    import bpy
+def lake():
+    """A lake without wind, hills behind it and stones in it, under a low sun."""
+    v = s.View(W, H, 4)
+    s.sky(0.45)
+    s.sun(-58, 24, 3.2, 2)
+    n = s.Noise(12)
+    # The water ends where it is seen this high.
+    edge = 0.86
+    zw = v.z(0.5, 0)
+    reach = (edge - 0.5) / math.sin(v.p)
+    # A mirror shows what stands behind the water only where that is as high as it looks, so all of it is close.
+    far = reach + 3.2
+    v.wall(far, more=6.0, mat=s.fade({"accent": 0.5, "white": 0.5}, {"ground": 1.0}, v.z(0.95, far), v.z(1.75, far)))
+    s.slab(circle(0, 0, 0.36), 0.01, s.fade({"accent": 0.8, "white": 0.2}, {"accent": 1.0}, v.z(1.0, far), v.z(1.6, far), 1.08), (5.42, far - 0.1, v.z(1.36, far)))
+    water = s.paint({"ground": 0.55, "alt": 0.35}, 0.045, 1.0, bump=(1.3, 0.12, 2), coat=0.6)
+    s.mesh("water", [(-3, -12, zw), (W + 3, -12, zw), (W + 3, reach + 0.3, zw), (-3, reach + 0.3, zw)], [(0, 1, 2, 3)], water, False)
 
-    v = s.View(W, H, 7)
-    s.sky(0.62)
-    s.sun(-48, 30, 3.0, 4)
-    v.wall(16, s.fade({"accent": 0.62, "white": 0.38}, {"ground": 1.0}, v.z(0.55, 16), v.z(1.7, 16), 1.0))
-    s.slab(circle(0, 0, 0.3), 0.01, s.fade({"white": 1.0}, {"white": 0.9, "accent": 0.1}, v.z(1.0, 15), v.z(1.6, 15), 1.05), (5.4, 15, v.z(1.42, 15)))
-    white = s.paint({"white": 0.86, "ground": 0.14}, 1.0)
-    far = s.paint({"white": 0.55, "accent": 0.25, "ground": 0.2}, 1.0)
-    g = np.random.default_rng(21)
+    # Hills, each row paler than the one before it.
+    for y0, y1, tall, f, seed, mix in [(reach + 1.9, reach + 2.8, 0.5, 0.42, 3, {"alt": 0.3, "ground": 0.45, "white": 0.25}), (reach + 0.9, reach + 1.8, 0.4, 0.5, 9, {"alt": 0.62, "ground": 0.38}), (reach - 0.1, reach + 0.8, 0.26, 0.62, 17, {"alt": 0.95, "ink": 0.05})]:
+        k = s.Noise(seed)
 
-    def bank(y, up, tall, size, count, mat, near=False):
-        """Many balls that grow into each other."""
-        balls = bpy.data.metaballs.new("m")
-        balls.resolution = balls.render_resolution = 0.022 if not near else 0.018
-        balls.threshold = 0.35
-        k = s.Noise(int(up * 100) + 5)
-        for i in range(count):
-            x = -0.5 + (W + 1.0) * (i + g.random()) / count
-            rise = 0.5 + 0.5 * float(k(x * 1.35))
-            e = balls.elements.new()
-            r = size * (0.55 + 0.9 * g.random()) * (0.6 + 0.7 * rise)
-            e.radius = r
-            e.co = (x, y + 0.35 * g.normal(), v.z(up + tall * rise * g.random() ** 0.7, y))
-        for i in range(int(count * 0.5)):
-            e = balls.elements.new()
-            e.radius = size * 1.5
-            e.co = (-0.5 + (W + 1.0) * i / (count * 0.5), y, v.z(up - size * 0.9, y))
-        ob = bpy.data.objects.new("bank", balls)
-        bpy.context.scene.collection.objects.link(ob)
-        bpy.context.view_layer.update()
-        me = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))
-        bpy.data.objects.remove(ob)
-        me.shade_smooth()
-        me.materials.clear()
-        me.materials.append(mat)
-        ob = bpy.data.objects.new("bank", me)
-        bpy.context.scene.collection.objects.link(ob)
-        for scale, strength in ((0.16, 0.05), (0.06, 0.02)):
-            tex = bpy.data.textures.new("t", "CLOUDS")
-            tex.noise_scale = scale
-            tex.noise_depth = 3
-            d = ob.modifiers.new("d", "DISPLACE")
-            d.texture, d.strength, d.mid_level, d.texture_coords = tex, strength, 0.5, "GLOBAL"
-        return front(ob) if near else ob
+        def z(x, y, y0=y0, y1=y1, tall=tall, f=f, k=k):
+            e = np.clip((y - y0) / (y1 - y0), 0, 1)
+            h = 0.5 + 0.62 * k(x * f, y * 0.12) + 0.2 * k(x * f * 2.3 + 7, y * 0.3) + 0.03 * k.many(x * 5, y * 4, 3)
+            return zw - 0.02 + np.clip(h, 0.06, 2) * tall * np.sin(np.pi * 0.5 * e) ** 0.9
 
-    bank(9, 0.62, 0.34, 0.2, 130, far)
-    bank(5, 0.42, 0.34, 0.24, 110, s.paint({"white": 0.75, "accent": 0.12, "ground": 0.13}, 1.0))
-    bank(1.4, 0.2, 0.3, 0.24, 110, white)
-    bank(-1.2, 0.0, 0.17, 0.17, 120, white, True)
+        s.sheet("hill", np.linspace(-1, W + 1, 1600), np.linspace(y0, y1, 300), z, s.paint(mix, 1.0, bump=(9, 0.12, 6)))
+
+    rock = s.paint({"ground": 0.6, "alt": 0.4}, 0.75, 0.3, bump=(20, 0.35, 8))
+    pale = s.paint({"ground": 0.75, "white": 0.25}, 0.8, 0.3, bump=(20, 0.3, 8))
+
+    def stone(x, y, r, flat, mat, seed, near=False):
+        k = s.Noise(seed)
+        ob = s.ball(0, 0, 0, 1.0, mat)
+        me = ob.data
+        c = np.empty(len(me.vertices) * 3, np.float32)
+        me.vertices.foreach_get("co", c)
+        c = c.reshape(-1, 3)
+        u, w = c[:, 0] + 0.7 * c[:, 2], c[:, 1] - 0.6 * c[:, 2]
+        c *= (1 + 0.42 * k(u * 1.1 + 5, w * 1.1 + 5) + 0.16 * k(u * 2.4 + 9, w * 2.4 + 3) + 0.03 * k.many(u * 6, w * 6, 3))[:, None]
+        if near:
+            # Nothing hides what would be under water.
+            c[:, 2] = np.maximum(c[:, 2], -0.03)
+        me.vertices.foreach_set("co", c.ravel())
+        me.update()
+        ob.scale = (r, r * 0.8, r * flat)
+        ob.location = (x, y, zw)
+        ob.rotation_euler = (0, 0, seed)
+        if near:
+            front(ob)
+
+    for i, (x, y, r, flat, m) in enumerate([(0.96, 0.6, 0.2, 0.5, rock), (1.24, 1.0, 0.1, 0.55, pale), (2.1, 3.4, 0.24, 0.5, rock), (2.98, 0.3, 0.19, 0.5, pale), (3.22, 0.7, 0.11, 0.5, rock), (4.02, 2.6, 0.2, 0.5, rock), (5.04, 0.5, 0.21, 0.5, rock), (4.82, 0.1, 0.09, 0.5, pale), (6.1, 3.0, 0.22, 0.5, pale), (6.96, 0.4, 0.2, 0.5, rock), (7.2, 0.8, 0.1, 0.5, pale), (7.92, 2.0, 0.2, 0.5, rock)]):
+        stone(x, y, r, flat, m, 30 + i)
+    for i, (x, r) in enumerate([(0.08, 0.2), (1.02, 0.15), (1.95, 0.22), (2.94, 0.16), (4.06, 0.22), (4.98, 0.15), (5.9, 0.2), (6.95, 0.17), (7.96, 0.22)]):
+        stone(x, -0.45 / math.sin(v.p), r, 0.62, rock if i % 2 else pale, 60 + i, True)
     return v
 
 
-ALL = [dunes, atrium, paper, tabletop, nocturne, balloons, canopy, clouds]
+def window():
+    """An empty room with the light of a window and the shade of a plant on its wall. The calmest of all."""
+    v = s.View(W, H, 8)
+    s.sky(0.5)
+    s.sun(-40, 27, 3.4, 1.0)
+    zf, back = v.z(0.3, 0), 1.6
+    t = np.linspace(-math.pi / 2, 0, 24)
+    plaster = s.paint("ground", 0.95, bump=(16, 0.12, 6))
+    r = 0.35
+    line = [(-9.0, zf)] + [(back - r + r * math.cos(a), zf + r + r * math.sin(a)) for a in t] + [(back, 9.0)]
+    s.mesh("room", [(x, y, z) for x in (-3, W + 3) for y, z in line], [(i, i + 1, i + 1 + len(line), i + len(line)) for i in range(len(line) - 1)], plaster)
+    s.box(W / 2, back - 0.02, zf - 0.1, W + 6, 0.05, 0.17, s.paint({"ground": 0.8, "white": 0.2}, 0.6), 0.008)
+    # Outside the picture: a wall with windows, and a plant before each.
+    dark = s.paint("ink")
+    way = np.array([math.sin(math.radians(-40)) * math.cos(math.radians(27)), -math.cos(math.radians(-40)) * math.cos(math.radians(27)), math.sin(math.radians(27))])
+    y = -4.6
+    reach = (y - back) / way[1]
+    ox, oz = way[0] * reach, way[2] * reach
+    hide = []
+    panes = []
+    for i in range(5):
+        x0 = 0.12 + i * 1.95 + ox
+        for a in range(2):
+            for b in range(3):
+                panes.append([(x0 + a * 0.44, zf + oz + 0.02 + b * 0.5), (x0 + a * 0.44 + 0.4, zf + oz + 0.02 + b * 0.5), (x0 + a * 0.44 + 0.4, zf + oz + 0.48 + b * 0.5), (x0 + a * 0.44, zf + oz + 0.48 + b * 0.5)])
+    hide.append(s.slab([(-14, -4), (W + 8, -4), (W + 8, 9), (-14, 9)], 0.04, dark, (0, y, 0), 0, [p[::-1] for p in panes]))
+    g = np.random.default_rng(5)
+    for i in range(5):
+        x0 = 0.95 + i * 1.95 + ox * 0.72
+        for j in range(11):
+            a = 90 + 88 * (g.random() - 0.5) * 1.5
+            hide.append(s.leaf(0.7 + 0.35 * g.random(), 0.2, dark, (x0 + 0.05 * g.normal(), back + (y - back) * 0.72, zf + oz * 0.72 - 0.35), (90, -a, 0), 0.8, 0.1, "blade" if j % 3 else "plain", j))
+    for ob in hide:
+        ob.visible_camera = ob.visible_diffuse = ob.visible_glossy = False
+        ob["unseen"] = True
+    return v
+
+
+ALL = [dunes, atrium, paper, tabletop, nocturne, balloons, canopy, lake, window]

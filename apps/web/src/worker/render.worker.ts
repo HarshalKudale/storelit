@@ -7,17 +7,26 @@ import { fontId } from '@storelit/templates/fonts'
 import { expose, transfer } from 'comlink'
 import { fontReady } from './fonts'
 import { modelsReady } from './models'
+import { sceneryFor } from './scenery'
 
 const solid = solidDrawer()
 const images = new Map<string, Promise<ImageBitmap>>()
 
-async function imagesFor(job: SceneJob): Promise<SceneImages> {
-  const screens: Record<string, ImageBitmap> = {}
-  for (const [layer, hash] of Object.entries(job.screens)) {
-    const found = await images.get(hash)
-    if (found) screens[layer] = found
+async function imagesFor(job: SceneJob, scale: number): Promise<SceneImages> {
+  const byLayer = async (hashes: Record<string, string>) => {
+    const out: Record<string, ImageBitmap> = {}
+    for (const [layer, hash] of Object.entries(hashes)) {
+      const found = await images.get(hash)
+      if (found) out[layer] = found
+    }
+    return out
   }
-  return { screens, logo: job.logo ? await images.get(job.logo) : undefined }
+  return {
+    screens: await byLayer(job.screens),
+    art: await byLayer(job.art ?? {}),
+    scenery: await sceneryFor(job, scale),
+    logo: job.logo ? await images.get(job.logo) : undefined,
+  }
 }
 
 /** Cuts a drawn scene into its frames. */
@@ -50,7 +59,8 @@ const api = {
   async preview(job: SceneJob, frameWidth: number): Promise<Drawn> {
     await Promise.all([modelsReady(), fontReady(fontId(job.theme.font))])
     const started = performance.now()
-    const { canvas, report } = renderScene(job, await imagesFor(job), Math.min(1, frameWidth / job.frame.width), {
+    const scale = Math.min(1, frameWidth / job.frame.width)
+    const { canvas, report } = renderScene(job, await imagesFor(job, scale), scale, {
       placeholders: true,
       solid,
     })
@@ -61,7 +71,7 @@ const api = {
   /** Full size, encoded as it will ship, with the bytes checked. */
   async exportScene(job: SceneJob, artifact: Artifact) {
     await Promise.all([modelsReady(), fontReady(fontId(job.theme.font))])
-    const { canvas, report } = renderScene(job, await imagesFor(job), 1, { solid })
+    const { canvas, report } = renderScene(job, await imagesFor(job, 1), 1, { solid })
     return cut(canvas, job.scene.span).map((frame, i) => {
       const pixels = frame.getContext('2d')!.getImageData(0, 0, frame.width, frame.height).data
       // Never convertToBlob: it writes an alpha channel even for opaque images.

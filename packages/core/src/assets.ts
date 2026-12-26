@@ -5,6 +5,7 @@ import {
   type AssetPlatform,
   DEVICES,
   type DeviceId,
+  isCapture,
   type Product,
   type Shape,
   shapeOf,
@@ -62,8 +63,20 @@ export function withAssetAt(product: Product, id: string, index: number): Produc
 export const withLogo = (product: Product, id: string): Product => ({
   ...product,
   brand: { ...product.brand, logoAssetId: id },
-  assets: changed(product, id, ({ platform: _, ...a }) => ({ ...a, kind: 'logo' })),
+  assets: changed(product, id, ({ platform: _, from: __, at: ___, ...a }) => ({ ...a, kind: 'logo' })),
 })
+
+/** The product with a file as its own material: a part of its interface, an illustration or an icon. No kit puts it on a screen. */
+export function withArt(product: Product, id: string): Product {
+  return {
+    ...unchosen(product, id, () => true),
+    brand: noLogo(product, id),
+    assets: changed(product, id, ({ platform: _, device: __, screen: ___, headline: ____, subline: _____, ...a }) => ({
+      ...a,
+      kind: 'art',
+    })),
+  }
+}
 
 /**
  * The product with a file that is a screenshot after all, or one from another platform. Kits that may not show it any
@@ -74,14 +87,14 @@ export function withPlatform(product: Product, id: string, platform: AssetPlatfo
   const next: Product = {
     ...product,
     brand: noLogo(product, id),
-    assets: changed(product, id, ({ platform: _, device, ...a }) => {
+    assets: changed(product, id, ({ platform: _, device, from: __, at: ___, ...a }) => {
       const now: Asset = {
         ...a,
-        kind: a.kind === 'logo' ? 'screenshot' : a.kind,
+        kind: isCapture(a) ? a.kind : 'screenshot',
         ...(platform ? { platform } : {}),
       }
       // One from before files had a device goes on without.
-      if (!device) return a.kind === 'logo' ? withItsDevice(others, now) : now
+      if (!device) return isCapture(a) ? now : withItsDevice(others, now)
       // The device stays where files from there can be of it. A website's wide capture may be a tablet's after all.
       const guess = withItsDevice({ ...product, assets: [] }, now)
       const alike = shapeOf(guess.device!) === shapeOf(device) && (!platform || canCome(now, shapeOf(device), device))

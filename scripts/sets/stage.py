@@ -186,8 +186,8 @@ def fade(low, high, foot, top, glow=1.0):
 class View:
     """Where things have to be to be seen at a place of the picture, `up` from its lower edge, `y` away."""
 
-    def __init__(self, width, height, pitch=8.0):
-        self.w, self.h, self.p = width, height, math.radians(pitch)
+    def __init__(self, width, height, pitch=8.0, **more):
+        self.w, self.h, self.p, self.more = width, height, math.radians(pitch), more
         camera(width, height, pitch, height / 2)
 
     def z(self, up, y=0.0):
@@ -201,7 +201,7 @@ class View:
 def _facing(way):
     from mathutils import Vector
 
-    return Vector(way).to_track_quat("Z", "Y").to_euler()
+    return Vector([float(v) for v in way]).to_track_quat("Z", "Y").to_euler()
 
 
 def lamp(at, to, size, power):
@@ -395,7 +395,7 @@ class Noise:
         return sum(self(x * 2**o + 17 * o, y * 2**o + 31 * o) * fall**o for o in range(octaves))
 
 
-def render(path, width, height, samples, i, front=None):
+def render(path, width, height, samples, i, front=None, alone=False):
     """
     One pass to an EXR. `front` None draws everything. True draws only what is marked `front`, on nothing, False only the
     rest: the others still throw their shadows and light.
@@ -410,7 +410,7 @@ def render(path, width, height, samples, i, front=None):
                 ob.visible_shadow = ob.visible_diffuse = False
             elif ob.get("front"):
                 ob.visible_shadow = ob.visible_diffuse = True
-    scene.render.film_transparent = front is True
+    scene.render.film_transparent = front is True or alone
     scene.render.resolution_x, scene.render.resolution_y = width, height
     scene.render.resolution_percentage = 100
     scene.cycles.samples = samples

@@ -32,20 +32,7 @@ import {
   slotsOf,
 } from '@storelit/films'
 import type { Issue } from '@storelit/kits'
-import {
-  type Asset,
-  DEVICE_IDS,
-  DEVICES,
-  type DeviceId,
-  deviceBy,
-  FilmDocument,
-  hingeOf,
-  LayerEdit,
-  OPENS,
-  type Product,
-  type Side,
-  shapeOf,
-} from '@storelit/schema'
+import { type Asset, DEVICE_IDS, deviceBy, type DeviceId, DEVICES, FilmDocument, hingeOf, isCapture, LayerEdit, OPENS, type Product, shapeOf, type Side } from '@storelit/schema'
 import { fontId } from '@storelit/templates/fonts'
 import { folderOf, stemOf } from './address'
 import {
@@ -269,7 +256,7 @@ export function filmCandidates(product: Product, film: Film, doc: FilmDocument, 
 function fitting(product: Product, film: Film, doc: FilmDocument, slot: string, place = placeOfSlot(film, doc, slot)) {
   return capturesOn(
     product,
-    product.assets.filter((a) => a.kind !== 'logo'),
+    product.assets.filter(isCapture),
     place,
   )
 }

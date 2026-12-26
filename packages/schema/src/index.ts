@@ -3,6 +3,7 @@ import { DEVICE_IDS, SCREENS } from './devices'
 
 export * from './color'
 export * from './devices'
+export * from './marked'
 
 export const APP_NAME = 'Storelit'
 export const SCHEMA_VERSION = 3
@@ -28,9 +29,15 @@ export const typeOfFile = (name: string): string | undefined =>
 /** For messages about a file that is none of them. */
 export const FILE_NAMES = 'PNG, JPEG, WebP, GIF, SVG, MP4, WebM or MOV'
 
+/** `art` is material of the product for templates of its own: a part of its interface, an illustration, an icon. */
+export const AssetKind = z.enum(['logo', 'screenshot', 'recording', 'art'])
+export type AssetKind = z.infer<typeof AssetKind>
+/** Whether a file shows the product in use, and so belongs on a device. */
+export const isCapture = (a: { kind: AssetKind }) => a.kind === 'screenshot' || a.kind === 'recording'
+
 export const Asset = z.strictObject({
   id: Id,
-  kind: z.enum(['logo', 'screenshot', 'recording']),
+  kind: AssetKind,
   orientation: z.enum(['portrait', 'landscape', 'square']),
   /** Set by the drop area, only for products that ship both Android and iOS. */
   platform: AssetPlatform.optional(),
@@ -51,6 +58,9 @@ export const Asset = z.strictObject({
    * have none, and go on every device of their kind.
    */
   device: z.enum(DEVICE_IDS).optional(),
+  /** Of a piece: the capture it was cut from, and where it is on that: left, top, width and height as fractions. */
+  from: Id.optional(),
+  at: z.tuple([z.number(), z.number(), z.number().positive(), z.number().positive()]).optional(),
 })
 export type Asset = z.infer<typeof Asset>
 

@@ -11,7 +11,7 @@ import {
   withStartIn,
 } from '@storelit/core'
 import type { Film, FilmDevice } from '@storelit/films'
-import { deviceBy } from '@storelit/schema'
+import { deviceBy, isCapture } from '@storelit/schema'
 import { useHere } from './here'
 import { Picker } from './Picker'
 import { type Change, StartsAt } from './Staged'
@@ -107,7 +107,7 @@ function OneSide({
 }) {
   const { product } = useHere()
   const { side, slot, asset, by, start, runs } = screen
-  const captures = product.assets.filter((a) => a.kind !== 'logo')
+  const captures = product.assets.filter(isCapture)
   const place = placeOfSlot(film, doc, slot)
   const name = side ? SIDES[side] : 'Screen'
   return (

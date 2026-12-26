@@ -1,10 +1,12 @@
 import type { SceneJob } from '@storelit/core'
 import { contrast, type DeviceId, hexToRgb, isTurned, luminance, type Rgb, screenOf, stripOf } from '@storelit/schema'
-import type { Layer, Theme } from '@storelit/templates'
+import { type Layer, type Scenery, SCENERY, type Theme } from '@storelit/templates'
 import { FONTS, type FontId, fontId } from '@storelit/templates/fonts'
 import { DROP, paintBlank } from './blank'
 import { faceOf, frontOf, SPECS } from './devices'
 import { contain, type Rect } from './geometry'
+import { marked, onLine } from './marked'
+import { developPhoto, type Photo, photoOf, type SetLayer, type ThingLayer } from './scenery'
 import type { DrawSolid, Solid } from './solid'
 import { fitText } from './text'
 import { paintWhole, wholeOn } from './whole'
@@ -35,6 +37,10 @@ export interface SceneReport {
 export interface SceneImages {
   screens: Record<string, ImageBitmap>
   logo?: ImageBitmap
+  /** The product's own material, by layer. */
+  art?: Record<string, ImageBitmap>
+  /** Photographs, as `sceneryLoader` hands them out. */
+  scenery?: Record<string, Photo>
 }
 type Ctx = OffscreenCanvasRenderingContext2D
 
@@ -228,6 +234,17 @@ export function boxOf(layer: Layer, image: Size | undefined, frame: Rect, made?:
   const w = layer.w * frame.w
   const x = frame.x + layer.x * frame.w
   const y = frame.y + layer.y * frame.h
+  if (layer.type === 'thing') {
+    const { width, height } = SCENERY[layer.thing] as Scenery
+    return { x, y, w, h: (w * height) / width }
+  }
+  if (layer.type === 'art') {
+    const whole = image ? image.height / image.width : 1
+    // Without a height a piece has its own shape. With one it is made to fit inside the box, as a logo is.
+    if (layer.h === undefined) return { x, y, w, h: w * whole }
+    const box = { x, y, w, h: layer.h * frame.h }
+    return layer.plate ? box : contain(1, whole, box, 'center', 'center')
+  }
   if (layer.type !== 'screen') {
     const h = layer.h !== undefined ? layer.h * frame.h : layer.type === 'logo' ? w : frame.h * (1 - layer.y)
     return { x, y, w, h }
@@ -277,6 +294,58 @@ function shadowed(ctx: Ctx, theme: Theme, width: number, paint: () => void) {
   ctx.restore()
 }
 
+type Cast = NonNullable<ScreenLayer['cast']>
+/** Only the shadow of what `paint` draws, `by` pixels wide at its edge: the thing itself is drawn far outside. */
+function shadowOnly(ctx: Ctx, colour: string, by: number, paint: (ctx: Ctx) => void) {
+  const away = 4 * (ctx.canvas.width + ctx.canvas.height)
+  ctx.save()
+  ctx.shadowColor = colour
+  ctx.shadowBlur = by
+  ctx.shadowOffsetX = away
+  ctx.setTransform(new DOMMatrix().translate(-away, 0).multiply(ctx.getTransform()))
+  ctx.fillStyle = '#000'
+  paint(ctx)
+  ctx.restore()
+}
+/** The shadow that something standing on a floor throws along it: dark and sharp at its foot, soft and pale further away. */
+function castOnFloor(ctx: Ctx, foot: Rect, cast: Cast, W: number) {
+  const [dx, dy] = [cast.x * W, cast.y * W]
+  const [left, right, y] = [foot.x + foot.w * 0.03, foot.x + foot.w * 0.97, foot.y + foot.h]
+  // In slices, each a little further, softer and paler than the one before.
+  const SLICES = 7
+  for (let i = SLICES; i > 0; i--) {
+    const to = (i / SLICES) ** 1.5
+    shadowOnly(ctx, `rgba(0,0,0,${(cast.strength * 1.7) / SLICES})`, Math.max(1, cast.blur * W * (0.25 + 0.75 * to)), (c) => {
+      c.beginPath()
+      c.moveTo(left, y)
+      c.lineTo(right, y)
+      c.lineTo(right + dx * to, y + dy * to)
+      c.lineTo(left + dx * to, y + dy * to)
+      c.closePath()
+      c.fill()
+    })
+  }
+  // Where it touches the ground hardly any light comes in.
+  shadowOnly(ctx, `rgba(0,0,0,${Math.min(1, cast.strength * 1.3)})`, foot.w * 0.035, (c) =>
+    c.fillRect(left, y - foot.w * 0.006, right - left, foot.w * 0.014),
+  )
+}
+
+/** Where a piece of a capture is on its screen, larger by `grow` and moved, inside the picture. All in pixels. */
+function liftedFrom(place: Rect, at: readonly number[], layer: Extract<Layer, { type: 'art' }>, frame: Rect, ratio: number): Rect {
+  const [x, y, w, h] = at as [number, number, number, number]
+  const middle = { x: place.x + (x + w / 2) * place.w, y: place.y + (y + h / 2) * place.h }
+  // Never wider than the picture.
+  const width = Math.min(layer.w * w * place.w, frame.w * 0.94)
+  const height = width * ratio
+  const cx = middle.x + layer.x * frame.w
+  const cy = middle.y + layer.y * frame.h
+  const edge = frame.w * 0.03 + width / 2
+  const inside = Math.min(Math.max(cx, frame.x + edge), frame.x + frame.w - edge)
+  // One that was put beside its place on purpose may run off the picture.
+  return { x: (Math.abs(layer.x) > 0.2 ? cx : inside) - width / 2, y: cy - height / 2, w: width, h: height }
+}
+
 /**
  * Draws one scene, `span` frames wide, at any size. Preview and export share it.
  * Deterministic: no clock, no randomness. The theme's font and Inter must be loaded in the calling thread.
@@ -310,14 +379,47 @@ export function renderScene(
   }
   const fw = W - inset * 2
   const fh = H - inset * 2
+  /** Where the capture on each screen is, for what is lifted off it: around the middle of the device, before it is turned. */
+  const shown = new Map<string, { on: Rect; cx: number; cy: number; rotation: number }>()
 
   for (const layer of scene.layers) {
     if (job.hidden.includes(layer.id)) continue
-    const { rotation } = layer
-    const image = layer.type === 'screen' ? images.screens[layer.id] : layer.type === 'logo' ? images.logo : undefined
-    const box = boxOf(layer, image, { x: inset, y: inset, w: fw, h: fh }, job.swings?.[layer.id])
+    let { rotation } = layer
+    const image =
+      layer.type === 'screen'
+        ? images.screens[layer.id]
+        : layer.type === 'logo'
+          ? images.logo
+          : layer.type === 'art'
+            ? images.art?.[layer.id]
+            : undefined
+    let box = boxOf(layer, image, { x: inset, y: inset, w: fw, h: fh }, job.swings?.[layer.id])
+    const from = layer.type === 'art' && layer.on ? shown.get(layer.on) : undefined
+    const at = job.lifted?.[layer.id]
+    if (layer.type === 'art' && layer.on) {
+      // Its screen is hidden, or it is no piece of what is on it.
+      if (!from || !at || !image) continue
+      const frame = Math.min(scene.span - 1, Math.max(0, Math.floor(from.cx / W)))
+      box = liftedFrom(from.on, at, layer, { x: frame * W, y: 0, w: W, h: H }, image.height / image.width)
+      const turn = (from.rotation * Math.PI) / 180
+      const [mx, my] = [box.x + box.w / 2 - from.cx, box.y + box.h / 2 - from.cy]
+      box.x += mx * Math.cos(turn) - my * Math.sin(turn) - mx
+      box.y += mx * Math.sin(turn) + my * Math.cos(turn) - my
+      rotation += from.rotation
+    }
 
     let text: Pick<LayerBox, 'ink' | 'words' | 'posed'> = {}
+    const cast = 'cast' in layer ? layer.cast : undefined
+    if (cast?.floor && !job.transparent) castOnFloor(ctx, box, cast, W)
+    /** What is painted next throws this shadow. On a floor it lies there already. */
+    const shade = (usual: () => void) => {
+      if (!cast) return usual()
+      if (cast.floor || !cast.strength) return
+      ctx.shadowColor = `rgba(0,0,0,${cast.strength})`
+      ctx.shadowBlur = cast.blur * W
+      ctx.shadowOffsetX = cast.x * W
+      ctx.shadowOffsetY = cast.y * W
+    }
     const solid = (thing: Solid, shadow: boolean) => {
       const drawn = options.solid?.({ ...thing, draft: options.placeholders })
       if (!drawn) {
@@ -326,11 +428,12 @@ export function renderScene(
       }
       const { picture, source, at } = drawn
       ctx.save()
-      if (shadow && theme.shadow > 0) {
+      shade(() => {
+        if (!shadow || theme.shadow <= 0) return
         ctx.shadowColor = `rgba(0,0,0,${theme.shadow})`
         ctx.shadowBlur = Math.min(box.w, box.h) * 0.13
         ctx.shadowOffsetY = Math.min(box.w, box.h) * 0.075
-      }
+      })
       ctx.drawImage(picture, source.x, source.y, source.w, source.h, at.x, at.y, at.w, at.h)
       ctx.restore()
       text = { posed: true, ink: at }
@@ -362,6 +465,11 @@ export function renderScene(
       const as = frameOf(layer)
       const strip = as ? stripOf(as) : 0
       const body = bare && image ? wholeOn(image.width, image.height, screen, strip) : screen
+      if (image) {
+        const [cx, cy] = [box.x + box.w / 2, box.y + box.h / 2]
+        const on = wholeOn(image.width, image.height, screen, strip)
+        shown.set(layer.id, { on: { ...on, x: on.x + cx, y: on.y + cy }, cx, cy, rotation })
+      }
       const device = deviceOf(layer)
       // On anything else `bar` is only how much wider the edge is above the screen than beside it.
       const titled = bar > 0 && frameOf(layer) === 'window'
@@ -443,7 +551,12 @@ export function renderScene(
           else flat.c.roundRect(local.x, local.y, local.w, bar + 1, [round, round, 0, 0])
           flat.c.fill()
         }
-        if (layer.shadow && !layer.block) shadowed(ctx, theme, local.w, () => lay(ctx, flat))
+        if (cast && !layer.block) {
+          ctx.save()
+          shade(() => {})
+          lay(ctx, flat)
+          ctx.restore()
+        } else if (layer.shadow && !layer.block) shadowed(ctx, theme, local.w, () => lay(ctx, flat))
         else lay(ctx, flat)
         if (layer.outline) {
           ctx.strokeStyle = colour(theme, layer.outline)
@@ -500,7 +613,12 @@ export function renderScene(
             },
           )
           const paint = () => lay(ctx, cut)
-          if (layer.shadow) shadowed(ctx, theme, local.w, paint)
+          if (cast) {
+            ctx.save()
+            shade(() => {})
+            paint()
+            ctx.restore()
+          } else if (layer.shadow) shadowed(ctx, theme, local.w, paint)
           else paint()
         }
       } else if (options.placeholders) {
@@ -513,6 +631,39 @@ export function renderScene(
         ctx.clip()
         paintBlank(ctx, room, DROP.logo)
       }
+    } else if (layer.type === 'set' || layer.type === 'thing') {
+      drawPhoto(ctx, theme, layer, local, images.scenery)
+    } else if (layer.type === 'art') {
+      if (image) {
+        const radius = layer.radius * Math.min(local.w, local.h)
+        const pad = layer.plate ? layer.pad * Math.min(local.w, local.h) : 0
+        const room = { x: local.x + pad, y: local.y + pad, w: local.w - pad * 2, h: local.h - pad * 2 }
+        const fitted = contain(image.width, image.height, room, 'center', 'center')
+        const whole = layer.plate ? local : fitted
+        const piece = masked(
+          ctx,
+          whole,
+          (c) => {
+            const picture = layer.color ? tinted(image, colour(theme, layer.color)) : image
+            if (layer.plate) {
+              c.fillStyle = colour(theme, layer.plate)
+              c.fillRect(whole.x, whole.y, whole.w, whole.h)
+            }
+            c.drawImage(picture, fitted.x, fitted.y, fitted.w, fitted.h)
+          },
+          (c) => {
+            rounded(c, whole, radius)
+            c.fill()
+          },
+        )
+        ctx.globalAlpha = layer.opacity
+        const paint = () => lay(ctx, piece)
+        if (cast) {
+          shade(() => {})
+          paint()
+        } else if (layer.shadow) shadowed(ctx, theme, Math.max(local.w * 0.6, W * 0.35), paint)
+        else paint()
+      }
     } else {
       text = drawText(ctx, job, layer, local, { W, H, box, report, placeholder: options.placeholders })
     }
@@ -520,6 +671,60 @@ export function renderScene(
     report.layers.push({ id: layer.id, type: layer.type, rotation, ...text, ...box })
   }
   return { canvas, report }
+}
+
+/** A picture as a flat shape in one colour. */
+function tinted(image: ImageBitmap, colour: string) {
+  const canvas = new OffscreenCanvas(image.width, image.height)
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!
+  ctx.drawImage(image, 0, 0)
+  ctx.globalCompositeOperation = 'source-in'
+  ctx.fillStyle = colour
+  ctx.fillRect(0, 0, canvas.width, canvas.height)
+  return canvas
+}
+
+/** A set or a thing in the theme's colours. Only what is inside the picture is worked out. */
+function drawPhoto(ctx: Ctx, theme: Theme, layer: SetLayer | ThingLayer, local: Rect, all: SceneImages['scenery']) {
+  const name = photoOf(layer)
+  const photo = name && all?.[name]
+  if (!photo) return
+  const id = layer.type === 'set' ? layer.set : layer.thing
+  const { width, height, wide, high } = SCENERY[id] as Scenery
+  // The piece of the photograph in the box, in its pixels. Past its edge it stops, as there is nothing there.
+  let seen: Rect = { x: 0, y: 0, w: width, h: height }
+  if (layer.type === 'set') {
+    const by = width / wide
+    const h = layer.wide * by * (local.h / local.w)
+    const w = layer.wide * by
+    seen = {
+      x: Math.min(Math.max(0, layer.from * by), Math.max(0, width - w)),
+      y: Math.min(Math.max(0, height - layer.up * (height / high) - h), Math.max(0, height - h)),
+      w,
+      h,
+    }
+  }
+  const m = ctx.getTransform()
+  const straight = !m.b && !m.c
+  // Whole pixels, and only those that are seen: a large set would take long, and most of it is outside.
+  const place = straight
+    ? { x0: Math.max(0, Math.floor(local.x + m.e)), y0: Math.max(0, Math.floor(local.y + m.f)), x1: Math.min(ctx.canvas.width, Math.ceil(local.x + local.w + m.e)), y1: Math.min(ctx.canvas.height, Math.ceil(local.y + local.h + m.f)) }
+    : { x0: local.x + m.e, y0: local.y + m.f, x1: local.x + local.w + m.e, y1: local.y + local.h + m.f }
+  const [w, h] = [Math.round(place.x1 - place.x0), Math.round(place.y1 - place.y0)]
+  if (w < 1 || h < 1) return
+  const [sx, sy] = [seen.w / local.w, seen.h / local.h]
+  const left = place.x0 - (local.x + m.e)
+  const part = { x: seen.x + (layer.flip ? local.w - left - w : left) * sx, y: seen.y + (place.y0 - (local.y + m.f)) * sy, w: w * sx, h: h * sy }
+  const picture = developPhoto(photo, layer, theme, part, w, h)
+  ctx.save()
+  ctx.globalAlpha = layer.opacity
+  const [x, y] = [place.x0 - m.e, place.y0 - m.f]
+  if (layer.flip) {
+    ctx.translate(x * 2 + w, 0)
+    ctx.scale(-1, 1)
+  }
+  ctx.drawImage(picture, x, y, w, h)
+  ctx.restore()
 }
 
 function drawText(
@@ -531,7 +736,7 @@ function drawText(
 ): Pick<LayerBox, 'ink' | 'words'> {
   const { theme } = job
   const real = job.texts[layer.text]?.trim()
-  const words = real || (at.placeholder ? 'Your headline' : '')
+  const { words, spans } = marked(real || (at.placeholder ? 'Your headline' : ''))
   const value = layer.upper ? words.toLocaleUpperCase('en') : words
   const small = layer.text === 'tagline' || layer.text.startsWith('sub.')
   const id = small ? 'inter' : fontId(theme.font)
@@ -578,6 +783,17 @@ function drawText(
     ctx.fill()
   }
   const x = layer.align === 'left' ? local.x : layer.align === 'right' ? local.x + local.w : 0
+  const { as, color } = layer.mark ?? { as: 'color', color: 'accent' }
+  const loud = colour(theme, color)
+  const width = (s: string) => ctx.measureText(s).width
+  /** Every run of marked words: which line it is on, and where. */
+  const runs = onLine(value, fitted.lines, spans).map(({ line, from, to }) => {
+    const words = fitted.lines[line]!
+    const start = layer.align === 'left' ? x : layer.align === 'right' ? x - width(words) : -width(words) / 2
+    const [a, b] = [width(words.slice(0, from)), width(words.slice(0, to))]
+    return { line, from, to, x: start + a, w: b - a, start, y: top + step * (line + 0.5) }
+  })
+  let markedInk = as === 'color' ? loud : ink
   if (real) {
     // Changing the theme can put words on a colour they were not made for. Then use the clearest of ink, ground, white and black.
     const behind = coloursBehind(ctx, { x: left, y: top, w: widest, h: height })
@@ -585,13 +801,63 @@ function drawText(
     if (poor(ink) > 0.1)
       ink = [ink, theme.ink, theme.ground, '#ffffff', INK].reduce((a, b) => (poor(b) < poor(a) ? b : a))
     if (poor(ink) > 0.1) at.report.warnings.push('Some text is hard to read against what is behind it.')
+    // Marked words are large and beside others, so they may be a little fainter. In a colour nobody sees they are not marked.
+    const faint = behind.filter((b) => contrast(b, hexToRgb(loud)) < 2.2).length / behind.length
+    if (as === 'color' && faint > 0.1) markedInk = ink
+    if (as === 'underline') markedInk = ink
   }
-  ctx.fillStyle = ink
   ctx.globalAlpha = real ? 1 : 0.45
-  ctx.textAlign = layer.align
+  if (runs.length && as !== 'color') {
+    const { size } = fitted
+    ctx.fillStyle = loud
+    for (const r of runs) {
+      if (as === 'underline') {
+        // One stroke of a brush, thinner at its end.
+        const y = r.y + size * 0.47
+        ctx.beginPath()
+        ctx.moveTo(r.x, y + size * 0.02)
+        ctx.quadraticCurveTo(r.x + r.w * 0.5, y - size * 0.075, r.x + r.w, y - size * 0.01)
+        ctx.quadraticCurveTo(r.x + r.w * 0.55, y + size * 0.02, r.x, y + size * 0.1)
+        ctx.closePath()
+        ctx.fill()
+        continue
+      }
+      const pad = size * (as === 'box' ? 0.16 : 0.06)
+      const h = as === 'box' ? Math.min(step, size * 1.12) : size * 0.46
+      const y = as === 'box' ? r.y - h / 2 - size * 0.01 : r.y + size * 0.02
+      rounded(ctx, { x: r.x - pad, y, w: r.w + pad * 2, h }, size * (as === 'box' ? 0.18 : 0.08))
+      ctx.fill()
+    }
+    // On a box only the box is behind them, and a marker is behind half of each letter.
+    const on = hexToRgb(loud)
+    if (as === 'box' || (as === 'marker' && contrast(on, hexToRgb(ink)) < 2.5))
+      markedInk = [ink, theme.ground, theme.ink, '#ffffff', INK].reduce((a, b) =>
+        contrast(on, hexToRgb(b)) > contrast(on, hexToRgb(a)) * 1.3 ? b : a,
+      )
+  }
   ctx.textBaseline = 'middle'
-  fitted.lines.forEach((line, i) => {
-    ctx.fillText(line, x, top + step * (i + 0.5))
+  fitted.lines.forEach((words, i) => {
+    const y = top + step * (i + 0.5)
+    const mine = runs.filter((r) => r.line === i)
+    ctx.fillStyle = ink
+    if (!mine.length || markedInk === ink) {
+      ctx.textAlign = layer.align
+      ctx.fillText(words, x, y)
+      return
+    }
+    ctx.textAlign = 'left'
+    let at = 0
+    const { start } = mine[0]!
+    const put = (to: number, paint: string) => {
+      ctx.fillStyle = paint
+      if (to > at) ctx.fillText(words.slice(at, to), start + width(words.slice(0, at)), y)
+      at = to
+    }
+    for (const r of mine) {
+      put(r.from, ink)
+      put(r.to, markedInk)
+    }
+    put(words.length, ink)
   })
   const set = { ink: { x: left, y: top, w: widest, h: height }, words: style(fitted.size, ink) }
   if (!real) return set

@@ -34,6 +34,8 @@ function against(product: Product, target: Target, asset: Asset): string | undef
       : `${name} does not look like a logo, so the logo stays as it is. The file is in the assets, and the Assets page can make it the logo.`
   if (asset.kind === 'logo')
     return `${name} looks like a logo, so it was not put on a screen. If it is a screenshot, say so on the Assets page.`
+  if (asset.kind === 'art')
+    return `${name} is material for templates, so it was not put on a screen. If it is a screenshot, say so on the Assets page.`
   if (target.place && !mayBeOn(product, asset, target.place) && asset.device) {
     const { chosen, shown, own } = target.place
     const [is, wants] = [DEVICES[asset.device].name, DEVICES[chosen ?? shown ?? own].name]

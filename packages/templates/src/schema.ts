@@ -1,6 +1,7 @@
 import { DEVICE_IDS, Fold, Pose } from '@storelit/schema'
 import { z } from 'zod'
 import { FONT_IDS } from './fonts'
+import { SET_IDS, THING_IDS } from './scenery'
 
 /** A theme colour name, or a fixed hex colour. */
 const Color = z.string().regex(/^(ground|ink|accent|alt|#[0-9a-fA-F]{6})$/)
@@ -14,6 +15,28 @@ const box = {
   h: z.number().optional(),
   rotation: z.number().default(0),
 }
+
+/** Another colour for something that a set or a thing is painted with. */
+const Paint = z.strictObject({
+  ground: Color.optional(),
+  accent: Color.optional(),
+  alt: Color.optional(),
+  white: Color.optional(),
+  ink: Color.optional(),
+})
+/**
+ * A shadow that belongs to the light of a set. `x` and `y` say where it falls and `blur` how soft it is, as fractions of
+ * a frame's width. On a floor it starts at the foot and lies along the ground, else it is on what is behind.
+ */
+const Cast = z.strictObject({
+  x: z.number().min(-2).max(2),
+  y: z.number().min(-2).max(2),
+  blur: z.number().min(0).max(0.5),
+  strength: z.number().min(0).max(1),
+  floor: z.boolean().default(false),
+})
+/** Name of a file of the product, or `piece.1` for what was cut from the capture in `screen.1`, `piece.1.2` for the second. */
+export const PIECE = /^piece\.(\d+)(?:\.(\d+))?$/
 
 export const Layer = z.discriminatedUnion('type', [
   z.strictObject({
@@ -58,6 +81,10 @@ export const Layer = z.discriminatedUnion('type', [
     leading: z.number().optional(),
     /** Colour of a panel behind the text. */
     panel: Color.optional(),
+    /** How the words between two stars stand out, as in `Know your *soil*`. In the accent colour when absent. */
+    mark: z
+      .strictObject({ as: z.enum(['color', 'marker', 'underline', 'box']).default('color'), color: Color.default('accent') })
+      .optional(),
   }),
   z.strictObject({
     ...box,
@@ -85,6 +112,8 @@ export const Layer = z.discriminatedUnion('type', [
     device: z.enum(DEVICE_IDS).optional(),
     /** How far a folding phone is open. Shut or flat when absent. */
     fold: Fold.optional(),
+    /** Its shadow in a set, in place of the usual one. */
+    cast: Cast.optional(),
   }),
   z.strictObject({
     ...box,
@@ -97,6 +126,49 @@ export const Layer = z.discriminatedUnion('type', [
     pose: Pose.optional(),
     /** Colour of the tile's sides. */
     body: Color.optional(),
+    cast: Cast.optional(),
+  }),
+  z.strictObject({
+    ...box,
+    /** A photographed set. Its box is usually the whole picture. */
+    type: z.literal('set'),
+    set: z.enum(SET_IDS),
+    /** `front` is what stands before the devices, such as the sand at their feet. Not every set has it. */
+    part: z.enum(['back', 'front']).default('back'),
+    /** Which piece of the set is seen: its left edge, its lower edge and how much goes across, in widths of a phone picture. */
+    from: z.number().default(0),
+    up: z.number().default(0),
+    wide: z.number().positive().default(1),
+    flip: z.boolean().default(false),
+    paint: Paint.optional(),
+    opacity: z.number().default(1),
+  }),
+  z.strictObject({
+    ...box,
+    /** One object from the same studio, with its shadow. `w` sets its size, and `h` is not used. */
+    type: z.literal('thing'),
+    thing: z.enum(THING_IDS),
+    flip: z.boolean().default(false),
+    paint: Paint.optional(),
+    opacity: z.number().default(1),
+  }),
+  z.strictObject({
+    ...box,
+    /** The product's own material: a part of its interface, an illustration, an icon. Left out where there is none. */
+    type: z.literal('art'),
+    art: z.string().min(1),
+    /** A screen of this scene by its layer. The piece is then right above its place there: `w` is how many times its size, `x` and `y` how far beside. */
+    on: z.string().optional(),
+    /** Rounds its corners, as a fraction of its shorter side. */
+    radius: z.number().default(0),
+    shadow: z.boolean().default(false),
+    cast: Cast.optional(),
+    /** Paints it in one colour, for icons and marks. */
+    color: Color.optional(),
+    /** Colour of a card behind it. It then keeps `pad` of its shorter side free all round. */
+    plate: Color.optional(),
+    pad: z.number().min(0).max(0.4).default(0.18),
+    opacity: z.number().default(1),
   }),
 ])
 export type Layer = z.infer<typeof Layer>

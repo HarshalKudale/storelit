@@ -23,7 +23,7 @@ import {
   withWordsForAll,
 } from '@storelit/core'
 import { type Artifact, kitById, MOCKUPS } from '@storelit/kits'
-import { type KitDocument, type LayerEdit, NO_EDIT, SIDES } from '@storelit/schema'
+import { isCapture, type KitDocument, type LayerEdit, NO_EDIT, SIDES } from '@storelit/schema'
 import { FONT_IDS, FONTS, fontId, type Layer, type Template, templatesFor } from '@storelit/templates'
 import { useMemo, useRef, useState } from 'react'
 import { useStore } from '../store'
@@ -288,7 +288,7 @@ export function Workspace({ kitId, open, preset }: { kitId: string; open?: Open;
   }
   const ownWords = all.some((s) => Object.keys(s.captions).some((key) => doc.texts[key]?.trim()))
   const allowed = product.assets.filter((a) => allowedOn(kit, product, a))
-  const captures = allowed.filter((a) => a.kind !== 'logo')
+  const captures = allowed.filter(isCapture)
   /** The hinges of a mockup by the names of its phones. Every size of the picture has the same ones. */
   const hinges: Record<string, Hinged> = Object.assign({}, ...all.map((s) => s.hinges).reverse())
   /** What a mockup's device shows, or a folding phone on each of its screens. */

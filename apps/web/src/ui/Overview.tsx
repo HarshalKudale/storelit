@@ -1,6 +1,6 @@
 /** Where a project opens: what it is, and what was worked on last. */
 import { type At, missingAt, type Own, presetsAt, readAddress, type StageId } from '@storelit/core'
-import { DEVICE_GROUPS, type Product } from '@storelit/schema'
+import { DEVICE_GROUPS, isCapture, type Product } from '@storelit/schema'
 import { type ReactNode, useMemo, useState } from 'react'
 import { isWeb } from '../edition'
 import { useStore } from '../store'
@@ -76,7 +76,7 @@ export function Overview() {
   const drops = useAdding()
   const { busy, add } = useImport()
   const [opened] = useState(() => openedLast(product.id))
-  const captures = product.assets.filter((a) => a.kind !== 'logo').length
+  const captures = product.assets.filter(isCapture).length
   const devices = DEVICE_GROUPS.flatMap((g) => g.ids).filter((id) => capturesFor(product, id).length).length
   const shelves = useMemo(
     () =>

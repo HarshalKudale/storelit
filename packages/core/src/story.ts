@@ -8,6 +8,7 @@ import {
   hexToRgb,
   mix,
   type Product,
+  plainWords,
   type Rgb,
   rgbToHex,
   shapeOf,
@@ -192,7 +193,7 @@ export function toldFor(
       const source = shot.words?.[part]
       if (!source) continue
       const own = words(`${part}.${shot.id}`)
-      const text = (own ?? from(source) ?? '').trim()
+      const text = plainWords(own ?? from(source) ?? '').trim()
       if (text) said[part] = text
       else if (part === 'title' && own === undefined)
         wordless.push(asset ? `“${shot.id}” (${asset.name})` : `“${shot.id}”`)

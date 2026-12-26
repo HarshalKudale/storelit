@@ -16,7 +16,7 @@ import {
   withoutAngles,
 } from '@storelit/core'
 import { bothBy, calledIn, canLean, type Film, sideOf } from '@storelit/films'
-import { DEVICES, deviceBy, hingeOf, OPENS, shutOf } from '@storelit/schema'
+import { deviceBy, DEVICES, hingeOf, isCapture, OPENS, shutOf } from '@storelit/schema'
 import { useEffect, useRef } from 'react'
 import { newGesture, useStore } from '../store'
 import { useHere } from './here'
@@ -245,7 +245,7 @@ function OneScreen({
   change,
 }: Pick<Shown, 'scene' | 'planned' | 'doc' | 'change'> & { slot: string; drawn: Film['devices'][number] }) {
   const { product } = useHere()
-  const captures = product.assets.filter((a) => a.kind !== 'logo')
+  const captures = product.assets.filter(isCapture)
   const place = placeOfSlot(scene, doc, slot)
   const [key, side, isOn] = [onScreen(scene, slot), sideOf(slot), slot === drawn.slot]
   const asset = isOn ? planned.media[slot] : planned.behind[slot]

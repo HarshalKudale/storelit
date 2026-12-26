@@ -8,6 +8,7 @@
     "./stage": "./src/stage.ts",
     "./film": "./src/film.ts",
     "./models": "./src/models.ts",
+    "./scenery": "./src/scenery.ts",
     "./weights/*": "./weights/*"
   },
   "dependencies": {

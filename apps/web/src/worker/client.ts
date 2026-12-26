@@ -10,7 +10,9 @@ const sent = new Map<string, Promise<void>>()
 
 /** Makes sure the worker holds every file a job draws. */
 export async function supply(product: Product, jobs: SceneJob[]) {
-  const needed = new Set(jobs.flatMap((j) => [...Object.values(j.screens), ...(j.logo ? [j.logo] : [])]))
+  const needed = new Set(
+    jobs.flatMap((j) => [...Object.values(j.screens), ...Object.values(j.art ?? {}), ...(j.logo ? [j.logo] : [])]),
+  )
   await Promise.all(
     [...needed].map((hash) => {
       let done = sent.get(hash)

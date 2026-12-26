@@ -18,32 +18,7 @@ import {
   slotBy,
 } from '@storelit/films'
 import { type Artifact, type Kit, kitById, kits, MOCKUPS, productTypes } from '@storelit/kits'
-import {
-  type Asset,
-  anglesOf,
-  DEVICE_IDS,
-  DEVICE_NAMES,
-  DEVICES,
-  type DeviceId,
-  deviceNamed,
-  emptyOn,
-  Fold,
-  foldingOf,
-  foldOf,
-  hingeOf,
-  isFolding,
-  type KitDocument,
-  LayerEdit,
-  LISTED,
-  NO_EDIT,
-  type Product,
-  publicId,
-  SCREENS,
-  type Shape,
-  type Side,
-  shapeOf,
-  sideAt,
-} from '@storelit/schema'
+import { anglesOf, type Asset, DEVICE_IDS, DEVICE_NAMES, type DeviceId, deviceNamed, DEVICES, emptyOn, Fold, foldingOf, foldOf, hingeOf, isCapture, isFolding, type KitDocument, LayerEdit, LISTED, NO_EDIT, type Product, publicId, SCREENS, type Shape, shapeOf, type Side, sideAt } from '@storelit/schema'
 import { type Layer, type Scene, type Template, TemplateSchema, Theme, templatesFor } from '@storelit/templates'
 import { FONT_IDS } from '@storelit/templates/fonts'
 import { z } from 'zod'
@@ -1033,7 +1008,7 @@ export function describeAt(
   const at = laidOut(product, asked)
   const { kit, device, made } = at
   const there = inside(product, at)
-  const captures = there.assets.filter((a) => a.kind !== 'logo')
+  const captures = there.assets.filter(isCapture)
   const fits = (place: Standing3d) => captures.filter((a) => mayBeOn(there, a, place)).map((a) => a.name)
   const head = {
     address: addressOf(asked),
