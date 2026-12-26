@@ -1,0 +1,104 @@
+{
+  "id": "after-dark",
+  "name": "After Dark",
+  "order": -26,
+  "set": "nocturne",
+  "theme": {
+    "ground": "#17112e",
+    "ink": "#f7f2ff",
+    "accent": "#ff4d7d",
+    "alt": "#4f7dff",
+    "font": "space-grotesk",
+    "shadow": 0.6
+  },
+  "weight": 700,
+  "mark": {
+    "as": "color",
+    "color": "accent"
+  },
+  "tall": ["stand", "lift", "tilt", "stand", "close", "pair", "tiny", "finale"],
+  "wide": ["stand", "left", "close", "right", "pair"],
+  "props": [
+    [],
+    [
+      {
+        "thing": "bolt",
+        "x": 0.92,
+        "up": 1.1,
+        "w": 0.2
+      }
+    ],
+    [
+      {
+        "thing": "ring",
+        "x": 0.1,
+        "up": 0.34,
+        "w": 0.24,
+        "near": true
+      }
+    ],
+    [
+      {
+        "thing": "cube",
+        "x": 0.13,
+        "up": 0.28,
+        "w": 0.2,
+        "near": true
+      }
+    ],
+    [],
+    [
+      {
+        "thing": "star",
+        "x": 0.91,
+        "up": 0.24,
+        "w": 0.2,
+        "near": true
+      }
+    ],
+    [
+      {
+        "thing": "bolt",
+        "x": 0.16,
+        "up": 0.56,
+        "w": 0.26
+      }
+    ],
+    []
+  ],
+  "wideProps": [
+    [
+      {
+        "thing": "cube",
+        "x": 0.12,
+        "up": 0.22,
+        "w": 0.24
+      }
+    ],
+    [
+      {
+        "thing": "bolt",
+        "x": 0.95,
+        "up": 0.84,
+        "w": 0.2
+      }
+    ],
+    [],
+    [],
+    []
+  ],
+  "banner": {
+    "from": 2.9,
+    "up": 0.05,
+    "show": "one",
+    "mist": 0.9,
+    "props": [
+      {
+        "thing": "bolt",
+        "x": 0.53,
+        "up": 0.8,
+        "w": 0.22
+      }
+    ]
+  }
+}

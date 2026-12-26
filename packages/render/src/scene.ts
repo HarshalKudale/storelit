@@ -656,6 +656,16 @@ export function renderScene(
       }
     } else if (layer.type === 'set' || layer.type === 'thing') {
       drawPhoto(ctx, theme, layer, local, images.scenery)
+    } else if (layer.type === 'art' && layer.repeat) {
+      if (image)
+        repeated(
+          ctx,
+          layer.color ? tinted(image, colour(theme, layer.color)) : image,
+          local,
+          layer.repeat,
+          layer.opacity,
+          W,
+        )
     } else if (layer.type === 'art') {
       if (image) {
         const radius = layer.radius * Math.min(local.w, local.h)
@@ -694,6 +704,35 @@ export function renderScene(
     report.layers.push({ id: layer.id, type: layer.type, rotation, ...text, ...box })
   }
   return { canvas, report }
+}
+
+/** A mark all over a box, every second row moved by half a step. */
+function repeated(
+  ctx: Ctx,
+  image: ImageBitmap | OffscreenCanvas,
+  box: Rect,
+  { size, gap, turn }: { size: number; gap: number; turn: number },
+  opacity: number,
+  W: number,
+) {
+  const w = size * W
+  const fitted = contain(image.width, image.height, { x: -w / 2, y: -w / 2, w, h: w }, 'center', 'center')
+  const step = (size + gap) * W
+  const [across, down] = [Math.ceil(box.w / step) + 1, Math.ceil(box.h / step) + 1]
+  // From the middle outwards, so that both edges cut it alike.
+  const [x0, y0] = [box.x + box.w / 2 - (across * step) / 2, box.y + box.h / 2 - (down * step) / 2]
+  ctx.beginPath()
+  ctx.rect(box.x, box.y, box.w, box.h)
+  ctx.clip()
+  ctx.globalAlpha = opacity
+  for (let j = 0; j <= down; j++)
+    for (let i = 0; i <= across; i++) {
+      ctx.save()
+      ctx.translate(x0 + (i + (j % 2 ? 0.5 : 0)) * step, y0 + j * step)
+      ctx.rotate((turn * Math.PI) / 180)
+      ctx.drawImage(image, fitted.x, fitted.y, fitted.w, fitted.h)
+      ctx.restore()
+    }
 }
 
 /** A picture as a flat shape in one colour. */

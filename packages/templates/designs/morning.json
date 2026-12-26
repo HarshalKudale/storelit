@@ -1,0 +1,102 @@
+{
+  "id": "morning",
+  "name": "Morning Light",
+  "order": -22,
+  "set": "window",
+  "theme": {
+    "ground": "#ffe3cb",
+    "ink": "#33190f",
+    "accent": "#c4482b",
+    "alt": "#b98a63",
+    "font": "newsreader"
+  },
+  "weight": 500,
+  "leading": 1.02,
+  "type": 1.08,
+  "align": "left",
+  "mark": {
+    "as": "color",
+    "color": "accent"
+  },
+  "tall": ["stand", "lift", "stand", "close", "tiny", "tilt", "pair", "finale"],
+  "wide": ["stand", "left", "close", "right", "stand"],
+  "props": [
+    [
+      {
+        "thing": "sprig",
+        "x": 0.13,
+        "up": 0.5,
+        "w": 0.32
+      }
+    ],
+    [],
+    [
+      {
+        "thing": "pebbles",
+        "x": 0.87,
+        "up": 0.26,
+        "w": 0.22
+      }
+    ],
+    [],
+    [
+      {
+        "thing": "sprig",
+        "x": 0.85,
+        "up": 0.52,
+        "w": 0.32
+      }
+    ],
+    [],
+    [],
+    [
+      {
+        "thing": "pebbles",
+        "x": 0.13,
+        "up": 0.28,
+        "w": 0.24
+      }
+    ]
+  ],
+  "wideProps": [
+    [
+      {
+        "thing": "sprig",
+        "x": 0.1,
+        "up": 0.4,
+        "w": 0.5
+      }
+    ],
+    [],
+    [],
+    [
+      {
+        "thing": "pebbles",
+        "x": 0.94,
+        "up": 0.2,
+        "w": 0.22
+      }
+    ],
+    [
+      {
+        "thing": "sprig",
+        "x": 0.9,
+        "up": 0.4,
+        "w": 0.5
+      }
+    ]
+  ],
+  "banner": {
+    "from": 1.7,
+    "up": 0.3,
+    "show": "one",
+    "props": [
+      {
+        "thing": "sprig",
+        "x": 0.53,
+        "up": 0.36,
+        "w": 0.5
+      }
+    ]
+  }
+}

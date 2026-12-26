@@ -1,0 +1,227 @@
+{
+  "id": "pockets",
+  "name": "Pockets",
+  "order": -20,
+  "grounds": ["ground"],
+  "theme": {
+    "ground": "#f2efe9",
+    "ink": "#1a1a22",
+    "accent": "#5b5bf0",
+    "alt": "#ffc9a8",
+    "font": "inter"
+  },
+  "weight": 700,
+  "align": "left",
+  "mark": {
+    "as": "color",
+    "color": "accent"
+  },
+  "tall": ["tiles", "tiles", "tiles", "tiles", "tiles", "tiles", "tiles", "finale"],
+  "wide": ["tiles", "tiles", "tiles", "tiles", "tiles"],
+  "props": [
+    [
+      {
+        "thing": "bell",
+        "x": 0,
+        "up": 0,
+        "w": 1
+      },
+      {
+        "thing": "tick",
+        "x": 0,
+        "up": 0,
+        "w": 1
+      }
+    ],
+    [
+      {
+        "thing": "star",
+        "x": 0,
+        "up": 0,
+        "w": 1
+      },
+      {
+        "thing": "gear",
+        "x": 0,
+        "up": 0,
+        "w": 1
+      }
+    ],
+    [
+      {
+        "thing": "bars",
+        "x": 0,
+        "up": 0,
+        "w": 1
+      },
+      {
+        "thing": "drop",
+        "x": 0,
+        "up": 0,
+        "w": 1
+      }
+    ],
+    [
+      {
+        "thing": "calendar",
+        "x": 0,
+        "up": 0,
+        "w": 1
+      },
+      {
+        "thing": "clock",
+        "x": 0,
+        "up": 0,
+        "w": 1
+      }
+    ],
+    [
+      {
+        "thing": "magnifier",
+        "x": 0,
+        "up": 0,
+        "w": 1
+      },
+      {
+        "thing": "heart",
+        "x": 0,
+        "up": 0,
+        "w": 1
+      }
+    ],
+    [
+      {
+        "thing": "lock",
+        "x": 0,
+        "up": 0,
+        "w": 1
+      },
+      {
+        "thing": "pin",
+        "x": 0,
+        "up": 0,
+        "w": 1
+      }
+    ],
+    [
+      {
+        "thing": "flame",
+        "x": 0,
+        "up": 0,
+        "w": 1
+      },
+      {
+        "thing": "bubble",
+        "x": 0,
+        "up": 0,
+        "w": 1
+      }
+    ],
+    [
+      {
+        "thing": "star",
+        "x": 0.13,
+        "up": 0.7,
+        "w": 0.22
+      },
+      {
+        "thing": "heart",
+        "x": 0.88,
+        "up": 0.5,
+        "w": 0.2
+      }
+    ]
+  ],
+  "wideProps": [
+    [
+      {
+        "thing": "bell",
+        "x": 0,
+        "up": 0,
+        "w": 1
+      },
+      {
+        "thing": "tick",
+        "x": 0,
+        "up": 0,
+        "w": 1
+      }
+    ],
+    [
+      {
+        "thing": "star",
+        "x": 0,
+        "up": 0,
+        "w": 1
+      },
+      {
+        "thing": "gear",
+        "x": 0,
+        "up": 0,
+        "w": 1
+      }
+    ],
+    [
+      {
+        "thing": "bars",
+        "x": 0,
+        "up": 0,
+        "w": 1
+      },
+      {
+        "thing": "drop",
+        "x": 0,
+        "up": 0,
+        "w": 1
+      }
+    ],
+    [
+      {
+        "thing": "calendar",
+        "x": 0,
+        "up": 0,
+        "w": 1
+      },
+      {
+        "thing": "clock",
+        "x": 0,
+        "up": 0,
+        "w": 1
+      }
+    ],
+    [
+      {
+        "thing": "magnifier",
+        "x": 0,
+        "up": 0,
+        "w": 1
+      },
+      {
+        "thing": "heart",
+        "x": 0,
+        "up": 0,
+        "w": 1
+      }
+    ]
+  ],
+  "banner": {
+    "from": 0,
+    "up": 0,
+    "show": "wall",
+    "props": [
+      {
+        "thing": "star",
+        "x": 0.53,
+        "up": 0.76,
+        "w": 0.24
+      },
+      {
+        "thing": "heart",
+        "x": 0.54,
+        "up": 0.24,
+        "w": 0.2,
+        "near": true
+      }
+    ]
+  }
+}

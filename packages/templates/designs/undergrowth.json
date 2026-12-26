@@ -1,0 +1,101 @@
+{
+  "id": "undergrowth",
+  "name": "Undergrowth",
+  "order": -24,
+  "set": "canopy",
+  "theme": {
+    "ground": "#e3ebd3",
+    "ink": "#14281b",
+    "accent": "#f1a42f",
+    "alt": "#2f8052",
+    "font": "fraunces"
+  },
+  "weight": 800,
+  "mark": {
+    "as": "marker",
+    "color": "accent"
+  },
+  "tall": ["stand", "lift", "close", "stand", "pair", "tilt", "tiny", "finale"],
+  "wide": ["stand", "right", "close", "left", "pair"],
+  "props": [
+    [
+      {
+        "thing": "petals",
+        "x": 0.9,
+        "up": 0.86,
+        "w": 0.2
+      }
+    ],
+    [],
+    [],
+    [
+      {
+        "thing": "drop",
+        "x": 0.12,
+        "up": 0.92,
+        "w": 0.18
+      }
+    ],
+    [],
+    [
+      {
+        "thing": "petals",
+        "x": 0.11,
+        "up": 0.96,
+        "w": 0.2
+      }
+    ],
+    [
+      {
+        "thing": "petals",
+        "x": 0.86,
+        "up": 0.7,
+        "w": 0.24
+      }
+    ],
+    [
+      {
+        "thing": "petals",
+        "x": 0.88,
+        "up": 0.82,
+        "w": 0.22
+      }
+    ]
+  ],
+  "wideProps": [
+    [
+      {
+        "thing": "petals",
+        "x": 0.1,
+        "up": 0.6,
+        "w": 0.24
+      }
+    ],
+    [],
+    [],
+    [
+      {
+        "thing": "drop",
+        "x": 0.95,
+        "up": 0.84,
+        "w": 0.18
+      }
+    ],
+    []
+  ],
+  "banner": {
+    "from": 2.4,
+    "up": 0.42,
+    "show": "one",
+    "top": true,
+    "mist": 0.75,
+    "props": [
+      {
+        "thing": "petals",
+        "x": 0.53,
+        "up": 0.76,
+        "w": 0.2
+      }
+    ]
+  }
+}

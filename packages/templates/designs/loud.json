@@ -1,0 +1,173 @@
+{
+  "id": "loud",
+  "name": "Loud",
+  "order": -21,
+  "grounds": ["ground", "accent", "ink", "alt"],
+  "theme": {
+    "ground": "#ffd43a",
+    "ink": "#151515",
+    "accent": "#ff5230",
+    "alt": "#2f5bff",
+    "font": "big-shoulders",
+    "shadow": 0.45
+  },
+  "weight": 900,
+  "leading": 0.94,
+  "type": 1.44,
+  "lines": 3,
+  "align": "left",
+  "mark": {
+    "as": "box",
+    "color": "ink"
+  },
+  "tall": ["close", "tilt", "low", "lift", "tiny", "pair", "low", "finale"],
+  "wide": ["left", "close", "right", "pair", "left"],
+  "props": [
+    [
+      {
+        "thing": "star",
+        "x": 0.14,
+        "up": 0.34,
+        "w": 0.34,
+        "near": true,
+        "turn": -12
+      }
+    ],
+    [
+      {
+        "thing": "ring",
+        "x": 0.12,
+        "up": 0.3,
+        "w": 0.32,
+        "near": true
+      }
+    ],
+    [
+      {
+        "thing": "bolt",
+        "x": 0.89,
+        "up": 0.62,
+        "w": 0.28,
+        "near": true,
+        "turn": 10
+      }
+    ],
+    [
+      {
+        "thing": "heart",
+        "x": 0.87,
+        "up": 0.98,
+        "w": 0.28,
+        "near": true,
+        "turn": 12
+      }
+    ],
+    [
+      {
+        "thing": "cube",
+        "x": 0.2,
+        "up": 0.5,
+        "w": 0.42
+      },
+      {
+        "thing": "ball",
+        "x": 0.86,
+        "up": 0.3,
+        "w": 0.26
+      }
+    ],
+    [
+      {
+        "thing": "spring",
+        "x": 0.88,
+        "up": 0.26,
+        "w": 0.34,
+        "near": true
+      }
+    ],
+    [
+      {
+        "thing": "star",
+        "x": 0.86,
+        "up": 0.66,
+        "w": 0.28,
+        "near": true,
+        "turn": 10
+      }
+    ],
+    [
+      {
+        "thing": "heart",
+        "x": 0.14,
+        "up": 0.4,
+        "w": 0.3,
+        "near": true,
+        "turn": -12
+      },
+      {
+        "thing": "star",
+        "x": 0.87,
+        "up": 0.66,
+        "w": 0.26
+      }
+    ]
+  ],
+  "wideProps": [
+    [
+      {
+        "thing": "star",
+        "x": 0.95,
+        "up": 0.84,
+        "w": 0.3,
+        "near": true,
+        "turn": 12
+      }
+    ],
+    [],
+    [
+      {
+        "thing": "bolt",
+        "x": 0.06,
+        "up": 0.8,
+        "w": 0.3,
+        "near": true,
+        "turn": -10
+      }
+    ],
+    [
+      {
+        "thing": "ring",
+        "x": 0.5,
+        "up": 0.16,
+        "w": 0.3,
+        "near": true
+      }
+    ],
+    [
+      {
+        "thing": "heart",
+        "x": 0.95,
+        "up": 0.8,
+        "w": 0.28,
+        "near": true,
+        "turn": 12
+      }
+    ]
+  ],
+  "banner": {
+    "from": 0,
+    "up": 0,
+    "show": "wall",
+    "props": [
+      {
+        "thing": "star",
+        "x": 0.53,
+        "up": 0.24,
+        "w": 0.32,
+        "near": true,
+        "turn": -12
+      }
+    ]
+  },
+  "upper": true
+}

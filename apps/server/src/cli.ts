@@ -1411,8 +1411,8 @@ const repeats = (sets: ReturnType<typeof describePlan>) =>
   sets.flatMap((a) => {
     const seen = new Map<string, string[]>()
     for (const p of a.pictures)
-      for (const [key, { shows }] of Object.entries(p.screens))
-        if (shows) seen.set(shows, [...(seen.get(shows) ?? []), key])
+      for (const [key, { shows, optional }] of Object.entries(p.screens))
+        if (shows && !optional) seen.set(shows, [...(seen.get(shows) ?? []), key])
     return [...seen]
       .filter(([, on]) => on.length > 1)
       .map(([name, on]) => `${name} is shown ${on.length} times: ${on.join(', ')}`)

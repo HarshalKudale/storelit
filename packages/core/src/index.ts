@@ -458,14 +458,17 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
       })
       const asked = scene.layers.flatMap((l) => (l.type === 'art' ? [l] : []))
       const art = Object.fromEntries(asked.map((l) => [l.art, pieces.find(([p]) => p === l)?.[1].hash]))
-      const without = scene.layers.filter((l) => l.type !== 'art' || pieces.some(([p]) => p === l))
+      // Nor is a second screen that there is no capture for.
+      const absent = (l: Scene['layers'][number]) =>
+        l.type === 'art' ? !pieces.some(([p]) => p === l) : l.type === 'screen' && !!l.optional && !captures.has(l.slot)
+      const without = scene.layers.filter((l) => !absent(l))
       if (without.length < scene.layers.length) job.scene = { ...job.scene, layers: without }
       if (pieces.length) {
         job.art = Object.fromEntries(pieces.map(([l, a]) => [l.id, a.hash]))
         const lifted = pieces.flatMap(([l, a]) => (l.type === 'art' && l.on && a.at ? [[l.id, a.at] as const] : []))
         if (lifted.length) job.lifted = Object.fromEntries(lifted)
       }
-      for (const layer of scene.layers) {
+      for (const layer of without) {
         if (hidden.includes(layer.id)) continue
         if (layer.type === 'text') {
           const about = captures.get(slotAbout(layer.text))

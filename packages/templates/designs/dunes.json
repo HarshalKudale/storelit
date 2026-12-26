@@ -1,0 +1,145 @@
+{
+  "id": "dunes",
+  "name": "Dunes",
+  "order": -30,
+  "set": "dunes",
+  "theme": {
+    "ground": "#f8dfc4",
+    "ink": "#34190f",
+    "accent": "#f0562b",
+    "alt": "#dc8d55",
+    "font": "bricolage-grotesque"
+  },
+  "weight": 800,
+  "mark": {
+    "as": "color",
+    "color": "accent"
+  },
+  "tall": ["stand", "lift", "tilt", "stand", "close", "pair", "tiny", "finale"],
+  "wide": ["stand", "right", "close", "left", "pair"],
+  "props": [
+    [
+      {
+        "thing": "ball",
+        "x": 0.14,
+        "up": 0.3,
+        "w": 0.2
+      },
+      {
+        "thing": "pebbles",
+        "x": 0.88,
+        "up": 0.2,
+        "w": 0.24,
+        "near": true
+      }
+    ],
+    [],
+    [
+      {
+        "thing": "ring",
+        "x": 0.13,
+        "up": 0.2,
+        "w": 0.26,
+        "near": true
+      },
+      {
+        "thing": "ball",
+        "x": 0.92,
+        "up": 0.36,
+        "w": 0.15
+      }
+    ],
+    [
+      {
+        "thing": "pebbles",
+        "x": 0.13,
+        "up": 0.22,
+        "w": 0.26,
+        "near": true
+      }
+    ],
+    [],
+    [
+      {
+        "thing": "ball",
+        "x": 0.9,
+        "up": 0.18,
+        "w": 0.2,
+        "near": true
+      }
+    ],
+    [
+      {
+        "thing": "ring",
+        "x": 0.16,
+        "up": 0.42,
+        "w": 0.3
+      },
+      {
+        "thing": "ball",
+        "x": 0.86,
+        "up": 0.3,
+        "w": 0.2
+      }
+    ],
+    [
+      {
+        "thing": "pebbles",
+        "x": 0.88,
+        "up": 0.2,
+        "w": 0.26,
+        "near": true
+      }
+    ]
+  ],
+  "wideProps": [
+    [
+      {
+        "thing": "ball",
+        "x": 0.13,
+        "up": 0.22,
+        "w": 0.2
+      },
+      {
+        "thing": "pebbles",
+        "x": 0.88,
+        "up": 0.16,
+        "w": 0.2,
+        "near": true
+      }
+    ],
+    [
+      {
+        "thing": "ball",
+        "x": 0.92,
+        "up": 0.18,
+        "w": 0.18
+      }
+    ],
+    [],
+    [
+      {
+        "thing": "pebbles",
+        "x": 0.1,
+        "up": 0.16,
+        "w": 0.2
+      }
+    ],
+    []
+  ],
+  "banner": {
+    "from": 1.2,
+    "up": 0.05,
+    "show": "one",
+    "top": true,
+    "props": [
+      {
+        "thing": "ball",
+        "x": 0.94,
+        "up": 0.2,
+        "w": 0.2,
+        "near": true
+      }
+    ]
+  }
+}

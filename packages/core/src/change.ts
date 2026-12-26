@@ -1197,6 +1197,8 @@ export function describePlan(product: Product, planned: Plan) {
                   `${job.key}/${l.id}`,
                   {
                     shows: nameOf(job.screens[l.id]),
+                    // Beside another one it may show what a picture of its own shows too.
+                    ...(l.optional ? { optional: true } : {}),
                     device: job.bare || l.frame === 'plain' ? null : l.pose ? publicId(deviceIn(l)) : `flat ${l.frame}`,
                     ...foldIn(job.bare || l.frame === 'plain' || !l.pose ? undefined : l.device, l.fold, !!job.swings),
                   },

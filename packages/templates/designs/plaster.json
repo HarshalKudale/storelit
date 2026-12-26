@@ -1,0 +1,83 @@
+{
+  "id": "plaster",
+  "name": "Plaster Rooms",
+  "order": -25,
+  "set": "atrium",
+  "theme": {
+    "ground": "#ece4d4",
+    "ink": "#26342d",
+    "accent": "#dc6a40",
+    "alt": "#93a78c",
+    "font": "fraunces"
+  },
+  "weight": 600,
+  "leading": 1.06,
+  "mark": {
+    "as": "underline",
+    "color": "accent"
+  },
+  "tall": ["stand", "close", "stand", "lift", "tiny", "tilt", "pair", "finale"],
+  "wide": ["stand", "left", "close", "left", "stand"],
+  "props": [
+    [
+      {
+        "thing": "sprig",
+        "x": 0.13,
+        "up": 0.42,
+        "w": 0.3
+      }
+    ],
+    [],
+    [
+      {
+        "thing": "ball",
+        "x": 0.87,
+        "up": 0.24,
+        "w": 0.18,
+        "near": true
+      }
+    ],
+    [],
+    [
+      {
+        "thing": "ball",
+        "x": 0.15,
+        "up": 0.28,
+        "w": 0.2
+      }
+    ],
+    [],
+    [],
+    [
+      {
+        "thing": "ball",
+        "x": 0.13,
+        "up": 0.24,
+        "w": 0.2,
+        "near": true
+      }
+    ]
+  ],
+  "wideProps": [
+    [],
+    [],
+    [],
+    [
+      {
+        "thing": "ball",
+        "x": 0.07,
+        "up": 0.18,
+        "w": 0.18
+      }
+    ],
+    []
+  ],
+  "banner": {
+    "from": 1.3,
+    "up": 0,
+    "show": "fan",
+    "top": true,
+    "mist": 0.6,
+    "props": []
+  }
+}

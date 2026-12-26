@@ -4,7 +4,7 @@ import { FONT_IDS } from './fonts'
 import { SET_IDS, THING_IDS } from './scenery'
 
 /** A theme colour name, or a fixed hex colour. */
-const Color = z.string().regex(/^(ground|ink|accent|alt|#[0-9a-fA-F]{6})$/)
+export const Color = z.string().regex(/^(ground|ink|accent|alt|#[0-9a-fA-F]{6})$/)
 
 // x and w are fractions of one frame's width, y and h of its height. In a spread, x runs past 1.
 const box = {
@@ -17,7 +17,7 @@ const box = {
 }
 
 /** Another colour for something that a set or a thing is painted with. */
-const Paint = z.strictObject({
+export const Paint = z.strictObject({
   ground: Color.optional(),
   accent: Color.optional(),
   alt: Color.optional(),
@@ -96,6 +96,8 @@ export const Layer = z.discriminatedUnion('type', [
     type: z.literal('screen'),
     /** Slot key, shared by the templates of a kit like text keys. */
     slot: z.string(),
+    /** Left out where there is no capture for it, so that the picture is made without. Only beside a screen that is not. */
+    optional: z.boolean().optional(),
     /** `phone` draws a generic device, `window` a browser bar, `plain` only rounds the corners. */
     frame: z.enum(['phone', 'window', 'plain']),
     shadow: z.boolean().default(true),
@@ -171,6 +173,10 @@ export const Layer = z.discriminatedUnion('type', [
     /** Colour of a card behind it. It then keeps `pad` of its shorter side free all round. */
     plate: Color.optional(),
     pad: z.number().min(0).max(0.4).default(0.18),
+    /** Fills the box with copies `size` wide and `gap` apart, as fractions of a frame's width, each turned by `turn` degrees. */
+    repeat: z
+      .strictObject({ size: z.number().min(0.01), gap: z.number().min(0).default(0.05), turn: z.number().default(0) })
+      .optional(),
     opacity: z.number().default(1),
   }),
 ])

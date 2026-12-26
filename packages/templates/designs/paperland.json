@@ -1,0 +1,113 @@
+{
+  "id": "paperland",
+  "name": "Paperland",
+  "order": -29,
+  "set": "paper",
+  "theme": {
+    "ground": "#cfe6ee",
+    "ink": "#12333f",
+    "accent": "#ff7647",
+    "alt": "#3f9187",
+    "font": "nunito",
+    "radius": 0.12
+  },
+  "weight": 900,
+  "mark": {
+    "as": "color",
+    "color": "accent"
+  },
+  "tall": ["sign", "lift", "stand", "close", "sign", "pair", "tilt", "finale"],
+  "wide": ["sign", "left", "stand", "close", "right"],
+  "props": [
+    [],
+    [
+      {
+        "thing": "star",
+        "x": 0.9,
+        "up": 1.05,
+        "w": 0.16
+      }
+    ],
+    [
+      {
+        "thing": "paper-cloud",
+        "x": 0.1,
+        "up": 0.98,
+        "w": 0.3
+      }
+    ],
+    [],
+    [],
+    [
+      {
+        "thing": "star",
+        "x": 0.12,
+        "up": 0.98,
+        "w": 0.18
+      }
+    ],
+    [
+      {
+        "thing": "paper-cloud",
+        "x": 0.9,
+        "up": 0.95,
+        "w": 0.34
+      }
+    ],
+    [
+      {
+        "thing": "star",
+        "x": 0.13,
+        "up": 0.62,
+        "w": 0.2
+      },
+      {
+        "thing": "heart",
+        "x": 0.88,
+        "up": 0.74,
+        "w": 0.16
+      }
+    ]
+  ],
+  "wideProps": [
+    [],
+    [
+      {
+        "thing": "star",
+        "x": 0.94,
+        "up": 0.86,
+        "w": 0.14
+      }
+    ],
+    [
+      {
+        "thing": "paper-cloud",
+        "x": 0.12,
+        "up": 0.62,
+        "w": 0.32
+      },
+      {
+        "thing": "paper-cloud",
+        "x": 0.9,
+        "up": 0.7,
+        "w": 0.24
+      }
+    ],
+    [],
+    [
+      {
+        "thing": "star",
+        "x": 0.07,
+        "up": 0.86,
+        "w": 0.14
+      }
+    ]
+  ],
+  "banner": {
+    "from": 0.45,
+    "up": 0.2,
+    "show": "fan",
+    "top": true,
+    "props": []
+  }
+}

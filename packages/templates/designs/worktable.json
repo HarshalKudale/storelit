@@ -1,0 +1,85 @@
+{
+  "id": "worktable",
+  "name": "Worktable",
+  "order": -28,
+  "set": "tabletop",
+  "theme": {
+    "ground": "#efe6d6",
+    "ink": "#22201a",
+    "accent": "#f6c23c",
+    "alt": "#6f9277",
+    "font": "space-grotesk"
+  },
+  "weight": 700,
+  "align": "left",
+  "mark": {
+    "as": "marker",
+    "color": "accent"
+  },
+  "tall": ["lift", "note", "tilt", "pair", "close", "lift", "note", "finale"],
+  "wide": ["left", "close", "pair", "left", "stand"],
+  "props": [
+    [],
+    [
+      {
+        "thing": "pencil",
+        "x": 0.9,
+        "up": 0.95,
+        "w": 0.3
+      }
+    ],
+    [],
+    [],
+    [],
+    [],
+    [
+      {
+        "thing": "sprig",
+        "x": 0.92,
+        "up": 1,
+        "w": 0.36,
+        "turn": 24
+      }
+    ],
+    [
+      {
+        "thing": "pencil",
+        "x": 0.88,
+        "up": 0.5,
+        "w": 0.34
+      },
+      {
+        "thing": "tick",
+        "x": 0.12,
+        "up": 0.52,
+        "w": 0.2
+      }
+    ]
+  ],
+  "wideProps": [
+    [],
+    [],
+    [],
+    [],
+    [
+      {
+        "thing": "sprig",
+        "x": 0.06,
+        "up": 0.4,
+        "w": 0.4
+      },
+      {
+        "thing": "pencil",
+        "x": 0.93,
+        "up": 0.4,
+        "w": 0.34
+      }
+    ]
+  ],
+  "banner": {
+    "from": 2.1,
+    "up": 0.86,
+    "show": "wall",
+    "props": []
+  }
+}
