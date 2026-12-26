@@ -105,6 +105,7 @@ device they are for, such as `samsung-fold`, when their size does not: in mockup
 1. Bring in its drawings with `storelit add Loam <files> --as art`, and lift one or two cards off each capture with `storelit cut`.
 2. Write a design from its colours, corners, font and drawings, around one idea that only fits this product. `storelit template save` makes a template of every kit from it.
 3. Look at it, and improve it until someone who knows the product would recognise it without the logo.
+4. **Choose it for every kit you make**: `storelit set Loam '{ "kits": { "play-store": { "template": "my-loam-shelf" } } }'`. Saving is not choosing, and `--template` counts for one command only. `check` and `export` say which template they used.
 
 A ready template is the exception: when the user picks one or wants something quick, or when a project already has a look, which you keep.
 `storelit preview Loam play-store --all` draws all of them with the real captures into one picture and prints its path. Open it, choose, and give it the

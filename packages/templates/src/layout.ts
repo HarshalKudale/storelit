@@ -1115,10 +1115,10 @@ export function layOut(design: Design, kit: Kit, scenery: Readonly<Record<string
 
   /** In a low picture the words stand where the scenery is busiest, so it steps back behind them. */
   function calm(at: At, layers: Loose[]): Loose[] {
-    const { mist } = design.banner
+    const mist = design.banner.mist || 0.6
     const words = layers.filter((l) => l.type === 'text')
     const onPaper = layers.some((l) => l.thing === 'note' || l.thing === 'sign')
-    if (at.H > 1.7 || !mist || onPaper || !words.length) return layers
+    if (at.H > 1.7 || onPaper || !words.length) return layers
     const top = Math.min(...words.map((l) => l.y)) - 0.2
     const end = Math.max(...words.map((l) => l.y + l.h!)) + 0.16
     const behind = layers.findIndex((l) => l.type !== 'set' && l.type !== 'art')

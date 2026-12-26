@@ -457,6 +457,10 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
     const doc = { ...(product.documents[kit.id] ?? emptyDocument(template.id)), templateId: template.id }
     return { kit, template, doc, planned: plan(product, kit, template, doc) }
   }
+  /** Whether a kit has its template only because nobody chose one, which is easily missed after saving one's own. */
+  const unchosen = (product: Product, id: string) => (o.template || product.documents[id] ? undefined : true)
+  const templateInWords = (r: { template?: string; unchosen?: boolean | undefined }) =>
+    `template ${r.template}${r.unchosen ? ' (the first one, as none was chosen)' : ''}`
   const filmRun = (product: Product, own: Own): PlannedFilm =>
     planFilm(product, filmOf(product, own.films), filmDocument(product))
   /** The mockup for this run, where it is one in real light. */
@@ -823,6 +827,7 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
         return {
           kit: kit.id,
           template: template.id,
+          unchosen: unchosen(product, id),
           repeated: [...repeats(pictures), ...withoutArt(pictures)],
           theme: { ...template.theme, ...doc.theme[template.id] },
           issues: kitPlan.issues,
@@ -871,7 +876,7 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
               ]),
             ])
             return [
-              `${k.kit}: template ${k.template}`,
+              `${k.kit}: ${templateInWords(k)}`,
               ...lines,
               ...k.repeated.map((r) => `  Note: ${r}`),
               ...issueLines(k.issues.map((i) => ({ ...i, where: i.artifactId }))),
@@ -926,16 +931,17 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
       const { folder, own, runs } = await forRun(rest[0])
       if (o.still !== undefined && !(runs.length === 1 && runs[0]!.kit === FILMS))
         stop('--still goes with cinematics only.')
-      const results: (Exported & { kit: string; light?: string })[] = []
+      const results: (Exported & { kit: string; template?: string; unchosen?: boolean | undefined; light?: string })[] =
+        []
       const page = await browser()
       if (page.able.software) say('No graphics card can be used here, so the processor draws. That is slow for films.')
       for (const { kit: id, product, name } of single(runs)) {
         const planned = sceneRun(product, id, own) ?? (id === FILMS ? filmRun(product, own) : undefined)
         if (!planned) {
           step(`Exporting ${name}…`)
-          const { planned } = kitRun(product, id, own)
+          const { template, planned } = kitRun(product, id, own)
           const made = await page.ask<Exported>({ do: 'kit', product, folder, kit: id, plan: planned })
-          results.push({ kit: id, ...made })
+          results.push({ kit: id, template: template.id, unchosen: unchosen(product, id), ...made })
           continue
         }
         const { light } = ready(planned, page)
@@ -971,7 +977,7 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
         full
           .map((r) =>
             [
-              `${r.kit}: ${r.files.length} files${r.light ? `, ${r.light} light` : ''}`,
+              `${r.kit}: ${r.files.length} files${r.light ? `, ${r.light} light` : ''}${r.template ? `, with ${templateInWords(r)}` : ''}`,
               ...r.files.map((f) => `  ${f}`),
               ...issueLines(r.issues),
             ].join('\n'),
@@ -1129,7 +1135,7 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
         for (const n of notes) say(`Note: ${n}`)
         give(
           { saved: design.id, kits: templates.map((t) => t.kit), notes },
-          `Saved ${design.id} as a template of every kit: ${templates.map((t) => t.kit).join(', ')}. Look with "storelit preview <project> <kit> --template ${design.id}", and choose it with "set".`,
+          `Saved ${design.id} as a template of every kit: ${templates.map((t) => t.kit).join(', ')}. Look with "storelit preview <project> <kit> --template ${design.id}". No project uses it yet: "storelit set <project> '{"kits":{"<kit>":{"template":"${design.id}"}}}'" chooses it, for each kit.`,
         )
         return 0
       }

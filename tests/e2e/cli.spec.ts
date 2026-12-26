@@ -335,6 +335,17 @@ test('a card is cut off a capture with its own round corners, also where a ring 
       expect(r! - b!, `orange at ${x}, ${y}`).toBeLessThan(40)
     }
   expect(seen).toBeGreaterThan(2000)
+  // A design of one's own is a template of every kit. Until it is chosen the first one is used, and that is said.
+  const design = join(work, 'design.json')
+  const theme = { ground: '#f3efe6', ink: '#1a1d21', accent: '#ff6a2b', alt: '#b9d36c', font: 'nunito' }
+  writeFileSync(design, JSON.stringify({ id: 'my-run', name: 'Run', theme, tall: ['stand', 'lift'], wide: ['left'] }))
+  expect((await storelit(['template', 'save', design])).out).toContain('"template":"my-run"')
+  expect((await storelit(['check', 'Cut', 'app-store'])).out).toContain(
+    'template dunes (the first one, as none was chosen)',
+  )
+  await json('set', 'Cut', '{"kits":{"app-store":{"template":"my-run"}}}')
+  const [now] = await json('check', 'Cut', 'app-store')
+  expect([now.template, now.unchosen]).toEqual(['my-run', undefined])
   // And a template shows it.
   const { out } = await storelit(['check', 'Cut', 'app-store', '--template', 'worktable'])
   expect(out).toContain('phone-4-plan-piece-1.png')
