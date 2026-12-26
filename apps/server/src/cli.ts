@@ -310,6 +310,7 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
       size: `${a.width}×${a.height}`,
       ...(a.headline ? { headline: a.headline } : {}),
       ...(a.subline ? { subline: a.subline } : {}),
+      ...(a.fit ? { fit: a.fit } : {}),
     })),
     kits: kitsFor(product.types).map((k) => k.id),
   })

@@ -19,7 +19,7 @@ import {
   slotBy,
   startsOf,
 } from '@storelit/films'
-import { type DeviceId, deviceBy, foldingOf, SIDES, type Side, screenOf, sideAt } from '@storelit/schema'
+import { type DeviceId, deviceBy, type Fit, foldingOf, SIDES, type Side, screenOf, sideAt } from '@storelit/schema'
 import { blankPicture, DROP } from './blank'
 import { clashesOf, outliner } from './clash'
 import { createExaminer, type Examiner, faultsOf, type Spot } from './faults'
@@ -43,6 +43,8 @@ export interface FilmJob {
   base?: Film
   /** Slot to the key of its media. */
   slots: Record<string, string>
+  /** Slot to how its media lies on a screen of another shape, where someone said so. */
+  fits?: Record<string, Fit>
   /** Slot to the second its recording starts at. */
   starts?: Record<string, number>
   /** What its shots say, by their id. */
@@ -119,35 +121,22 @@ export function filmDrawer(media: (key: string) => Media | undefined, tracing?: 
     const { shot, index } = shotAt(film, time)
     const since = time - startsOf(film)[index]!
     const { enter, tap } = shot
-    const part = enter?.by === 'push' && index && last ? eased('inOut', since / enter.seconds) : 1
+    const part = enter?.by === 'push' && index ? eased('inOut', since / enter.seconds) : 1
     const touch =
       tap && device === film.devices.find((d) => !shot.hide.includes(d.id))?.id ? since - shot.seconds * 0.5 : 0
-    if (part >= 1 && !(touch > 0 && touch < TAP)) return now
+    const past = part < 1 && last ? { picture: last, part } : undefined
+    const mark = tap && touch > 0 && touch < TAP ? { at: tap, part: touch / TAP, paint: touched } : undefined
+    if (!past && !mark) return now
     return {
       ...now,
       stamp: `${last?.stamp}>${now.stamp}@${part.toFixed(4)}+${touch.toFixed(3)}`,
-      paint(ctx, x, y, w, h) {
-        ctx.save()
-        ctx.beginPath()
-        ctx.rect(x, y, w, h)
-        ctx.clip()
-        if (part < 1 && last) {
-          // The old one gives way more slowly and darkens, as pages on a phone do.
-          const k = Math.min(w / last.width, h / last.height)
-          const [lw, lh] = [last.width * k, last.height * k]
-          last.paint(ctx, x + (w - lw) / 2 - part * w * 0.3, y + (h - lh) / 2, lw, lh)
-          ctx.fillStyle = `rgba(0,0,0,${0.35 * part})`
-          ctx.fillRect(x, y, w, h)
-        }
-        now.paint(ctx, x + (1 - part) * w, y, w, h)
-        if (tap && touch > 0 && touch < TAP) touched(ctx, x + tap[0] * w, y + tap[1] * h, Math.min(w, h), touch / TAP)
-        ctx.restore()
-      },
+      past,
+      tap: mark,
     }
   }
   /** The 3D picture. The canvas is reused by the next call. */
   async function picture(job: FilmJob, time: number, size: FrameSize): Promise<OffscreenCanvas> {
-    const { film, slots, starts = {} } = job
+    const { film, slots, fits = {}, starts = {} } = job
     const { shot, index } = shotAt(film, time)
     const screens: Screens = {}
     const aspects: Record<string, number> = {}
@@ -155,16 +144,23 @@ export function filmDrawer(media: (key: string) => Media | undefined, tracing?: 
     const find = (slot: string) => {
       const key = slots[slot]
       const found = key === undefined ? undefined : media(key)
-      return key !== undefined && found ? { key, found, start: (starts[slot] ?? 0) - beginsAt(film, slot) } : undefined
+      if (key === undefined || !found) return undefined
+      return { key, found, fit: fits[slot], start: (starts[slot] ?? 0) - beginsAt(film, slot) }
     }
-    const shownBy = async ({ found, key, start }: NonNullable<ReturnType<typeof find>>): Promise<ScreenPicture> => {
+    const shownBy = async ({
+      found,
+      key,
+      fit,
+      start,
+    }: NonNullable<ReturnType<typeof find>>): Promise<ScreenPicture> => {
       if ('image' in found) {
         const { image } = found
         return {
           paint: (ctx, x, y, w, h) => ctx.drawImage(image, x, y, w, h),
           width: image.width,
           height: image.height,
-          stamp: key,
+          stamp: `${key}/${fit}`,
+          fit,
         }
       }
       // Recordings run on with the film, through cuts, and rest on their last picture.
@@ -175,8 +171,9 @@ export function filmDrawer(media: (key: string) => Media | undefined, tracing?: 
         paint: (ctx, x, y, w, h) => frame.draw(ctx, x, y, w, h),
         width: found.recording.width,
         height: found.recording.height,
-        stamp: `${key}@${frame.timestamp}`,
+        stamp: `${key}/${fit}@${frame.timestamp}`,
         moves: true,
+        fit,
       }
     }
     try {

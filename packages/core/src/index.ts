@@ -6,6 +6,7 @@ import {
   DEVICES,
   type DeviceId,
   deviceBy,
+  type Fit,
   foldingCapture,
   foldingOf,
   hingeOf,
@@ -76,6 +77,8 @@ export interface SceneJob {
   texts: Record<string, string>
   /** Screen layer id to asset hash. */
   screens: Record<string, string>
+  /** Screen layer id to how its capture lies there, where someone said so. */
+  fits?: Record<string, Fit>
   logo?: string
   /** Folding phones that open and close here, by layer, with the half whose size their place was made for. */
   swings?: Record<string, DeviceId>
@@ -480,6 +483,7 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
           if (as !== layer) job.scene = { ...job.scene, layers: job.scene.layers.map((l) => (l === layer ? as : l)) }
           if (asset) {
             job.screens[layer.id] = asset.hash
+            if (asset.fit) job.fits = { ...job.fits, [layer.id]: asset.fit }
             lent ||= areLent(product, [{ asset, device: deviceIn(as) }])
             if (as.type === 'screen' && as.frame !== 'plain' && (as.pose || as.frame === 'phone') && !job.bare)
               on.push({ asset, device: deviceIn(as) })
@@ -645,7 +649,7 @@ export function withAsset(
       assets: product.assets.map((a) => {
         if (a.id !== id) return a
         const { device: _, ...rest } = asset
-        return { ...rest, id, ...(a.device ? { device: a.device } : {}) }
+        return { ...rest, id, ...(a.device ? { device: a.device } : {}), ...(a.fit ? { fit: a.fit } : {}) }
       }),
     },
     replaced: true,

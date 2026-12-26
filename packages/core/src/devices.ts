@@ -261,8 +261,8 @@ export function misfits(shown: Iterable<{ asset: Asset; device: DeviceId }>): Is
   for (const { asset, device } of shown) {
     const aspect = asset.width / asset.height
     const left = emptyOn(device, aspect)
-    // A desk's screen shows windows of any shape.
-    if (shapeOf(device) === 'desktop' || left <= EMPTY || said.has(asset.id)) continue
+    // A desk's screen shows windows of any shape. Whoever lets one fill the screen has seen how much goes.
+    if (asset.fit === 'fill' || shapeOf(device) === 'desktop' || left <= EMPTY || said.has(asset.id)) continue
     const { name, screen } = recordOf(device)
     const [w, h] = screenOf(device, aspect) > 1 ? [screen![1], screen![0]] : screen!
     said.set(asset.id, {
