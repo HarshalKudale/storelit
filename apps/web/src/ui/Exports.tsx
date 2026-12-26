@@ -2,27 +2,26 @@
 import { appleNote, filmDocument, leftOf, presetsAt, readAddress, roughly, SETS, stemOf } from '@storelit/core'
 import { kitById } from '@storelit/kits'
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
-import { api, type ExportedFile } from '../api'
+import { api, type ExportedFile, type ExportFolders } from '../api'
+import { isWeb } from '../edition'
 import { folderIn, isOpen, type Job, seen, stop, useExports, watch } from '../exports'
 import { useStore } from '../store'
 import { nameOfDevice, pathTo } from './Browse'
+import { OneWhereabouts, Whereabouts } from './Destination'
 import { Bar, files, percent } from './ExportsNow'
 import { type Line, lineAt, lineOfKit, notesOf } from './exporting'
 import type { Exported } from './exportKit'
 import { useOwn } from './here'
 import { Icon } from './Icon'
-import { Issues, Path, useUndoKeys, when } from './parts'
-import { AREAS, type Area, areaPath, Group, Page, Shell } from './Shell'
-
-type Folders = Awaited<ReturnType<typeof api.exported>>
+import { Issues, useUndoKeys, when } from './parts'
+import { AREAS, AREAS_HERE, areaPath, Group, Page, Shell } from './Shell'
 
 export function Exports() {
   const product = useStore((s) => s.product)!
-  const folder = useStore((s) => s.folder)
   const { fail } = useStore.getState()
   useUndoKeys('exports')
   const jobs = useExports((s) => s.jobs)
-  const [all, setAll] = useState<Folders>()
+  const [all, setAll] = useState<ExportFolders>()
   /** What came while this page was open, or since it was open last. */
   const [fresh, setFresh] = useState<ReadonlySet<string>>(new Set())
   /** Exports that were over since then. */
@@ -68,7 +67,6 @@ export function Exports() {
           <Folder
             key={path}
             path={path}
-            root={folder}
             list={list}
             at={at}
             fresh={fresh}
@@ -79,11 +77,12 @@ export function Exports() {
           <div className="mx-auto mt-10 max-w-sm space-y-3 text-center text-sm">
             <p className="font-semibold">Nothing is exported yet</p>
             <p className="text-dim">
-              Open a store kit, a mockup or a film and press Export. What is running and every file that was written is
-              here then.
+              {isWeb
+                ? 'Open a store kit and press Export. You get a ZIP, and every file in it is here then.'
+                : 'Open a store kit, a mockup or a film and press Export. What is running and every file that was written is here then.'}
             </p>
             <p className="flex justify-center gap-2">
-              {(['kits', 'mockups', 'cinematics'] as Area[]).map((a) => (
+              {AREAS_HERE.filter((a) => ['kits', 'mockups', 'cinematics'].includes(a)).map((a) => (
                 <a key={a} className="btn" href={areaPath(product.id, a)}>
                   {AREAS[a]}
                 </a>
@@ -172,14 +171,12 @@ function Live({ job: { id, state, what } }: { job: Job }) {
 /** The files of a kit, or of the mockups or films on a device. */
 function Folder({
   path,
-  root,
   list,
   at,
   fresh,
   job,
 }: {
   path: string
-  root: string
   list: ExportedFile[]
   at: string
   fresh: ReadonlySet<string>
@@ -224,7 +221,6 @@ function Folder({
       (a, b) => Number(isFresh(b)) - Number(isFresh(a)) || a.name.localeCompare(b.name, undefined, { numeric: true }),
     )
   const others = list.filter((f) => f.name.endsWith('.txt'))
-  const where = `${root}/exports/${path}`
   return (
     <Group
       title={name}
@@ -235,8 +231,7 @@ function Folder({
       }
     >
       <p className="-mt-1.5 flex min-w-0 items-center gap-2 text-xs text-dim max-md:flex-wrap">
-        <Path folder={root} below={`/exports/${path}`} />
-        <CopyPath path={where} />
+        <Whereabouts path={path} list={list} />
         {href && (
           <a className="btn shrink-0" href={href}>
             Open in editor
@@ -284,31 +279,12 @@ function Folder({
           ))}
         </p>
       )}
-      {open && <Viewer folder={path} file={open} path={`${where}/${open.name}`} onClose={() => setOpen(undefined)} />}
+      {open && <Viewer folder={path} file={open} onClose={() => setOpen(undefined)} />}
     </Group>
   )
 }
 const sizeInWords = (bytes: number) =>
   bytes < 1e6 ? `${Math.max(1, Math.round(bytes / 1000))} KB` : `${(bytes / 1e6).toFixed(1)} MB`
-
-function CopyPath({ path }: { path: string }) {
-  const [said, setSaid] = useState(false)
-  return (
-    <button
-      type="button"
-      className="btn shrink-0"
-      onClick={() =>
-        navigator.clipboard.writeText(path).then(
-          () => setSaid(true),
-          (e) => useStore.getState().fail(e),
-        )
-      }
-      onBlur={() => setSaid(false)}
-    >
-      {said ? 'Copied' : 'Copy path'}
-    </button>
-  )
-}
 
 /** Pixels across of the small pictures. */
 const WIDE = 480
@@ -392,17 +368,7 @@ function Shot({ folder, file }: { folder: string; file: ExportedFile }) {
 }
 
 /** One file as it is on disk. */
-function Viewer({
-  folder,
-  file: { name, size },
-  path,
-  onClose,
-}: {
-  folder: string
-  file: ExportedFile
-  path: string
-  onClose(): void
-}) {
+function Viewer({ folder, file: { name, size }, onClose }: { folder: string; file: ExportedFile; onClose(): void }) {
   const { id } = useStore((s) => s.product)!
   const dialog = useRef<HTMLDialogElement>(null)
   const [url, setUrl] = useState('')
@@ -445,7 +411,7 @@ function Viewer({
         <p className="min-w-0 grow">
           <b className="font-semibold break-all">{name}</b> <span className="text-dim">{sizeInWords(size)}</span>
         </p>
-        <CopyPath path={path} />
+        <OneWhereabouts path={folder} name={name} />
         <a className="btn" href={url || undefined} download={name}>
           Save a copy
         </a>

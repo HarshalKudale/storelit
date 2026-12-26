@@ -8,6 +8,7 @@
     "tests/**/*.ts",
     "vitest.config.ts",
     "playwright.config.ts",
+    "playwright.web.config.ts",
     "scripts/**/*.ts"
   ]
 }

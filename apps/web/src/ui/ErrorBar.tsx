@@ -1,3 +1,4 @@
+import { isWeb } from '../edition'
 import { useStore } from '../store'
 
 export function ErrorBar() {
@@ -8,8 +9,8 @@ export function ErrorBar() {
       {unsaved && (
         <p role="alert" className="flex gap-3 border-b border-bad bg-panel px-4 py-2 text-sm text-bad">
           <span className="grow">
-            The last changes to “{name}” are not on disk yet. {unsaved} They are kept here and tried again every few
-            seconds.
+            The last changes to “{name}” are not {isWeb ? 'saved' : 'on disk'} yet. {unsaved} They are kept here and
+            tried again every few seconds.
           </span>
           <button type="button" className="btn" onClick={retry}>
             Try now
