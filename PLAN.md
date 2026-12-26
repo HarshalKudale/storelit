@@ -354,6 +354,8 @@ This section replaces anything below that disagrees with it (sections 2, 5, 6 an
   - _One codebase._ `vite build --mode web` takes `x.web.ts` where there is one beside `x.ts`, and `tsc` follows the same files with `moduleSuffixes`. So what only the desktop has is not in the web build, rather than hidden in it, and calling it there is a type error. `isWeb` is for words and links only.
   - _Storage:_ projects, their files, exports and own templates are all in IndexedDB. The first version of the app had the files in OPFS. Here deleting a project and the files that no other project uses has to be one step, or a file that another tab is just adding could go with them. OPFS is also missing in Firefox's private windows, and Safari could not write to it from a page for a long time.
   - _Export:_ `exportKit.ts` draws, checks and writes as on the desktop, only into the browser's storage. Once all kits of one export are written they are downloaded as one ZIP. So the Exports page works as it does, also after a reload, and can give the ZIP again.
+  - _Publishing:_ `pages.yml` puts a release at that address, only when it is started by hand with the tag.
+  - _Checked (2026-12-26):_ `pnpm test:web` serves the built files under `/storelit/` in Chromium and Firefox and compares every file of the ZIP with what the desktop app writes there. The policy in the page does not cover its worker, so the tests also watch what the worker asks for. Safari was not tried. See `docs/browser-support.md`.
   - **Done when** the list in the issue is ticked. **Stop and show Harshal** before anything is published.
 - **Next (proposed 2026-12-23; Harshal picks, each is a milestone of its own):**
   1. _SVG logos._ Now G1.

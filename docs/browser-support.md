@@ -22,3 +22,35 @@ Notes
 - Safari is unavailable on Linux.
 
 Run again: `cd spikes && npx vite build --base=/ && node run.mjs <out-dir> <browser> <firefox|chromium>`
+
+## The web version
+
+Checked on 2026-12-26 on Linux with the built files under `/storelit/` on a server that only sends files, by
+`pnpm test:web`:
+
+| Check                                                                         | Playwright Chromium 161 | Firefox 162 (Playwright) | Safari     |
+| ----------------------------------------------------------------------------- | ----------------------- | ------------------------ | ---------- |
+| Create, add captures and a logo, edit, reload, export a ZIP                   | pass                    | pass                     | not tested |
+| Every file in the ZIP is the one that the desktop app writes in this browser  | pass                    | pass                     | not tested |
+| Two tabs on one project: the second to save is told, nothing is lost silently | pass                    | pass                     | not tested |
+| No room left: it says so, keeps what was there and goes on with what fits     | pass                    | pass                     | not tested |
+| No request to another address, also from the worker                           | pass                    | pass                     | not tested |
+
+Its limits
+
+- It makes store and launch kits. Mockups, films, the command line and agents need the app.
+- Projects, their files, exports and your own templates are in the storage (IndexedDB) of one browser on one computer, for one address.
+  Another browser, another profile or another address does not see them, and there is no backup: the exported ZIP is what you keep.
+- Clearing the data of the site deletes them, and so does closing a private window. A browser may also delete the data of sites on its
+  own when the disk is almost full, and Safari does so after seven days of using Safari without touching the site.
+- Exports are kept too, so that they can be downloaded again, and take up room until the project is deleted.
+- A single file can be 500 MB at most.
+
+Notes
+
+- The policy against requests to other addresses is in a `<meta>` tag, since GitHub Pages sends no headers of ours. In both browsers it
+  covers the page but not its worker, which takes its policy only from the headers of its own file. The worker asks for nothing but the
+  device models beside it, and the tests watch the requests of both.
+- Firefox refuses OPFS in a private window and allows IndexedDB, one reason why the files are there.
+- When Chromium has refused something for want of room it goes on counting it, and then refuses even the smallest change until something is
+  deleted. `storage/disk.ts` therefore deletes nothing at all, which is enough.
