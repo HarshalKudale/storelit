@@ -148,7 +148,7 @@ describe('the tools', () => {
     // The data that a project really takes, not a copy of its description.
     expect(Object.keys(set.inputSchema.properties.change.properties)).toContain('captures')
     // Every session of an agent carries this list.
-    expect(JSON.stringify(listed).length).toBeLessThan(18_000)
+    expect(JSON.stringify(listed).length).toBeLessThan(19_000)
     await end()
   })
   it('makes a project and changes it, with words that look like options', async () => {
@@ -298,6 +298,26 @@ describe('the tools', () => {
     expect((await call('template_save', { template: { ...data, id: 'my-orbit' } })).data.saved).toBe('my-orbit')
     const { data: listed } = await call('list', { what: 'templates', kit: 'gumroad' })
     expect(listed.map((t: Any) => t.id)).toContain('my-orbit')
+    await end()
+  })
+  it('takes a design, and gives it back as it was written', async () => {
+    const { call, end } = await connect()
+    const { data } = await call('template_show', { kit: 'design', id: 'loud' })
+    expect((await call('template_save', { template: { ...data, id: 'loud' } })).text).toContain('my-')
+    const mine = { id: 'my-loam', name: 'Loam', theme: data.theme }
+    expect((await call('template_save', { template: mine })).data).toMatchObject({ saved: 'my-loam', notes: [] })
+    for (const kit of ['play-store', 'link-previews'])
+      expect((await call('list', { what: 'templates', kit })).data.map((t: Any) => t.id)).toContain('my-loam')
+    expect((await call('template_show', { kit: 'design', id: 'my-loam' })).data).toEqual(mine)
+    // Its own folder is no kit.
+    expect((await call('list', { what: 'projects' })).wrong).toBeFalsy()
+    const dull = {
+      ...mine,
+      id: 'my-dull',
+      grounds: ['#808080'],
+      theme: { ...mine.theme, ink: '#606060', ground: '#a0a0a0' },
+    }
+    expect((await call('template_save', { template: dull })).text).toContain('hard to read')
     await end()
   })
   it('tells in the guide how commands become tools', async () => {

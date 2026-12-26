@@ -1,9 +1,9 @@
 import { readdirSync, readFileSync } from 'node:fs'
-import { type At, applyChange, applyChangeAt, describeAt, readAddress } from '@storelit/core'
+import { type At, applyChange, applyChangeAt, describeAt, readAddress, readDesign } from '@storelit/core'
 import { films, parseFilm, scenes } from '@storelit/films'
 import { kits, MOCKUPS } from '@storelit/kits'
 import { anglesOf, DEVICE_IDS, foldingCapture, foldingOf, OPENS, parseProduct, SCHEMA_VERSION } from '@storelit/schema'
-import { templatesFor } from '@storelit/templates'
+import { Design, Layer, TALL, templatesFor, WIDE } from '@storelit/templates'
 import { describe, expect, it } from 'vitest'
 import { version } from '../../../package.json'
 
@@ -39,6 +39,32 @@ describe('the skill', () => {
   it('shows a realistic mockup that the app takes', () => {
     const [, scene] = read('mockups.md').match(/```json\n([\s\S]+?)```/) ?? []
     expect(parseFilm(JSON.parse(scene!)).kit).toBe('studio')
+  })
+  it('shows a design that the app takes, with a road that it can draw', () => {
+    const text = read('design.md')
+    const [, json] = text.match(/```json\n([\s\S]+?)```/) ?? []
+    const design = JSON.parse(json!)
+    const [, road] = text.match(/`(\{ "type": "shape", "shape": "path".+?\})`/) ?? []
+    const { templates, notes } = readDesign({ ...design, row: [...design.row, JSON.parse(road!)] })
+    expect(notes).toEqual([])
+    expect(templates.map((t) => t.kit).sort()).toEqual(kits.map((k) => k.id).sort())
+    // Every field and every way to put a picture together is explained.
+    for (const field of Object.keys(Design.shape).filter((f) => !['id', 'name', 'order'].includes(f)))
+      expect(text, field).toContain(`\`${field}\``)
+    for (const shot of [...TALL, ...WIDE]) expect(text, shot).toContain(`\`${shot}\``)
+    const [, pattern] = text.match(/its mark all over the ground.+?`(\{.+?\})`/) ?? []
+    const [, prop] = text.match(/`\[\]` for none. `(\{.+?\})`/) ?? []
+    expect(() => readDesign({ ...design, pattern: JSON.parse(pattern!), props: [[JSON.parse(prop!)]] })).not.toThrow()
+  })
+  it('explains every kind of layer and its fields', () => {
+    const text = read('changes.md').split('## A template of your own')[1]!
+    for (const option of Layer.options) {
+      const type = option.shape.type.value
+      const [line] = text.match(new RegExp(`^\\| \`${type}\`.+$`, 'm')) ?? []
+      expect(line, type).toBeDefined()
+    }
+    const [, piece] = text.match(/`(\{ "id": "piece".+?\})`/) ?? []
+    expect(Layer.safeParse(JSON.parse(piece!)).success).toBe(true)
   })
   it('shows a change that the app takes', () => {
     const [, change] = guide.match(/storelit set Loam '(\{\n[\s\S]+?\n\})'/) ?? []

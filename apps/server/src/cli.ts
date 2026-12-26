@@ -375,7 +375,9 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
     const list = rest.slice(1)
     if (!list.length) stop(`Name a kit, "${MOCKUPS.id}" or "${FILMS}". "storelit list kits" shows them.`)
     for (const kit of list) if (kit !== FILMS && !isAddress(kit)) knownKit(kit)
-    if (o.template && list.length > 1) stop('--template goes with one kit at a time.')
+    // A design gives a template of the same name for every store and launch kit.
+    if (o.template && list.length > 1 && list.some((k) => k === MOCKUPS.id || isAddress(k)))
+      stop('--template goes with one kit at a time where mockups are asked for.')
     const number = (given: string | undefined) => (given === undefined ? undefined : Number(given))
     const quality = { quality: o.quality, resolution: o.resolution, samples: number(o.samples) }
     const asks = Object.values(quality).some((v) => v !== undefined)
@@ -680,6 +682,12 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
       const captures = before.assets.filter((a) => a.kind === 'screenshot')
       const capture = known('capture', rest[1] ?? stop('Name a capture of the project.'), captures, (a) => a.name)
       const boxes = rest.slice(2).map((given) => {
+        // As Android's own tool prints them: two corners.
+        const corners = /^\[(\d+),(\d+)\]\[(\d+),(\d+)\]$/.exec(given.trim())?.slice(1).map(Number)
+        if (corners) {
+          const [left, top, right, bottom] = corners as [number, number, number, number]
+          return { x: left, y: top, w: right - left, h: bottom - top }
+        }
         const [x, y, w, h, ...more] = given.split(',').map((v) => (v.trim() ? Number(v) : Number.NaN))
         if (more.length || [x, y, w, h].some((v) => v === undefined || !Number.isFinite(v)))
           return stop(

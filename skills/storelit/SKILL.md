@@ -1,6 +1,6 @@
 ---
 name: storelit
-description: Makes finished store and launch media for the user's product with the Storelit app. It takes the screenshots and recordings from the running product, sets up a project, and exports App Store, Google Play, Chrome, Firefox, Edge, Microsoft, Mac and Snap store images, Product Hunt and Gumroad galleries, link previews, device mockups from plain to photo-real, promo films with words and logo, and cinematic 3D product films (MP4). Use when someone types /storelit, or asks for store screenshots, listing images, Play Store or App Store mockups, launch graphics, device mockups, 3D cinematics, or a promo or launch video for their app, extension, website or desktop app.
+description: Makes finished store and launch media for the user's product with the Storelit app. It takes the screenshots and recordings from the running product, sets up a project, designs templates from the product's own colours, cards and drawings, and exports App Store, Google Play, Chrome, Firefox, Edge, Microsoft, Mac and Snap store images, Product Hunt and Gumroad galleries, link previews, device mockups from plain to photo-real, promo films with words and logo, and cinematic 3D product films (MP4). Use when someone types /storelit, or asks for store screenshots, listing images, Play Store or App Store mockups, launch graphics, device mockups, 3D cinematics, or a promo or launch video for their app, extension, website or desktop app.
 ---
 
 # Storelit
@@ -12,9 +12,9 @@ and hand over finished files.
 Storelit is an app on the user's computer. It holds the store rules, sizes, templates, device models, camera moves,
 lighting and rendering. Do not draw images or build 3D scenes yourself. It sends nothing anywhere.
 
-Four files beside this one hold the details. Read each when you get to it: `capture.md` (taking screenshots and
-recordings), `changes.md` (everything a project can change, and writing a template), `mockups.md` (pictures of devices,
-from plain to photo-real), `films.md` (promo films and 3D films).
+Five files beside this one hold the details. Read each when you get to it: `capture.md` (taking screenshots and
+recordings), `design.md` (a look made from the product's own design), `changes.md` (everything a project can change, and every layer of a
+template), `mockups.md` (pictures of devices, from plain to photo-real), `films.md` (promo films and 3D films).
 
 ## 1. The app is there
 
@@ -64,8 +64,9 @@ Read the code of the product you are in, for:
 - **What it is**: `android` (an AndroidManifest), `ios` (an Xcode project), `chrome-extension` (a manifest.json with
   `manifest_version`), `firefox-addon`, `web`, `desktop` (Electron, Tauri). Flutter, React Native and Expo apps are often both
   `android` and `ios`. Give every type that applies.
-- **Its look**: the background, text and accent colours and the font from its theme files (`colors.xml`, `Theme.kt`, Tailwind or CSS
-  variables, asset catalogues). You need them in step 6.
+- **Its look**: colours, tinted surfaces, corners, font, illustrations and icons, from its theme files (`colors.xml`, `Theme.kt`, Tailwind or CSS
+  variables, asset catalogues) and its real screens. You need them in step 6.
+- **Its story**: the five to eight moments in which it is worth having, the best first. They decide which screens you capture and what the headlines say.
 
 If the folder holds no product, or several, ask which one is meant.
 
@@ -99,30 +100,35 @@ device they are for, such as `samsung-fold`, when their size does not: in mockup
 
 ## 6. The look
 
-`storelit preview Loam play-store --all` draws every template with the real captures into one picture and prints its path. Open
-it and choose the one that suits the product. Do the same for `mockups` and `cinematics`.
+**For stores, launches and link previews, make a look of the product's own. Read `design.md` first.** In short:
 
-**Mockups and films are made for one device at a time**, and each has an address: `mockups` or `cinematics`, the device, the preset.
-`storelit show Loam mockups` lists the devices, `storelit show Loam mockups/samsung-ultra` the presets for one,
-`storelit preview Loam mockups/samsung-ultra` draws them all, and `storelit show Loam mockups/samsung-ultra/leaf-shade` says what can be
-changed there. `set`, `check`, `preview` and `export` take the same address. What is changed on one device never changes another.
+1. Bring in its drawings with `storelit add Loam <files> --as art`, and lift one or two cards off each capture with `storelit cut`.
+2. Write a design from its colours, corners, font and drawings, around one idea that only fits this product. `storelit template save` makes a template of every kit from it.
+3. Look at it, and improve it until someone who knows the product would recognise it without the logo.
 
-Then give it the product's own colours. They are never taken over by themselves:
+A ready template is the exception: when the user picks one or wants something quick, or when a project already has a look, which you keep.
+`storelit preview Loam play-store --all` draws all of them with the real captures into one picture and prints its path. Open it, choose, and give it the
+product's colours. They are never taken over by themselves:
 
 ```
 storelit set Loam '{
   "brand": { "primary": "#2f6b4a", "accent": "#e9b44c" },
-  "kits": { "play-store": { "template": "daylight", "theme": { "ground": "#eef3e6", "ink": "#17332a", "accent": "#e9b44c", "alt": "#2f6b4a", "font": "nunito" } } },
+  "kits": { "play-store": { "template": "morning", "theme": { "ground": "#eef3e6", "ink": "#17332a", "accent": "#e9b44c", "alt": "#2f6b4a", "font": "nunito" } } },
   "cinematics": { "film": "hero", "look": "dark", "theme": { "ground": "#17332a" } }
 }'
 ```
 
 - `ground` is the background, `ink` the headline, `accent` and `alt` the shapes. Headlines must stay easy to read on `ground`, and the screens must
   stand out from it. `storelit list fonts` shows the fonts: take the one closest to the product's.
-- If no template suits the product, or the user wants something of their own, write one: `changes.md`, "A template of your own".
 - Leave devices alone. Each store kit starts with the ones that belong in it.
 - The App Store and Google Play have a section for folding phones. Its pictures appear once there are captures from such a phone:
   `capture.md` says how to take them. Offer it if the app has a layout for them. Google wants three shapes there, and `check` says which is missing.
+
+**Mockups and films** have presets of their own: `storelit preview Loam mockups --all` and the same for `cinematics`. They are made for one device at a time, and
+each has an address: `mockups` or `cinematics`, the device, the preset.
+`storelit show Loam mockups` lists the devices, `storelit show Loam mockups/samsung-ultra` the presets for one,
+`storelit preview Loam mockups/samsung-ultra` draws them all, and `storelit show Loam mockups/samsung-ultra/leaf-shade` says what can be
+changed there. `set`, `check`, `preview` and `export` take the same address. What is changed on one device never changes another. Give them the product's colours too.
 
 `changes.md` lists everything else a project can change.
 
@@ -135,13 +141,14 @@ storelit set Loam '{ "captures": { "1-scan.png": { "headline": "Know your soil",
 ```
 
 - One idea for each picture, two to five words, about what the user gains. The first two pictures matter most.
+- One word or two can stand out: `Know your *soil*`. Not in every headline.
 - It must be true of the screen beside it. Never claim what the product does not do, and no prices, rankings, awards or "best" and "#1": stores refuse them.
 - Write in the language of the product's own texts. Keep words that are already in the project.
 
 ## 8. Look, then export
 
-1. `storelit preview Loam play-store` and **open the picture**. `--picture <id>` shows one kind larger. No capture twice, nothing cut off,
-   nothing private, every headline true and readable. Fix it and look again. A picture
+1. `storelit preview Loam play-store` and **open the picture**. `--picture <id>` shows one kind larger. No capture twice, nothing cut off
+   by accident, no drawing or card over something that matters, nothing private, every headline true and readable. Fix it and look again. A picture
    without a capture is left out: `check` says which, and more captures fill them.
 2. `storelit check Loam play-store`. Lines that start with `PROBLEM` must be fixed. `Note` is worth a look. `Store rule` is not a
    fault that was found, but a rule for you to check.

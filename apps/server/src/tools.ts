@@ -26,21 +26,29 @@ export interface Tool {
 }
 
 export const INSTRUCTIONS = `Storelit makes store images, device mockups, from plain to photo-real, promo films with words and logo, and 3D product films from the user's own screenshots and recordings, on this computer. It holds the store rules, sizes, templates, devices and camera moves, so never draw images yourself.
-Call "guide" before anything else: it says how to go from a request to finished files. In short: "list" projects or "create" one, "add" captures and a logo, "preview" with all to choose a template, "set" words and colours, "preview" again and look, "check", "export". Mockups and films are kept for each device: name one by its address, "mockups" or "cinematics", a device and a preset, as in mockups/samsung-fold/under-leaves.
+Call "guide" before anything else: it says how to go from a request to finished files. In short: "list" projects or "create" one, "add" captures, a logo and the product's own drawings, "template_save" a design in its look, "set" it with the words, "preview" again and look, "check", "export". Mockups and films are kept for each device: name one by its address, "mockups" or "cinematics", a device and a preset, as in mockups/samsung-fold/under-leaves.
 Storelit itself sends nothing anywhere; you see the previews, and so does whatever runs you. The user can open the same project in the editor by running storelit, and sees your changes there.`
 
 const PREFACE = `You reach Storelit through its tools, so step 1 of the guide, installing it, is done. Where the guide shows a command, call the tool of that name with the same options:
 - \`storelit preview Loam play-store --picture phone\` is "preview" with { "project": "Loam", "kits": ["play-store"], "picture": "phone" }. The pictures come back with the answer.
 - \`storelit set Loam '{…}'\` is "set" with { "project": "Loam", "change": {…} }.
 - \`storelit add Loam <files>\` is "add" with { "project": "Loam", "files": [full paths of files or folders] }.
-- \`storelit template show\` and \`template save\` are "template_show" and "template_save". They give and take the data itself, not a file.
-- \`capture.md\`, \`changes.md\`, \`mockups.md\` and \`films.md\`: call "guide" with that file.
+- \`storelit template show design loud\` is "template_show" with { "kit": "design", "id": "loud" }, and \`template save\` is "template_save". They give and take the data itself, not a file.
+- \`capture.md\`, \`design.md\`, \`changes.md\`, \`mockups.md\` and \`films.md\`: call "guide" with that file.
 Long work, such as a film with traced light, answers with a job. Call "job" with its id until the result is there.
 
 `
 
 const schemaOf = (type: z.ZodType) => {
-  const { $schema: _, ...schema } = z.toJSONSchema(type, { io: 'input' })
+  const { $schema: _, ...schema } = z.toJSONSchema(type, {
+    io: 'input',
+    // That names are text goes without saying, and every session of an agent carries all of this.
+    override({ jsonSchema: s }) {
+      const names = s.propertyNames
+      if (typeof names === 'object' && names.type === 'string' && Object.keys(names).length === 1)
+        delete s.propertyNames
+    },
+  })
   return schema
 }
 const Project = z.string().min(1).describe('Name, id or folder of a project')
@@ -56,7 +64,7 @@ const Kits = z
   .describe('Ids of kits, or addresses')
 /** For one run only: the project keeps its own. */
 const forRun = {
-  template: z.string().optional().describe('Another template or mockup for this run, with one kit'),
+  template: z.string().optional().describe('Another template or mockup for this run'),
   film: z.string().optional().describe('Another film for this run'),
   format: z
     .array(z.enum([...FORMAT_IDS, 'portrait']))
@@ -113,7 +121,7 @@ export const tools = (): Tool[] => [
       name: 'guide',
       title: 'Read the guide',
       description:
-        'How to work with Storelit, from a request to finished files. Read it first. Without a file it is the whole way in short; capture.md is about taking screenshots, changes.md about everything "set" can change and templates of your own, mockups.md about pictures of devices, from plain to photo-real, films.md about 3D films.',
+        'How to work with Storelit, from a request to finished files. Read it first. Without a file it is the whole way in short; capture.md is about taking screenshots, design.md about a look from the design of the product itself, changes.md about everything "set" can change, mockups.md about pictures of devices, films.md about films.',
       reads: true,
       command: ({ file }) => ['skill', '--', ...(file ? [file] : [])],
       preface: ({ file }) => (file && file !== 'SKILL.md' ? '' : PREFACE),
@@ -128,7 +136,7 @@ export const tools = (): Tool[] => [
       name: 'list',
       title: 'List what there is',
       description:
-        'The projects there are, or what can be chosen: product types, kits with their pictures and sizes, templates of a kit (for "mockups" the mockups), films, devices, fonts, looks of realistic mockups and films, and the sets and things that templates of your own can use.',
+        'The projects there are, or what can be chosen: product types, kits with their pictures and sizes, templates of a kit (for "mockups" the mockups), films, devices, fonts, looks, and the photographed sets and things for a design.',
       reads: true,
       command: ({ what, kit }) => ['list', '--', what, ...(kit ? [kit] : [])],
     },
@@ -187,7 +195,7 @@ export const tools = (): Tool[] => [
       name: 'cut',
       title: 'Lift cards off a capture',
       description:
-        'Makes pictures of parts of a capture, with clean round corners. Templates show them larger, floating above their place on the device: as piece.1 for the first one from the capture in screen.1, piece.1.2 for the second.',
+        'Makes pictures of parts of a capture, with clean round corners. Templates show them larger, above their place on the device.',
       command: (g) => [
         'cut',
         ...options(g, 'round', 'name'),
