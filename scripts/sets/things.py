@@ -35,7 +35,7 @@ def rounded(w, h, r, cx=0.0, cy=0.0):
     return pts
 
 
-RUBBER = dict(rough=0.32, gloss=0.4, coat=0.45)
+RUBBER = dict(rough=0.34, gloss=0.28, coat=0.3)
 
 
 def rubber(mix, **more):
@@ -513,8 +513,8 @@ def studio(make):
         s.sky(0.5)
         s.sun(-42, 46, 2.9, 3)
     else:
-        s.sky(0.42)
-        s.sun(-38, 50, 2.0, 10)
+        s.sky(0.36)
+        s.sun(-38, 50, 1.75, 10)
         s.lamp((-2.2, -3.2, 3.0), (0, 0, 0), (1.5, 1.0), 60)
         s.lamp((2.6, -2.4, 0.4), (0, 0, 0), (0.5, 1.8), 18)
     return w, h

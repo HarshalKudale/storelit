@@ -53,9 +53,9 @@ for part in parts:
         os.remove(f)
         shade = np.clip((b[..., 3] - alone) / np.maximum(1 - alone, 1e-3), 0, 1)
         x, y = np.meshgrid((np.arange(w) + 0.5) / w, (np.arange(h) + 0.5) / h)
-        edge = np.minimum(np.minimum(x, 1 - x) * W, np.minimum(y, 1 - y) * H) / 0.12
+        edge = np.minimum(np.minimum(x, 1 - x) * W, np.minimum(y, 1 - y) * H) / 0.24
         edge = np.clip(edge, 0, 1) ** 2 * (3 - 2 * np.clip(edge, 0, 1))
-        planes[..., 5] = alone + (1 - alone) * shade * 0.62 * edge
+        planes[..., 5] = alone + (1 - alone) * shade * 0.55 * edge
     np.save(f"{out}/{name}{'.front' if part is True else ''}.npy", planes.astype(np.float16))
 about = " ".join(make.__doc__.split())
 with open(f"{out}/{name}.json", "w") as f:

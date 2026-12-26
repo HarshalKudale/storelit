@@ -25,15 +25,15 @@ def circle(x, z, r, n=192):
 
 def dunes():
     """Sand to the horizon under a large, low sun."""
-    v = s.View(W, H, 9, foot=0.26, cast=stands(0.75, -0.1, 0.03, 0.42, True))
+    v = s.View(W, H, 9, foot=0.2, cast=stands(0.75, -0.1, 0.03, 0.42, True))
     n = s.Noise(3)
     s.sky(0.5)
     s.sun(-68, 17, 4.0, 1.6)
-    v.wall(30, s.fade({"ground": 0.55, "white": 0.45}, {"ground": 1.0}, v.z(0.95, 30), v.z(1.75, 30), 1.0))
-    disc = s.fade({"accent": 0.72, "white": 0.28}, {"accent": 1.0}, v.z(0.9, 28), v.z(1.5, 28), 1.05)
-    s.slab(circle(0, 0, 0.56), 0.01, disc, (1.95, 28, v.z(1.24, 28)))
-    small = s.fade({"ground": 0.5, "white": 0.5}, {"ground": 0.75, "white": 0.25}, v.z(1.4, 28), v.z(1.7, 28), 1.0)
-    s.slab(circle(0, 0, 0.16), 0.01, small, (6.32, 28, v.z(1.5, 28)))
+    v.wall(30, s.fade({"ground": 0.55, "white": 0.45}, {"ground": 1.0}, v.z(0.78, 30), v.z(1.5, 30), 1.0))
+    disc = s.fade({"accent": 0.72, "white": 0.28}, {"accent": 1.0}, v.z(0.75, 28), v.z(1.3, 28), 1.05)
+    s.slab(circle(0, 0, 0.42), 0.01, disc, (2.0, 28, v.z(0.99, 28)))
+    small = s.fade({"ground": 0.5, "white": 0.5}, {"ground": 0.75, "white": 0.25}, v.z(1.1, 28), v.z(1.4, 28), 1.0)
+    s.slab(circle(0, 0, 0.13), 0.01, small, (6.12, 28, v.z(1.24, 28)))
 
     def dune(x, y, f, seed, sharp=0.72):
         """Crests that wind along, a long slope in the wind and a short one in its lee."""
@@ -49,10 +49,10 @@ def dunes():
 
     rows = [
         # y from, y to, where its foot is seen, height, waves, seed, mix
-        (19, 27, 0.98, 0.22, 0.36, 11, {"alt": 0.25, "ground": 0.5, "white": 0.25}),
-        (12, 18, 0.80, 0.34, 0.31, 23, {"alt": 0.6, "ground": 0.4}),
-        (5, 11, 0.55, 0.36, 0.26, 37, {"alt": 0.92, "ground": 0.08}),
-        (-3.2, 4.4, 0.16, 0.30, 0.2, 52, {"alt": 1.0}),
+        (19, 27, 0.80, 0.2, 0.36, 11, {"alt": 0.25, "ground": 0.5, "white": 0.25}),
+        (12, 18, 0.64, 0.32, 0.31, 23, {"alt": 0.6, "ground": 0.4}),
+        (5, 11, 0.44, 0.32, 0.26, 37, {"alt": 0.92, "ground": 0.08}),
+        (-3.2, 4.4, 0.14, 0.24, 0.2, 52, {"alt": 1.0}),
     ]
     for i, (y0, y1, foot, tall, f, seed, mix) in enumerate(rows):
         def z(x, y, y0=y0, y1=y1, foot=foot, tall=tall, f=f, seed=seed, i=i):
@@ -69,7 +69,7 @@ def dunes():
         """The sand in front of what stands in it."""
         edge = np.clip((y + 5.4) / 1.5, 0, 1)
         crest = 0.13 + 0.06 * k(x * 0.7, 0) + 0.02 * k(x * 1.9 + 3, 0)
-        return v.z(0.10, -5.2) - 0.12 + (0.12 + crest) * np.sin(np.pi * 0.5 * edge) + ripple(x, y)
+        return v.z(-0.05, -5.2) - 0.12 + (0.12 + crest) * np.sin(np.pi * 0.5 * edge) + ripple(x, y)
 
     front(s.sheet("front", np.linspace(-0.4, W + 0.4, 2600), np.linspace(-6.4, -3.9, 400), near, s.paint("alt", rough=1.0, bump=(420, 0.1, 3))))
     return v
@@ -94,7 +94,7 @@ def atrium():
         return [(x - r, foot)] + [(x - r * math.cos(a), foot + h - r + r * math.sin(a)) for a in t] + [(x + r, foot)]
 
     # The long wall, with openings into a second room.
-    doors = [arch(0.98, 0.62, 1.42, zf - 0.02), circle(3.55, zf + 1.02, 0.34), arch(5.5, 0.44, 1.22, zf - 0.02), arch(6.08, 0.44, 1.22, zf - 0.02)]
+    doors = [arch(0.98, 0.6, 1.08, zf - 0.02), circle(3.52, zf + 0.78, 0.3), arch(5.5, 0.44, 1.0, zf - 0.02), arch(6.08, 0.44, 1.0, zf - 0.02)]
     s.slab([(-1.5, zf - 0.4), (W + 1.5, zf - 0.4), (W + 1.5, top), (-1.5, top)], 0.22, wall, (0, back, 0), 0.006, [d[::-1] for d in map(list, doors)])
     s.mesh("far", [(-3, 5.2, -3), (W + 3, 5.2, -3), (W + 3, 5.2, 6), (-3, 5.2, 6)], [(0, 1, 2, 3)], plaster({"accent": 0.85, "ground": 0.15}), False)
     s.box(W / 2, 1.2, zf - 1.0, W + 4, 12.0, 1.0, floor, 0)
@@ -114,8 +114,8 @@ def atrium():
     s.ball(6.08, 1.35, zf + 0.17, 0.17, accent)
     s.drum(6.86, 1.55, zf, 0.085, H + 0.6, pale, 0)
     s.drum(6.86, 1.55, zf, 0.13, 0.08, pale, 0.01)
-    half = [(x, z) for x, z in arch(7.45, 0.86, 1.18, zf)]
-    inner = [(x, z) for x, z in arch(7.45, 0.52, 1.01, zf)]
+    half = [(x, z) for x, z in arch(7.45, 0.86, 1.0, zf)]
+    inner = [(x, z) for x, z in arch(7.45, 0.52, 0.83, zf)]
     s.slab(half + inner[::-1], 0.3, alt, (0, 1.4, 0), 0.006)
     s.ball(7.45, 1.4, zf + 0.12, 0.12, accent)
     s.ball(0.33, 0.95, zf + 0.09, 0.09, accent)
@@ -151,9 +151,9 @@ def paper():
 
     v.wall(1.1, fibre("ground"))
     # Rings of light round the sun, each a sheet of its own.
-    for i, r in enumerate((1.02, 0.8, 0.6)):
-        s.slab(circle(2.0, 1.32, r), 0.012, fibre({"ground": 0.75 - 0.2 * i, "white": 0.25 + 0.2 * i}), (0, 1.0 - i * 0.07, 0), 0.0015)
-    s.slab(circle(2.0, 1.32, 0.42), 0.012, fibre("accent"), (0, 0.78, 0), 0.0015)
+    for i, r in enumerate((0.86, 0.68, 0.51)):
+        s.slab(circle(2.0, 1.02, r), 0.012, fibre({"ground": 0.75 - 0.2 * i, "white": 0.25 + 0.2 * i}), (0, 1.0 - i * 0.07, 0), 0.0015)
+    s.slab(circle(2.0, 1.02, 0.36), 0.012, fibre("accent"), (0, 0.78, 0), 0.0015)
 
     def cloud(x, up, w, y, mix):
         pts = []
@@ -168,16 +168,16 @@ def paper():
         return s.slab(pts, 0.012, fibre(mix), (0, y, 0), 0.0015)
 
     white = {"white": 0.95, "ground": 0.05}
-    for x, up, w, y in [(0.12, 1.22, 0.62, 0.9), (3.02, 1.2, 0.72, 0.72), (4.05, 1.34, 0.5, 0.95), (5.04, 1.12, 0.66, 0.8), (6.02, 1.3, 0.56, 0.9), (7.0, 1.16, 0.74, 0.7), (7.92, 1.32, 0.5, 0.92)]:
+    for x, up, w, y in [(0.06, 1.06, 0.5, 0.9), (3.02, 1.02, 0.6, 0.72), (4.0, 1.16, 0.44, 0.95), (5.02, 0.98, 0.54, 0.8), (6.0, 1.12, 0.46, 0.9), (7.0, 1.0, 0.6, 0.7), (7.96, 1.14, 0.42, 0.92)]:
         cloud(x, up, w, y, white)
         # On threads.
         for dx in (-0.18, 0.2):
             s.box(x + dx * w, y, up + 0.1 * w, 0.003, 0.003, 3, s.paint({"ground": 0.6, "ink": 0.4}), 0)
-    hills(0.6, 0.98, 0.34, 0.9, 21, {"ground": 0.62, "alt": 0.38}, True)
-    hills(0.46, 0.82, 0.26, 0.75, 34, {"ground": 0.36, "alt": 0.64}, True)
-    hills(0.32, 0.64, 0.2, 0.8, 41, {"alt": 0.9, "ground": 0.1})
-    hills(0.18, 0.46, 0.17, 0.95, 57, {"accent": 0.75, "alt": 0.25})
-    hills(0.04, 0.3, 0.13, 0.7, 63, "alt")
+    hills(0.6, 0.80, 0.3, 0.9, 21, {"ground": 0.62, "alt": 0.38}, True)
+    hills(0.46, 0.68, 0.24, 0.75, 34, {"ground": 0.36, "alt": 0.64}, True)
+    hills(0.32, 0.54, 0.18, 0.8, 41, {"alt": 0.9, "ground": 0.1})
+    hills(0.18, 0.4, 0.15, 0.95, 57, {"accent": 0.75, "alt": 0.25})
+    hills(0.04, 0.27, 0.12, 0.7, 63, "alt")
 
     def sprig(x, up, tall, y, mix, seed, lean=0.0, leaves=6, near=False):
         """A stalk with leaves on both sides, cut in one go."""
@@ -231,8 +231,8 @@ def tabletop():
 
     # Large sheets that the devices lie on. They run on from picture to picture.
     for x, up, w, h, t, mix in [
-        (0.62, 0.62, 1.1, 1.5, -5, "alt"), (1.78, 0.42, 0.92, 1.25, 6, {"ground": 0.4, "white": 0.6}), (2.75, 0.8, 1.05, 1.3, -3, "accent"),
-        (3.95, 0.5, 1.15, 1.35, 5, "alt"), (5.05, 0.75, 0.9, 1.3, -6, {"ground": 0.4, "white": 0.6}), (6.05, 0.46, 1.1, 1.4, 4, "accent"), (7.3, 0.7, 1.2, 1.4, -4, "alt"),
+        (0.6, 0.44, 1.1, 1.5, -5, "alt"), (1.74, 0.36, 0.95, 1.25, 6, {"ground": 0.4, "white": 0.6}), (2.72, 0.5, 1.02, 1.36, -3, "accent"),
+        (3.9, 0.4, 1.15, 1.35, 5, "alt"), (5.0, 0.46, 0.92, 1.3, -6, {"ground": 0.4, "white": 0.6}), (6.02, 0.4, 1.1, 1.4, 4, "accent"), (7.3, 0.48, 1.2, 1.4, -4, "alt"),
     ]:
         card(x, up, w, h, t, mix, 0.012 + 0.012 * k.random())
 
@@ -245,16 +245,16 @@ def tabletop():
             ob.location = at(a)
             ob.rotation_euler = (0, math.radians(90 - turn), 0)
 
-    pencil(1.18, 0.16, 0.62, 78, "accent")
-    pencil(4.62, 0.2, 0.6, 104, "alt")
-    pencil(6.66, 1.52, 0.55, 28, {"white": 0.9, "ground": 0.1})
+    pencil(1.0, 0.2, 0.62, 82, "accent")
+    pencil(5.02, 0.24, 0.6, 98, "alt")
+    pencil(6.95, 0.86, 0.5, 74, {"white": 0.9, "ground": 0.1})
 
     def clip(x, up, size, turn, mix):
         path = [(0, 0), (0, 0.72), (0.12, 0.86), (0.26, 0.72), (0.26, 0.06), (0.14, -0.12), (-0.08, 0.0), (-0.08, 0.86), (0.13, 1.04), (0.36, 0.86), (0.36, 0.2)]
         c, q = math.cos(math.radians(turn)), math.sin(math.radians(turn))
         s.tube([(x + size * (a * c - b * q), -0.034, up + size * (a * q + b * c)) for a, b in path], 0.0055, s.paint(mix, 0.2, 1.0, coat=0.5))
 
-    for x, up, t, m in [(0.14, 1.5, 30, "accent"), (2.24, 0.12, -50, "alt"), (3.36, 1.44, 12, "white"), (3.5, 0.12, 80, "accent"), (5.56, 0.16, -24, "alt"), (7.86, 1.5, 48, "accent")]:
+    for x, up, t, m in [(0.05, 1.14, 30, "accent"), (2.06, 0.3, -50, "alt"), (3.98, 1.14, 12, "white"), (4.0, 0.34, 80, "accent"), (5.97, 0.3, -24, "alt"), (7.95, 1.12, 48, "accent")]:
         clip(x, up, 0.17, t, m)
 
     def cup(x, up, r):
@@ -275,13 +275,13 @@ def tabletop():
         s.mesh("coffee", verts, [(0, 1 + (j + 1) % m, 1 + j) for j in range(m)], coffee)
         s.tube([(x + r * 0.95, -0.1, up + r * 0.1), (x + r * 1.5, -0.1, up + r * 0.3), (x + r * 1.72, -0.2, up + r * 0.36), (x + r * 1.5, -0.28, up + r * 0.3), (x + r * 0.95, -0.27, up + r * 0.1)], r * 0.11, glaze)
 
-    cup(2.22, 1.5, 0.17)
-    cup(5.5, 1.44, 0.17)
+    cup(2.0, 0.98, 0.16)
+    cup(6.0, 0.94, 0.16)
 
     # Shade of a branch outside the picture.
     dark = s.paint("ink")
     g = np.random.default_rng(11)
-    for x0, up0, lean in [(-0.6, 2.9, -34), (2.6, 3.1, -46), (5.4, 3.0, -38), (7.6, 3.1, -50)]:
+    for x0, up0, lean in [(-0.6, 2.62, -34), (2.6, 2.8, -46), (5.4, 2.7, -38), (7.6, 2.8, -50)]:
         for i in range(15):
             t = i / 14
             px = x0 - 1.15 + 1.5 * t * math.cos(math.radians(lean)) + 0.05 * g.normal()
@@ -292,7 +292,7 @@ def tabletop():
                 ob["unseen"] = True
     # A sprig of real leaves on the table.
     green = s.paint({"alt": 0.75, "ink": 0.1, "white": 0.1}, 0.45, 0.4)
-    for x0, up0, turn0, sign in [(3.12, 0.1, 62, 1), (7.0, 0.08, 118, -1), (0.06, 0.2, 80, 1)]:
+    for x0, up0, turn0, sign in [(3.0, 0.14, 70, 1), (6.98, 0.1, 108, -1), (0.02, 0.24, 80, 1)]:
         for i in range(6):
             t = i / 6
             a = math.radians(turn0 + sign * 26 * t)
@@ -323,23 +323,23 @@ def nocturne():
     def bar(x, up0, up1, mix, g, y=1.6, thick=0.012):
         s.drum(x, y, v.z(up0, y), thick, up1 - up0, light(mix, g), 0)
 
-    ring(0.5, 1.06, 0.47, hot, 7)
+    ring(0.5, 0.86, 0.45, hot, 7)
     for i in range(7):
-        bar(1.14 + i * 0.12, 0.5, 0.95 + 0.62 * math.sin(0.5 + i * 0.42), warm if i % 2 else cool, 6)
-    ring(2.36, 1.12, 0.5, cool, 6, 1.9)
-    ring(2.36, 1.12, 0.35, hot, 6, 1.3)
+        bar(1.14 + i * 0.12, 0.42, 0.72 + 0.56 * math.sin(0.5 + i * 0.42), warm if i % 2 else cool, 6)
+    ring(2.4, 0.88, 0.45, cool, 6, 1.9)
+    ring(2.4, 0.88, 0.31, hot, 6, 1.3)
     t = np.linspace(0, math.pi, 40)
     for r, mix, y in ((0.62, warm, 2.1), (0.5, cool, 1.7), (0.38, hot, 1.3)):
         foot = v.z(0.27 + y * math.sin(v.p), y)
-        s.tube([(3.55 - r, y, foot)] * 2 + [(3.55 - r * math.cos(a), y, foot + 0.62 + r * math.sin(a)) for a in t] + [(3.55 + r, y, foot)] * 2, 0.014, light(mix, 6))
-    ring(4.62, 1.18, 0.4, hot, 7, 1.6)
-    for i, (h, mix) in enumerate([(1.62, warm), (1.36, cool), (1.12, hot)]):
-        bar(5.1 + i * 0.14, 0.5, h, mix, 6)
-    ring(6.06, 1.08, 0.5, cool, 6, 1.9)
-    ring(6.4, 1.2, 0.3, hot, 7, 1.3)
+        s.tube([(3.55 - r, y, foot)] * 2 + [(3.55 - r * math.cos(a), y, foot + 0.42 + r * math.sin(a)) for a in t] + [(3.55 + r, y, foot)] * 2, 0.014, light(mix, 6))
+    ring(4.6, 0.92, 0.38, hot, 7, 1.6)
+    for i, (h, mix) in enumerate([(1.3, warm), (1.1, cool), (0.9, hot)]):
+        bar(5.1 + i * 0.14, 0.42, h, mix, 6)
+    ring(6.02, 0.86, 0.44, cool, 6, 1.9)
+    ring(6.36, 0.98, 0.28, hot, 7, 1.3)
     for r, mix, y in ((0.56, cool, 1.9), (0.4, hot, 1.4)):
         foot = v.z(0.27 + y * math.sin(v.p), y)
-        s.tube([(7.45 - r, y, foot)] * 2 + [(7.45 - r * math.cos(a), y, foot + 0.7 + r * math.sin(a)) for a in t] + [(7.45 + r, y, foot)] * 2, 0.014, light(mix, 6))
+        s.tube([(7.45 - r, y, foot)] * 2 + [(7.45 - r * math.cos(a), y, foot + 0.5 + r * math.sin(a)) for a in t] + [(7.45 + r, y, foot)] * 2, 0.014, light(mix, 6))
     for x in (0.5, 2.5, 4.5, 6.5):
         s.lamp((x, -2.5, v.z(3.4, -2.5)), (x, 1, zf), (1.2, 0.5), 9)
     return v
@@ -363,8 +363,8 @@ def balloons():
     y1 = 0.9
     z = lambda up, y=y1: v.z(up, y)
     # Behind.
-    s.tube([(-0.6, 1.1, z(0.6)), (0.1, 1.1, z(1.35)), (0.75, 1.0, z(1.25)), (0.9, 0.9, z(0.55)), (1.5, 0.9, z(0.3)), (2.05, 1.0, z(0.9)), (2.4, 1.1, z(1.42)), (3.0, 1.1, z(1.1)), (3.1, 1.0, z(0.5)), (3.7, 1.0, z(0.25)), (4.3, 1.0, z(0.75)), (4.6, 1.1, z(1.38)), (5.3, 1.1, z(1.3)), (5.55, 1.0, z(0.62)), (6.1, 1.0, z(0.3)), (6.75, 1.0, z(0.8)), (7.1, 1.1, z(1.36)), (7.8, 1.1, z(1.1)), (8.6, 1.1, z(0.6))], 0.155, a)
-    s.tube([(-0.6, 1.5, z(1.2)), (0.3, 1.5, z(0.5)), (1.2, 1.5, z(0.95)), (1.7, 1.5, z(1.3)), (2.6, 1.5, z(0.55)), (3.6, 1.5, z(1.2)), (4.2, 1.5, z(1.1)), (5.0, 1.5, z(0.45)), (5.9, 1.5, z(1.1)), (6.6, 1.5, z(1.25)), (7.4, 1.5, z(0.5)), (8.6, 1.5, z(1.1))], 0.12, b)
+    s.tube([(-0.6, 1.1, z(0.6)), (0.1, 1.1, z(1.16)), (0.75, 1.0, z(1.08)), (0.9, 0.9, z(0.55)), (1.5, 0.9, z(0.3)), (2.05, 1.0, z(0.9)), (2.4, 1.1, z(1.2)), (3.0, 1.1, z(1.1)), (3.1, 1.0, z(0.5)), (3.7, 1.0, z(0.25)), (4.3, 1.0, z(0.75)), (4.6, 1.1, z(1.18)), (5.3, 1.1, z(1.12)), (5.55, 1.0, z(0.62)), (6.1, 1.0, z(0.3)), (6.75, 1.0, z(0.8)), (7.1, 1.1, z(1.16)), (7.8, 1.1, z(1.1)), (8.6, 1.1, z(0.6))], 0.155, a)
+    s.tube([(-0.6, 1.5, z(1.2)), (0.3, 1.5, z(0.5)), (1.2, 1.5, z(0.95)), (1.7, 1.5, z(1.12)), (2.6, 1.5, z(0.55)), (3.6, 1.5, z(1.2)), (4.2, 1.5, z(1.1)), (5.0, 1.5, z(0.45)), (5.9, 1.5, z(1.1)), (6.6, 1.5, z(1.08)), (7.4, 1.5, z(0.5)), (8.6, 1.5, z(1.1))], 0.12, b)
     for x, up, r, m, y in [(1.18, 1.18, 0.15, c, 0.7), (3.45, 0.95, 0.12, c, 0.6), (5.0, 0.95, 0.1, b, 0.5), (6.45, 1.12, 0.15, c, 0.7), (2.75, 0.62, 0.09, a, 0.4), (7.62, 0.66, 0.1, c, 0.4)]:
         s.ball(x, y, z(up, y), r, m)
     # In front, over the feet and the edges.
@@ -422,18 +422,18 @@ def lake():
     s.sun(-58, 24, 3.2, 2)
     n = s.Noise(12)
     # The water ends where it is seen this high.
-    edge = 0.86
+    edge = 0.72
     zw = v.z(0.5, 0)
     reach = (edge - 0.5) / math.sin(v.p)
     # A mirror shows what stands behind the water only where that is as high as it looks, so all of it is close.
     far = reach + 3.2
-    v.wall(far, more=6.0, mat=s.fade({"accent": 0.5, "white": 0.5}, {"ground": 1.0}, v.z(0.95, far), v.z(1.75, far)))
-    s.slab(circle(0, 0, 0.36), 0.01, s.fade({"accent": 0.8, "white": 0.2}, {"accent": 1.0}, v.z(1.0, far), v.z(1.6, far), 1.08), (5.42, far - 0.1, v.z(1.36, far)))
+    v.wall(far, more=6.0, mat=s.fade({"accent": 0.5, "white": 0.5}, {"ground": 1.0}, v.z(0.8, far), v.z(1.5, far)))
+    s.slab(circle(0, 0, 0.3), 0.01, s.fade({"accent": 0.8, "white": 0.2}, {"accent": 1.0}, v.z(0.85, far), v.z(1.35, far), 1.08), (5.0, far - 0.1, v.z(1.1, far)))
     water = s.paint({"ground": 0.55, "alt": 0.35}, 0.045, 1.0, bump=(1.3, 0.12, 2), coat=0.6)
     s.mesh("water", [(-3, -12, zw), (W + 3, -12, zw), (W + 3, reach + 0.3, zw), (-3, reach + 0.3, zw)], [(0, 1, 2, 3)], water, False)
 
     # Hills, each row paler than the one before it.
-    for y0, y1, tall, f, seed, mix in [(reach + 1.9, reach + 2.8, 0.5, 0.42, 3, {"alt": 0.3, "ground": 0.45, "white": 0.25}), (reach + 0.9, reach + 1.8, 0.4, 0.5, 9, {"alt": 0.62, "ground": 0.38}), (reach - 0.1, reach + 0.8, 0.26, 0.62, 17, {"alt": 0.95, "ink": 0.05})]:
+    for y0, y1, tall, f, seed, mix in [(reach + 1.9, reach + 2.8, 0.42, 0.42, 3, {"alt": 0.3, "ground": 0.45, "white": 0.25}), (reach + 0.9, reach + 1.8, 0.34, 0.5, 9, {"alt": 0.62, "ground": 0.38}), (reach - 0.1, reach + 0.8, 0.26, 0.62, 17, {"alt": 0.95, "ink": 0.05})]:
         k = s.Noise(seed)
 
         def z(x, y, y0=y0, y1=y1, tall=tall, f=f, k=k):
