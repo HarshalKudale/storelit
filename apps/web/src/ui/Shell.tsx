@@ -1,6 +1,7 @@
 /** Around every page of a project: its areas on the left, the way here above, and what can be done with what is open. */
 import type { Asset } from '@storelit/schema'
 import { type HTMLAttributes, type ReactNode, useEffect, useRef } from 'react'
+import { isWeb } from '../edition'
 import { useStore } from '../store'
 import { ErrorBar } from './ErrorBar'
 import { ExportsNow, ExportsTell } from './ExportsNow'
@@ -16,6 +17,10 @@ export const AREAS: Record<Area, string> = {
   cinematics: 'Cinematics',
   exports: 'Exports',
 }
+/** What there is to choose from. The web version makes no mockups and films. */
+export const AREAS_HERE = (Object.keys(AREAS) as Area[]).filter(
+  (a) => !isWeb || !(a === 'mockups' || a === 'cinematics'),
+)
 export const areaPath = (projectId: string, area: string) => `#/p/${projectId}/${area}`
 
 /** A step on the way to what is open. The last one is where you are and has no address. */
@@ -87,7 +92,7 @@ export function Shell({
           </span>
         </a>
         <nav aria-label="Sections">
-          {(Object.keys(AREAS) as Area[]).map((id) => (
+          {AREAS_HERE.map((id) => (
             <a key={id} href={areaPath(product.id, id)} aria-current={id === area ? 'page' : undefined}>
               <Icon name={id} />
               <span>{AREAS[id]}</span>
