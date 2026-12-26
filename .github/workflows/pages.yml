@@ -1,12 +1,14 @@
 name: web version
-# Puts the web version of a release at https://storelit.github.io/storelit/. Only by hand, once the release has been looked
-# at: gh workflow run pages.yml -f tag=v1.2.3
-# It is run from main, since by default Pages takes nothing from a tag. Browser tests are for one's own computer, as in ci.yml.
+# Puts the web version at https://storelit.github.io/storelit/. Only by hand, once it has been looked at:
+# gh workflow run pages.yml                   as it is on main
+# gh workflow run pages.yml -f from=v1.2.3    as it was in a release
+# Browser tests are for one's own computer, as in ci.yml.
 on:
   workflow_dispatch:
     inputs:
-      tag:
-        description: The release to publish, such as v1.2.3
+      from:
+        description: main, or a release such as v1.2.3
+        default: main
         required: true
 permissions:
   contents: read
@@ -18,7 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: refs/tags/${{ inputs.tag }}
+          ref: ${{ inputs.from }}
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:

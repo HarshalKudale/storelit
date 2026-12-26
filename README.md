@@ -122,9 +122,9 @@ A release is that file on GitHub, under the tag `v<version>`. The version is in 
 test keeps them equal. Publish the release first and push to `main` after it: `npx skills` reads `main`, and the skill
 there asks for the release it names. How to add kits, templates, scenes, films and fonts: [docs/extending.md](docs/extending.md).
 
-The web version is the same code: `vite build --mode web` takes `x.web.ts` where there is one beside `x.ts`. After a release,
-`gh workflow run pages.yml -f tag=v<version>` puts it on GitHub Pages, which has to be switched on once in the settings of the
-repository (Pages, source "GitHub Actions"). Projects belong to the address, so another address starts with none.
+The web version is the same code: `vite build --mode web` takes `x.web.ts` where there is one beside `x.ts`. A push does not publish
+it. `gh workflow run pages.yml` does, from `main`, or with `-f from=v<version>` from a release. Projects belong to the address, so
+another address starts with none.
 
 ```sh
 pnpm check                       # lint, types, unit tests, build, browser tests
