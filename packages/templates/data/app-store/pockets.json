@@ -54,17 +54,6 @@
       }
      },
      {
-      "id": "pocket",
-      "type": "shape",
-      "x": 0.045,
-      "y": 0.7929,
-      "w": 0.91,
-      "h": 0.2071,
-      "shape": "rect",
-      "color": "ground",
-      "radius": 0.055
-     },
-     {
       "id": "piece",
       "type": "art",
       "x": 0,
@@ -73,6 +62,17 @@
       "art": "piece.1",
       "on": "screen",
       "shadow": true
+     },
+     {
+      "id": "pocket",
+      "type": "shape",
+      "x": 0,
+      "y": 0.7929,
+      "w": 1,
+      "h": 0.2071,
+      "shape": "rect",
+      "color": "ground",
+      "radius": 0.055
      },
      {
       "id": "tile3",
@@ -128,6 +128,7 @@
       "color": "ink",
       "weight": 700,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -190,17 +191,6 @@
       }
      },
      {
-      "id": "pocket",
-      "type": "shape",
-      "x": 0.045,
-      "y": 0.7929,
-      "w": 0.91,
-      "h": 0.2071,
-      "shape": "rect",
-      "color": "ground",
-      "radius": 0.055
-     },
-     {
       "id": "piece",
       "type": "art",
       "x": 0,
@@ -209,6 +199,17 @@
       "art": "piece.2",
       "on": "screen",
       "shadow": true
+     },
+     {
+      "id": "pocket",
+      "type": "shape",
+      "x": 0,
+      "y": 0.7929,
+      "w": 1,
+      "h": 0.2071,
+      "shape": "rect",
+      "color": "ground",
+      "radius": 0.055
      },
      {
       "id": "tile3",
@@ -261,6 +262,7 @@
       "color": "ink",
       "weight": 700,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -323,17 +325,6 @@
       }
      },
      {
-      "id": "pocket",
-      "type": "shape",
-      "x": 0.045,
-      "y": 0.7929,
-      "w": 0.91,
-      "h": 0.2071,
-      "shape": "rect",
-      "color": "ground",
-      "radius": 0.055
-     },
-     {
       "id": "piece",
       "type": "art",
       "x": 0,
@@ -342,6 +333,17 @@
       "art": "piece.3",
       "on": "screen",
       "shadow": true
+     },
+     {
+      "id": "pocket",
+      "type": "shape",
+      "x": 0,
+      "y": 0.7929,
+      "w": 1,
+      "h": 0.2071,
+      "shape": "rect",
+      "color": "ground",
+      "radius": 0.055
      },
      {
       "id": "tile3",
@@ -397,6 +399,7 @@
       "color": "ink",
       "weight": 700,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -459,17 +462,6 @@
       }
      },
      {
-      "id": "pocket",
-      "type": "shape",
-      "x": 0.045,
-      "y": 0.7929,
-      "w": 0.91,
-      "h": 0.2071,
-      "shape": "rect",
-      "color": "ground",
-      "radius": 0.055
-     },
-     {
       "id": "piece",
       "type": "art",
       "x": 0,
@@ -478,6 +470,17 @@
       "art": "piece.4",
       "on": "screen",
       "shadow": true
+     },
+     {
+      "id": "pocket",
+      "type": "shape",
+      "x": 0,
+      "y": 0.7929,
+      "w": 1,
+      "h": 0.2071,
+      "shape": "rect",
+      "color": "ground",
+      "radius": 0.055
      },
      {
       "id": "tile3",
@@ -530,6 +533,7 @@
       "color": "ink",
       "weight": 700,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -592,17 +596,6 @@
       }
      },
      {
-      "id": "pocket",
-      "type": "shape",
-      "x": 0.045,
-      "y": 0.7929,
-      "w": 0.91,
-      "h": 0.2071,
-      "shape": "rect",
-      "color": "ground",
-      "radius": 0.055
-     },
-     {
       "id": "piece",
       "type": "art",
       "x": 0,
@@ -611,6 +604,17 @@
       "art": "piece.5",
       "on": "screen",
       "shadow": true
+     },
+     {
+      "id": "pocket",
+      "type": "shape",
+      "x": 0,
+      "y": 0.7929,
+      "w": 1,
+      "h": 0.2071,
+      "shape": "rect",
+      "color": "ground",
+      "radius": 0.055
      },
      {
       "id": "tile3",
@@ -666,6 +670,7 @@
       "color": "ink",
       "weight": 700,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -728,17 +733,6 @@
       }
      },
      {
-      "id": "pocket",
-      "type": "shape",
-      "x": 0.045,
-      "y": 0.7929,
-      "w": 0.91,
-      "h": 0.2071,
-      "shape": "rect",
-      "color": "ground",
-      "radius": 0.055
-     },
-     {
       "id": "piece",
       "type": "art",
       "x": 0,
@@ -747,6 +741,17 @@
       "art": "piece.6",
       "on": "screen",
       "shadow": true
+     },
+     {
+      "id": "pocket",
+      "type": "shape",
+      "x": 0,
+      "y": 0.7929,
+      "w": 1,
+      "h": 0.2071,
+      "shape": "rect",
+      "color": "ground",
+      "radius": 0.055
      },
      {
       "id": "tile3",
@@ -799,6 +804,7 @@
       "color": "ink",
       "weight": 700,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -861,17 +867,6 @@
       }
      },
      {
-      "id": "pocket",
-      "type": "shape",
-      "x": 0.045,
-      "y": 0.7929,
-      "w": 0.91,
-      "h": 0.2071,
-      "shape": "rect",
-      "color": "ground",
-      "radius": 0.055
-     },
-     {
       "id": "piece",
       "type": "art",
       "x": 0,
@@ -880,6 +875,17 @@
       "art": "piece.7",
       "on": "screen",
       "shadow": true
+     },
+     {
+      "id": "pocket",
+      "type": "shape",
+      "x": 0,
+      "y": 0.7929,
+      "w": 1,
+      "h": 0.2071,
+      "shape": "rect",
+      "color": "ground",
+      "radius": 0.055
      },
      {
       "id": "tile3",
@@ -935,6 +941,7 @@
       "color": "ink",
       "weight": 700,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -962,16 +969,16 @@
      {
       "id": "star",
       "type": "thing",
-      "x": 0.02,
-      "y": 0.6272,
-      "w": 0.22,
+      "x": 0.055,
+      "y": 0.0575,
+      "w": 0.21,
       "thing": "star"
      },
      {
       "id": "heart",
       "type": "thing",
-      "x": 0.78,
-      "y": 0.7238,
+      "x": 0.74,
+      "y": 0.0893,
       "w": 0.2,
       "thing": "heart"
      },
@@ -1074,17 +1081,6 @@
       }
      },
      {
-      "id": "pocket",
-      "type": "shape",
-      "x": 0.045,
-      "y": 0.793,
-      "w": 0.91,
-      "h": 0.207,
-      "shape": "rect",
-      "color": "ground",
-      "radius": 0.055
-     },
-     {
       "id": "piece",
       "type": "art",
       "x": 0,
@@ -1093,6 +1089,17 @@
       "art": "piece.1",
       "on": "screen",
       "shadow": true
+     },
+     {
+      "id": "pocket",
+      "type": "shape",
+      "x": 0,
+      "y": 0.793,
+      "w": 1,
+      "h": 0.207,
+      "shape": "rect",
+      "color": "ground",
+      "radius": 0.055
      },
      {
       "id": "tile3",
@@ -1148,6 +1155,7 @@
       "color": "ink",
       "weight": 700,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -1210,17 +1218,6 @@
       }
      },
      {
-      "id": "pocket",
-      "type": "shape",
-      "x": 0.045,
-      "y": 0.793,
-      "w": 0.91,
-      "h": 0.207,
-      "shape": "rect",
-      "color": "ground",
-      "radius": 0.055
-     },
-     {
       "id": "piece",
       "type": "art",
       "x": 0,
@@ -1229,6 +1226,17 @@
       "art": "piece.2",
       "on": "screen",
       "shadow": true
+     },
+     {
+      "id": "pocket",
+      "type": "shape",
+      "x": 0,
+      "y": 0.793,
+      "w": 1,
+      "h": 0.207,
+      "shape": "rect",
+      "color": "ground",
+      "radius": 0.055
      },
      {
       "id": "tile3",
@@ -1281,6 +1289,7 @@
       "color": "ink",
       "weight": 700,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -1343,17 +1352,6 @@
       }
      },
      {
-      "id": "pocket",
-      "type": "shape",
-      "x": 0.045,
-      "y": 0.793,
-      "w": 0.91,
-      "h": 0.207,
-      "shape": "rect",
-      "color": "ground",
-      "radius": 0.055
-     },
-     {
       "id": "piece",
       "type": "art",
       "x": 0,
@@ -1362,6 +1360,17 @@
       "art": "piece.3",
       "on": "screen",
       "shadow": true
+     },
+     {
+      "id": "pocket",
+      "type": "shape",
+      "x": 0,
+      "y": 0.793,
+      "w": 1,
+      "h": 0.207,
+      "shape": "rect",
+      "color": "ground",
+      "radius": 0.055
      },
      {
       "id": "tile3",
@@ -1417,6 +1426,7 @@
       "color": "ink",
       "weight": 700,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -1479,17 +1489,6 @@
       }
      },
      {
-      "id": "pocket",
-      "type": "shape",
-      "x": 0.045,
-      "y": 0.793,
-      "w": 0.91,
-      "h": 0.207,
-      "shape": "rect",
-      "color": "ground",
-      "radius": 0.055
-     },
-     {
       "id": "piece",
       "type": "art",
       "x": 0,
@@ -1498,6 +1497,17 @@
       "art": "piece.4",
       "on": "screen",
       "shadow": true
+     },
+     {
+      "id": "pocket",
+      "type": "shape",
+      "x": 0,
+      "y": 0.793,
+      "w": 1,
+      "h": 0.207,
+      "shape": "rect",
+      "color": "ground",
+      "radius": 0.055
      },
      {
       "id": "tile3",
@@ -1550,6 +1560,7 @@
       "color": "ink",
       "weight": 700,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -1612,17 +1623,6 @@
       }
      },
      {
-      "id": "pocket",
-      "type": "shape",
-      "x": 0.045,
-      "y": 0.793,
-      "w": 0.91,
-      "h": 0.207,
-      "shape": "rect",
-      "color": "ground",
-      "radius": 0.055
-     },
-     {
       "id": "piece",
       "type": "art",
       "x": 0,
@@ -1631,6 +1631,17 @@
       "art": "piece.5",
       "on": "screen",
       "shadow": true
+     },
+     {
+      "id": "pocket",
+      "type": "shape",
+      "x": 0,
+      "y": 0.793,
+      "w": 1,
+      "h": 0.207,
+      "shape": "rect",
+      "color": "ground",
+      "radius": 0.055
      },
      {
       "id": "tile3",
@@ -1686,6 +1697,7 @@
       "color": "ink",
       "weight": 700,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -1748,17 +1760,6 @@
       }
      },
      {
-      "id": "pocket",
-      "type": "shape",
-      "x": 0.045,
-      "y": 0.793,
-      "w": 0.91,
-      "h": 0.207,
-      "shape": "rect",
-      "color": "ground",
-      "radius": 0.055
-     },
-     {
       "id": "piece",
       "type": "art",
       "x": 0,
@@ -1767,6 +1768,17 @@
       "art": "piece.6",
       "on": "screen",
       "shadow": true
+     },
+     {
+      "id": "pocket",
+      "type": "shape",
+      "x": 0,
+      "y": 0.793,
+      "w": 1,
+      "h": 0.207,
+      "shape": "rect",
+      "color": "ground",
+      "radius": 0.055
      },
      {
       "id": "tile3",
@@ -1819,6 +1831,7 @@
       "color": "ink",
       "weight": 700,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -1881,17 +1894,6 @@
       }
      },
      {
-      "id": "pocket",
-      "type": "shape",
-      "x": 0.045,
-      "y": 0.793,
-      "w": 0.91,
-      "h": 0.207,
-      "shape": "rect",
-      "color": "ground",
-      "radius": 0.055
-     },
-     {
       "id": "piece",
       "type": "art",
       "x": 0,
@@ -1900,6 +1902,17 @@
       "art": "piece.7",
       "on": "screen",
       "shadow": true
+     },
+     {
+      "id": "pocket",
+      "type": "shape",
+      "x": 0,
+      "y": 0.793,
+      "w": 1,
+      "h": 0.207,
+      "shape": "rect",
+      "color": "ground",
+      "radius": 0.055
      },
      {
       "id": "tile3",
@@ -1955,6 +1968,7 @@
       "color": "ink",
       "weight": 700,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -1982,16 +1996,16 @@
      {
       "id": "star",
       "type": "thing",
-      "x": 0.02,
-      "y": 0.6274,
-      "w": 0.22,
+      "x": 0.055,
+      "y": 0.0575,
+      "w": 0.21,
       "thing": "star"
      },
      {
       "id": "heart",
       "type": "thing",
-      "x": 0.78,
-      "y": 0.724,
+      "x": 0.74,
+      "y": 0.0892,
       "w": 0.2,
       "thing": "heart"
      },
@@ -2094,17 +2108,6 @@
       }
      },
      {
-      "id": "pocket",
-      "type": "shape",
-      "x": 0.045,
-      "y": 0.7375,
-      "w": 0.91,
-      "h": 0.2625,
-      "shape": "rect",
-      "color": "ground",
-      "radius": 0.055
-     },
-     {
       "id": "piece",
       "type": "art",
       "x": 0,
@@ -2113,6 +2116,17 @@
       "art": "piece.1",
       "on": "screen",
       "shadow": true
+     },
+     {
+      "id": "pocket",
+      "type": "shape",
+      "x": 0,
+      "y": 0.7375,
+      "w": 1,
+      "h": 0.2625,
+      "shape": "rect",
+      "color": "ground",
+      "radius": 0.055
      },
      {
       "id": "tile3",
@@ -2168,6 +2182,7 @@
       "color": "ink",
       "weight": 700,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -2216,17 +2231,6 @@
       }
      },
      {
-      "id": "pocket",
-      "type": "shape",
-      "x": 0.045,
-      "y": 0.7375,
-      "w": 0.91,
-      "h": 0.2625,
-      "shape": "rect",
-      "color": "ground",
-      "radius": 0.055
-     },
-     {
       "id": "piece",
       "type": "art",
       "x": 0,
@@ -2235,6 +2239,17 @@
       "art": "piece.2",
       "on": "screen",
       "shadow": true
+     },
+     {
+      "id": "pocket",
+      "type": "shape",
+      "x": 0,
+      "y": 0.7375,
+      "w": 1,
+      "h": 0.2625,
+      "shape": "rect",
+      "color": "ground",
+      "radius": 0.055
      },
      {
       "id": "tile3",
@@ -2287,6 +2302,7 @@
       "color": "ink",
       "weight": 700,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -2335,17 +2351,6 @@
       }
      },
      {
-      "id": "pocket",
-      "type": "shape",
-      "x": 0.045,
-      "y": 0.7375,
-      "w": 0.91,
-      "h": 0.2625,
-      "shape": "rect",
-      "color": "ground",
-      "radius": 0.055
-     },
-     {
       "id": "piece",
       "type": "art",
       "x": 0,
@@ -2354,6 +2359,17 @@
       "art": "piece.3",
       "on": "screen",
       "shadow": true
+     },
+     {
+      "id": "pocket",
+      "type": "shape",
+      "x": 0,
+      "y": 0.7375,
+      "w": 1,
+      "h": 0.2625,
+      "shape": "rect",
+      "color": "ground",
+      "radius": 0.055
      },
      {
       "id": "tile3",
@@ -2409,6 +2425,7 @@
       "color": "ink",
       "weight": 700,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -2457,17 +2474,6 @@
       }
      },
      {
-      "id": "pocket",
-      "type": "shape",
-      "x": 0.045,
-      "y": 0.7375,
-      "w": 0.91,
-      "h": 0.2625,
-      "shape": "rect",
-      "color": "ground",
-      "radius": 0.055
-     },
-     {
       "id": "piece",
       "type": "art",
       "x": 0,
@@ -2476,6 +2482,17 @@
       "art": "piece.4",
       "on": "screen",
       "shadow": true
+     },
+     {
+      "id": "pocket",
+      "type": "shape",
+      "x": 0,
+      "y": 0.7375,
+      "w": 1,
+      "h": 0.2625,
+      "shape": "rect",
+      "color": "ground",
+      "radius": 0.055
      },
      {
       "id": "tile3",
@@ -2528,6 +2545,7 @@
       "color": "ink",
       "weight": 700,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -2576,17 +2594,6 @@
       }
      },
      {
-      "id": "pocket",
-      "type": "shape",
-      "x": 0.045,
-      "y": 0.7375,
-      "w": 0.91,
-      "h": 0.2625,
-      "shape": "rect",
-      "color": "ground",
-      "radius": 0.055
-     },
-     {
       "id": "piece",
       "type": "art",
       "x": 0,
@@ -2595,6 +2602,17 @@
       "art": "piece.5",
       "on": "screen",
       "shadow": true
+     },
+     {
+      "id": "pocket",
+      "type": "shape",
+      "x": 0,
+      "y": 0.7375,
+      "w": 1,
+      "h": 0.2625,
+      "shape": "rect",
+      "color": "ground",
+      "radius": 0.055
      },
      {
       "id": "tile3",
@@ -2650,6 +2668,7 @@
       "color": "ink",
       "weight": 700,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -2663,17 +2682,17 @@
      {
       "id": "lock",
       "type": "thing",
-      "x": -0.5,
-      "y": 0.625,
-      "w": 1,
+      "x": 0.055,
+      "y": 0.042,
+      "w": 0.21,
       "thing": "lock"
      },
      {
       "id": "pin",
       "type": "thing",
-      "x": -0.5,
-      "y": 0.625,
-      "w": 1,
+      "x": 0.735,
+      "y": 0.0756,
+      "w": 0.21,
       "thing": "pin"
      },
      {
@@ -2775,17 +2794,6 @@
       }
      },
      {
-      "id": "pocket",
-      "type": "shape",
-      "x": 0.045,
-      "y": 0.7594,
-      "w": 0.91,
-      "h": 0.2406,
-      "shape": "rect",
-      "color": "ground",
-      "radius": 0.055
-     },
-     {
       "id": "piece",
       "type": "art",
       "x": 0,
@@ -2794,6 +2802,17 @@
       "art": "piece.1",
       "on": "screen",
       "shadow": true
+     },
+     {
+      "id": "pocket",
+      "type": "shape",
+      "x": 0,
+      "y": 0.7594,
+      "w": 1,
+      "h": 0.2406,
+      "shape": "rect",
+      "color": "ground",
+      "radius": 0.055
      },
      {
       "id": "tile3",
@@ -2849,6 +2868,7 @@
       "color": "ink",
       "weight": 700,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -2897,17 +2917,6 @@
       }
      },
      {
-      "id": "pocket",
-      "type": "shape",
-      "x": 0.045,
-      "y": 0.7594,
-      "w": 0.91,
-      "h": 0.2406,
-      "shape": "rect",
-      "color": "ground",
-      "radius": 0.055
-     },
-     {
       "id": "piece",
       "type": "art",
       "x": 0,
@@ -2916,6 +2925,17 @@
       "art": "piece.2",
       "on": "screen",
       "shadow": true
+     },
+     {
+      "id": "pocket",
+      "type": "shape",
+      "x": 0,
+      "y": 0.7594,
+      "w": 1,
+      "h": 0.2406,
+      "shape": "rect",
+      "color": "ground",
+      "radius": 0.055
      },
      {
       "id": "tile3",
@@ -2968,6 +2988,7 @@
       "color": "ink",
       "weight": 700,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -3016,17 +3037,6 @@
       }
      },
      {
-      "id": "pocket",
-      "type": "shape",
-      "x": 0.045,
-      "y": 0.7594,
-      "w": 0.91,
-      "h": 0.2406,
-      "shape": "rect",
-      "color": "ground",
-      "radius": 0.055
-     },
-     {
       "id": "piece",
       "type": "art",
       "x": 0,
@@ -3035,6 +3045,17 @@
       "art": "piece.3",
       "on": "screen",
       "shadow": true
+     },
+     {
+      "id": "pocket",
+      "type": "shape",
+      "x": 0,
+      "y": 0.7594,
+      "w": 1,
+      "h": 0.2406,
+      "shape": "rect",
+      "color": "ground",
+      "radius": 0.055
      },
      {
       "id": "tile3",
@@ -3090,6 +3111,7 @@
       "color": "ink",
       "weight": 700,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -3138,17 +3160,6 @@
       }
      },
      {
-      "id": "pocket",
-      "type": "shape",
-      "x": 0.045,
-      "y": 0.7594,
-      "w": 0.91,
-      "h": 0.2406,
-      "shape": "rect",
-      "color": "ground",
-      "radius": 0.055
-     },
-     {
       "id": "piece",
       "type": "art",
       "x": 0,
@@ -3157,6 +3168,17 @@
       "art": "piece.4",
       "on": "screen",
       "shadow": true
+     },
+     {
+      "id": "pocket",
+      "type": "shape",
+      "x": 0,
+      "y": 0.7594,
+      "w": 1,
+      "h": 0.2406,
+      "shape": "rect",
+      "color": "ground",
+      "radius": 0.055
      },
      {
       "id": "tile3",
@@ -3209,6 +3231,7 @@
       "color": "ink",
       "weight": 700,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -3222,17 +3245,17 @@
      {
       "id": "magnifier",
       "type": "thing",
-      "x": -0.5,
-      "y": 0.6563,
-      "w": 1,
+      "x": 0.055,
+      "y": 0.0385,
+      "w": 0.21,
       "thing": "magnifier"
      },
      {
       "id": "heart",
       "type": "thing",
-      "x": -0.5,
-      "y": 0.6563,
-      "w": 1,
+      "x": 0.735,
+      "y": 0.0693,
+      "w": 0.21,
       "thing": "heart"
      },
      {
@@ -3398,6 +3421,7 @@
       "color": "ink",
       "weight": 700,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -3521,6 +3545,7 @@
       "color": "ink",
       "weight": 700,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -3647,6 +3672,7 @@
       "color": "ink",
       "weight": 700,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -3770,6 +3796,7 @@
       "color": "ink",
       "weight": 700,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -3896,6 +3923,7 @@
       "color": "ink",
       "weight": 700,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"

@@ -34,6 +34,8 @@ export interface World {
   leading?: number
   /** Makes headlines larger or smaller than usual. */
   type?: number
+  /** Lines a headline may have. Two when absent. */
+  lines?: number
   align?: 'left' | 'center'
   mark: NonNullable<Of<'text'>['mark']>
   tall: Tall[]
@@ -68,7 +70,7 @@ export const WORLDS: World[] = [
     props: [
       [P('ball', 0.14, 0.3, 0.2), P('pebbles', 0.88, 0.2, 0.24, { near: true })],
       [],
-      [P('ring', 0.12, 0.42, 0.26), P('ball', 0.92, 1.0, 0.13)],
+      [P('ring', 0.13, 0.2, 0.26, { near: true }), P('ball', 0.92, 0.36, 0.15)],
       [P('pebbles', 0.13, 0.22, 0.26, { near: true })],
       [],
       [P('ball', 0.9, 0.18, 0.2, { near: true })],
@@ -258,7 +260,7 @@ export const WORLDS: World[] = [
     name: 'Morning Light',
     order: -22,
     set: 'window',
-    theme: { ground: '#f3e7da', ink: '#2c211a', accent: '#c4582b', alt: '#8f7460', font: 'newsreader' },
+    theme: { ground: '#ffe3cb', ink: '#33190f', accent: '#c4482b', alt: '#b98a63', font: 'newsreader' },
     weight: 500,
     leading: 1.02,
     type: 1.08,
@@ -294,8 +296,9 @@ export const WORLDS: World[] = [
     },
     weight: 900,
     upper: true,
-    leading: 0.92,
-    type: 1.75,
+    leading: 0.94,
+    type: 1.5,
+    lines: 3,
     align: 'left',
     mark: { as: 'box', color: 'ink' },
     tall: ['close', 'tilt', 'low', 'lift', 'tiny', 'pair', 'low', 'finale'],
@@ -303,11 +306,11 @@ export const WORLDS: World[] = [
     props: [
       [P('star', 0.14, 0.34, 0.34, { near: true, turn: -12 })],
       [P('ring', 0.12, 0.3, 0.32, { near: true })],
-      [P('bolt', 0.86, 0.52, 0.32, { near: true, turn: 10 })],
+      [P('bolt', 0.89, 0.62, 0.28, { near: true, turn: 10 })],
       [P('heart', 0.87, 0.98, 0.28, { near: true, turn: 12 })],
       [P('cube', 0.2, 0.5, 0.42), P('ball', 0.86, 0.3, 0.26)],
       [P('spring', 0.88, 0.26, 0.34, { near: true })],
-      [P('star', 0.14, 0.52, 0.3, { near: true, turn: -10 })],
+      [P('star', 0.86, 0.66, 0.28, { near: true, turn: 10 })],
       [P('heart', 0.14, 0.4, 0.3, { near: true, turn: -12 }), P('star', 0.87, 0.66, 0.26)],
     ],
     wideProps: [

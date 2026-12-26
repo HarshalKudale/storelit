@@ -62,6 +62,7 @@
       "color": "ink",
       "weight": 700,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -160,6 +161,7 @@
       "color": "ink",
       "weight": 700,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -258,6 +260,7 @@
       "color": "ink",
       "weight": 700,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -336,6 +339,7 @@
       "color": "ink",
       "weight": 700,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -416,6 +420,7 @@
       "color": "ink",
       "weight": 700,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -525,6 +530,7 @@
       "color": "ink",
       "weight": 700,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -589,6 +595,7 @@
       "color": "ink",
       "weight": 700,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -722,6 +729,7 @@
       "color": "ink",
       "weight": 700,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -820,6 +828,7 @@
       "color": "ink",
       "weight": 700,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -918,6 +927,7 @@
       "color": "ink",
       "weight": 700,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -996,6 +1006,7 @@
       "color": "ink",
       "weight": 700,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -1076,6 +1087,7 @@
       "color": "ink",
       "weight": 700,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -1185,6 +1197,7 @@
       "color": "ink",
       "weight": 700,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -1249,6 +1262,7 @@
       "color": "ink",
       "weight": 700,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -1382,6 +1396,7 @@
       "color": "ink",
       "weight": 700,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -1466,6 +1481,7 @@
       "color": "ink",
       "weight": 700,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -1550,6 +1566,7 @@
       "color": "ink",
       "weight": 700,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -1614,6 +1631,7 @@
       "color": "ink",
       "weight": 700,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -1680,6 +1698,7 @@
       "color": "ink",
       "weight": 700,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -1699,6 +1718,14 @@
       "h": 1,
       "set": "nocturne",
       "from": 5
+     },
+     {
+      "id": "star",
+      "type": "thing",
+      "x": 0.06,
+      "y": 0.0458,
+      "w": 0.2,
+      "thing": "star"
      },
      {
       "id": "screen",
@@ -1721,14 +1748,6 @@
        "strength": 0.5,
        "floor": false
       }
-     },
-     {
-      "id": "star",
-      "type": "thing",
-      "x": 0.81,
-      "y": 0.745,
-      "w": 0.2,
-      "thing": "star"
      },
      {
       "id": "logo",
@@ -1821,6 +1840,7 @@
       "color": "ink",
       "weight": 700,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -1905,6 +1925,7 @@
       "color": "ink",
       "weight": 700,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -1989,6 +2010,7 @@
       "color": "ink",
       "weight": 700,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -2053,6 +2075,7 @@
       "color": "ink",
       "weight": 700,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -2195,6 +2218,7 @@
       "color": "ink",
       "weight": 700,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -2270,6 +2294,7 @@
       "color": "ink",
       "weight": 700,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -2351,6 +2376,7 @@
       "color": "ink",
       "weight": 700,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -2432,6 +2458,7 @@
       "color": "ink",
       "weight": 700,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -2535,6 +2562,7 @@
       "color": "ink",
       "weight": 700,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"

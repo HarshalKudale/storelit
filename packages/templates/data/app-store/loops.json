@@ -87,6 +87,7 @@
       "color": "ink",
       "weight": 800,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "underline",
        "color": "accent"
@@ -193,6 +194,7 @@
       "color": "ink",
       "weight": 800,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "underline",
        "color": "accent"
@@ -273,6 +275,7 @@
       "color": "ink",
       "weight": 800,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "underline",
        "color": "accent"
@@ -371,6 +374,7 @@
       "color": "ink",
       "weight": 800,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "underline",
        "color": "accent"
@@ -468,6 +472,7 @@
       "color": "ink",
       "weight": 800,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "underline",
        "color": "accent"
@@ -563,6 +568,7 @@
       "color": "ink",
       "weight": 800,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "underline",
        "color": "accent"
@@ -646,6 +652,7 @@
       "color": "ink",
       "weight": 800,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "underline",
        "color": "accent"
@@ -683,17 +690,17 @@
      {
       "id": "star",
       "type": "thing",
-      "x": 0.01,
-      "y": 0.5904,
-      "w": 0.22,
+      "x": 0.055,
+      "y": 0.0575,
+      "w": 0.21,
       "thing": "star"
      },
      {
       "id": "heart",
       "type": "thing",
-      "x": 0.78,
-      "y": 0.6732,
-      "w": 0.22,
+      "x": 0.735,
+      "y": 0.087,
+      "w": 0.21,
       "thing": "heart"
      },
      {
@@ -846,6 +853,7 @@
       "color": "ink",
       "weight": 800,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "underline",
        "color": "accent"
@@ -952,6 +960,7 @@
       "color": "ink",
       "weight": 800,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "underline",
        "color": "accent"
@@ -1032,6 +1041,7 @@
       "color": "ink",
       "weight": 800,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "underline",
        "color": "accent"
@@ -1130,6 +1140,7 @@
       "color": "ink",
       "weight": 800,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "underline",
        "color": "accent"
@@ -1227,6 +1238,7 @@
       "color": "ink",
       "weight": 800,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "underline",
        "color": "accent"
@@ -1322,6 +1334,7 @@
       "color": "ink",
       "weight": 800,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "underline",
        "color": "accent"
@@ -1405,6 +1418,7 @@
       "color": "ink",
       "weight": 800,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "underline",
        "color": "accent"
@@ -1442,17 +1456,17 @@
      {
       "id": "star",
       "type": "thing",
-      "x": 0.01,
-      "y": 0.5906,
-      "w": 0.22,
+      "x": 0.055,
+      "y": 0.0575,
+      "w": 0.21,
       "thing": "star"
      },
      {
       "id": "heart",
       "type": "thing",
-      "x": 0.78,
-      "y": 0.6734,
-      "w": 0.22,
+      "x": 0.735,
+      "y": 0.0869,
+      "w": 0.21,
       "thing": "heart"
      },
      {
@@ -1605,6 +1619,7 @@
       "color": "ink",
       "weight": 800,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "underline",
        "color": "accent"
@@ -1697,6 +1712,7 @@
       "color": "ink",
       "weight": 800,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "underline",
        "color": "accent"
@@ -1763,6 +1779,7 @@
       "color": "ink",
       "weight": 800,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "underline",
        "color": "accent"
@@ -1847,6 +1864,7 @@
       "color": "ink",
       "weight": 800,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "underline",
        "color": "accent"
@@ -1930,6 +1948,7 @@
       "color": "ink",
       "weight": 800,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "underline",
        "color": "accent"
@@ -1949,6 +1968,14 @@
       "h": 1,
       "set": "balloons",
       "from": 5
+     },
+     {
+      "id": "ring",
+      "type": "thing",
+      "x": 0.055,
+      "y": 0.042,
+      "w": 0.21,
+      "thing": "ring"
      },
      {
       "id": "screen",
@@ -1982,14 +2009,6 @@
       "set": "balloons",
       "part": "front",
       "from": 5
-     },
-     {
-      "id": "ring",
-      "type": "thing",
-      "x": 0.77,
-      "y": 0.7225,
-      "w": 0.26,
-      "thing": "ring"
      },
      {
       "id": "logo",
@@ -2108,6 +2127,7 @@
       "color": "ink",
       "weight": 800,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "underline",
        "color": "accent"
@@ -2200,6 +2220,7 @@
       "color": "ink",
       "weight": 800,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "underline",
        "color": "accent"
@@ -2266,6 +2287,7 @@
       "color": "ink",
       "weight": 800,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "underline",
        "color": "accent"
@@ -2350,6 +2372,7 @@
       "color": "ink",
       "weight": 800,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "underline",
        "color": "accent"
@@ -2373,17 +2396,17 @@
      {
       "id": "cube",
       "type": "thing",
-      "x": 0.01,
-      "y": 0.5876,
-      "w": 0.28,
+      "x": 0.055,
+      "y": 0.0385,
+      "w": 0.21,
       "thing": "cube"
      },
      {
       "id": "star",
       "type": "thing",
-      "x": 0.74,
-      "y": 0.4914,
-      "w": 0.24,
+      "x": 0.735,
+      "y": 0.0693,
+      "w": 0.21,
       "thing": "star"
      },
      {
@@ -2538,6 +2561,7 @@
       "color": "ink",
       "weight": 800,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "underline",
        "color": "accent"
@@ -2583,16 +2607,6 @@
       }
      },
      {
-      "id": "piece",
-      "type": "art",
-      "x": 0.03,
-      "y": 0,
-      "w": 1.35,
-      "art": "piece.2",
-      "on": "screen",
-      "shadow": true
-     },
-     {
       "id": "before",
       "type": "set",
       "x": 0,
@@ -2603,6 +2617,16 @@
       "part": "front",
       "from": 1.4,
       "wide": 2.5
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": 0.03,
+      "y": 0,
+      "w": 1.35,
+      "art": "piece.2",
+      "on": "screen",
+      "shadow": true
      },
      {
       "id": "ring",
@@ -2625,6 +2649,7 @@
       "color": "ink",
       "weight": 800,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "underline",
        "color": "accent"
@@ -2706,6 +2731,7 @@
       "color": "ink",
       "weight": 800,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "underline",
        "color": "accent"
@@ -2773,16 +2799,6 @@
       }
      },
      {
-      "id": "piece",
-      "type": "art",
-      "x": -0.03,
-      "y": 0,
-      "w": 1.35,
-      "art": "piece.4",
-      "on": "screen",
-      "shadow": true
-     },
-     {
       "id": "before",
       "type": "set",
       "x": 0,
@@ -2793,6 +2809,16 @@
       "part": "front",
       "from": 4.2,
       "wide": 2.5
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": -0.03,
+      "y": 0,
+      "w": 1.35,
+      "art": "piece.4",
+      "on": "screen",
+      "shadow": true
      },
      {
       "id": "head",
@@ -2807,6 +2833,7 @@
       "color": "ink",
       "weight": 800,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "underline",
        "color": "accent"
@@ -2918,6 +2945,7 @@
       "color": "ink",
       "weight": 800,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "underline",
        "color": "accent"

@@ -5,7 +5,7 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import type { Artifact, StoreKit } from '../packages/kits/src/schema.ts'
 import { SCENERY, type Scenery } from '../packages/templates/src/scenery.ts'
-import type { Layer, Scene } from '../packages/templates/src/schema.ts'
+import type { Layer } from '../packages/templates/src/schema.ts'
 import { type Name, type Prop, type Tall, type Wide, WORLDS, type World } from './templates/worlds.ts'
 
 const args = process.argv.slice(2)
@@ -26,6 +26,12 @@ const contrast = (a: string, b: string) => {
 }
 /** A layer before its heights are turned into fractions. */
 type Loose = { type: Layer['type']; x: number; y: number; w: number; h?: number } & Record<string, unknown>
+/** A scene as its file has it: without what the schema fills in. */
+interface Written {
+  id: string
+  ground?: string
+  layers: object[]
+}
 const UPRIGHT = { yaw: 0, pitch: 0, spin: 0 }
 
 /** Which device a picture shows, and how high one is for its width. */
@@ -183,9 +189,10 @@ function build(world: World, kit: StoreKit) {
       sub?: boolean
       n?: number
       color?: string
+      valign?: 'top' | 'middle' | 'bottom'
     },
   ) {
-    const { y, lines = 2, sub = false } = given
+    const { y, lines = world.lines ?? 2, sub = false } = given
     const align = given.align ?? world.align ?? 'center'
     const x = given.x ?? 0.075
     const w = given.w ?? 0.85
@@ -195,6 +202,8 @@ function build(world: World, kit: StoreKit) {
       ...type,
       lines,
       align,
+      // A short headline stays with the line under it, not with the edge above.
+      valign: given.valign ?? 'bottom',
       mark: markOn(at),
       ...(given.color ? { color: given.color } : {}),
     })
@@ -252,15 +261,7 @@ function build(world: World, kit: StoreKit) {
     }
   }
   /** Something lifted off a screen. `grow` is how many times its size there. */
-  const piece = (
-    at: At,
-    slot: number,
-    nth: number,
-    grow: number,
-    x = 0,
-    y = 0,
-    more: Record<string, unknown> = {},
-  ): Loose => ({
+  const piece = (slot: number, nth: number, grow: number, x = 0, y = 0, more: Record<string, unknown> = {}): Loose => ({
     id: 'piece',
     type: 'art',
     art: nth === 1 ? `piece.${slot}` : `piece.${slot}.${nth}`,
@@ -279,7 +280,9 @@ function build(world: World, kit: StoreKit) {
     const s = H > 1.9 ? 0.104 : H > 1.6 ? 0.094 : 0.074
     const top = H > 1.9 ? 0.13 : 0.085
     const things = world.props[i % world.props.length]!
-    const { back, front } = place(at, i)
+    // A lower picture has no room for a device under the words unless the ground is lower too.
+    const up = H > 1.6 && H < 1.9 ? 0.09 : 0
+    const { back, front } = place(at, i, up)
     const upright = kit.id === 'app-store'
     const far = props(at, things, false)
     const near = props(at, things, true)
@@ -289,7 +292,7 @@ function build(world: World, kit: StoreKit) {
     const middle = (w: number) => (1 - w) / 2
     if (shot === 'stand') {
       const words = say()
-      const base = foot(at)
+      const base = foot(at, up)
       const w = Math.min(roomy ? 0.74 : 0.8, (base - words.end - 0.045) / ratio)
       return [
         ...back,
@@ -313,9 +316,10 @@ function build(world: World, kit: StoreKit) {
         w: board.w,
         size,
         align: 'center',
+        valign: 'middle',
         color: 'ink',
       })
-      const base = foot(at)
+      const base = foot(at, up)
       const wide = Math.min(0.74, (base - mid - w * 0.27) / ratio)
       const hung: Loose = { id: 'sign', type: 'thing', thing: 'sign', x: 0.5 - w / 2, y, w }
       return [
@@ -329,17 +333,18 @@ function build(world: World, kit: StoreKit) {
       ]
     }
     if (shot === 'note') {
-      const w = roomy ? 0.8 : 0.56
+      const w = roomy ? 0.76 : 0.56
       const y = top - 0.05
-      const size = s * 0.98
+      const size = s * 1.06
       const on = wordsOn('accent')
       const words = head(at, {
         x: 0.5 - w * 0.37,
-        y: y + w * 0.2,
-        w: w * 0.72,
+        y: y + w * 0.47 - size * 1.66,
+        w: w * 0.75,
         size,
         lines: 3,
         align: 'left',
+        valign: 'middle',
         color: on,
       })
       const wide = roomy ? 0.78 : 0.74
@@ -359,7 +364,7 @@ function build(world: World, kit: StoreKit) {
         ...back,
         ...far,
         screen(at, n, { x: middle(wide), w: wide, top: down }),
-        piece(at, n, 1, 1.16),
+        piece(n, 1, 1.16),
         ...near,
         paper,
         strip,
@@ -373,8 +378,8 @@ function build(world: World, kit: StoreKit) {
         ...back,
         ...far,
         screen(at, n, { x: middle(w), w, top: words.end + 0.075 }),
-        piece(at, n, 1, 1.2, 0, 0, { rotation: -2 }),
-        piece(at, n, 2, 1.12, 0.03),
+        piece(n, 1, 1.2, 0, 0, { rotation: -2 }),
+        piece(n, 2, 1.12, 0.03),
         ...near,
         ...words.layers,
       ]
@@ -387,7 +392,7 @@ function build(world: World, kit: StoreKit) {
         ...back,
         ...far,
         screen(at, n, { x: left ? 0.12 : 0.88 - w, w, top: words.end + 0.08 }),
-        piece(at, n, 1, 1.06, left ? -0.05 : 0.05, 0, { rotation: left ? -2 : 2 }),
+        piece(n, 1, 1.06, left ? -0.05 : 0.05, 0, { rotation: left ? -2 : 2 }),
         ...near,
         ...words.layers,
       ]
@@ -402,13 +407,13 @@ function build(world: World, kit: StoreKit) {
         ...far,
         screen(at, other, { id: 'screen2', x: 0.45, w: w1, top: y }),
         screen(at, n, { x: 0.03, w: w2, top: y + (roomy ? 0.3 : 0.16) }),
-        piece(at, n, 1, 1.08, 0.03),
+        piece(n, 1, 1.08, 0.03),
         ...near,
         ...words.layers,
       ]
     }
     if (shot === 'low') {
-      const lines = 2
+      const lines = world.lines ?? 2
       const size = s * (world.type ?? 1)
       const room = lines * size * (world.leading ?? 1.08) + 0.17
       const w = roomy ? 0.82 : 0.7
@@ -417,7 +422,7 @@ function build(world: World, kit: StoreKit) {
         ...back,
         ...far,
         screen(at, n, { x: middle(w), w, foot: H - room - 0.07 }),
-        piece(at, n, 1, 1.18, 0, 0, { rotation: 2 }),
+        piece(n, 1, 1.18, 0, 0, { rotation: 2 }),
         ...near,
         ...words.layers,
       ]
@@ -441,8 +446,8 @@ function build(world: World, kit: StoreKit) {
       ]
     }
     if (shot === 'tiny') {
-      const words = say({ size: s * (roomy ? 1.42 : 1.25), lines: 3, sub: false })
-      const base = foot(at)
+      const words = say({ size: s * Math.min(roomy ? 1.42 : 1.25, 1.62 / (world.type ?? 1)), lines: 3, sub: false })
+      const base = foot(at, up)
       const w = Math.min(0.56, (base - words.end - 0.04) / ratio)
       return [
         ...back,
@@ -493,9 +498,9 @@ function build(world: World, kit: StoreKit) {
         card('tile', g, top - 0.02, 1 - g * 2, end - top + 0.02, i % 2 ? 'alt' : '#ffffff'),
         card('tile', g, end + g, 1 - g * 2, row - end - g * 2, loud),
         screen(at, n, { x: middle(w), w, top: end + g + 0.055 }),
+        piece(n, 1, 1.14),
         // The lower tiles lie before the device, which so stands in a pocket.
-        card('pocket', g, row - g, 1 - g * 2, small + g * 2, at.ground),
-        piece(at, n, 1, 1.14),
+        card('pocket', 0, row - g, 1, small + g * 2, at.ground),
         card('tile', g, row, half, small, i % 2 ? '#ffffff' : 'accent'),
         card('tile', g * 2 + half, row, half, small, on === 'ink' ? 'ink' : '#ffffff'),
         ...things.slice(0, 1).map((p) => ({ ...tile(p, g), ...(i % 2 ? {} : { paint: { accent: '#ffffff' } }) })),
@@ -514,12 +519,17 @@ function build(world: World, kit: StoreKit) {
         align: 'center',
       })
       const w = roomy ? 0.76 : 0.7
+      // What stands about is on both sides of the logo here.
+      const around = [...far, ...near].slice(0, 2).map((l, j) => {
+        const wide = Math.min(l.w, 0.21)
+        const high = (wide * all[l.thing as Prop['thing']]!.high) / all[l.thing as Prop['thing']]!.wide
+        return { ...l, w: wide, x: (j ? 0.84 : 0.16) - wide / 2, y: y + d * (j ? 0.72 : 0.4) - high / 2 }
+      })
       return [
         ...back,
-        ...far,
+        ...around,
         screen(at, n, { x: middle(w), w, top: line.y + line.h! + 0.03 }),
         ...front,
-        ...near,
         { id: 'logo', type: 'logo', x: 0.5 - d / 2, y, w: d, h: d, radius: 0.23, plate: '#ffffff', shadow: true },
         name,
         line,
@@ -576,8 +586,8 @@ function build(world: World, kit: StoreKit) {
         ...back,
         ...far,
         screen(at, n, { x: left ? 0.42 : -0.04, w, foot: y, standing: true, ...(kit.devices ? {} : { h }) }),
-        piece(at, n, 1, 1.35, left ? -0.03 : 0.03),
         ...front,
+        piece(n, 1, 1.35, left ? -0.03 : 0.03),
         ...near,
         ...words.layers,
       ]
@@ -592,6 +602,7 @@ function build(world: World, kit: StoreKit) {
         w: w * 0.8,
         size,
         align: 'center',
+        valign: 'middle',
         color: 'ink',
       })
       const h = Math.min(H * 0.8, 0.56 * ratio)
@@ -600,8 +611,8 @@ function build(world: World, kit: StoreKit) {
         ...back,
         ...far,
         screen(at, n, { x: 0.4, w: 0.56, foot: base, standing: true, ...(kit.devices ? {} : { h }) }),
-        piece(at, n, 1, 1.35, -0.03),
         ...front,
+        piece(n, 1, 1.35, -0.03),
         ...near,
         hung,
         ...words.layers,
@@ -617,7 +628,7 @@ function build(world: World, kit: StoreKit) {
         ...far,
         screen(at, other, { id: 'screen2', x: 0.44, w, top: words.end + 0.045, ...(kit.devices ? {} : { h }) }),
         screen(at, n, { x: 0.05, w, top: words.end + 0.12, ...(kit.devices ? {} : { h }) }),
-        piece(at, n, 1, 1.4, 0.02),
+        piece(n, 1, 1.4, 0.02),
         ...near,
         ...words.layers,
       ]
@@ -670,7 +681,7 @@ function build(world: World, kit: StoreKit) {
       return [
         card('tile', x1, g, w1, H - g * 2, face),
         screen(at, n, { x: x1 + (w1 - w) / 2, w, top: g + (H - g * 2 - h) / 2, h }),
-        piece(at, n, 1, 1.45, left ? -0.05 : 0.05),
+        piece(n, 1, 1.45, left ? -0.05 : 0.05),
         card('tile', x0, g, col, row - g * 2, '#ffffff'),
         card('tile', x0, row, half, small, i % 2 ? 'alt' : 'accent'),
         card('tile', x0 + half + g, row, half, small, 'ink'),
@@ -686,7 +697,7 @@ function build(world: World, kit: StoreKit) {
       ...back,
       ...far,
       screen(at, n, { x: 0.13, w, top: words.end + 0.03, h: w * ratio }),
-      piece(at, n, 1, 1.5, -0.04),
+      piece(n, 1, 1.5, -0.04),
       ...near,
       ...words.layers,
     ]
@@ -713,7 +724,7 @@ function build(world: World, kit: StoreKit) {
           radius: at.wide ? 0.022 : 0.055,
         },
         screen(at, n, { x: 0.1, w: 0.8, top: H * 0.09, h: H * 0.82 }),
-        piece(at, n, 1, 1.2),
+        piece(n, 1, 1.2),
       ]
     }
     if (at.wide && !at.artifact.forbid.includes('device') && i % 2 === 0) {
@@ -734,7 +745,7 @@ function build(world: World, kit: StoreKit) {
       ...back,
       ...props(at, things, false),
       screen(at, n, { x: mx, w: 1 - mx * 2, top: my, h: H - my * 2 }),
-      piece(at, n, 1, 1.15),
+      piece(n, 1, 1.15),
       ...props(at, things, true),
     ]
   }
@@ -777,10 +788,7 @@ function build(world: World, kit: StoreKit) {
     const w = strip ? 0.24 : 0.44
     // Without devices the screen is a sheet of its own, a little turned.
     const shown = forbidden
-      ? [
-          screen(view, 1, { x: 0.6, w: 0.3, top: H * 0.13, h: H * 1.1, turn: 7 }),
-          piece(at, 1, 1, 1.3, -0.05, 0.02, { rotation: 7 }),
-        ]
+      ? [screen(view, 1, { x: 0.6, w: 0.3, top: H * 0.13, h: H * 1.1, turn: 7 }), piece(1, 1, 1.3, -0.05, 0.02)]
       : [
           screen(view, 1, {
             x: strip ? 0.68 : 0.53,
@@ -789,7 +797,7 @@ function build(world: World, kit: StoreKit) {
             h: H * (strip ? 1.5 : 0.74),
             standing: false,
           }),
-          ...(strip ? [] : [piece(at, 1, 1, 1.3, -0.03)]),
+          ...(strip ? [] : [piece(1, 1, 1.3, -0.03)]),
         ]
     return [
       ...back,
@@ -835,7 +843,7 @@ function build(world: World, kit: StoreKit) {
     return [...back, ...props(at, things, false), logo, ...front, ...props(at, things, true), ...(words ? [name] : [])]
   }
 
-  function scene(artifact: Artifact, id: string, i: number, layers: Loose[]): Scene {
+  function scene(artifact: Artifact, id: string, i: number, layers: Loose[]): Written {
     const at = frame(artifact, i)
     const count: Record<string, number> = {}
     const done = layers.map(({ id: base, ...l }) => {
@@ -862,10 +870,10 @@ function build(world: World, kit: StoreKit) {
     })
     const names = new Set(done.map((l) => l.id))
     if (names.size !== done.length) throw new Error(`${world.id}/${artifact.id}/${id}: two layers have one name`)
-    return { id, ...(at.ground === 'ground' ? {} : { ground: at.ground }), layers: done as unknown as Layer[] } as Scene
+    return { id, ...(at.ground === 'ground' ? {} : { ground: at.ground }), layers: done }
   }
 
-  function pictures(artifact: Artifact): Scene[] {
+  function pictures(artifact: Artifact): Written[] {
     const a = artifact.size.width / artifact.size.height
     const quietly = artifact.textPolicy === 'avoid'
     if (artifact.role === 'icon') {

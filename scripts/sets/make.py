@@ -74,7 +74,10 @@ def save(planes, name, light, quality):
         im = Image.fromarray(layers)
         for size, end in ((1, ""), (SMALLER, ".small")):
             small = im if size == 1 else im.resize((round(im.width / size), round(im.height / size)), Image.LANCZOS)
-            small.save(f"{OUT}/{name}.{which}{end}.avif", quality=quality, subsampling="4:4:4", speed=5)
+            path = f"{OUT}/{name}.{which}{end}.avif"
+            # In one go, so that nothing reads half a file.
+            small.save(f"{path}.part", "AVIF", quality=quality, subsampling="4:4:4", speed=5)
+            os.replace(f"{path}.part", path)
 
 
 def bloom(planes, strength):

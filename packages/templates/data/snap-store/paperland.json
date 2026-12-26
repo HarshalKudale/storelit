@@ -50,16 +50,6 @@
       }
      },
      {
-      "id": "piece",
-      "type": "art",
-      "x": -0.03,
-      "y": 0,
-      "w": 1.35,
-      "art": "piece.1",
-      "on": "screen",
-      "shadow": true
-     },
-     {
       "id": "before",
       "type": "set",
       "x": 0,
@@ -69,6 +59,16 @@
       "set": "paper",
       "part": "front",
       "wide": 2.5
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": -0.03,
+      "y": 0,
+      "w": 1.35,
+      "art": "piece.1",
+      "on": "screen",
+      "shadow": true
      },
      {
       "id": "sign",
@@ -91,6 +91,7 @@
       "color": "ink",
       "weight": 900,
       "align": "center",
+      "valign": "middle",
       "mark": {
        "as": "underline",
        "color": "accent"
@@ -144,16 +145,6 @@
       }
      },
      {
-      "id": "piece",
-      "type": "art",
-      "x": -0.03,
-      "y": 0,
-      "w": 1.35,
-      "art": "piece.2",
-      "on": "screen",
-      "shadow": true
-     },
-     {
       "id": "before",
       "type": "set",
       "x": 0,
@@ -164,6 +155,16 @@
       "part": "front",
       "from": 1.4,
       "wide": 2.5
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": -0.03,
+      "y": 0,
+      "w": 1.35,
+      "art": "piece.2",
+      "on": "screen",
+      "shadow": true
      },
      {
       "id": "head",
@@ -178,6 +179,7 @@
       "color": "ink",
       "weight": 900,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "underline",
        "color": "accent"
@@ -277,6 +279,7 @@
       "color": "ink",
       "weight": 900,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "underline",
        "color": "accent"
@@ -344,6 +347,7 @@
       "color": "ink",
       "weight": 900,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "underline",
        "color": "accent"
@@ -412,16 +416,6 @@
       }
      },
      {
-      "id": "piece",
-      "type": "art",
-      "x": 0.03,
-      "y": 0,
-      "w": 1.35,
-      "art": "piece.5",
-      "on": "screen",
-      "shadow": true
-     },
-     {
       "id": "before",
       "type": "set",
       "x": 0,
@@ -433,6 +427,16 @@
       "from": 5.4,
       "wide": 2.5,
       "flip": true
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": 0.03,
+      "y": 0,
+      "w": 1.35,
+      "art": "piece.5",
+      "on": "screen",
+      "shadow": true
      },
      {
       "id": "head",
@@ -447,6 +451,7 @@
       "color": "ink",
       "weight": 900,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "underline",
        "color": "accent"

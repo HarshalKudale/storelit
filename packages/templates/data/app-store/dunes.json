@@ -36,9 +36,9 @@
      {
       "id": "screen",
       "type": "screen",
-      "x": 0.1668,
-      "y": 0.8803,
-      "w": 0.6665,
+      "x": 0.1522,
+      "y": 0.9079,
+      "w": 0.6956,
       "slot": "screen.1",
       "frame": "phone",
       "anchor": "bottom",
@@ -87,6 +87,7 @@
       "color": "ink",
       "weight": 800,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -177,6 +178,7 @@
       "color": "ink",
       "weight": 800,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -212,19 +214,11 @@
       "from": 2
      },
      {
-      "id": "ring",
-      "type": "thing",
-      "x": -0.01,
-      "y": 0.7469,
-      "w": 0.26,
-      "thing": "ring"
-     },
-     {
       "id": "ball",
       "type": "thing",
-      "x": 0.855,
-      "y": 0.5098,
-      "w": 0.13,
+      "x": 0.845,
+      "y": 0.7998,
+      "w": 0.15,
       "thing": "ball"
      },
      {
@@ -271,6 +265,14 @@
       "shadow": true
      },
      {
+      "id": "ring",
+      "type": "thing",
+      "x": 0,
+      "y": 0.8481,
+      "w": 0.26,
+      "thing": "ring"
+     },
+     {
       "id": "head",
       "type": "text",
       "x": 0.075,
@@ -283,6 +285,7 @@
       "color": "ink",
       "weight": 800,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -320,9 +323,9 @@
      {
       "id": "screen",
       "type": "screen",
-      "x": 0.1668,
-      "y": 0.8803,
-      "w": 0.6665,
+      "x": 0.1522,
+      "y": 0.9079,
+      "w": 0.6956,
       "slot": "screen.4",
       "frame": "phone",
       "anchor": "bottom",
@@ -372,6 +375,7 @@
       "color": "ink",
       "weight": 800,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -452,6 +456,7 @@
       "color": "ink",
       "weight": 800,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -561,6 +566,7 @@
       "color": "ink",
       "weight": 800,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -601,7 +607,7 @@
       "id": "screen",
       "type": "screen",
       "x": 0.22,
-      "y": 0.8803,
+      "y": 0.9079,
       "w": 0.56,
       "slot": "screen.7",
       "frame": "phone",
@@ -644,6 +650,7 @@
       "color": "ink",
       "weight": 800,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -663,6 +670,14 @@
       "h": 1,
       "set": "dunes",
       "from": 7
+     },
+     {
+      "id": "pebbles",
+      "type": "thing",
+      "x": 0.055,
+      "y": 0.0616,
+      "w": 0.21,
+      "thing": "pebbles"
      },
      {
       "id": "screen",
@@ -696,14 +711,6 @@
       "set": "dunes",
       "part": "front",
       "from": 7
-     },
-     {
-      "id": "pebbles",
-      "type": "thing",
-      "x": 0.75,
-      "y": 0.8531,
-      "w": 0.26,
-      "thing": "pebbles"
      },
      {
       "id": "logo",
@@ -771,9 +778,9 @@
      {
       "id": "screen",
       "type": "screen",
-      "x": 0.1664,
-      "y": 0.8804,
-      "w": 0.6672,
+      "x": 0.1519,
+      "y": 0.908,
+      "w": 0.6963,
       "slot": "screen.1",
       "frame": "phone",
       "anchor": "bottom",
@@ -822,6 +829,7 @@
       "color": "ink",
       "weight": 800,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -912,6 +920,7 @@
       "color": "ink",
       "weight": 800,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -947,19 +956,11 @@
       "from": 2
      },
      {
-      "id": "ring",
-      "type": "thing",
-      "x": -0.01,
-      "y": 0.747,
-      "w": 0.26,
-      "thing": "ring"
-     },
-     {
       "id": "ball",
       "type": "thing",
-      "x": 0.855,
-      "y": 0.5101,
-      "w": 0.13,
+      "x": 0.845,
+      "y": 0.7999,
+      "w": 0.15,
       "thing": "ball"
      },
      {
@@ -1006,6 +1007,14 @@
       "shadow": true
      },
      {
+      "id": "ring",
+      "type": "thing",
+      "x": 0,
+      "y": 0.8482,
+      "w": 0.26,
+      "thing": "ring"
+     },
+     {
       "id": "head",
       "type": "text",
       "x": 0.075,
@@ -1018,6 +1027,7 @@
       "color": "ink",
       "weight": 800,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -1055,9 +1065,9 @@
      {
       "id": "screen",
       "type": "screen",
-      "x": 0.1664,
-      "y": 0.8804,
-      "w": 0.6672,
+      "x": 0.1519,
+      "y": 0.908,
+      "w": 0.6963,
       "slot": "screen.4",
       "frame": "phone",
       "anchor": "bottom",
@@ -1107,6 +1117,7 @@
       "color": "ink",
       "weight": 800,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -1187,6 +1198,7 @@
       "color": "ink",
       "weight": 800,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -1296,6 +1308,7 @@
       "color": "ink",
       "weight": 800,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -1336,7 +1349,7 @@
       "id": "screen",
       "type": "screen",
       "x": 0.22,
-      "y": 0.8804,
+      "y": 0.908,
       "w": 0.56,
       "slot": "screen.7",
       "frame": "phone",
@@ -1379,6 +1392,7 @@
       "color": "ink",
       "weight": 800,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -1398,6 +1412,14 @@
       "h": 1,
       "set": "dunes",
       "from": 7
+     },
+     {
+      "id": "pebbles",
+      "type": "thing",
+      "x": 0.055,
+      "y": 0.0615,
+      "w": 0.21,
+      "thing": "pebbles"
      },
      {
       "id": "screen",
@@ -1431,14 +1453,6 @@
       "set": "dunes",
       "part": "front",
       "from": 7
-     },
-     {
-      "id": "pebbles",
-      "type": "thing",
-      "x": 0.75,
-      "y": 0.8532,
-      "w": 0.26,
-      "thing": "pebbles"
      },
      {
       "id": "logo",
@@ -1506,9 +1520,9 @@
      {
       "id": "screen",
       "type": "screen",
-      "x": 0.2056,
-      "y": 0.805,
-      "w": 0.5887,
+      "x": 0.1829,
+      "y": 0.85,
+      "w": 0.6342,
       "slot": "screen.1",
       "frame": "phone",
       "anchor": "bottom",
@@ -1557,6 +1571,7 @@
       "color": "ink",
       "weight": 800,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -1633,6 +1648,7 @@
       "color": "ink",
       "weight": 800,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -1654,19 +1670,11 @@
       "from": 2
      },
      {
-      "id": "ring",
-      "type": "thing",
-      "x": -0.01,
-      "y": 0.5875,
-      "w": 0.26,
-      "thing": "ring"
-     },
-     {
       "id": "ball",
       "type": "thing",
-      "x": 0.855,
-      "y": 0.2012,
-      "w": 0.13,
+      "x": 0.845,
+      "y": 0.6737,
+      "w": 0.15,
       "thing": "ball"
      },
      {
@@ -1713,6 +1721,14 @@
       "shadow": true
      },
      {
+      "id": "ring",
+      "type": "thing",
+      "x": 0,
+      "y": 0.7525,
+      "w": 0.26,
+      "thing": "ring"
+     },
+     {
       "id": "head",
       "type": "text",
       "x": 0.075,
@@ -1725,6 +1741,7 @@
       "color": "ink",
       "weight": 800,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -1748,9 +1765,9 @@
      {
       "id": "screen",
       "type": "screen",
-      "x": 0.2056,
-      "y": 0.805,
-      "w": 0.5887,
+      "x": 0.1829,
+      "y": 0.85,
+      "w": 0.6342,
       "slot": "screen.4",
       "frame": "phone",
       "anchor": "bottom",
@@ -1800,6 +1817,7 @@
       "color": "ink",
       "weight": 800,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -1866,6 +1884,7 @@
       "color": "ink",
       "weight": 800,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -1885,6 +1904,14 @@
       "h": 1,
       "set": "dunes",
       "from": 5
+     },
+     {
+      "id": "ball",
+      "type": "thing",
+      "x": 0.06,
+      "y": 0.0458,
+      "w": 0.2,
+      "thing": "ball"
      },
      {
       "id": "screen",
@@ -1918,14 +1945,6 @@
       "set": "dunes",
       "part": "front",
       "from": 5
-     },
-     {
-      "id": "ball",
-      "type": "thing",
-      "x": 0.8,
-      "y": 0.79,
-      "w": 0.2,
-      "thing": "ball"
      },
      {
       "id": "logo",
@@ -1993,9 +2012,9 @@
      {
       "id": "screen",
       "type": "screen",
-      "x": 0.188,
-      "y": 0.8213,
-      "w": 0.6241,
+      "x": 0.1671,
+      "y": 0.8625,
+      "w": 0.6658,
       "slot": "screen.1",
       "frame": "phone",
       "anchor": "bottom",
@@ -2044,6 +2063,7 @@
       "color": "ink",
       "weight": 800,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -2120,6 +2140,7 @@
       "color": "ink",
       "weight": 800,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -2141,19 +2162,11 @@
       "from": 2
      },
      {
-      "id": "ring",
-      "type": "thing",
-      "x": -0.01,
-      "y": 0.622,
-      "w": 0.26,
-      "thing": "ring"
-     },
-     {
       "id": "ball",
       "type": "thing",
-      "x": 0.855,
-      "y": 0.268,
-      "w": 0.13,
+      "x": 0.845,
+      "y": 0.701,
+      "w": 0.15,
       "thing": "ball"
      },
      {
@@ -2200,6 +2213,14 @@
       "shadow": true
      },
      {
+      "id": "ring",
+      "type": "thing",
+      "x": 0,
+      "y": 0.7732,
+      "w": 0.26,
+      "thing": "ring"
+     },
+     {
       "id": "head",
       "type": "text",
       "x": 0.075,
@@ -2212,6 +2233,7 @@
       "color": "ink",
       "weight": 800,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -2235,9 +2257,9 @@
      {
       "id": "screen",
       "type": "screen",
-      "x": 0.188,
-      "y": 0.8213,
-      "w": 0.6241,
+      "x": 0.1671,
+      "y": 0.8625,
+      "w": 0.6658,
       "slot": "screen.4",
       "frame": "phone",
       "anchor": "bottom",
@@ -2287,6 +2309,7 @@
       "color": "ink",
       "weight": 800,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -2407,9 +2430,9 @@
      {
       "id": "screen",
       "type": "screen",
-      "x": 0.1732,
-      "y": 0.8635,
-      "w": 0.6536,
+      "x": 0.1563,
+      "y": 0.8977,
+      "w": 0.6874,
       "slot": "screen.1",
       "frame": "phone",
       "anchor": "bottom",
@@ -2459,6 +2482,7 @@
       "color": "ink",
       "weight": 800,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -2492,7 +2516,7 @@
       "id": "screen",
       "type": "screen",
       "x": 0.42,
-      "y": 0.8635,
+      "y": 0.8977,
       "w": 0.62,
       "slot": "screen.2",
       "frame": "phone",
@@ -2512,16 +2536,6 @@
       }
      },
      {
-      "id": "piece",
-      "type": "art",
-      "x": -0.03,
-      "y": 0,
-      "w": 1.35,
-      "art": "piece.2",
-      "on": "screen",
-      "shadow": true
-     },
-     {
       "id": "before",
       "type": "set",
       "x": 0,
@@ -2532,6 +2546,16 @@
       "part": "front",
       "from": 1.4,
       "wide": 2.5
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": -0.03,
+      "y": 0,
+      "w": 1.35,
+      "art": "piece.2",
+      "on": "screen",
+      "shadow": true
      },
      {
       "id": "head",
@@ -2546,6 +2570,7 @@
       "color": "ink",
       "weight": 800,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -2627,6 +2652,7 @@
       "color": "ink",
       "weight": 800,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -2674,7 +2700,7 @@
       "id": "screen",
       "type": "screen",
       "x": -0.04,
-      "y": 0.8635,
+      "y": 0.8977,
       "w": 0.62,
       "slot": "screen.4",
       "frame": "phone",
@@ -2694,16 +2720,6 @@
       }
      },
      {
-      "id": "piece",
-      "type": "art",
-      "x": 0.03,
-      "y": 0,
-      "w": 1.35,
-      "art": "piece.4",
-      "on": "screen",
-      "shadow": true
-     },
-     {
       "id": "before",
       "type": "set",
       "x": 0,
@@ -2714,6 +2730,16 @@
       "part": "front",
       "from": 4.2,
       "wide": 2.5
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": 0.03,
+      "y": 0,
+      "w": 1.35,
+      "art": "piece.4",
+      "on": "screen",
+      "shadow": true
      },
      {
       "id": "head",
@@ -2728,6 +2754,7 @@
       "color": "ink",
       "weight": 800,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -2831,6 +2858,7 @@
       "color": "ink",
       "weight": 800,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"

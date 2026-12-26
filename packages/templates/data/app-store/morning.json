@@ -5,10 +5,10 @@
  "order": -22,
  "theme": {
   "radius": 0.1,
-  "ground": "#f3e7da",
-  "ink": "#2c211a",
-  "accent": "#c4582b",
-  "alt": "#8f7460",
+  "ground": "#ffe3cb",
+  "ink": "#33190f",
+  "accent": "#c4482b",
+  "alt": "#b98a63",
   "font": "newsreader"
  },
  "artifacts": {
@@ -70,6 +70,7 @@
       "weight": 500,
       "leading": 1.02,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -161,6 +162,7 @@
       "weight": 500,
       "leading": 1.02,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -240,6 +242,7 @@
       "weight": 500,
       "leading": 1.02,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -321,6 +324,7 @@
       "weight": 500,
       "leading": 1.02,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -400,6 +404,7 @@
       "weight": 500,
       "leading": 1.02,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -477,6 +482,7 @@
       "weight": 500,
       "leading": 1.02,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -579,6 +585,7 @@
       "weight": 500,
       "leading": 1.02,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -602,9 +609,9 @@
      {
       "id": "pebbles",
       "type": "thing",
-      "x": 0.01,
-      "y": 0.8205,
-      "w": 0.24,
+      "x": 0.055,
+      "y": 0.0616,
+      "w": 0.21,
       "thing": "pebbles"
      },
      {
@@ -730,6 +737,7 @@
       "weight": 500,
       "leading": 1.02,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -821,6 +829,7 @@
       "weight": 500,
       "leading": 1.02,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -900,6 +909,7 @@
       "weight": 500,
       "leading": 1.02,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -981,6 +991,7 @@
       "weight": 500,
       "leading": 1.02,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -1060,6 +1071,7 @@
       "weight": 500,
       "leading": 1.02,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -1137,6 +1149,7 @@
       "weight": 500,
       "leading": 1.02,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -1239,6 +1252,7 @@
       "weight": 500,
       "leading": 1.02,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -1262,9 +1276,9 @@
      {
       "id": "pebbles",
       "type": "thing",
-      "x": 0.01,
-      "y": 0.8206,
-      "w": 0.24,
+      "x": 0.055,
+      "y": 0.0615,
+      "w": 0.21,
       "thing": "pebbles"
      },
      {
@@ -1390,6 +1404,7 @@
       "weight": 500,
       "leading": 1.02,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -1467,6 +1482,7 @@
       "weight": 500,
       "leading": 1.02,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -1532,6 +1548,7 @@
       "weight": 500,
       "leading": 1.02,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -1599,6 +1616,7 @@
       "weight": 500,
       "leading": 1.02,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -1664,6 +1682,7 @@
       "weight": 500,
       "leading": 1.02,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -1807,6 +1826,7 @@
       "weight": 500,
       "leading": 1.02,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -1884,6 +1904,7 @@
       "weight": 500,
       "leading": 1.02,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -1949,6 +1970,7 @@
       "weight": 500,
       "leading": 1.02,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -2016,6 +2038,7 @@
       "weight": 500,
       "leading": 1.02,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -2039,9 +2062,9 @@
      {
       "id": "sprig",
       "type": "thing",
-      "x": 0.69,
-      "y": 0.5222,
-      "w": 0.32,
+      "x": 0.055,
+      "y": 0.0316,
+      "w": 0.21,
       "thing": "sprig"
      },
      {
@@ -2168,6 +2191,7 @@
       "weight": 500,
       "leading": 1.02,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -2236,6 +2260,7 @@
       "weight": 500,
       "leading": 1.02,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -2318,6 +2343,7 @@
       "weight": 500,
       "leading": 1.02,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -2408,6 +2434,7 @@
       "weight": 500,
       "leading": 1.02,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -2489,6 +2516,7 @@
       "weight": 500,
       "leading": 1.02,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"

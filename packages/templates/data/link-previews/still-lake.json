@@ -282,6 +282,7 @@
       "weight": 600,
       "leading": 1.02,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "underline",
        "color": "accent"

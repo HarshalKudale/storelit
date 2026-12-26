@@ -280,6 +280,7 @@
       "color": "ink",
       "weight": 700,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "marker",
        "color": "accent"

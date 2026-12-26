@@ -89,6 +89,7 @@
       "color": "ink",
       "weight": 800,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "underline",
        "color": "accent"
@@ -134,16 +135,6 @@
       }
      },
      {
-      "id": "piece",
-      "type": "art",
-      "x": 0.03,
-      "y": 0,
-      "w": 1.35,
-      "art": "piece.2",
-      "on": "screen",
-      "shadow": true
-     },
-     {
       "id": "before",
       "type": "set",
       "x": 0,
@@ -154,6 +145,16 @@
       "part": "front",
       "from": 1.4,
       "wide": 2.5
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": 0.03,
+      "y": 0,
+      "w": 1.35,
+      "art": "piece.2",
+      "on": "screen",
+      "shadow": true
      },
      {
       "id": "ring",
@@ -176,6 +177,7 @@
       "color": "ink",
       "weight": 800,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "underline",
        "color": "accent"
@@ -257,6 +259,7 @@
       "color": "ink",
       "weight": 800,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "underline",
        "color": "accent"
@@ -324,16 +327,6 @@
       }
      },
      {
-      "id": "piece",
-      "type": "art",
-      "x": -0.03,
-      "y": 0,
-      "w": 1.35,
-      "art": "piece.4",
-      "on": "screen",
-      "shadow": true
-     },
-     {
       "id": "before",
       "type": "set",
       "x": 0,
@@ -344,6 +337,16 @@
       "part": "front",
       "from": 4.2,
       "wide": 2.5
+     },
+     {
+      "id": "piece",
+      "type": "art",
+      "x": -0.03,
+      "y": 0,
+      "w": 1.35,
+      "art": "piece.4",
+      "on": "screen",
+      "shadow": true
      },
      {
       "id": "head",
@@ -358,6 +361,7 @@
       "color": "ink",
       "weight": 800,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "underline",
        "color": "accent"
@@ -469,6 +473,7 @@
       "color": "ink",
       "weight": 800,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "underline",
        "color": "accent"

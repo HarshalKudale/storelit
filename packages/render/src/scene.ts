@@ -351,10 +351,17 @@ function liftedFrom(
   const height = width * ratio
   const cx = middle.x + layer.x * frame.w
   const cy = middle.y + layer.y * frame.h
-  const edge = frame.w * 0.03 + width / 2
-  const inside = Math.min(Math.max(cx, frame.x + edge), frame.x + frame.w - edge)
-  // One that was put beside its place on purpose may run off the picture.
-  return { x: (Math.abs(layer.x) > 0.2 ? cx : inside) - width / 2, y: cy - height / 2, w: width, h: height }
+  // Whole, also where its place on the screen is outside the picture. Only one put far off on purpose may run off it.
+  const within = (at: number, size: number, from: number, room: number) => {
+    const edge = Math.min(room / 2, frame.w * 0.03 + size / 2)
+    return Math.min(Math.max(at, from + edge), from + room - edge)
+  }
+  return {
+    x: (Math.abs(layer.x) > 0.2 ? cx : within(cx, width, frame.x, frame.w)) - width / 2,
+    y: (Math.abs(layer.y) > 0.2 ? cy : within(cy, height, frame.y, frame.h)) - height / 2,
+    w: width,
+    h: height,
+  }
 }
 
 /**

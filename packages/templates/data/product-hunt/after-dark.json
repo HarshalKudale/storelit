@@ -71,6 +71,7 @@
       "color": "ink",
       "weight": 700,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -146,6 +147,7 @@
       "color": "ink",
       "weight": 700,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -227,6 +229,7 @@
       "color": "ink",
       "weight": 700,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -308,6 +311,7 @@
       "color": "ink",
       "weight": 700,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -413,6 +417,7 @@
       "color": "ink",
       "weight": 700,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"

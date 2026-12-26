@@ -25,9 +25,9 @@ export const SCENERY = {
     height: 2354,
     wide: 8.0,
     high: 2.18,
-    light: 1.311,
+    light: 1.246,
     front: true,
-    foot: 0.26,
+    foot: 0.2,
     cast: { x: 0.75, y: -0.1, blur: 0.03, strength: 0.42, floor: true },
   },
   atrium: {
@@ -37,7 +37,7 @@ export const SCENERY = {
     height: 2354,
     wide: 8.0,
     high: 2.18,
-    light: 1.393,
+    light: 1.381,
     front: false,
     foot: 0.22,
     cast: { x: 0.6, y: -0.1, blur: 0.02, strength: 0.45, floor: true },
@@ -61,7 +61,7 @@ export const SCENERY = {
     height: 2354,
     wide: 8.0,
     high: 2.18,
-    light: 1.197,
+    light: 1.196,
     front: false,
     foot: 0.14,
     cast: { x: 0.045, y: 0.05, blur: 0.03, strength: 0.42, floor: false },
@@ -85,7 +85,7 @@ export const SCENERY = {
     height: 2354,
     wide: 8.0,
     high: 2.18,
-    light: 1.222,
+    light: 1.227,
     front: true,
     foot: 0.12,
     cast: { x: 0.12, y: -0.04, blur: 0.06, strength: 0.3, floor: true },
@@ -109,7 +109,7 @@ export const SCENERY = {
     height: 2354,
     wide: 8.0,
     high: 2.18,
-    light: 1.102,
+    light: 1.094,
     front: true,
     foot: 0.2,
     cast: { x: 0.05, y: 0.06, blur: 0.06, strength: 0.28, floor: false },
@@ -203,7 +203,7 @@ export const SCENERY = {
     height: 644,
     wide: 1.15,
     high: 1.15,
-    light: 1.441,
+    light: 1.263,
     front: false,
   },
   star: {
@@ -213,7 +213,7 @@ export const SCENERY = {
     height: 644,
     wide: 1.15,
     high: 1.15,
-    light: 1.387,
+    light: 1.259,
     front: false,
   },
   tick: {
@@ -223,7 +223,7 @@ export const SCENERY = {
     height: 644,
     wide: 1.15,
     high: 1.15,
-    light: 1.449,
+    light: 1.273,
     front: false,
   },
   bolt: {
@@ -233,7 +233,7 @@ export const SCENERY = {
     height: 644,
     wide: 1.15,
     high: 1.15,
-    light: 1.317,
+    light: 1.197,
     front: false,
   },
   drop: {
@@ -243,7 +243,7 @@ export const SCENERY = {
     height: 644,
     wide: 1.15,
     high: 1.15,
-    light: 2.571,
+    light: 1.929,
     front: false,
   },
   flame: {
@@ -253,7 +253,7 @@ export const SCENERY = {
     height: 644,
     wide: 1.15,
     high: 1.15,
-    light: 1.584,
+    light: 1.252,
     front: false,
   },
   bubble: {
@@ -263,7 +263,7 @@ export const SCENERY = {
     height: 644,
     wide: 1.15,
     high: 1.15,
-    light: 1.625,
+    light: 1.306,
     front: false,
   },
   bell: {
@@ -273,7 +273,7 @@ export const SCENERY = {
     height: 644,
     wide: 1.15,
     high: 1.15,
-    light: 1.38,
+    light: 1.251,
     front: false,
   },
   pin: {
@@ -283,7 +283,7 @@ export const SCENERY = {
     height: 644,
     wide: 1.15,
     high: 1.15,
-    light: 1.39,
+    light: 1.258,
     front: false,
   },
   lock: {
@@ -293,7 +293,7 @@ export const SCENERY = {
     height: 644,
     wide: 1.15,
     high: 1.15,
-    light: 1.394,
+    light: 1.223,
     front: false,
   },
   moon: {
@@ -303,7 +303,7 @@ export const SCENERY = {
     height: 644,
     wide: 1.15,
     high: 1.15,
-    light: 1.385,
+    light: 1.254,
     front: false,
   },
   clock: {
@@ -313,7 +313,7 @@ export const SCENERY = {
     height: 644,
     wide: 1.15,
     high: 1.15,
-    light: 1.4,
+    light: 1.271,
     front: false,
   },
   calendar: {
@@ -323,7 +323,7 @@ export const SCENERY = {
     height: 644,
     wide: 1.15,
     high: 1.15,
-    light: 1.42,
+    light: 1.281,
     front: false,
   },
   magnifier: {
@@ -333,7 +333,7 @@ export const SCENERY = {
     height: 644,
     wide: 1.15,
     high: 1.15,
-    light: 1.385,
+    light: 1.259,
     front: false,
   },
   gear: {
@@ -343,7 +343,7 @@ export const SCENERY = {
     height: 644,
     wide: 1.15,
     high: 1.15,
-    light: 1.384,
+    light: 1.25,
     front: false,
   },
   bars: {
@@ -353,7 +353,7 @@ export const SCENERY = {
     height: 644,
     wide: 1.15,
     high: 1.15,
-    light: 1.356,
+    light: 1.232,
     front: false,
   },
   play: {
@@ -363,7 +363,7 @@ export const SCENERY = {
     height: 644,
     wide: 1.15,
     high: 1.15,
-    light: 1.395,
+    light: 1.267,
     front: false,
   },
   music: {
@@ -373,7 +373,7 @@ export const SCENERY = {
     height: 644,
     wide: 1.15,
     high: 1.15,
-    light: 1.373,
+    light: 1.245,
     front: false,
   },
   camera: {
@@ -383,7 +383,7 @@ export const SCENERY = {
     height: 644,
     wide: 1.15,
     high: 1.15,
-    light: 2.998,
+    light: 2.128,
     front: false,
   },
   cart: {
@@ -393,7 +393,7 @@ export const SCENERY = {
     height: 644,
     wide: 1.15,
     high: 1.15,
-    light: 1.516,
+    light: 1.309,
     front: false,
   },
   coin: {
@@ -403,7 +403,7 @@ export const SCENERY = {
     height: 644,
     wide: 1.15,
     high: 1.15,
-    light: 1.371,
+    light: 1.233,
     front: false,
   },
   gift: {
@@ -413,7 +413,7 @@ export const SCENERY = {
     height: 672,
     wide: 1.2,
     high: 1.2,
-    light: 1.51,
+    light: 1.291,
     front: false,
   },
   ball: {
@@ -423,7 +423,7 @@ export const SCENERY = {
     height: 644,
     wide: 1.15,
     high: 1.15,
-    light: 1.412,
+    light: 1.28,
     front: false,
   },
   ring: {
@@ -433,7 +433,7 @@ export const SCENERY = {
     height: 644,
     wide: 1.15,
     high: 1.15,
-    light: 1.393,
+    light: 1.262,
     front: false,
   },
   cube: {
@@ -443,7 +443,7 @@ export const SCENERY = {
     height: 644,
     wide: 1.15,
     high: 1.15,
-    light: 1.383,
+    light: 1.255,
     front: false,
   },
   spring: {
@@ -453,7 +453,7 @@ export const SCENERY = {
     height: 644,
     wide: 1.15,
     high: 1.15,
-    light: 1.374,
+    light: 1.249,
     front: false,
   },
   petals: {
@@ -463,7 +463,7 @@ export const SCENERY = {
     height: 644,
     wide: 1.15,
     high: 1.15,
-    light: 1.375,
+    light: 1.247,
     front: false,
   },
   sprig: {
@@ -493,7 +493,7 @@ export const SCENERY = {
     height: 616,
     wide: 1.2,
     high: 1.1,
-    light: 1.069,
+    light: 1.0,
     front: false,
   },
   pencil: {
@@ -503,7 +503,7 @@ export const SCENERY = {
     height: 588,
     wide: 1.05,
     high: 1.05,
-    light: 1.428,
+    light: 1.46,
     front: false,
   },
   plinth: {

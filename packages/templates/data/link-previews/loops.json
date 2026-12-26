@@ -323,6 +323,7 @@
       "color": "ink",
       "weight": 800,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "underline",
        "color": "accent"

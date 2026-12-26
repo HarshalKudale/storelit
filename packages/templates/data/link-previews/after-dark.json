@@ -260,6 +260,7 @@
       "color": "ink",
       "weight": 700,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"

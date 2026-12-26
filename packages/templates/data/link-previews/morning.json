@@ -5,10 +5,10 @@
  "order": -22,
  "theme": {
   "radius": 0.1,
-  "ground": "#f3e7da",
-  "ink": "#2c211a",
-  "accent": "#c4582b",
-  "alt": "#8f7460",
+  "ground": "#ffe3cb",
+  "ink": "#33190f",
+  "accent": "#c4482b",
+  "alt": "#b98a63",
   "font": "newsreader"
  },
  "artifacts": {
@@ -270,6 +270,7 @@
       "weight": 500,
       "leading": 1.02,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"

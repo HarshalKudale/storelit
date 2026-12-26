@@ -277,7 +277,7 @@
       "id": "screen",
       "type": "screen",
       "x": 0.1,
-      "y": 0.3568,
+      "y": 0.4048,
       "w": 0.8,
       "h": 0.4352,
       "slot": "screen.1",
@@ -327,6 +327,7 @@
       "color": "ink",
       "weight": 800,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"

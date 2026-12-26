@@ -5,7 +5,7 @@
     "wide": 8.0,
     "high": 2.18,
     "front": true,
-    "foot": 0.26,
+    "foot": 0.2,
     "cast": {
       "x": 0.75,
       "y": -0.1,
@@ -15,7 +15,7 @@
     },
     "width": 8640,
     "height": 2354,
-    "light": 1.311
+    "light": 1.246
   },
   "atrium": {
     "kind": "set",
@@ -33,7 +33,7 @@
     },
     "width": 8640,
     "height": 2354,
-    "light": 1.393
+    "light": 1.381
   },
   "paper": {
     "kind": "set",
@@ -69,7 +69,7 @@
     },
     "width": 8640,
     "height": 2354,
-    "light": 1.197
+    "light": 1.196
   },
   "nocturne": {
     "kind": "set",
@@ -105,7 +105,7 @@
     },
     "width": 8640,
     "height": 2354,
-    "light": 1.222
+    "light": 1.227
   },
   "canopy": {
     "kind": "set",
@@ -141,7 +141,7 @@
     },
     "width": 8640,
     "height": 2354,
-    "light": 1.102
+    "light": 1.094
   },
   "window": {
     "kind": "set",
@@ -239,7 +239,7 @@
     "front": false,
     "width": 644,
     "height": 644,
-    "light": 1.441
+    "light": 1.263
   },
   "star": {
     "kind": "thing",
@@ -249,7 +249,7 @@
     "front": false,
     "width": 644,
     "height": 644,
-    "light": 1.387
+    "light": 1.259
   },
   "tick": {
     "kind": "thing",
@@ -259,7 +259,7 @@
     "front": false,
     "width": 644,
     "height": 644,
-    "light": 1.449
+    "light": 1.273
   },
   "bolt": {
     "kind": "thing",
@@ -269,7 +269,7 @@
     "front": false,
     "width": 644,
     "height": 644,
-    "light": 1.317
+    "light": 1.197
   },
   "drop": {
     "kind": "thing",
@@ -279,7 +279,7 @@
     "front": false,
     "width": 644,
     "height": 644,
-    "light": 2.571
+    "light": 1.929
   },
   "flame": {
     "kind": "thing",
@@ -289,7 +289,7 @@
     "front": false,
     "width": 644,
     "height": 644,
-    "light": 1.584
+    "light": 1.252
   },
   "bubble": {
     "kind": "thing",
@@ -299,7 +299,7 @@
     "front": false,
     "width": 644,
     "height": 644,
-    "light": 1.625
+    "light": 1.306
   },
   "bell": {
     "kind": "thing",
@@ -309,7 +309,7 @@
     "front": false,
     "width": 644,
     "height": 644,
-    "light": 1.38
+    "light": 1.251
   },
   "pin": {
     "kind": "thing",
@@ -319,7 +319,7 @@
     "front": false,
     "width": 644,
     "height": 644,
-    "light": 1.39
+    "light": 1.258
   },
   "lock": {
     "kind": "thing",
@@ -329,7 +329,7 @@
     "front": false,
     "width": 644,
     "height": 644,
-    "light": 1.394
+    "light": 1.223
   },
   "moon": {
     "kind": "thing",
@@ -339,7 +339,7 @@
     "front": false,
     "width": 644,
     "height": 644,
-    "light": 1.385
+    "light": 1.254
   },
   "clock": {
     "kind": "thing",
@@ -349,7 +349,7 @@
     "front": false,
     "width": 644,
     "height": 644,
-    "light": 1.4
+    "light": 1.271
   },
   "calendar": {
     "kind": "thing",
@@ -359,7 +359,7 @@
     "front": false,
     "width": 644,
     "height": 644,
-    "light": 1.42
+    "light": 1.281
   },
   "magnifier": {
     "kind": "thing",
@@ -369,7 +369,7 @@
     "front": false,
     "width": 644,
     "height": 644,
-    "light": 1.385
+    "light": 1.259
   },
   "gear": {
     "kind": "thing",
@@ -379,7 +379,7 @@
     "front": false,
     "width": 644,
     "height": 644,
-    "light": 1.384
+    "light": 1.25
   },
   "bars": {
     "kind": "thing",
@@ -389,7 +389,7 @@
     "front": false,
     "width": 644,
     "height": 644,
-    "light": 1.356
+    "light": 1.232
   },
   "play": {
     "kind": "thing",
@@ -399,7 +399,7 @@
     "front": false,
     "width": 644,
     "height": 644,
-    "light": 1.395
+    "light": 1.267
   },
   "music": {
     "kind": "thing",
@@ -409,7 +409,7 @@
     "front": false,
     "width": 644,
     "height": 644,
-    "light": 1.373
+    "light": 1.245
   },
   "camera": {
     "kind": "thing",
@@ -419,7 +419,7 @@
     "front": false,
     "width": 644,
     "height": 644,
-    "light": 2.998
+    "light": 2.128
   },
   "cart": {
     "kind": "thing",
@@ -429,7 +429,7 @@
     "front": false,
     "width": 644,
     "height": 644,
-    "light": 1.516
+    "light": 1.309
   },
   "coin": {
     "kind": "thing",
@@ -439,7 +439,7 @@
     "front": false,
     "width": 644,
     "height": 644,
-    "light": 1.371
+    "light": 1.233
   },
   "gift": {
     "kind": "thing",
@@ -449,7 +449,7 @@
     "front": false,
     "width": 672,
     "height": 672,
-    "light": 1.51
+    "light": 1.291
   },
   "ball": {
     "kind": "thing",
@@ -459,7 +459,7 @@
     "front": false,
     "width": 644,
     "height": 644,
-    "light": 1.412
+    "light": 1.28
   },
   "ring": {
     "kind": "thing",
@@ -469,7 +469,7 @@
     "front": false,
     "width": 644,
     "height": 644,
-    "light": 1.393
+    "light": 1.262
   },
   "cube": {
     "kind": "thing",
@@ -479,7 +479,7 @@
     "front": false,
     "width": 644,
     "height": 644,
-    "light": 1.383
+    "light": 1.255
   },
   "spring": {
     "kind": "thing",
@@ -489,7 +489,7 @@
     "front": false,
     "width": 644,
     "height": 644,
-    "light": 1.374
+    "light": 1.249
   },
   "petals": {
     "kind": "thing",
@@ -499,7 +499,7 @@
     "front": false,
     "width": 644,
     "height": 644,
-    "light": 1.375
+    "light": 1.247
   },
   "sprig": {
     "kind": "thing",
@@ -529,7 +529,7 @@
     "front": false,
     "width": 672,
     "height": 616,
-    "light": 1.069
+    "light": 1.0
   },
   "pencil": {
     "kind": "thing",
@@ -539,7 +539,7 @@
     "front": false,
     "width": 588,
     "height": 588,
-    "light": 1.428
+    "light": 1.46
   },
   "plinth": {
     "kind": "thing",

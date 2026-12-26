@@ -5,10 +5,10 @@
  "order": -22,
  "theme": {
   "radius": 0.1,
-  "ground": "#f3e7da",
-  "ink": "#2c211a",
-  "accent": "#c4582b",
-  "alt": "#8f7460",
+  "ground": "#ffe3cb",
+  "ink": "#33190f",
+  "accent": "#c4482b",
+  "alt": "#b98a63",
   "font": "newsreader"
  },
  "artifacts": {
@@ -23,7 +23,8 @@
       "y": 0,
       "w": 1,
       "h": 1,
-      "set": "window"
+      "set": "window",
+      "up": 0.09
      },
      {
       "id": "sprig",
@@ -36,9 +37,9 @@
      {
       "id": "screen",
       "type": "screen",
-      "x": 0.2556,
-      "y": 0.8537,
-      "w": 0.4888,
+      "x": 0.2345,
+      "y": 0.9044,
+      "w": 0.5311,
       "slot": "screen.1",
       "frame": "phone",
       "anchor": "bottom",
@@ -70,6 +71,7 @@
       "weight": 500,
       "leading": 1.02,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -102,7 +104,8 @@
       "w": 1,
       "h": 1,
       "set": "window",
-      "from": 1
+      "from": 1,
+      "up": 0.09
      },
      {
       "id": "screen",
@@ -161,6 +164,7 @@
       "weight": 500,
       "leading": 1.02,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -193,7 +197,8 @@
       "w": 1,
       "h": 1,
       "set": "window",
-      "from": 2
+      "from": 2,
+      "up": 0.09
      },
      {
       "id": "pebbles",
@@ -206,9 +211,9 @@
      {
       "id": "screen",
       "type": "screen",
-      "x": 0.2556,
-      "y": 0.8537,
-      "w": 0.4888,
+      "x": 0.2345,
+      "y": 0.9044,
+      "w": 0.5311,
       "slot": "screen.3",
       "frame": "phone",
       "anchor": "bottom",
@@ -240,6 +245,7 @@
       "weight": 500,
       "leading": 1.02,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -272,7 +278,8 @@
       "w": 1,
       "h": 1,
       "set": "window",
-      "from": 3
+      "from": 3,
+      "up": 0.09
      },
      {
       "id": "screen",
@@ -321,6 +328,7 @@
       "weight": 500,
       "leading": 1.02,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -353,7 +361,8 @@
       "w": 1,
       "h": 1,
       "set": "window",
-      "from": 4
+      "from": 4,
+      "up": 0.09
      },
      {
       "id": "sprig",
@@ -366,9 +375,9 @@
      {
       "id": "screen",
       "type": "screen",
-      "x": 0.2807,
-      "y": 0.8537,
-      "w": 0.4385,
+      "x": 0.2596,
+      "y": 0.9044,
+      "w": 0.4808,
       "slot": "screen.5",
       "frame": "phone",
       "anchor": "bottom",
@@ -400,6 +409,7 @@
       "weight": 500,
       "leading": 1.02,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -418,7 +428,8 @@
       "w": 1,
       "h": 1,
       "set": "window",
-      "from": 5
+      "from": 5,
+      "up": 0.09
      },
      {
       "id": "screen",
@@ -456,6 +467,7 @@
       "weight": 500,
       "leading": 1.02,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -488,7 +500,8 @@
       "w": 1,
       "h": 1,
       "set": "window",
-      "from": 6
+      "from": 6,
+      "up": 0.09
      },
      {
       "id": "screen2",
@@ -558,6 +571,7 @@
       "weight": 500,
       "leading": 1.02,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -576,14 +590,15 @@
       "w": 1,
       "h": 1,
       "set": "window",
-      "from": 7
+      "from": 7,
+      "up": 0.09
      },
      {
       "id": "pebbles",
       "type": "thing",
-      "x": 0.01,
-      "y": 0.7806,
-      "w": 0.24,
+      "x": 0.055,
+      "y": 0.0499,
+      "w": 0.21,
       "thing": "pebbles"
      },
      {
@@ -701,8 +716,7 @@
       "w": 1.3,
       "art": "piece.1",
       "on": "screen",
-      "shadow": true,
-      "rotation": 7
+      "shadow": true
      },
      {
       "id": "logo",
@@ -1566,6 +1580,7 @@
       "weight": 500,
       "leading": 1.02,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -1705,6 +1720,7 @@
       "weight": 500,
       "leading": 1.02,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -1773,6 +1789,7 @@
       "weight": 500,
       "leading": 1.02,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -1855,6 +1872,7 @@
       "weight": 500,
       "leading": 1.02,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -1935,6 +1953,7 @@
       "weight": 500,
       "leading": 1.02,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -2026,6 +2045,7 @@
       "weight": 500,
       "leading": 1.02,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"
@@ -2063,9 +2083,9 @@
      {
       "id": "pebbles",
       "type": "thing",
-      "x": 0.76,
-      "y": 0.7745,
-      "w": 0.22,
+      "x": 0.055,
+      "y": 0.0555,
+      "w": 0.21,
       "thing": "pebbles"
      },
      {

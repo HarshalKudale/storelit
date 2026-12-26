@@ -231,17 +231,6 @@
       }
      },
      {
-      "id": "pocket",
-      "type": "shape",
-      "x": 0.045,
-      "y": 0.72,
-      "w": 0.91,
-      "h": 0.28,
-      "shape": "rect",
-      "color": "ground",
-      "radius": 0.055
-     },
-     {
       "id": "piece",
       "type": "art",
       "x": 0,
@@ -250,6 +239,17 @@
       "art": "piece.1",
       "on": "screen",
       "shadow": true
+     },
+     {
+      "id": "pocket",
+      "type": "shape",
+      "x": 0,
+      "y": 0.72,
+      "w": 1,
+      "h": 0.28,
+      "shape": "rect",
+      "color": "ground",
+      "radius": 0.055
      },
      {
       "id": "tile3",
@@ -305,6 +305,7 @@
       "color": "ink",
       "weight": 700,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "color",
        "color": "accent"

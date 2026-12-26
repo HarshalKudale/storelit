@@ -23,7 +23,8 @@
       "y": 0,
       "w": 1,
       "h": 1,
-      "set": "tabletop"
+      "set": "tabletop",
+      "up": 0.09
      },
      {
       "id": "screen",
@@ -81,6 +82,7 @@
       "color": "ink",
       "weight": 700,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "marker",
        "color": "accent"
@@ -113,7 +115,8 @@
       "w": 1,
       "h": 1,
       "set": "tabletop",
-      "from": 1
+      "from": 1,
+      "up": 0.09
      },
      {
       "id": "pencil",
@@ -127,7 +130,7 @@
       "id": "screen",
       "type": "screen",
       "x": 0.11,
-      "y": 0.4157,
+      "y": 0.3959,
       "w": 0.78,
       "slot": "screen.2",
       "frame": "phone",
@@ -158,9 +161,9 @@
      {
       "id": "note",
       "type": "thing",
-      "x": 0.1,
+      "x": 0.12,
       "y": 0.0197,
-      "w": 0.8,
+      "w": 0.76,
       "thing": "note",
       "rotation": -3
      },
@@ -179,16 +182,17 @@
      {
       "id": "head",
       "type": "text",
-      "x": 0.204,
-      "y": 0.1097,
-      "w": 0.576,
-      "h": 0.1746,
+      "x": 0.2188,
+      "y": 0.1276,
+      "w": 0.57,
+      "h": 0.1889,
       "text": "head.2",
-      "size": 0.0921,
+      "size": 0.0996,
       "lines": 3,
       "color": "ink",
       "weight": 700,
       "align": "left",
+      "valign": "middle",
       "mark": {
        "as": "underline",
        "color": "ink"
@@ -208,7 +212,8 @@
       "w": 1,
       "h": 1,
       "set": "tabletop",
-      "from": 2
+      "from": 2,
+      "up": 0.09
      },
      {
       "id": "screen",
@@ -257,6 +262,7 @@
       "color": "ink",
       "weight": 700,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "marker",
        "color": "accent"
@@ -289,7 +295,8 @@
       "w": 1,
       "h": 1,
       "set": "tabletop",
-      "from": 3
+      "from": 3,
+      "up": 0.09
      },
      {
       "id": "screen2",
@@ -358,6 +365,7 @@
       "color": "ink",
       "weight": 700,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "marker",
        "color": "accent"
@@ -376,7 +384,8 @@
       "w": 1,
       "h": 1,
       "set": "tabletop",
-      "from": 4
+      "from": 4,
+      "up": 0.09
      },
      {
       "id": "screen",
@@ -424,6 +433,7 @@
       "color": "ink",
       "weight": 700,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "marker",
        "color": "accent"
@@ -456,7 +466,8 @@
       "w": 1,
       "h": 1,
       "set": "tabletop",
-      "from": 5
+      "from": 5,
+      "up": 0.09
      },
      {
       "id": "screen",
@@ -514,6 +525,7 @@
       "color": "ink",
       "weight": 700,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "marker",
        "color": "accent"
@@ -546,7 +558,8 @@
       "w": 1,
       "h": 1,
       "set": "tabletop",
-      "from": 6
+      "from": 6,
+      "up": 0.09
      },
      {
       "id": "sprig",
@@ -561,7 +574,7 @@
       "id": "screen",
       "type": "screen",
       "x": 0.11,
-      "y": 0.4157,
+      "y": 0.3959,
       "w": 0.78,
       "slot": "screen.7",
       "frame": "phone",
@@ -592,9 +605,9 @@
      {
       "id": "note",
       "type": "thing",
-      "x": 0.1,
+      "x": 0.12,
       "y": 0.0197,
-      "w": 0.8,
+      "w": 0.76,
       "thing": "note",
       "rotation": -3
      },
@@ -613,16 +626,17 @@
      {
       "id": "head",
       "type": "text",
-      "x": 0.204,
-      "y": 0.1097,
-      "w": 0.576,
-      "h": 0.1746,
+      "x": 0.2188,
+      "y": 0.1276,
+      "w": 0.57,
+      "h": 0.1889,
       "text": "head.7",
-      "size": 0.0921,
+      "size": 0.0996,
       "lines": 3,
       "color": "ink",
       "weight": 700,
       "align": "left",
+      "valign": "middle",
       "mark": {
        "as": "underline",
        "color": "ink"
@@ -642,21 +656,22 @@
       "w": 1,
       "h": 1,
       "set": "tabletop",
-      "from": 7
+      "from": 7,
+      "up": 0.09
      },
      {
       "id": "pencil",
       "type": "thing",
-      "x": 0.71,
-      "y": 0.6231,
-      "w": 0.34,
+      "x": 0.055,
+      "y": 0.045,
+      "w": 0.21,
       "thing": "pencil"
      },
      {
       "id": "tick",
       "type": "thing",
-      "x": 0.02,
-      "y": 0.6512,
+      "x": 0.74,
+      "y": 0.0838,
       "w": 0.2,
       "thing": "tick"
      },
@@ -774,8 +789,7 @@
       "w": 1.3,
       "art": "piece.1",
       "on": "screen",
-      "shadow": true,
-      "rotation": 7
+      "shadow": true
      },
      {
       "id": "logo",
@@ -1635,6 +1649,7 @@
       "color": "ink",
       "weight": 700,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "marker",
        "color": "accent"
@@ -1658,9 +1673,9 @@
      {
       "id": "pencil",
       "type": "thing",
-      "x": 0.75,
-      "y": -0.1,
-      "w": 0.3,
+      "x": 0.055,
+      "y": 0.056,
+      "w": 0.21,
       "thing": "pencil"
      },
      {
@@ -1782,6 +1797,7 @@
       "color": "ink",
       "weight": 700,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "marker",
        "color": "accent"
@@ -1863,6 +1879,7 @@
       "color": "ink",
       "weight": 700,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "marker",
        "color": "accent"
@@ -1965,6 +1982,7 @@
       "color": "ink",
       "weight": 700,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "marker",
        "color": "accent"
@@ -2042,6 +2060,7 @@
       "color": "ink",
       "weight": 700,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "marker",
        "color": "accent"
@@ -2088,7 +2107,7 @@
       "id": "screen",
       "type": "screen",
       "x": 0.11,
-      "y": 0.4619,
+      "y": 0.4399,
       "w": 0.78,
       "slot": "screen.2",
       "frame": "phone",
@@ -2119,9 +2138,9 @@
      {
       "id": "note",
       "type": "thing",
-      "x": 0.1,
+      "x": 0.12,
       "y": 0.0219,
-      "w": 0.8,
+      "w": 0.76,
       "thing": "note",
       "rotation": -3
      },
@@ -2140,16 +2159,17 @@
      {
       "id": "head",
       "type": "text",
-      "x": 0.204,
-      "y": 0.1219,
-      "w": 0.576,
-      "h": 0.1527,
+      "x": 0.2188,
+      "y": 0.1637,
+      "w": 0.57,
+      "h": 0.1652,
       "text": "head.2",
-      "size": 0.0725,
+      "size": 0.0784,
       "lines": 3,
       "color": "ink",
       "weight": 700,
       "align": "left",
+      "valign": "middle",
       "mark": {
        "as": "underline",
        "color": "ink"

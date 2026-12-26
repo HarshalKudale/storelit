@@ -187,14 +187,14 @@
       "x": 0.08,
       "y": 0.53,
       "w": 0.84,
-      "h": 0.1485,
+      "h": 0.1518,
       "text": "name",
       "size": 0.1553,
       "lines": 1,
       "color": "ink",
       "weight": 900,
       "upper": true,
-      "leading": 0.92,
+      "leading": 0.94,
       "align": "center"
      }
     ]
@@ -229,14 +229,14 @@
       "x": 0.08,
       "y": 0.4,
       "w": 0.84,
-      "h": 0.099,
+      "h": 0.1012,
       "text": "name",
       "size": 0.1553,
       "lines": 1,
       "color": "ink",
       "weight": 900,
       "upper": true,
-      "leading": 0.92,
+      "leading": 0.94,
       "align": "center"
      }
     ]

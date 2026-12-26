@@ -23,7 +23,8 @@
       "y": 0,
       "w": 1,
       "h": 1,
-      "set": "atrium"
+      "set": "atrium",
+      "up": 0.09
      },
      {
       "id": "sprig",
@@ -36,9 +37,9 @@
      {
       "id": "screen",
       "type": "screen",
-      "x": 0.2443,
-      "y": 0.8762,
-      "w": 0.5114,
+      "x": 0.2232,
+      "y": 0.9269,
+      "w": 0.5537,
       "slot": "screen.1",
       "frame": "phone",
       "anchor": "bottom",
@@ -70,6 +71,7 @@
       "weight": 600,
       "leading": 1.06,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "underline",
        "color": "accent"
@@ -102,7 +104,8 @@
       "w": 1,
       "h": 1,
       "set": "atrium",
-      "from": 1
+      "from": 1,
+      "up": 0.09
      },
      {
       "id": "screen",
@@ -151,6 +154,7 @@
       "weight": 600,
       "leading": 1.06,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "underline",
        "color": "accent"
@@ -183,14 +187,15 @@
       "w": 1,
       "h": 1,
       "set": "atrium",
-      "from": 2
+      "from": 2,
+      "up": 0.09
      },
      {
       "id": "screen",
       "type": "screen",
-      "x": 0.2443,
-      "y": 0.8762,
-      "w": 0.5114,
+      "x": 0.2232,
+      "y": 0.9269,
+      "w": 0.5537,
       "slot": "screen.3",
       "frame": "phone",
       "anchor": "bottom",
@@ -230,6 +235,7 @@
       "weight": 600,
       "leading": 1.06,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "underline",
        "color": "accent"
@@ -262,7 +268,8 @@
       "w": 1,
       "h": 1,
       "set": "atrium",
-      "from": 3
+      "from": 3,
+      "up": 0.09
      },
      {
       "id": "screen",
@@ -321,6 +328,7 @@
       "weight": 600,
       "leading": 1.06,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "underline",
        "color": "accent"
@@ -353,7 +361,8 @@
       "w": 1,
       "h": 1,
       "set": "atrium",
-      "from": 4
+      "from": 4,
+      "up": 0.09
      },
      {
       "id": "ball",
@@ -366,9 +375,9 @@
      {
       "id": "screen",
       "type": "screen",
-      "x": 0.2673,
-      "y": 0.8762,
-      "w": 0.4654,
+      "x": 0.2462,
+      "y": 0.9269,
+      "w": 0.5077,
       "slot": "screen.5",
       "frame": "phone",
       "anchor": "bottom",
@@ -400,6 +409,7 @@
       "weight": 600,
       "leading": 1.06,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "underline",
        "color": "accent"
@@ -418,7 +428,8 @@
       "w": 1,
       "h": 1,
       "set": "atrium",
-      "from": 5
+      "from": 5,
+      "up": 0.09
      },
      {
       "id": "screen",
@@ -456,6 +467,7 @@
       "weight": 600,
       "leading": 1.06,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "underline",
        "color": "accent"
@@ -488,7 +500,8 @@
       "w": 1,
       "h": 1,
       "set": "atrium",
-      "from": 6
+      "from": 6,
+      "up": 0.09
      },
      {
       "id": "screen2",
@@ -558,6 +571,7 @@
       "weight": 600,
       "leading": 1.06,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "underline",
        "color": "accent"
@@ -576,7 +590,16 @@
       "w": 1,
       "h": 1,
       "set": "atrium",
-      "from": 7
+      "from": 7,
+      "up": 0.09
+     },
+     {
+      "id": "ball",
+      "type": "thing",
+      "x": 0.06,
+      "y": 0.0478,
+      "w": 0.2,
+      "thing": "ball"
      },
      {
       "id": "screen",
@@ -599,14 +622,6 @@
        "strength": 0.4725,
        "floor": false
       }
-     },
-     {
-      "id": "ball",
-      "type": "thing",
-      "x": 0.03,
-      "y": 0.8087,
-      "w": 0.2,
-      "thing": "ball"
      },
      {
       "id": "logo",
@@ -700,8 +715,7 @@
       "w": 1.3,
       "art": "piece.1",
       "on": "screen",
-      "shadow": true,
-      "rotation": 7
+      "shadow": true
      },
      {
       "id": "logo",
@@ -1541,6 +1555,7 @@
       "weight": 600,
       "leading": 1.06,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "underline",
        "color": "accent"
@@ -1672,6 +1687,7 @@
       "weight": 600,
       "leading": 1.06,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "underline",
        "color": "accent"
@@ -1740,6 +1756,7 @@
       "weight": 600,
       "leading": 1.06,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "underline",
        "color": "accent"
@@ -1822,6 +1839,7 @@
       "weight": 600,
       "leading": 1.06,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "underline",
        "color": "accent"
@@ -1902,6 +1920,7 @@
       "weight": 600,
       "leading": 1.06,
       "align": "center",
+      "valign": "bottom",
       "mark": {
        "as": "underline",
        "color": "accent"
@@ -1983,6 +2002,7 @@
       "weight": 600,
       "leading": 1.06,
       "align": "left",
+      "valign": "bottom",
       "mark": {
        "as": "underline",
        "color": "accent"
@@ -2018,6 +2038,14 @@
       "from": 2
      },
      {
+      "id": "ball",
+      "type": "thing",
+      "x": 0.07,
+      "y": 0.0594,
+      "w": 0.18,
+      "thing": "ball"
+     },
+     {
       "id": "screen",
       "type": "screen",
       "x": 0.12,
@@ -2038,14 +2066,6 @@
        "strength": 0.4725,
        "floor": false
       }
-     },
-     {
-      "id": "ball",
-      "type": "thing",
-      "x": 0.78,
-      "y": 0.7937,
-      "w": 0.18,
-      "thing": "ball"
      },
      {
       "id": "logo",
