@@ -799,7 +799,7 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
         return {
           kit: kit.id,
           template: template.id,
-          repeated: repeats(pictures),
+          repeated: [...repeats(pictures), ...withoutArt(pictures)],
           theme: { ...template.theme, ...doc.theme[template.id] },
           issues: kitPlan.issues,
           pictures,
@@ -843,6 +843,7 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
                 ...Object.entries(p.screens).map(
                   ([key, s]) => `      ${key}: ${s.shows ?? 'empty'}${s.device ? ` on ${s.device}` : ''}`,
                 ),
+                ...Object.entries(p.art).flatMap(([art, name]) => (name ? [`      ${art}: ${name}`] : [])),
               ]),
             ])
             return [
@@ -1416,6 +1417,27 @@ const repeats = (sets: ReturnType<typeof describePlan>) =>
       .filter(([, on]) => on.length > 1)
       .map(([name, on]) => `${name} is shown ${on.length} times: ${on.join(', ')}`)
   })
+
+/** What a template would show of the product if it had it. Said once, since every picture may ask for some. */
+const withoutArt = (sets: ReturnType<typeof describePlan>) => {
+  const all = sets.flatMap((a) =>
+    a.pictures.flatMap((p) => {
+      // A picture without a capture says so already.
+      const [first] = Object.values(p.screens)
+      return Object.entries(p.art).flatMap(([art, name]) => (name || !first?.shows ? [] : [{ art, of: first.shows }]))
+    }),
+  )
+  const captures = [...new Set(all.filter((x) => /^piece\.\d+$/.test(x.art)).map((x) => x.of))]
+  const others = [...new Set(all.map((x) => x.art).filter((a) => !a.startsWith('piece.')))]
+  return [
+    ...(captures.length
+      ? [
+          `This template lifts a piece off its captures, and these have none cut yet: ${captures.join(', ')}. "storelit cut" makes one.`,
+        ]
+      : []),
+    ...(others.length ? [`Art that the project does not have, so it is not drawn: ${others.join(', ')}`] : []),
+  ]
+}
 
 /** Splits pictures into rows that can be looked at in one piece. */
 function inRows<T>(all: readonly T[], widthOf: (t: T) => number): T[][] {
