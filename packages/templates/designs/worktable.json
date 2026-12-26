@@ -80,6 +80,7 @@
     "from": 2.1,
     "up": 0.86,
     "show": "wall",
-    "props": []
+    "props": [],
+    "mist": 0.8
   }
 }

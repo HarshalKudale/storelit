@@ -45,7 +45,8 @@ const product = (assets: Asset[], types = ['android']): Product =>
   })
 
 const play = kitById('play-store')!
-const field = templatesFor('play-store')[0]!
+const named = (id: string) => templatesFor('play-store').find((t) => t.id === id)!
+const field = named('field-notes')
 const phone = play.artifacts[0]!
 const frames = (p: Product, doc = emptyDocument(field.id)) =>
   plan(p, play, field, doc).artifacts[0]!.scenes.flatMap((s) => s.frames)
@@ -87,7 +88,7 @@ describe('plan', () => {
       texts: { 'head.1': 'Hello' },
       layers: { [field.id]: { 'phone/s1/headline': { ...NO_EDIT, dx: 0.1 } } },
     }
-    const other = templatesFor('play-store')[1]!
+    const other = named('night-run')
     const job = (t: typeof field) => plan(five, play, t, doc).artifacts[0]!.scenes[0]!.job
     expect(job(other).texts['head.1']).toBe('Hello')
     const x = (t: typeof field) => t.artifacts.phone![0]!.layers.find((l) => l.id === 'headline')!.x
@@ -178,7 +179,7 @@ describe('plan', () => {
     expect(see(set(undefined))).toEqual(['a1', 'a3'])
   })
   it('keeps theme changes with their template', () => {
-    const other = templatesFor('play-store')[1]!
+    const other = named('night-run')
     const doc = { ...emptyDocument(field.id), theme: { [field.id]: { ground: '#000000' } } }
     expect(themeFor(field, doc).ground).toBe('#000000')
     expect(themeFor(other, doc).ground).toBe(other.theme.ground)

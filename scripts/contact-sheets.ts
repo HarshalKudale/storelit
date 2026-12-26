@@ -1,5 +1,5 @@
 // Draws each template with the sample products into out/sheets/, to judge by eye, and lists what the checks found.
-// Run: node scripts/contact-sheets.ts [kit/template ...] [--awkward] [--shape=short|tall] [--brand=<sample>] [--swap] [--font=<id>] [--size=220] [--only=phone,feature] [--bytes] [--long] [--sample=loam] [--bare] [--still] [--folding] [--port=4197]
+// Run: node scripts/contact-sheets.ts [kit/template ...] [--awkward] [--shape=short|tall] [--brand=<sample>] [--swap] [--font=<id>] [--size=220] [--only=phone,feature] [--bytes] [--long] [--sample=loam] [--bare] [--still] [--folding] [--few=1] [--port=4197]
 // --folding adds the captures from folding phones, which bring the stores' pictures for them.
 // --still draws nothing to look at: it measures that switching device frames off moves no screenshot.
 // Mockups (`mockups/<preset>`) are drawn with Loam's phones, Halfpace's tablets and Penmark's desktops, or one --sample.
@@ -23,6 +23,9 @@ const SHAPES = {
 const brand = option('brand')
 /** Another product's phone screens, to see a template that was not judged on them. */
 const swap = args.includes('--swap')
+
+/** An app with only so many captures of each kind. Pictures that need more are left out by the app too. */
+const few = Number(option('few') ?? 0)
 
 /** Another font for every headline, as the app's font menu would set. */
 const font = option('font')
@@ -85,7 +88,7 @@ const flat = (c: string, w: number, h: number) => `flat:${c}:${w}:${h}`
 const kindOf = (name: string) => name.split('-')[0] as 'phone' | 'tablet' | 'desktop'
 
 const logo = samples.find((s) => s.product.id === `sample-${brand}`)?.product.brand
-const folder = `out/sheets${awkward ? '-awkward' : ''}${args.includes('--long') ? '-long' : ''}${shape ? `-${shape}` : ''}${brand ? `-brand-${brand}` : ''}${swap ? '-swap' : ''}${font ? `-font-${font}` : ''}${option('sample') ? `-sample-${option('sample')}` : ''}${args.includes('--bare') ? '-bare' : ''}${folding ? '-folding' : ''}`
+const folder = `out/sheets${awkward ? '-awkward' : ''}${args.includes('--long') ? '-long' : ''}${shape ? `-${shape}` : ''}${brand ? `-brand-${brand}` : ''}${swap ? '-swap' : ''}${font ? `-font-${font}` : ''}${option('sample') ? `-sample-${option('sample')}` : ''}${args.includes('--bare') ? '-bare' : ''}${folding ? '-folding' : ''}${few ? `-few-${few}` : ''}`
 if (!args.includes('--still')) mkdirSync(folder, { recursive: true })
 interface Moved {
   key: string
@@ -117,6 +120,18 @@ async function sheet(page: Page, { kit, id }: { kit: string; id: string }) {
       if (f.asset.kind === 'screenshot')
         urls[f.asset.hash] = flat(i % 2 ? '#ffffff' : '#0a0a0a', f.asset.width, f.asset.height)
     })
+  }
+  if (few) {
+    // Pieces go with the captures they are from.
+    const count: Record<string, number> = {}
+    const kept = product.assets.filter((a) => {
+      if (a.kind !== 'screenshot') return true
+      const kind = kindOf(a.name)
+      count[kind] = (count[kind] ?? 0) + 1
+      return count[kind] <= few
+    })
+    const has = new Set(kept.map((a) => a.id))
+    product = { ...product, assets: kept.filter((a) => !a.from || has.has(a.from)) }
   }
   if (shape) {
     // A piece belongs to its capture as it was.

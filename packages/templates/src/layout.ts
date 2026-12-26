@@ -911,7 +911,7 @@ export function layOut(design: Design, kit: Kit, scenery: Readonly<Record<string
     }
     const haze =
       mist || strip || small
-        ? mistAt(at, -0.25, -H * 0.35, strip ? 0.85 : small ? 1.05 : 0.76, H * 1.7, mist ?? 0.7)
+        ? mistAt(at, -0.25, -H * 0.35, strip ? 0.85 : small ? 1.05 : 0.76, H * 1.7, mist || 0.7)
         : []
     const words = [logo, name, under]
     if (small) return [...back, ...haze, ...words]
@@ -1016,7 +1016,7 @@ export function layOut(design: Design, kit: Kit, scenery: Readonly<Record<string
       lines: 1,
       align: 'center',
     })
-    const haze = words ? mistAt(at, -0.1, y + d - 0.12, 1.2, 0.42, Math.max(0.6, design.banner.mist ?? 0)) : []
+    const haze = words ? mistAt(at, -0.1, y + d - 0.12, 1.2, 0.42, Math.max(0.6, design.banner.mist)) : []
     return [
       ...back,
       ...haze,
