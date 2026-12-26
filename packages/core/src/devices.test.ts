@@ -118,8 +118,8 @@ describe('devices in a store', () => {
   })
   it('a store offers every device of its platform, a folding phone once, and none of another', () => {
     const listed = (id: string) => listedOnce(devicesFor(kit(id)))
-    expect(listed('app-store')).toEqual(['iphone-pro', 'iphone', 'iphone-notch', 'ipad', 'iphone-duo'])
-    expect(listed('play-store')).toHaveLength(5)
+    expect(listed('app-store')).toEqual(['iphone-pro', 'iphone', 'iphone-notch', 'iphone-air', 'ipad', 'iphone-duo'])
+    expect(listed('play-store')).toHaveLength(6)
     expect(makers(devicesFor(store))).toEqual(new Set(['apple']))
     expect(makers(devicesFor(kit('play-store')))).not.toContain('apple')
   })

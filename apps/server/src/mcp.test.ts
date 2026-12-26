@@ -147,7 +147,8 @@ describe('the tools', () => {
     const set = listed.find((t) => t.name === 'set')
     // The data that a project really takes, not a copy of its description.
     expect(Object.keys(set.inputSchema.properties.change.properties)).toContain('captures')
-    // Every session of an agent carries this list.
+    // Every session of an agent carries this list, so the names of the devices are in it once.
+    expect(JSON.stringify(listed).split('"samsung-ultra"')).toHaveLength(2)
     expect(JSON.stringify(listed).length).toBeLessThan(18_000)
     await end()
   })
@@ -167,7 +168,7 @@ describe('the tools', () => {
     const mockups = { what: 'templates', kit: 'mockups' }
     expect(await of(mockups, 'solo')).toMatchObject({
       kind: 'simple',
-      for: ['google-pixel', 'samsung-ultra', 'iphone-pro', 'iphone'],
+      for: ['google-pixel', 'samsung-ultra', 'samsung-base', 'iphone-pro', 'iphone', 'iphone-air', 'iphone-notch'],
     })
     expect((await of(mockups, 'every-screen')).for).toEqual(expect.arrayContaining(['iphone', 'ipad', 'dell-xps']))
     expect(await of(mockups, 'fold-night-open')).toMatchObject({

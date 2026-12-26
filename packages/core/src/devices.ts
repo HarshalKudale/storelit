@@ -237,7 +237,7 @@ export const canCome = ({ platform, width, height }: Asset, shape: Shape, device
 export function withItsDevice(product: Product, asset: Asset, to?: DeviceId): Asset {
   if (asset.kind === 'logo' || asset.device) return asset
   const shape = shapeOfAsset(product, asset)
-  const alike = product.assets.find(
+  const alike = product.assets.filter(
     (a) =>
       a.kind !== 'logo' &&
       a.width === asset.width &&
@@ -246,10 +246,14 @@ export function withItsDevice(product: Product, asset: Asset, to?: DeviceId): As
       shapeOfAsset(product, a) === shape,
   )
   // Beside files from before devices had captures of their own, it goes wherever they do.
-  if (alike && !alike.device && !to) return asset
+  if (alike[0] && !alike[0].device && !to) return asset
   const usual = shape === 'desktop' ? deskFor(asset.width / asset.height) : handheldFor(product, asset, shape)
+  const its = deviceBySize(product, asset)
+  // All of its size are for another device: someone chose that, or they came before there was one of this size. One more
+  // that began a set of its own would leave both short.
+  const elsewhere = to !== its && alike.every((a) => a.device !== its) ? alike[0]?.device : undefined
   const device =
-    deviceBySize(product, asset) ?? (to && canCome(asset, shape, to) ? to : undefined) ?? alike?.device ?? usual
+    (its && (elsewhere ?? its)) ?? (to && canCome(asset, shape, to) ? to : undefined) ?? alike[0]?.device ?? usual
   return { ...asset, device }
 }
 

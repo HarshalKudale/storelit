@@ -24,6 +24,7 @@ export interface DeviceShape {
 export const SHAPES = {
   'iphone-pro': { size: [78.0, 163.4, 8.75], edge: [2.56, 2.52, 2.52], corner: 12.8, rim: 1.2, cut: [15.9, 6.1, 5.3] },
   iphone: { size: [71.5, 149.6, 7.95], edge: [2.45, 2.41, 2.41], corner: 12.7, rim: 1.25, cut: [20.8, 6.0, 5.55] },
+  'iphone-air': { size: [74.7, 156.2, 5.64], edge: [2.56, 2.56, 2.56], corner: 12.9, rim: 1.2, cut: [20.8, 6.0, 6.4] },
   'iphone-notch': {
     size: [71.5, 146.7, 7.8],
     edge: [3.45, 3.44, 3.44],
@@ -46,6 +47,7 @@ export const SHAPES = {
     rim: 0.95,
     cut: [3.9, 3.9, 3.4],
   },
+  'samsung-base': { size: [71.7, 149.6, 7.2], edge: [2.48, 2.49, 2.49], corner: 8.8, rim: 0.95, cut: [3.9, 3.9, 3.95] },
   ipad: { size: [215.5, 281.6, 5.1], edge: [8.46, 8.41, 8.41], corner: 14.2, rim: 0.95 },
   'android-tablet': { size: [187.8, 289.5, 5.3], edge: [8.97, 9.02, 9.02], corner: 9.6, round: [3.4, 3.4], rim: 0.95 },
   'iphone-duo': {

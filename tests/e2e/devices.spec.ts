@@ -34,8 +34,10 @@ test('mockups and films need no kit, and each device shows captures of its own f
   await expect(device('iPhone Base Model')).toContainText('1 capture')
   await expect(device('Samsung Fold Style')).toContainText('no captures')
   await expect(device('Google Pixel Style')).toContainText('captures of iPhone Base Model')
-  // Those that are no longer offered are not there.
-  for (const name of ['iPhone Notch Style', 'Plain Phone']) await expect(device(name)).toHaveCount(0)
+  // One that is no longer offered is not there.
+  await expect(device('Plain Phone')).toHaveCount(0)
+  for (const name of ['iPhone Notch Model', 'iPhone Air Model', 'Samsung Base Style'])
+    await expect(device(name)).toHaveCount(1)
   await device('iPhone Base Model').click()
   await page.getByRole('main').getByRole('link', { name: 'Solo', exact: true }).click()
   const offered = uses(page)
