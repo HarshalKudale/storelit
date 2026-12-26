@@ -91,11 +91,13 @@ test('one after another: a closed sheet ends none, and one that is stopped only 
 
 test('all presets of a device are exported at once, without those that are taken off the list', async ({ page }) => {
   await create(page, 'Whole')
-  // Another phone has no captures, so each of its presets says what it lacks.
-  await toDevice(page, 'Mockups', 'Samsung Ultra Style')
+  // A laptop has nothing to show, so each of its presets says what it lacks.
+  await toDevice(page, 'Mockups', 'Dell XPS Style')
   const none = await askExport(page)
-  await expect(none.getByRole('checkbox', { name: /^Solo/ })).toBeDisabled()
-  await expect(none.getByRole('checkbox', { name: /^Solo/ })).toHaveAccessibleName(/Left out: needs a screenshot/)
+  await expect(none.getByRole('checkbox', { name: /^Laptop/ })).toBeDisabled()
+  await expect(none.getByRole('checkbox', { name: /^Laptop/ })).toHaveAccessibleName(
+    /Left out: needs a computer screenshot/,
+  )
   await expect(none.getByRole('button', { name: 'Export', exact: true })).toBeDisabled()
   await none.getByRole('button', { name: 'Close' }).click()
 

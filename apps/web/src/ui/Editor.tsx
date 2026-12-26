@@ -2,13 +2,13 @@ import {
   allowedOn,
   assetForLayer,
   captionField,
+  capturesToPick,
   choicesFor,
   deviceIn,
   emptyDocument,
   type Hinge as Hinged,
   isChanged,
   layerBy,
-  mayBeOn,
   type Plan,
   type PlannedScene,
   placedIn,
@@ -499,7 +499,7 @@ export function Workspace({ kitId, open, preset }: { kitId: string; open?: Open;
                   </p>
                 )}
                 <Picker
-                  assets={captures.filter((a) => mayBeOn(product, a, placeOf(current.job.key, on)))}
+                  assets={capturesToPick(product, captures, placeOf(current.job.key, on))}
                   all={captures}
                   used={(isOn ? inSlot : current.behind?.[on.id])?.id}
                   device={deviceIn(on)}

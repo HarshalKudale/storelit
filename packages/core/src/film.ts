@@ -51,12 +51,14 @@ import { folderOf, stemOf } from './address'
 import {
   alikeIn3d,
   appleNote,
+  areLent,
   asItComes,
-  capturesOf,
   capturesOn,
+  capturesShown,
   mayBeOn,
   misfits,
   neededOn,
+  otherSystems,
   type Standing3d,
 } from './devices'
 import { emptyDocument } from './index'
@@ -189,6 +191,8 @@ export interface PlannedFilm {
   logo?: Asset
   /** Why it cannot be exported yet. */
   missing?: string
+  /** Something in it is of another device than the one that shows it. */
+  lent: boolean
   /** What to know before publishing. */
   issues: Issue[]
   kind: Kind
@@ -277,8 +281,8 @@ function mediaFor(product: Product, film: Film, doc: FilmDocument, slot: string)
   const chosen = choiceOn(film, doc, slot)
   if (chosen === null) return undefined
   const asset = chosen && product.assets.find((a) => a.id === chosen)
-  // One for another device waits until that is chosen again.
-  if (asset && mayBeOn(product, asset, placeOfSlot(film, doc, slot))) return asset
+  // One that this screen does not take waits for a device that does.
+  if (asset && mayBeOn(asset, placeOfSlot(film, doc, slot))) return asset
   const nth = nthOf(slot) - 1
   if (film.story) return storyCandidates(product, film, doc, slot)[nth]
   const fits = filmCandidates(product, film, doc, slot)
@@ -294,7 +298,7 @@ function mediaBehind(product: Product, film: Film, doc: FilmDocument, slot: stri
   const device = bySlot(phone, slot)
   const place = { own: device, choices: [device], chosen: device }
   const asset = chosen && product.assets.find((a) => a.id === chosen)
-  if (asset && mayBeOn(product, asset, place)) return asset
+  if (asset && mayBeOn(asset, place)) return asset
   const fits = fitting(product, film, doc, slot, place)
   const [moving, shots] = [fits.filter(isVideo), fits.filter((a) => a.kind === 'screenshot')]
   const all = film.story || film.kit === STUDIO ? [...shots, ...moving] : [...moving, ...shots]
@@ -621,6 +625,18 @@ export function planFilm(product: Product, film: Film, doc: FilmChanges): Planne
   const as = still
     ? `${resolution === '4k' ? '' : `-${resolution}`}.png`
     : `${resolution === '1080p' ? '' : `-${resolution}`}${fps === 30 ? '' : `-${fps}fps`}.mp4`
+  /** Every capture with the device it is seen on. */
+  const on = made.shots.flatMap((shot) =>
+    made.devices.flatMap((d) =>
+      shot.hide.includes(d.id)
+        ? []
+        : (sidesIn(shot, d) ?? [undefined]).flatMap((side) => {
+            const slot = shot.slots[d.id] ?? d.slot
+            const asset = media[side ? slotBy(slot, side) : slot]
+            return asset ? [{ asset, device: side ? deviceBy(d.device, side) : d.device }] : []
+          }),
+    ),
+  )
   return {
     job: {
       film: doc.keys ? framedOpen(made) : made,
@@ -637,20 +653,10 @@ export function planFilm(product: Product, film: Film, doc: FilmChanges): Planne
     behind,
     ...(logo ? { logo } : {}),
     ...(empty ? { missing: neededOn(shownAt(made, empty), `${still ? '' : 'recording or '}screenshot`) } : {}),
+    lent: areLent(product, on),
     issues: [
-      ...misfits(
-        made.shots.flatMap((shot) =>
-          made.devices.flatMap((d) =>
-            shot.hide.includes(d.id)
-              ? []
-              : (sidesIn(shot, d) ?? [undefined]).flatMap((side) => {
-                  const slot = shot.slots[d.id] ?? d.slot
-                  const asset = media[side ? slotBy(slot, side) : slot]
-                  return asset ? [{ asset, device: side ? deviceBy(d.device, side) : d.device }] : []
-                }),
-          ),
-        ),
-      ),
+      ...misfits(on),
+      ...otherSystems(on),
       ...stops,
       ...(told && !empty ? told.issues : []),
       ...appleNote(
@@ -677,22 +683,27 @@ export function planFilm(product: Product, film: Film, doc: FilmChanges): Planne
  */
 export function planPortrait(product: Product, device: DeviceId, ground: string): PlannedFilm {
   const film = portraitOf(device, ground)
-  const shots = capturesOf(product, device).filter((a) => !isVideo(a))
+  const shots = capturesShown(product, device).filter((a) => !isVideo(a))
   const devices = Object.fromEntries(film.devices.map(({ id }) => [inFilm(film, id), { device }]))
   return planFilm(shots.length ? { ...product, assets: shots } : product, film, FilmDocument.parse({ devices }))
 }
 
+/** First what shows captures of its own devices, then what shows those of others, then what lacks something. */
+export const byReady = (a: Pick<PlannedFilm, 'missing' | 'lent'>, b: Pick<PlannedFilm, 'missing' | 'lent'>) => {
+  const [x, y] = [a, b].map((one) => (one.missing ? 2 : Number(one.lent))) as [number, number]
+  return x - y
+}
 /**
- * Every film, ours and the user's own, with what this product lacks for it; those that lack nothing come first. The user's own choices do not
- * count, so that editing never moves a film in the list.
+ * Every film, ours and the user's own, with what this product lacks for it; those that it is ready for come first. The
+ * user's own choices do not count, so that editing never moves a film in the list.
  */
 export const listFilms = (product: Product, mine: readonly Film[] = []) =>
   [...allFilms, ...mine]
     .map((film) => {
-      const { missing, job } = planFilm(product, film, { ...filmDocument(product), slots: {} })
-      return { film, missing, seconds: secondsOf(job.film) }
+      const { missing, lent, job } = planFilm(product, film, { ...filmDocument(product), slots: {} })
+      return { film, missing, lent, seconds: secondsOf(job.film) }
     })
-    .sort((a, b) => Number(!!a.missing) - Number(!!b.missing))
+    .sort(byReady)
 /** The film the user chose, or the first one this product can fill: one without words, as before there were others. */
 export const filmOf = (product: Product, mine: readonly Film[] = []): Film =>
   [...allFilms, ...mine].find((f) => f.id === product.cinematics.filmId) ??

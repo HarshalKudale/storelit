@@ -57,6 +57,11 @@ export interface DeviceRecord {
   /** The real device's, in pixels, held upright. Its shape never follows the capture. Only a window has none. */
   screen?: Pixels
   /**
+   * The narrowest and the widest capture that the screen takes, as width / height, held as `screen` is. Whatever device
+   * such a capture is from, it can be shown there without looking wrong. A window takes any.
+   */
+  takes?: readonly [number, number]
+  /**
    * How much of its upper edge lies beside the camera, where a Mac has its menu bar: a full-screen app, and so a
    * screenshot for the store, begins below it.
    */
@@ -81,6 +86,17 @@ export interface DeviceRecord {
 const LISTS = ['Phones', 'Foldables', 'Tablets', 'Laptops', 'Displays and browser'] as const
 type List = (typeof LISTS)[number]
 
+/**
+ * What screens take, see `takes`. The phones on sale differ by 3.6 %, and the range goes on to 9:16 for older ones. Two
+ * foldables of one build differ by less than 8 %, those of different builds by a third.
+ */
+const PHONES = [0.42, 0.57] as const
+const TABLETS = [0.6, 0.8] as const
+const WIDE_COVERS = [0.6, 0.72] as const
+const WIDE_INNERS = [1.25, 1.5] as const
+const LAPTOPS = [1.45, 1.8] as const
+const DISPLAYS = [1.45, 1.9] as const
+
 const BLACK = '#0a0a0b'
 /**
  * The solid things a screenshot can be shown on. Shared by templates, the user's changes and the drawing. The keys are
@@ -96,6 +112,7 @@ export const DEVICES = {
     list: ['Phones', 2],
     usual: true,
     screen: [1280, 2856],
+    takes: PHONES,
     drawing: 'android-round',
     look: { body: '#454a52', glass: BLACK, metal: 0.8, cut: 'hole' },
   },
@@ -106,6 +123,7 @@ export const DEVICES = {
     family: 'phone',
     list: ['Phones', 1],
     screen: [1440, 3120],
+    takes: PHONES,
     drawing: 'android-square',
     look: { body: '#8b8d92', glass: BLACK, metal: 0.65, cut: 'hole' },
   },
@@ -116,6 +134,7 @@ export const DEVICES = {
     family: 'phone',
     hidden: true,
     screen: [1216, 2688],
+    takes: PHONES,
     drawing: 'phone',
     frame: 'phone',
     look: { body: '#2b2c30', glass: BLACK, metal: 0.5 },
@@ -128,6 +147,7 @@ export const DEVICES = {
     list: ['Phones', 4],
     usual: true,
     screen: [1320, 2868],
+    takes: PHONES,
     sizes: [[1290, 2796]],
     drawing: 'iphone-pro',
     look: { body: '#55555a', glass: BLACK, metal: 0.7, cut: 'island' },
@@ -139,6 +159,7 @@ export const DEVICES = {
     family: 'phone',
     list: ['Phones', 3],
     screen: [1206, 2622],
+    takes: PHONES,
     sizes: [
       [1179, 2556],
       [1260, 2736],
@@ -160,6 +181,7 @@ export const DEVICES = {
     family: 'phone',
     hidden: true,
     screen: [1170, 2532],
+    takes: PHONES,
     drawing: 'iphone-notch',
     look: { body: '#dedcd6', glass: BLACK, metal: 0.45, cut: 'notch' },
   },
@@ -171,6 +193,7 @@ export const DEVICES = {
     list: ['Tablets', 2],
     usual: true,
     screen: [1752, 2800],
+    takes: TABLETS,
     drawing: 'android-tablet',
     look: { body: '#6c7078', glass: BLACK, metal: 0.6 },
   },
@@ -182,6 +205,7 @@ export const DEVICES = {
     list: ['Tablets', 1],
     usual: true,
     screen: [2064, 2752],
+    takes: TABLETS,
     drawing: 'ipad',
     look: { body: '#b9bcc1', glass: BLACK, metal: 0.6 },
   },
@@ -193,6 +217,7 @@ export const DEVICES = {
     list: ['Foldables', 2],
     usual: true,
     screen: [1398, 2034],
+    takes: WIDE_COVERS,
     opens: 'iphone-duo-open',
     drawing: 'iphone-duo',
     look: { body: '#3f4854', glass: BLACK, metal: 0.75, cut: 'hole' },
@@ -204,6 +229,7 @@ export const DEVICES = {
     family: 'inner',
     usual: true,
     screen: [2670, 1878],
+    takes: WIDE_INNERS,
     asked: [[2853, 2007]],
     drawing: 'iphone-duo',
     look: { body: '#3f4854', glass: BLACK, metal: 0.75 },
@@ -216,6 +242,7 @@ export const DEVICES = {
     list: ['Foldables', 1],
     usual: true,
     screen: [1248, 1972],
+    takes: WIDE_COVERS,
     asked: [[1260, 2016]],
     opens: 'android-fold-open',
     drawing: 'android-fold',
@@ -228,6 +255,7 @@ export const DEVICES = {
     family: 'inner',
     usual: true,
     screen: [2448, 1848],
+    takes: WIDE_INNERS,
     asked: [
       [2688, 2016],
       [2106, 2106],
@@ -242,6 +270,7 @@ export const DEVICES = {
     family: 'laptop',
     list: ['Laptops', 1],
     screen: [3472, 2266],
+    takes: LAPTOPS,
     strip: 96,
     drawing: 'macbook-pro',
     look: { body: '#c9cacd', glass: BLACK, metal: 0.6, keys: '#17181a', cut: 'island' },
@@ -253,6 +282,7 @@ export const DEVICES = {
     family: 'laptop',
     list: ['Laptops', 2],
     screen: [2560, 1664],
+    takes: LAPTOPS,
     strip: 64,
     drawing: 'macbook-air',
     look: { body: '#c5d3dc', glass: BLACK, metal: 0.55, keys: '#17181a', cut: 'notch' },
@@ -265,6 +295,7 @@ export const DEVICES = {
     list: ['Laptops', 3],
     usual: true,
     screen: [2880, 1800],
+    takes: LAPTOPS,
     drawing: 'laptop',
     look: { body: '#cdced1', glass: BLACK, metal: 0.55, keys: '#cdced1' },
   },
@@ -275,6 +306,7 @@ export const DEVICES = {
     family: 'laptop',
     list: ['Laptops', 4],
     screen: [2560, 1600],
+    takes: LAPTOPS,
     drawing: 'laptop-dark',
     look: { body: '#2a2b2e', glass: BLACK, metal: 0.45, keys: '#0e0f11' },
   },
@@ -285,6 +317,7 @@ export const DEVICES = {
     family: 'monitor',
     list: ['Displays and browser', 1],
     screen: [4480, 2520],
+    takes: DISPLAYS,
     drawing: 'imac',
     look: { body: '#b4c8e2', glass: '#f2f2f0', metal: 0.3 },
   },
@@ -296,6 +329,7 @@ export const DEVICES = {
     list: ['Displays and browser', 2],
     usual: true,
     screen: [3840, 2160],
+    takes: DISPLAYS,
     drawing: 'monitor',
     look: { body: '#dcdcda', glass: BLACK, metal: 0.05 },
   },
@@ -466,6 +500,13 @@ export function sameScreen(a: DeviceId, b: DeviceId): boolean {
   return one[0] * two[1] === one[1] * two[0]
 }
 
+/** Whether a screen takes captures of this width / height, held the way they need. */
+export function takesShape(id: DeviceId, aspect: number): boolean {
+  const { takes } = recordOf(id)
+  if (!takes) return true
+  const held = isTurned(id, aspect) ? 1 / aspect : aspect
+  return held >= takes[0] && held <= takes[1]
+}
 /** How much of a device's screen a capture leaves empty, from 0 to 1. */
 export function emptyOn(id: DeviceId, aspect: number) {
   const part = aspect / screenOf(id, aspect)

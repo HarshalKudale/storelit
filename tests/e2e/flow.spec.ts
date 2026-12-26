@@ -415,14 +415,20 @@ test('mockups fill themselves, say what they lack, and are exported beside each 
   // A laptop's mockup wants a desktop capture, which this product does not have. The list says so already.
   await toDevice(page, 'Mockups', 'Dell XPS Style')
   const laptop = page.getByRole('link', { name: 'Laptop', exact: true })
-  await expect(laptop).toContainText('needs a screenshot for “Dell XPS Style”, 2880 × 1800')
+  await expect(laptop).toContainText('needs a computer screenshot, ideally 2880 × 1800')
   await laptop.click()
-  await expect(lacking.first()).toHaveText('needs a screenshot for “Dell XPS Style”, 2880 × 1800')
-  // Another phone has captures of its own. The warning about Apple's rules comes with its styles.
+  await expect(lacking.first()).toHaveText('needs a computer screenshot, ideally 2880 × 1800')
+  // Another phone has none of its own and shows the same ones. The warnings about Apple's rules and about the other
+  // system come with its styles.
+  await toDevice(page, 'Mockups', 'Samsung Ultra Style')
+  await expect(page.getByRole('region', { name: 'Captures' })).toContainText('it shows those of Google Pixel Style')
   await toDevice(page, 'Mockups', 'Samsung Ultra Style', 'Solo')
-  await expect(lacking.first()).toHaveText('needs a screenshot for “Samsung Ultra Style”, 1440 × 3120')
+  await expect(page.getByTestId('frame')).toHaveCount(1)
+  await expect(lacking).toHaveCount(0)
+  await expect(page.getByText(/is an Android screenshot on/)).toHaveCount(0)
   await toDevice(page, 'Mockups', 'iPhone Pro Model', 'Solo')
   await expect(page.getByText(/marketing guidelines/)).toBeVisible()
+  await expect(page.getByText(/is an Android screenshot on “iPhone Pro Model”/)).toBeVisible()
 
   // The device was chosen on the way here. Only how it stands is left to choose.
   await toDevice(page, 'Mockups', 'Google Pixel Style', 'Solo')
@@ -456,7 +462,7 @@ test('mockups fill themselves, say what they lack, and are exported beside each 
   // Without a desktop screenshot this one cannot be made, and says why.
   await toDevice(page, 'Mockups', 'Dell XPS Style', 'Laptop')
   const refused = await askExport(page)
-  await expect(refused).toContainText('This mockup needs a screenshot for “Dell XPS Style”')
+  await expect(refused).toContainText('This mockup needs a computer screenshot')
   await expect(refused.getByRole('button', { name: 'Export', exact: true })).toBeDisabled()
   await refused.getByRole('button', { name: 'Close' }).click()
 
@@ -553,7 +559,7 @@ test('cinematics play a recording, and changes to a film are kept for its device
   // Films without a capture for every screen say so.
   await toDevice(page, 'Cinematics', 'Dell XPS Style')
   await expect(page.getByRole('link', { name: 'Desk', exact: true })).toContainText(
-    'needs a recording or screenshot for “Dell XPS Style”',
+    'needs a computer recording or screenshot',
   )
 
   await toDevice(page, 'Cinematics', 'Google Pixel Style', 'Hero')
@@ -600,12 +606,13 @@ test('cinematics play a recording, and changes to a film are kept for its device
   await back.click()
   await saved(page)
 
-  // Another phone has captures of its own, and there are none yet. Its film is as it came.
+  // Another phone has no captures of its own, so it shows the same ones. Its film is as it came.
   await toDevice(page, 'Cinematics', 'Samsung Ultra Style', 'Hero')
-  await expect(page.getByText(/^This film needs a recording or screenshot for “Samsung Ultra/)).toBeVisible()
   await expect(light).toHaveValue(usual)
+  await expect(screens).toContainText('phone.mp4')
   await cell(page, 'Phone', 'Turn').click()
-  await expect(page.getByRole('region', { name: 'Screen', exact: true })).toContainText('2 are for other devices.')
+  await expect(captures(page).getByRole('button', { name: /^Use / })).toHaveCount(2)
+  await expect(starts).toHaveValue('0')
 
   await toDevice(page, 'Cinematics', 'Google Pixel Style', 'Hero')
   await page.reload()

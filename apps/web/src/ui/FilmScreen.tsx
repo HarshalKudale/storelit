@@ -1,8 +1,8 @@
 /** What one device of a film shows in one scene. Chosen here it counts for that scene, until it is given to all of them. */
 import {
+  capturesToPick,
   type FilmChanges,
   goesAlong,
-  mayBeOn,
   placeOfSlot,
   type SceneShown,
   type Screen,
@@ -117,7 +117,7 @@ function OneSide({
         {asset ? `Shows ${asset.name}` : 'Empty'}
       </p>
       <Picker
-        assets={captures.filter((a) => mayBeOn(product, a, place))}
+        assets={capturesToPick(product, captures, place)}
         all={captures}
         used={asset?.id}
         device={side ? deviceBy(own.device, side) : own.device}

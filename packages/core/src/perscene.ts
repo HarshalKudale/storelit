@@ -64,7 +64,7 @@ export function withScreens(
     const id = file === 'auto' ? undefined : (asset?.id ?? null)
     if (named.slot !== undefined) {
       const { slot } = named
-      if (asset) suitsDevice(product, asset, placeOfSlot(film, doc, slot), slot)
+      if (asset) suitsDevice(asset, placeOfSlot(film, doc, slot), slot)
       doc = withSlot(film, doc, slot, id)
       continue
     }
@@ -83,7 +83,7 @@ export function withScreens(
           : SIDES
     for (const side of new Set(sides)) {
       const on = its.find((s) => s.side === side)?.slot ?? its[0]!.slot
-      if (asset) suitsDevice(product, asset, placeOfSlot(film, doc, side ? slotBy(on, side) : on), name)
+      if (asset) suitsDevice(asset, placeOfSlot(film, doc, side ? slotBy(on, side) : on), name)
       const which = { device: own.id, ...(side ? { side } : {}) }
       doc =
         scene === undefined ? withScreenInAll(film, doc, which, id) : withScreenIn(film, doc, { ...which, scene }, id)

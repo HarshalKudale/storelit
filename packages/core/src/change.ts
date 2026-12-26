@@ -82,7 +82,16 @@ import {
   sourceOf,
   withDevices,
 } from './choose'
-import { deviceIn, devicesFor, mayBeOn, neededOn, type ScreenLayer, type Standing3d } from './devices'
+import {
+  capturesToPick,
+  deviceIn,
+  devicesFor,
+  mayBeOn,
+  neededOn,
+  type ScreenLayer,
+  type Standing3d,
+  unfitOn,
+} from './devices'
 import { editedLayer } from './edit'
 import {
   choicesAt,
@@ -315,11 +324,12 @@ function madeFor(what: What, shape: Shape): string {
 const kindOfPlace = (kit: Kit): What => (kit.id === MOCKUPS.id ? 'mockup' : 'kit')
 const called = (id: DeviceId) =>
   `"${publicId(id)}"${foldingOf(id) ? ` (${foldingOf(id)!.isOpen ? 'inner' : 'outer'} screen)` : ''}`
-/** Refuses a capture that is for another device than the one it is asked on. */
-export function suitsDevice(product: Product, asset: Asset, place: Standing3d, at: string) {
-  if (mayBeOn(product, asset, place)) return
+/** Refuses a capture that the screen it is asked on does not take. */
+export function suitsDevice(asset: Asset, place: Standing3d, at: string) {
+  if (mayBeOn(asset, place)) return
+  const device = place.chosen ?? place.own
   stop(
-    `${at}: "${asset.name}" is for ${called(asset.device!)}, not for ${called(place.chosen ?? place.own)}. Bring one of that device, or say in "captures" which device it is for.`,
+    `${at}: "${asset.name}" ${unfitOn(asset, device)}. Bring one of about that shape, or say in "captures" that it is for ${called(device)}.`,
   )
 }
 /** Refuses a device that a place was not made for. */
@@ -416,7 +426,7 @@ function changeKit(
       const now = artifact.role === 'mockup' ? layerBy(placed, screenFor(product, asset)) : placed
       // Its device may only be chosen further on.
       if (last && asset && artifact.role === 'mockup')
-        suitsDevice(product, asset, placeOfLayer(now, own.layers[template.id]?.[key]), key)
+        suitsDevice(asset, placeOfLayer(now, own.layers[template.id]?.[key]), key)
       const id = name === null ? null : asset?.id
       next = withScreen(kit, next, artifact, now.slot, placeKey(template, artifact, scene.id, now.slot), id)
     }
@@ -1034,7 +1044,7 @@ export function describeAt(
   const { kit, device, made } = at
   const there = inside(product, at)
   const captures = there.assets.filter((a) => a.kind !== 'logo')
-  const fits = (place: Standing3d) => captures.filter((a) => mayBeOn(there, a, place)).map((a) => a.name)
+  const fits = (place: Standing3d) => capturesToPick(there, captures, place).map((a) => a.name)
   const head = {
     address: addressOf(asked),
     name: titleOf(made),

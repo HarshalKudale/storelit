@@ -149,9 +149,8 @@ test('both kinds of mockup are on one page, and each keeps what was changed in i
   // On another phone it is as it came. What is added there is for that one.
   await toDevice(page, 'Mockups', 'Samsung Ultra Style', 'Edge of night')
   await expect(light).not.toHaveValue('glow')
-  await expect(page.getByRole('region', { name: 'Devices' })).toContainText('Empty')
   await selectDevice(page, 'Phone')
-  await expect(screenOf(page)).toContainText('Empty')
+  await expect(screenOf(page)).toContainText('Shows phone-1.png')
   await captures(page).getByLabel('Add captures for Samsung Ultra Style').setInputFiles(['fixtures/phone-2.png'])
   await expect(screenOf(page)).toContainText('Shows phone-2.png')
   await page.getByRole('button', { name: 'Back to the scene' }).click()

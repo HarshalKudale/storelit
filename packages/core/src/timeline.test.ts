@@ -296,7 +296,9 @@ describe('by command', () => {
     const no = (address: string, screens: Record<string, string | null>) => () => set(full, address, { screens })
     expect(no(hero, { 'nowhere.phone': name(1) })).toThrow(/no screen "nowhere.phone" in hero.*phone\.1, turn\.phone/)
     expect(no(hero, { 'close.phone.inner': name(1) })).toThrow(/no screen "close.phone.inner"/)
-    expect(no(hero, { 'close.phone': others[0]!.name })).toThrow(/close.phone: .* is for "macbook/)
+    expect(no(hero, { 'close.phone': others[0]!.name })).toThrow(
+      /close.phone: "macbook.* is not the shape of the screen/,
+    )
     expect(no('cinematics/iphone/trio', { 'one.third': name(1) })).toThrow(/"third" is not seen in "one".*three, group/)
     expect(no('cinematics/iphone/story', { phone: name(1) })).toThrow(/Name the scene, as in "one.phone"/)
     expect(no('mockups/iphone/leaf-shade', { 'in.phone': name(1) })).toThrow(/no screen in leaf-shade/)
