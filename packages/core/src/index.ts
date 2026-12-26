@@ -43,6 +43,7 @@ import {
 } from './devices'
 import { editedScene } from './edit'
 import { type Hinge, hingeWith } from './film'
+import { type Enlarged, enlargedOn, softNotes } from './soft'
 import { slotAbout, wordsAbout } from './words'
 
 export * from './address'
@@ -61,6 +62,7 @@ export * from './quality'
 export * from './refuse'
 export * from './rows'
 export * from './scenes'
+export * from './soft'
 export * from './state'
 export * from './story'
 export * from './studio'
@@ -406,6 +408,7 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
     /** How many times its own size the logo is drawn at. */
     let largest = 0
     const on: { asset: Asset; device: DeviceId }[] = []
+    const large: Enlarged[] = []
     /** Devices of another kind than the store asks for here. */
     const others = new Set<DeviceId>()
     const originals = template.artifacts[artifact.id] ?? []
@@ -485,6 +488,7 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
             job.screens[layer.id] = asset.hash
             if (asset.fit) job.fits = { ...job.fits, [layer.id]: asset.fit }
             lent ||= areLent(product, [{ asset, device: deviceIn(as) }])
+            large.push(enlargedOn(as, asset, artifact.size, deviceIn(as), swings[layer.id]))
             if (as.type === 'screen' && as.frame !== 'plain' && (as.pose || as.frame === 'phone') && !job.bare)
               on.push({ asset, device: deviceIn(as) })
           } else missing = artifact.role === 'mockup' ? neededOn(deviceIn(as)) : 'needs a screenshot'
@@ -533,6 +537,7 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
     for (const issue of [
       ...validateCount(artifact, ready),
       ...misfits(on),
+      ...softNotes(large),
       ...(artifact.role === 'mockup' ? otherSystems(on) : []),
     ])
       issues.push({ ...issue, artifactId: artifact.id })

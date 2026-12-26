@@ -27,6 +27,7 @@ import type { Point } from './geometry'
 import { createLimits } from './limits'
 import type { Mark, Marks } from './marks'
 import { type ScreenPicture, type Screens, screenOn } from './sets'
+import { type Large, largest, slotOn } from './soft'
 import { createStage } from './stage'
 import { Stopped } from './stopped'
 import type { Tracer, TracerOptions } from './trace'
@@ -191,7 +192,8 @@ export function filmDrawer(media: (key: string) => Media | undefined, tracing?: 
         const sides: readonly (Side | undefined)[] = isHeld ? SIDES : (seen ?? [undefined])
         for (const side of sides) {
           const by = (slot: string) => (side ? slotBy(slot, side) : slot)
-          const on = find(by(shot.slots[id] ?? slot)) ?? find(by(slot))
+          const its = slotOn(shot, spec, side, (s) => !!find(s))
+          const on = its === undefined ? undefined : find(its)
           const place = screenOn(id, side)
           if (!on) {
             if (!size.placeholders) continue
@@ -330,7 +332,17 @@ export function filmDrawer(media: (key: string) => Media | undefined, tracing?: 
         formats.map((format) => ({ format, ratio: ratioOf(format) })),
       )
     },
-    /** The same of a studio scene for the editor, which asks after every change. */
+    /** How large what is in each slot is, at its largest, in pictures of these sizes. */
+    large(job: FilmJob, sizes: readonly { width: number; height: number }[]): Large[] {
+      const shown = (slot: string) => {
+        const found = job.slots[slot] === undefined ? undefined : media(job.slots[slot])
+        if (!found) return undefined
+        const { width, height } = sizeOf(found)
+        return { width, height, fit: job.fits?.[slot] }
+      }
+      return largest(fit(job).film, aspectsOf(job), shown, sizes)
+    },
+    /** The faults of a studio scene for the editor, which asks after every change. */
     look(job: FilmJob, formats: readonly FormatId[]): Looked {
       examiner ??= createExaminer()
       const aspects = aspectsOf(job)

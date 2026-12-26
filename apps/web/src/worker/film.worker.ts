@@ -142,6 +142,9 @@ const api = {
     return drawer.reach(from, to, what, slide)
   },
   faults: (job: FilmJob, formats: FormatId[]) => inTurn(async () => drawer.faults(job, formats)),
+  /** How large its captures are, once nothing waits to be drawn. */
+  large: (job: FilmJob, sizes: { width: number; height: number }[]) =>
+    inTurn(async () => drawer.large(job, sizes), true),
   /** What is wrong with a realistic mockup, and how far its devices can be moved. */
   look: (job: FilmJob, formats: FormatId[]) => inTurn(async () => drawer.look(job, formats)),
   /** With traced light, or null when `stop` came first. */

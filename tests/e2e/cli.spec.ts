@@ -326,6 +326,12 @@ test('one frame is tried in the quality of the export, which the project can kee
   const [checked] = await json('check', ...film, '--quality', 'best')
   expect(checked.export).toBe('best: traced light, 128 samples, 30 fps')
   expect(checked.files[0]).toMatch(/^hero-square-4k\.mp4 \(2160×2160, \d+ frames\)$/)
+  // Twice as many pixels are more than the screenshot has, which is said and stops nothing.
+  expect(checked.problem).toBeNull()
+  expect(checked.faults.join()).toMatch(
+    /drawn [\d.]+ times as large here, so it looks soft.* or export in a lower resolution/,
+  )
+  expect((await json('check', ...film))[0].faults).toEqual([])
 
   // Also for a mockup that is only named here, while the project shows a simple one.
   const named = await json('check', 'Fine', 'mockups', '--template', 'leaf-shade', '--quality', 'best')

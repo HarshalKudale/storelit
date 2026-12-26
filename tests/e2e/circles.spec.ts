@@ -67,8 +67,8 @@ for (const kind of new Set(DEVICE_IDS.map(familyOf))) {
   const ids = DEVICE_IDS.filter((id) => familyOf(id) === kind)
   test(`circles stay round on every ${kind}, flat and in 3D, in the editor and in a file`, async ({ page }) => {
     await open(page)
+    // Drawn flat there is one phone and one window, which stand for all.
     for (const id of ids)
-      // Drawn flat there is one phone and one window, which stand for all.
       for (const size of takenBy(id))
         for (const as of recordOf(id).frame ? (['flat', 'solid'] as const) : (['solid'] as const)) {
           const where = `${size.join(' × ')} on ${id}, ${as}`
@@ -97,6 +97,8 @@ for (const kind of new Set(DEVICE_IDS.map(familyOf))) {
         const where = `${size.join(' × ')} on ${id}`
         const still = await ask(page, 'film', id, size, 600, false)
         isRound(still, where)
+        // As large as is said, when it is asked whether it would be soft.
+        expect(Math.abs(still.said - 1), where).toBeLessThan(0.02)
         // What is left over beside a recording is darker, and its circles are where they are on a screenshot.
         expect(await ask(page, 'film', id, size, 600, true), `a recording of ${where}`).toEqual(still)
         if (n) continue

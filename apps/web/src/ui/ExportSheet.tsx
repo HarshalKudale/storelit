@@ -36,6 +36,7 @@ import { picturesIn } from './exportKit'
 import { Picture } from './Frame'
 import { Issues, Path } from './parts'
 import { usePreviews } from './usePreviews'
+import { useSoft } from './useSoft'
 
 const SIZES: Record<PlannedFilm['kind'], Record<Resolution, string>> = {
   film: { '720p': 'HD', '1080p': 'Full HD', '1440p': 'Quad HD', '4k': '4K' },
@@ -114,8 +115,9 @@ export function ExportSheet({
     0,
   )
   // Of several only what counts for each of them, whatever they show. The rest is said beside each one's picture.
+  const soft = useSoft(only && 'planned' in only.what ? only.what.planned : undefined)
   const issues = only
-    ? notesOf(only)
+    ? [...notesOf(only), ...soft.map((i) => ({ ...i, where: only.name }))]
     : wanted.flatMap((l) => notesOf(l).flatMap((i) => (i.rule === 'apple-style' ? { ...i, where: l.name } : [])))
   const folders = [...new Set(wanted.map((l) => folderIn(l.what)))]
 

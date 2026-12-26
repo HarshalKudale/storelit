@@ -143,7 +143,9 @@ async function film(device: DeviceId, size: Size, width: number, moves: boolean,
       : { image: image as unknown as ImageBitmap },
   )
   const job = { film: front, slots: { [own.slot]: key }, ...(fit ? { fits: { [own.slot]: fit } } : {}) }
-  return measure(await drawer.draw(job, 0, { width, height: width, fine: 1 }), size)
+  const seen = measure(await drawer.draw(job, 0, { width, height: width, fine: 1 }), size)
+  // What is said of how large it is, beside what is seen of it.
+  return { ...seen, said: drawer.large(job, [{ width, height: width }])[0]!.by / (seen.scale * width) }
 }
 /** Two captures while one slides over the other, with the mark of a finger in the middle of the new one's yellow circle. */
 function slide(device: DeviceId, before: Size, now: Size, part: number) {
