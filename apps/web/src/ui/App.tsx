@@ -1,18 +1,16 @@
-import { type At, readAddress } from '@storelit/core'
+import { MOCKUPS } from '@storelit/kits'
 import { APP_NAME } from '@storelit/schema'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
+import { isWeb } from '../edition'
 import { useStore } from '../store'
 import { Assets } from './Assets'
-import { DevicePage, DevicesPage } from './Browse'
 import { Editor } from './Editor'
 import { ErrorBar } from './ErrorBar'
 import { Exports } from './Exports'
 import { Home, NewProduct, ProjectPage } from './Home'
-import { useOwn } from './here'
 import { Kits } from './Kits'
 import { Overview } from './Overview'
-import { PresetPage } from './Preset'
-import { AREAS, areaPath, Page, Shell } from './Shell'
+import { Stage } from './Stage'
 
 function useRoute() {
   const [hash, setHash] = useState(location.hash)
@@ -24,39 +22,10 @@ function useRoute() {
   return hash.replace(/^#\/?/, '').split('/')
 }
 
-/** What can be made with a device, as far as the address says which one and which preset. */
-function Stage({ address }: { address: string }) {
-  const product = useStore((s) => s.product)!
-  const own = useOwn()
-  const { kit, device, made, wrong } = useMemo((): Partial<At> & { wrong?: string } => {
-    try {
-      return readAddress(address, own, product)
-    } catch (e) {
-      return { wrong: e instanceof Error ? e.message : String(e) }
-    }
-  }, [address, own, product])
-  // The same one for as long as it is about the same preset, however much is changed in it.
-  const at = useMemo(() => kit && device && made && { kit, device, made }, [kit, device, made])
-  if (at) return <PresetPage at={at} />
-  if (kit && device) return <DevicePage key={device} kit={kit} device={device} />
-  if (kit) return <DevicesPage key={kit} kit={kit} />
-  const area = address.startsWith('cinematics') ? 'cinematics' : 'mockups'
-  return (
-    <Shell area={area} path={[{ name: AREAS[area], href: areaPath(product.id, area) }, { name: 'Not found' }]}>
-      <Page>
-        <div className="max-w-xl space-y-3 text-sm">
-          <p>{wrong}</p>
-          <a className="btn" href={areaPath(product.id, area)}>
-            Show all devices
-          </a>
-        </div>
-      </Page>
-    </Shell>
-  )
-}
-
 function Project({ area = 'overview', rest }: { area?: string | undefined; rest: string[] }) {
   if (area === 'mockups' || area === 'cinematics') return <Stage address={[area, ...rest.filter(Boolean)].join('/')} />
+  // The simple mockups are drawn as kits are, so the editor would open them.
+  if (isWeb && area === 'kit' && rest[0] === MOCKUPS.id) return <Stage address={MOCKUPS.id} />
   if (area === 'kit' && rest[0]) return <Editor kitId={rest[0]} />
   if (area === 'kits') return <Kits />
   if (area === 'assets') return <Assets />

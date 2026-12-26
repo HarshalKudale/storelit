@@ -11,6 +11,7 @@ import {
   type Product,
 } from '@storelit/schema'
 import { useState } from 'react'
+import { isWeb } from '../edition'
 import { ACCEPT } from '../files'
 import { useStore } from '../store'
 import { useUndoKeys } from './parts'
@@ -311,17 +312,21 @@ export function Assets() {
             <a className="btn btn-go w-full py-2" href={areaPath(product.id, 'kits')}>
               Show my kits
             </a>
-            <p className="text-xs text-dim">
-              Mockups and films need no kit. They show each screenshot on the device it is for.
-            </p>
-            <div className="grid grid-cols-2 gap-2">
-              <a className="btn py-2 text-center" href={areaPath(product.id, 'mockups')}>
-                Make mockups
-              </a>
-              <a className="btn py-2 text-center" href={areaPath(product.id, 'cinematics')}>
-                Make films
-              </a>
-            </div>
+            {!isWeb && (
+              <>
+                <p className="text-xs text-dim">
+                  Mockups and films need no kit. They show each screenshot on the device it is for.
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  <a className="btn py-2 text-center" href={areaPath(product.id, 'mockups')}>
+                    Make mockups
+                  </a>
+                  <a className="btn py-2 text-center" href={areaPath(product.id, 'cinematics')}>
+                    Make films
+                  </a>
+                </div>
+              </>
+            )}
           </aside>
         </div>
       </Page>

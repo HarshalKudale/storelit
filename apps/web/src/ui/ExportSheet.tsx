@@ -26,15 +26,17 @@ import { CINEMATICS, FORMAT_IDS, FORMATS, type FormatId, FPS, framesOf, PICTURES
 import { type Kit, MOCKUPS } from '@storelit/kits'
 import type { Template } from '@storelit/templates'
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
+import { isWeb } from '../edition'
 import { folderIn, start, useExports, waitingIn } from '../exports'
 import { useStore } from '../store'
 import { canStage, canTrace, filmWorker } from '../worker/film'
 import { nameOfDevice } from './Browse'
+import { Destination } from './Destination'
 import { tryPicture } from './exportFilm'
 import { isLit, type Line, lineAt, lineOfKit, notesOf, useTiming } from './exporting'
 import { picturesIn } from './exportKit'
 import { Picture } from './Frame'
-import { Issues, Path } from './parts'
+import { Issues } from './parts'
 import { usePreviews } from './usePreviews'
 
 const SIZES: Record<PlannedFilm['kind'], Record<Resolution, string>> = {
@@ -63,7 +65,6 @@ export function ExportSheet({
   onClose(): void
 }) {
   const product = useStore((s) => s.product)!
-  const folder = useStore((s) => s.folder)
   const mine = useStore((s) => s.mine) ?? NONE
   const { update } = useStore.getState()
   const [first] = 'ats' in of ? of.ats : []
@@ -214,8 +215,10 @@ export function ExportSheet({
             )}
             {!stage && (
               <p className="text-xs text-dim">
-                The stores say how large each picture is and what it may hold, so there is nothing to choose. An export
-                takes the place of the one before it.
+                The stores say how large each picture is and what it may hold, so there is nothing to choose.{' '}
+                {isWeb
+                  ? 'You get one ZIP, which you can download again under Exports.'
+                  : 'An export takes the place of the one before it.'}
               </p>
             )}
             {issues.length > 0 && (
@@ -233,7 +236,7 @@ export function ExportSheet({
             </p>
             {wanted.length > 0 && (
               <p className="text-dim">
-                <Path folder={folder} below={`/exports${folders.length === 1 ? `/${folders[0]}` : ''}`} />
+                <Destination folders={folders} />
               </p>
             )}
           </div>
