@@ -157,6 +157,9 @@ test('a launch kit fills itself from an app that only has phone captures', async
 test('a kit and template added as data files only can be used', async ({ page }) => {
   await create(page, 'Dummy', ['Dummy product'])
   await openKit(page, 'Dummy Board')
+  // Designs are laid out for it too, without a file of theirs.
+  await expect(page.getByRole('button', { name: 'Worktable' })).toBeVisible()
+  await page.getByRole('button', { name: 'Dummy Template' }).click()
   await page.getByRole('button', { name: 'Card 1' }).click()
   await page.getByRole('button', { name: /^Text/ }).first().dblclick()
   await page.getByRole('textbox', { name: 'Words' }).fill('Added with data only')
@@ -172,6 +175,8 @@ test('the canvas zooms, pans and edits, and the layout can be kept as a template
   const slide = page.getByRole('button', { name: 'Phone screenshots 1' })
   const grips = page.getByTestId('grips')
   const box = async (l: typeof slide) => (await l.boundingBox())!
+  // One whose first screen has nothing near that it would snap to on the way.
+  await page.getByRole('button', { name: 'Field Notes' }).click()
   await expect(page.getByTestId('redraw')).toHaveText(/redraw/, { timeout: 30_000 })
 
   // Zoom keeps the point under the pointer; the wheel alone moves the canvas.

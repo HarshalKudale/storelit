@@ -6,6 +6,7 @@
 import type { Artifact, Kit } from '@storelit/kits'
 import { contrast as between, hexToRgb } from '@storelit/schema'
 import type { Behind, Design, Prop, Tall, Wide } from './design'
+import { FONTS } from './fonts'
 import type { Scenery } from './scenery'
 import type { Layer } from './schema'
 
@@ -213,7 +214,8 @@ export function layOut(design: Design, kit: Kit, scenery: Readonly<Record<string
     const lines = (more.lines as number | undefined) ?? 2
     const leading = key.startsWith('sub.') || key === 'tagline' ? 1.35 : (design.leading ?? 1.08)
     return {
-      id: key.split('.')[0]!,
+      // As in every other template, so that what the user moved is found again.
+      id: key.startsWith('head.') ? 'headline' : key.startsWith('sub.') ? 'subline' : key,
       type: 'text',
       text: key,
       x,
@@ -243,6 +245,13 @@ export function layOut(design: Design, kit: Kit, scenery: Readonly<Record<string
     if (as === 'color' && apart < 2.4) return { as: 'underline', color: seen }
     return { as, color: as === 'box' && words !== 'ink' ? at.loud : seen }
   }
+  /** Some fonts are drawn larger than their size says. */
+  const face = Math.max(1, FONTS[theme.font].size)
+  /** The product's name. A long one goes on in a second line, in smaller letters, and takes no more room. */
+  const nameOf = (at: At, x: number, y: number, w: number, size: number, align: 'left' | 'center') => {
+    const h = size * (design.leading ?? 1.08) * 1.26 * face
+    return text(at, 'name', x, y, w, size, { ...type, lines: 2, h, align, valign: 'bottom' })
+  }
   /** Headline, and a line under it. Says where they end. */
   function head(
     at: At,
@@ -265,11 +274,14 @@ export function layOut(design: Design, kit: Kit, scenery: Readonly<Record<string
     const align = given.align ?? design.align
     const x = given.x ?? 0.075
     const w = given.w ?? 0.85
-    const size = given.size * design.type
+    // Beside a screen there is less room to be loud.
+    const size = given.size * (at.wide ? Math.min(1.16, design.type) : design.type)
     const n = given.n ?? at.n
     const first = text(at, `head.${n}`, x, y, w, size, {
       ...type,
-      lines,
+      // A very long one takes a line more in the same room, in smaller letters.
+      lines: lines + 1,
+      h: Math.max(lines, 1.26) * size * (design.leading ?? 1.08) * 1.04 * (lines === 1 ? face : 1),
       align,
       // A short headline stays with the line under it, not with the edge above.
       valign: given.valign ?? 'bottom',
@@ -618,8 +630,8 @@ export function layOut(design: Design, kit: Kit, scenery: Readonly<Record<string
       const d = roomy ? 0.2 : 0.14
       const big = (roomy ? 0.125 : 0.09) * Math.min(1.3, design.type)
       const y = top + 0.02
-      const name = text(at, 'name', 0.08, y + d + 0.04, 0.84, big, { ...type, lines: 1, align: 'center' })
-      const line = text(at, 'tagline', 0.12, y + d + 0.05 + name.h!, 0.76, roomy ? 0.046 : 0.034, {
+      const name = nameOf(at, 0.08, y + d + 0.01, 0.84, big, 'center')
+      const line = text(at, 'tagline', 0.12, y + d + 0.02 + name.h!, 0.76, roomy ? 0.046 : 0.034, {
         weight: 500,
         align: 'center',
       })
@@ -921,18 +933,18 @@ export function layOut(design: Design, kit: Kit, scenery: Readonly<Record<string
     const d = strip ? H * 0.5 : H * (small ? 0.34 : 0.21)
     const x = strip ? 0.05 : 0.06
     const big = strip ? H * 0.42 : Math.min(0.088, H * 0.19) * (small ? 1.25 : 1)
-    const size = big * ((1 + design.type) / 2)
+    const size = big * Math.min(1, (1 + design.type) / 2)
     const line = strip ? 0.0135 : small ? 0.042 : 0.0265
     const wordsW = strip ? 0.4 : small ? 0.6 : 0.43
-    const name = text(at, 'name', 0, 0, wordsW, size, { ...type, lines: 1, align: 'left' })
+    const name = nameOf(at, 0, 0, wordsW, size, 'left')
     const under = text(at, 'tagline', 0, 0, wordsW * (strip ? 1 : 0.94), line, { weight: 500, align: 'left' })
-    const gap = strip ? 0 : H * 0.04
+    const gap = strip ? 0 : Math.max(0, H * 0.04 - size * 0.2)
     const total = strip ? 0 : d + gap + name.h! + H * 0.015 + under.h!
     const y0 = strip ? (H - d) / 2 : top && !small ? Math.min(H * 0.1, (H - total) / 2) : (H - total) / 2
     const logo: Loose = { id: 'logo', type: 'logo', x, y: y0, w: d, h: d, radius: 0.23, plate: '#ffffff', shadow: true }
     if (strip) {
       name.x = x + d + 0.02
-      name.y = H / 2 - name.h! * 0.62
+      name.y = H / 2 - name.h! * 0.69
       under.x = name.x
       under.y = name.y + name.h!
     } else {
@@ -1043,11 +1055,7 @@ export function layOut(design: Design, kit: Kit, scenery: Readonly<Record<string
       plate: '#ffffff',
       shadow: true,
     }
-    const name = text(at, 'name', 0.08, y + d + 0.05, 0.84, 0.115 * Math.min(1.35, design.type), {
-      ...type,
-      lines: 1,
-      align: 'center',
-    })
+    const name = nameOf(at, 0.08, y + d + 0.023, 0.84, 0.115 * Math.min(1.35, design.type), 'center')
     const haze = words ? mistAt(at, -0.1, y + d - 0.12, 1.2, 0.42, Math.max(0.6, design.banner.mist)) : []
     return [
       ...back,

@@ -72,7 +72,7 @@ test('a file dropped on a slide is added and shown there, and one undo takes bot
   const files = await fromOutside(page)
   const third = slide(page, 3)
   // A blank screen asks for a file, and stands out as it will look.
-  await expect.poll(() => signs(third.locator('canvas'))).toBeGreaterThan(20)
+  await expect.poll(() => signs(third.locator('canvas'))).toBeGreaterThan(8)
   await expect(third).not.toHaveClass(/opacity/)
 
   const at = await point(third, 0.6, 0.7)
@@ -86,7 +86,7 @@ test('a file dropped on a slide is added and shown there, and one undo takes bot
   await expect(note(page)).toHaveCount(0)
   await expect(third).toHaveAttribute('aria-pressed', 'true')
   await expect(layerOptions(page)).toContainText('phone-2.png')
-  await expect.poll(() => signs(third.locator('canvas'))).toBeLessThan(20)
+  await expect.poll(() => signs(third.locator('canvas'))).toBeLessThan(8)
 
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect(tray(page).getByRole('button', { name: /^Use / })).toHaveCount(0)

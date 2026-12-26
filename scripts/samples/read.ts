@@ -5,6 +5,8 @@ import type { Asset, KitDocument, Product } from '../../packages/schema/src/inde
 
 const ROOT = 'fixtures/samples'
 const FOLDING = 'fixtures/folding'
+/** Not beside the captures: a folder of those is added to a project as it is. */
+const PIECES = 'fixtures/pieces'
 
 interface Listing {
   name: string
@@ -42,7 +44,7 @@ export function readSample(id: string, { folding = false } = {}) {
     return { asset, path, data }
   })
   for (const { file: name, from, at } of listing.pieces) {
-    const path = `${ROOT}/${id}/${name}`
+    const path = `${PIECES}/${id}/${name}`
     const data = readFileSync(path)
     const [width, height] = [data.readUInt32BE(16), data.readUInt32BE(20)]
     const hash = createHash('sha256').update(data).digest('hex')

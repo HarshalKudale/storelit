@@ -1,5 +1,5 @@
 // Draws the sample products in fixtures/samples/. The products are invented and drawn by us, so they can be committed.
-// `piece-` files are parts of their interface, cut from the captures with round corners, as `storelit cut` does.
+// Parts of their interface, cut from the captures with round corners as `storelit cut` does, go to fixtures/pieces/.
 // Those of folding phones go to fixtures/folding/. Run: node scripts/make-samples.ts [--folding]
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { chromium } from '@playwright/test'
@@ -83,7 +83,8 @@ async function draw(s: Sample, sets: Sample['sets'], folder: string) {
             { x, y, width, height, radius: card.radius * by },
           ] as Parameters<typeof cutOut>[0])
           const piece = `piece-${set.prefix}-${n}-${i + 1}.png`
-          writeFileSync(`${folder}/${piece}`, Buffer.from(png, 'base64'))
+          mkdirSync(`fixtures/pieces/${s.id}`, { recursive: true })
+          writeFileSync(`fixtures/pieces/${s.id}/${piece}`, Buffer.from(png, 'base64'))
           pieces.push({
             file: piece,
             from: file.replace('.png', ''),
