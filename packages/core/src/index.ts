@@ -110,6 +110,8 @@ export interface PlannedScene {
   frames: Frame[]
   /** Text key to the id of the capture it is about, which may carry the words for it. */
   captions: Record<string, string>
+  /** What its `art` layers ask for, and the hash of what is there. A layer without is left out of the job. */
+  art: Record<string, string | undefined>
   /** How far each folding phone of a mockup is open, and how far it can go. By layer. */
   hinges?: Record<string, Hinge>
   /** What is on the screen of each that is off. */
@@ -454,6 +456,8 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
         const found = l.type === 'art' ? artFor(product, l.art, (slot) => captures.get(slot)) : undefined
         return found ? [[l, found] as const] : []
       })
+      const asked = scene.layers.flatMap((l) => (l.type === 'art' ? [l] : []))
+      const art = Object.fromEntries(asked.map((l) => [l.art, pieces.find(([p]) => p === l)?.[1].hash]))
       const without = scene.layers.filter((l) => l.type !== 'art' || pieces.some(([p]) => p === l))
       if (without.length < scene.layers.length) job.scene = { ...job.scene, layers: without }
       if (pieces.length) {
@@ -537,7 +541,7 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
           }
         }
       }
-      return { job, frames, captions, ...(folds ? { hinges, behind } : {}) }
+      return { job, frames, captions, art, ...(folds ? { hinges, behind } : {}) }
     })
     for (const issue of [...validateCount(artifact, ready), ...misfits(on)])
       issues.push({ ...issue, artifactId: artifact.id })

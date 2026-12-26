@@ -113,6 +113,8 @@ function boxOf(item: Item, d: Drawn, layerId: string) {
   const h = ink.h * s
   return { ...box, seen: { x: c.x + off.x - w / 2, y: c.y + off.y - h / 2, w, h } }
 }
+/** A shape often fills the slide, and a set always does. */
+const fills = (l: Layer) => l.type === 'shape' || l.type === 'set'
 const angle = (centre: Point, p: Point) => (Math.atan2(p.y - centre.y, p.x - centre.x) * 180) / Math.PI
 
 function useSize(ref: RefObject<HTMLElement | null>) {
@@ -321,7 +323,7 @@ export function Canvas(props: Props) {
     // The selected layer can be dragged by any part of its box, also where a shape covers it or beside the slide.
     if (item && layer && box && within(box.seen ?? box, box.rotation, p) && (!found || found.item === item)) {
       const above = item.scene.job.scene.layers.find((l) => l.id === found?.layer)
-      if (!above || above.type === 'shape' || layer.type !== 'shape') {
+      if (!above || fills(above) || !fills(layer)) {
         drag.current = {
           kind: 'move',
           item,
@@ -340,12 +342,12 @@ export function Canvas(props: Props) {
       onSelect({ key: selected.key, layer: '', index: selected.index })
       return pan()
     }
-    const type = found.item.scene.job.scene.layers.find((l) => l.id === found.layer)?.type
+    const on = found.item.scene.job.scene.layers.find((l) => l.id === found.layer)
     const already = found.item.key === selected.key && found.layer === selected.layer
     onSelect({ key: found.item.key, layer: found.layer ?? '', index: found.index })
     const from = found.layer && boxOf(found.item, drawn[found.item.key]!, found.layer)
-    // A shape often fills the slide. It moves only once selected, so dragging a background pans.
-    if (!from || (type === 'shape' && !already)) return pan()
+    // It moves only once selected, so dragging a background pans.
+    if (!from || (on && fills(on) && !already)) return pan()
     drag.current = {
       kind: 'move',
       item: found.item,

@@ -1,4 +1,4 @@
-import { kitState, withAssetAt, withCaption, withDevice, withoutAsset, withPlatform } from '@storelit/core'
+import { kitState, withArt, withAssetAt, withCaption, withDevice, withoutAsset, withPlatform } from '@storelit/core'
 import { kitsFor, productTypes } from '@storelit/kits'
 import {
   type Asset,
@@ -7,6 +7,7 @@ import {
   DEVICES,
   type DeviceId,
   foldingOf,
+  isCapture,
   isHidden,
   type Product,
 } from '@storelit/schema'
@@ -20,7 +21,15 @@ import { Thumb } from './Thumb'
 import { setLogo, useImport } from './useImport'
 
 export const label = (a: Asset) =>
-  a.kind === 'screenshot' ? `${a.orientation} screenshot` : a.kind === 'logo' ? 'logo' : `${a.orientation} recording`
+  a.kind === 'screenshot'
+    ? `${a.orientation} screenshot`
+    : a.kind === 'logo'
+      ? 'logo'
+      : a.kind === 'art'
+        ? a.from
+          ? 'piece of a screenshot'
+          : 'art'
+        : `${a.orientation} recording`
 
 type Add = ReturnType<typeof useImport>['add']
 
@@ -81,15 +90,21 @@ function Use({ asset, types }: { asset: Asset; types: Product['types'] }) {
     <select
       aria-label={`Use of ${asset.name}`}
       className="field px-1.5 py-0.5 text-xs"
-      value={asset.kind === 'logo' ? (inUse ? 'logo' : 'spare') : (asset.platform ?? 'any')}
+      value={
+        asset.kind === 'logo' ? (inUse ? 'logo' : 'spare') : asset.kind === 'art' ? 'art' : (asset.platform ?? 'any')
+      }
       onChange={(e) => {
         const to = e.target.value
         if (to === 'logo') setLogo(asset.id).catch(fail)
+        else if (to === 'art') update((p) => withArt(p, asset.id))
         else update((p) => withPlatform(p, asset.id, to === 'any' ? undefined : (to as AssetPlatform)))
       }}
     >
       {asset.kind === 'logo' && !inUse && <option value="spare">Logo, not in use</option>}
       {noun === 'screenshot' && <option value="logo">Logo</option>}
+      {noun === 'screenshot' && (
+        <option value="art">{asset.from ? 'Piece of a screenshot' : 'Art for templates'}</option>
+      )}
       {platforms.map((p) => (
         <option key={p} value={p}>
           {p === 'ios' ? 'iOS' : 'Android'} {noun}
@@ -103,7 +118,7 @@ function Use({ asset, types }: { asset: Asset; types: Product['types'] }) {
 /** The device a capture is for, the only one that mockups and films show it on. Its size says which, until someone does. */
 function ForDevice({ asset }: { asset: Asset }) {
   const { update } = useStore.getState()
-  if (asset.kind === 'logo') return null
+  if (!isCapture(asset)) return null
   const { device } = asset
   // One that is no longer offered stays for as long as it is chosen.
   const groups = [

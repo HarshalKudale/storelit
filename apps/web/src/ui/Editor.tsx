@@ -47,8 +47,17 @@ import { shown } from './view'
 const sample = (p: Plan) =>
   p.artifacts.find((a) => a.artifact.role === 'screenshot' || a.artifact.role === 'mockup')?.scenes ?? []
 
+const LAYER_NAMES: Record<Layer['type'], string> = {
+  text: 'Text',
+  screen: 'Screenshot',
+  logo: 'Logo',
+  shape: 'Shape',
+  set: 'Set',
+  thing: 'Object',
+  art: 'Your art',
+}
 const layerName = (l: Layer) =>
-  l.type === 'text' ? 'Text' : l.type === 'screen' ? 'Screenshot' : l.type === 'logo' ? 'Logo' : 'Shape'
+  l.type === 'art' && l.on ? 'Piece' : l.type === 'set' && l.part === 'front' ? 'Set, in front' : LAYER_NAMES[l.type]
 
 /** One slide's number, or the first and last of a picture that runs over several. */
 const numbersOf = ({ frames }: PlannedScene) =>

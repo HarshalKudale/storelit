@@ -1,7 +1,7 @@
 /** The user's changes to a template's layout, turned back into layout. Preview, export and saved templates share it. */
 import type { Artifact, Kit } from '@storelit/kits'
 import type { KitDocument, LayerEdit } from '@storelit/schema'
-import type { Layer, Scene, Template, Theme } from '@storelit/templates'
+import { type Layer, SCENERY, type Scene, type Template, type Theme } from '@storelit/templates'
 import { deviceIn, standsIn } from './devices'
 
 /** One layer with a change applied. Offsets are fractions of the whole frame, also where an icon has a margin. */
@@ -38,16 +38,45 @@ function placedLayer(layer: Layer, edit: LayerEdit, artifact: Artifact): Layer {
     const w = layer.w * edit.scale
     return { ...layer, rotation, w, x: layer.x + (layer.w - w) / 2 + dx, y: layer.y + dy }
   }
+  // A piece is held by its place on the screen: its size is a factor and it is only ever moved beside that place.
+  if (layer.type === 'art' && layer.on)
+    return { ...withColour(layer, edit.color), rotation, w: layer.w * edit.scale, x: layer.x + dx, y: layer.y + dy }
+  if (layer.type === 'art' && layer.h === undefined) {
+    const w = layer.w * edit.scale
+    return { ...withColour(layer, edit.color), rotation, w, x: layer.x + (layer.w - w) / 2 + dx, y: layer.y + dy }
+  }
   const free = layer.type === 'text' || layer.type === 'shape'
-  const h0 = layer.h ?? (layer.type === 'logo' ? (layer.w * width) / height : 1 - layer.y)
+  const h0 = layer.h ?? heightOf(layer, width / height)
   const w = layer.w * edit.scale * (free ? edit.stretchX : 1)
   const h = h0 * edit.scale * (free ? edit.stretchY : 1)
   const box = { rotation, w, h, x: layer.x + (layer.w - w) / 2 + dx, y: layer.y + (h0 - h) / 2 + dy }
-  if (layer.type === 'text')
-    return { ...layer, ...box, size: layer.size * edit.scale, color: edit.color ?? layer.color }
-  if (layer.type === 'shape') return { ...layer, ...box, color: edit.color ?? layer.color }
-  if (layer.type === 'logo' && layer.plate) return { ...layer, ...box, plate: edit.color ?? layer.plate }
-  return { ...layer, ...box }
+  const painted = withColour(layer, edit.color)
+  return painted.type === 'text' ? { ...painted, ...box, size: painted.size * edit.scale } : { ...painted, ...box }
+}
+/** Height of a layer that does not say it, as a fraction of a picture that is `ratio` times as wide as high. */
+function heightOf(layer: Layer, ratio: number): number {
+  if (layer.type === 'logo') return layer.w * ratio
+  if (layer.type !== 'thing') return 1 - layer.y
+  const { wide, high } = SCENERY[layer.thing]
+  return ((layer.w * high) / wide) * ratio
+}
+
+/** The one colour of a layer that a user can change, by its name or as hex. Undefined where it has none. */
+export function colourOf(layer: Layer): string | undefined {
+  if (layer.type === 'text' || layer.type === 'shape') return layer.color
+  if (layer.type === 'logo') return layer.plate
+  if (layer.type === 'art') return layer.plate ?? layer.color
+  // Most of a thing is painted with the accent.
+  if (layer.type === 'thing') return layer.paint?.accent ?? 'accent'
+  return undefined
+}
+function withColour(layer: Layer, color: string | undefined): Layer {
+  if (!color || colourOf(layer) === undefined) return layer
+  if (layer.type === 'text' || layer.type === 'shape') return { ...layer, color }
+  if (layer.type === 'logo') return { ...layer, plate: color }
+  if (layer.type === 'art') return layer.plate ? { ...layer, plate: color } : { ...layer, color }
+  if (layer.type === 'thing') return { ...layer, paint: { ...layer.paint, accent: color } }
+  return layer
 }
 
 /** Layers in the user's order. One the order does not know stays on top. */

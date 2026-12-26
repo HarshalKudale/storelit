@@ -70,6 +70,7 @@ import {
   withAngles,
   withChosen,
 } from './address'
+import { pieceSlot } from './art'
 import { withAssetAt, withDevice, withLogo, withoutAsset, withScreenKind } from './assets'
 import {
   choicesFor,
@@ -84,7 +85,7 @@ import {
   withDevices,
 } from './choose'
 import { deviceIn, devicesFor, mayBeOn, neededOn, type ScreenLayer, type Standing3d } from './devices'
-import { editedLayer } from './edit'
+import { colourOf, editedLayer } from './edit'
 import {
   choicesAt,
   type FilmChanges,
@@ -462,9 +463,8 @@ function changeKit(
         continue
       }
       for (const name of Object.keys(edit)) known('layer value', name, Object.keys(LayerEdit.shape), (k) => k)
-      const plated = layer.type === 'logo' && !!layer.plate
-      if (edit.color !== undefined && layer.type !== 'text' && layer.type !== 'shape' && !plated)
-        stop(`"${key}" has no colour of its own to change. Texts, shapes and the plate of a logo do.`)
+      if (edit.color !== undefined && colourOf(layer) === undefined)
+        stop(`"${key}" has no colour of its own to change. Texts, shapes, things and the plate of a logo do.`)
       if (
         (edit.stretchX !== undefined || edit.stretchY !== undefined) &&
         layer.type !== 'text' &&
@@ -1181,7 +1181,7 @@ export function describePlan(product: Product, planned: Plan) {
             ? 'a template that has them'
             : `a screenshot from ${sourceOf(artifact)}`,
         }),
-    pictures: scenes.map(({ job, frames }) => ({
+    pictures: scenes.map(({ job, frames, art }) => ({
       frames: frames.map((f) => ({
         id: f.id,
         file: f.file ?? null,
@@ -1205,6 +1205,8 @@ export function describePlan(product: Product, planned: Plan) {
             : [],
         ),
       ),
+      // What the product has no file for is not drawn.
+      art: Object.fromEntries(Object.entries(art).map(([name, hash]) => [name, nameOf(hash)])),
       layers: job.scene.layers.map((l) => `${job.key}/${l.id}`),
     })),
   }))
@@ -1286,7 +1288,19 @@ export function readTemplate(input: unknown): Template {
       const layers = scene.layers.map((l) => l.id)
       const twice = layers.find((id, i) => layers.indexOf(id) !== i)
       if (twice) stop(`${at}: two layers are called "${twice}".`)
+      const screens = scene.layers.filter((l) => l.type === 'screen')
       for (const l of scene.layers) {
+        if (l.type === 'art') {
+          const slot = pieceSlot(l.art)
+          if (slot && !screens.some((s) => s.slot === slot))
+            stop(`${at}/${l.id}: "${l.art}" is cut from the capture in "${slot}", which no screen of this scene shows.`)
+          if (l.on !== undefined && !screens.some((s) => s.id === l.on))
+            stop(
+              `${at}/${l.id}: "on" is the id of a screen of this scene. ${screens.length ? `There are: ${screens.map((s) => s.id).join(', ')}` : 'It has none'}.`,
+            )
+          if (l.on !== undefined && !slot)
+            stop(`${at}/${l.id}: only a piece of a capture, as in "piece.1", can be "on" a screen.`)
+        }
         if (l.type !== 'screen') continue
         if (artifact.forbid.includes('device') && (l.frame !== 'plain' || l.pose || l.device))
           stop(`${at}/${l.id}: ${kit.name} does not allow devices here. Use "frame": "plain".`)

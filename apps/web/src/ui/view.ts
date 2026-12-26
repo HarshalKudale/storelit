@@ -175,9 +175,9 @@ export function resized(
   // The middle moves away from the fixed point as the box grows.
   let mx = fixed.x * (1 - k)
   let my = fixed.y * (1 - k)
-  // A screen without a height of its own already grows away from its upper or lower edge.
-  if (layer.type === 'screen' && layer.h === undefined)
-    my -= ((box.h * (k - 1)) / 2) * (layer.anchor === 'bottom' ? -1 : 1)
+  // What has no height of its own already grows away from its upper or lower edge.
+  if ((layer.type === 'screen' || (layer.type === 'art' && !layer.on)) && layer.h === undefined)
+    my -= ((box.h * (k - 1)) / 2) * (layer.type === 'screen' && layer.anchor === 'bottom' ? -1 : 1)
   if (Math.abs(mx) < 1e-9) mx = 0
   if (Math.abs(my) < 1e-9) my = 0
   return {

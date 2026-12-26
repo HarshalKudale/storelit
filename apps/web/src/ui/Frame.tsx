@@ -22,8 +22,9 @@ export const Spinner = ({ size = 20 }: { size?: number }) => (
   </span>
 )
 
-/** The top layer under a point, allowing for rotation. */
-export function hit(layers: LayerBox[], x: number, y: number) {
+/** The top layer under a point, allowing for rotation. A set covers the whole picture, so it comes after all others. */
+export function hit(all: LayerBox[], x: number, y: number) {
+  const layers = [...all.filter((l) => l.type === 'set'), ...all.filter((l) => l.type !== 'set')]
   for (let i = layers.length - 1; i >= 0; i--) {
     const l = layers[i]!
     const a = (-l.rotation * Math.PI) / 180

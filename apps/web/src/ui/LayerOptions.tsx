@@ -1,4 +1,4 @@
-import type { Hinge } from '@storelit/core'
+import { colourOf, type Hinge } from '@storelit/core'
 import { deviceOf } from '@storelit/render'
 import { type Asset, type DeviceId, type LayerEdit, stands } from '@storelit/schema'
 import type { Layer, Theme } from '@storelit/templates'
@@ -56,8 +56,7 @@ export function LayerOptions({
   onReset(): void
 }) {
   const hex = (c: string) => (c.startsWith('#') ? c : theme[c as 'ground' | 'ink' | 'accent' | 'alt'])
-  const ownColour =
-    layer.type === 'logo' ? layer.plate : layer.type === 'text' || layer.type === 'shape' ? layer.color : undefined
+  const ownColour = colourOf(layer)
   const pose = layer.type === 'screen' || layer.type === 'logo' ? layer.pose : undefined
   const device = deviceOf(layer)
   const angles = anglesFor(!!device && stands(device))
