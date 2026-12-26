@@ -62,6 +62,19 @@ const Behind = z.looseObject({
 })
 export type Behind = z.infer<typeof Behind>
 
+/**
+ * The same all along the row of pictures, each of which shows its own piece: a road, hills, a wave. `x` and `w` are in
+ * phone pictures from the left end of the row, `y` and `h` fractions of its height. Lower and wider pictures show more of it.
+ */
+const Along = z.looseObject({
+  type: z.enum(['shape', 'art']),
+  x: z.number(),
+  y: z.number(),
+  w: z.number(),
+  h: z.number(),
+})
+export type Along = z.infer<typeof Along>
+
 const Turns = <T extends z.ZodType>(of: T) => z.array(z.array(of)).default([])
 
 export const Design = z.strictObject({
@@ -117,6 +130,8 @@ export const Design = z.strictObject({
       opacity: z.number().min(0).max(1).default(0.12),
     })
     .optional(),
+  /** The product's own scenery, behind all pictures of a row. */
+  row: z.array(Along).default([]),
   /** What is behind the device, for each picture in turn. */
   behind: Turns(Behind),
   wideBehind: Turns(Behind),

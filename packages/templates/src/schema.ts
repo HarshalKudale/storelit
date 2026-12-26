@@ -168,6 +168,8 @@ export const Layer = z.discriminatedUnion('type', [
     radius: z.number().default(0),
     shadow: z.boolean().default(false),
     cast: Cast.optional(),
+    /** Fills its box to all edges and loses what is over, for a picture that is a ground. Else all of it fits inside. */
+    fill: z.boolean().optional(),
     /** Paints it in one colour, for icons and marks. */
     color: Color.optional(),
     /** Colour of a card behind it. It then keeps `pad` of its shorter side free all round. */

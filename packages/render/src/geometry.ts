@@ -21,6 +21,13 @@ export function contain(sw: number, sh: number, box: Rect, align: Align, valign:
   return { x: box.x + place(box.w - w, align), y: box.y + place(box.h - h, valign), w, h }
 }
 
+/** The same, but large enough to leave nothing of the box free. */
+export function cover(sw: number, sh: number, box: Rect, align: Align, valign: Align): Rect {
+  const s = Math.max(box.w / sw, box.h / sh)
+  const [w, h] = [sw * s, sh * s]
+  return { x: box.x + place(box.w - w, align), y: box.y + place(box.h - h, valign), w, h }
+}
+
 export type Point = readonly [number, number]
 /** The middle of the area within corners given in order. Their average would lean to where there are most of them. */
 export function centreOf(corners: readonly Point[]): Point {

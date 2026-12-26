@@ -38,6 +38,8 @@ const APART: Record<string, string[]> = {
   [MOCKUPS.id]: [STUDIO],
 }
 const TEMPLATES = '_templates'
+/** What templates of the user's own were laid out from. */
+const DESIGNS = '_designs'
 
 export interface ExportedFile {
   name: string
@@ -446,6 +448,21 @@ export function createStore(home: string) {
       await free(id, kit)
       await mkdir(home, { recursive: true })
       await writeAtomic(await inside(home, [TEMPLATES, kit], `${id}.json`), JSON.stringify(checked.data, null, 1))
+    },
+    /** Keeps a design, so that the templates it gave can be changed all together later. */
+    async saveDesign({ id }: { id: string }, body: object) {
+      if (!TEMPLATE_ID.test(id)) throw new Fail(400, 'Bad design name.')
+      await mkdir(home, { recursive: true })
+      await writeAtomic(await inside(home, [DESIGNS], `${id}.json`), JSON.stringify(body, null, 1))
+    },
+    async listDesigns(): Promise<{ id: string; design: unknown }[]> {
+      const names = (await contents(join(home, DESIGNS))).filter((n) => TEMPLATE_ID.test(n.replace(/\.json$/, '')))
+      return Promise.all(
+        names.map(async (name) => ({
+          id: name.replace(/\.json$/, ''),
+          design: JSON.parse(await readFile(await inside(home, [DESIGNS], name), 'utf8')),
+        })),
+      )
     },
     async deleteTemplate(kit: string, id: string) {
       if (!KIT_NAME.test(kit) || !TEMPLATE_ID.test(id)) throw new Fail(400, 'Bad template name.')

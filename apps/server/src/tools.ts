@@ -5,7 +5,7 @@ import { CINEMATICS as FILMS, FORMAT_IDS } from '@storelit/films'
 import { kits, MOCKUPS, productTypes } from '@storelit/kits'
 import { AssetPlatform } from '@storelit/schema'
 import { z } from 'zod'
-import { SKILL } from './cli'
+import { DESIGN, SKILL } from './cli'
 
 export interface Tool {
   name: string
@@ -300,12 +300,12 @@ export const tools = (): Tool[] => [
     },
   ),
   tool(
-    { kit: z.enum(KITS), id: z.string() },
+    { kit: z.enum([...KITS, DESIGN]), id: z.string() },
     {
       name: 'template_show',
       title: 'Show a template',
       description:
-        'The data of a template, of a mockup or of a film with its camera moves (kit "cinematics"), to write your own from. Only when none of ours suits.',
+        'The data to write your own from: a design (kit "design"), which gives a template for every kit, or one template, mockup or film ("cinematics").',
       reads: true,
       command: ({ kit, id }) => ['template', '--', 'show', kit, id],
     },
@@ -314,13 +314,13 @@ export const tools = (): Tool[] => [
     {
       template: z
         .record(z.string(), z.unknown())
-        .describe('Like one from "template_show", with an id that begins with my-'),
+        .describe('Like what "template_show" gives, with an id that begins with my-'),
     },
     {
       name: 'template_save',
       title: 'Save a template',
       description:
-        "Keeps a template, mockup or film of your own for all of the user's projects. One with the same id is replaced.",
+        'Keeps a design, template, mockup or film of your own. One with the same id is replaced. design.md says how to make a design from the look of the product.',
       replaces: true,
       command: ({ template }) => ['template', '--', 'save', JSON.stringify(template)],
     },

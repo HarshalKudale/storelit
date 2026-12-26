@@ -4,22 +4,13 @@
  * height, which `scene` works out at the end.
  */
 import type { Artifact, Kit } from '@storelit/kits'
+import { contrast as between, hexToRgb } from '@storelit/schema'
 import type { Behind, Design, Prop, Tall, Wide } from './design'
 import type { Scenery } from './scenery'
 import type { Layer } from './schema'
 
 const round = (v: number) => Number(v.toFixed(4))
-const luminance = (hex: string) => {
-  const [r, g, b] = [1, 3, 5].map((i) => {
-    const c = Number.parseInt(hex.slice(i, i + 2), 16) / 255
-    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
-  })
-  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
-}
-const contrast = (a: string, b: string) => {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
-  return (hi! + 0.05) / (lo! + 0.05)
-}
+const contrast = (a: string, b: string) => between(hexToRgb(a), hexToRgb(b))
 type Name = 'ground' | 'ink' | 'accent' | 'alt'
 /** A layer before its heights are turned into fractions. */
 type Loose = { type: Layer['type']; x: number; y: number; w: number; h?: number } & Record<string, unknown>
@@ -80,7 +71,7 @@ export function layOut(design: Design, kit: Kit, scenery: Readonly<Record<string
 
   /** The place, behind and before what stands in it, with what the design has behind everything. */
   function place(at: At, from: number, up: number, behind: Behind[]) {
-    if (!set) return { back: ground(at, behind), front: [] }
+    if (!set) return { back: ground(at, behind, from), front: [] }
     // A place is eight pictures long. Longer rows come back the other way.
     const last = set.wide - at.across
     const turn = Math.floor(from / Math.max(last, 0.01) + 1e-6)
@@ -100,7 +91,7 @@ export function layOut(design: Design, kit: Kit, scenery: Readonly<Record<string
       ...(at.across === 1 ? {} : { wide: at.across }),
       ...(flip ? { flip } : {}),
     })
-    return { back: [one('back'), ...ground(at, behind)], front: set.front ? [one('front')] : [] }
+    return { back: [one('back'), ...ground(at, behind, from)], front: set.front ? [one('front')] : [] }
   }
   /** Where the ground is that a device stands on, and its shadow there. */
   const foot = (at: At, up = 0) => at.H - ((set?.foot ?? 0.12) - up) * at.k
@@ -141,8 +132,20 @@ export function layOut(design: Design, kit: Kit, scenery: Readonly<Record<string
         }
       })
   /** The product's own ground: its mark all over, and any shapes. */
-  const ground = (at: At, list: Behind[]): Loose[] => {
+  const ground = (at: At, list: Behind[], from: number): Loose[] => {
     const { pattern } = design
+    const along = design.row
+      .map(({ x, y, w, h, stroke, ...l }) => ({
+        id: 'row',
+        ...l,
+        x: (x - from) * at.k,
+        y: y * at.H,
+        w: w * at.k,
+        h: h * at.H,
+        ...(typeof stroke === 'number' ? { stroke: stroke * at.k } : {}),
+      }))
+      // What is far outside is not drawn at all.
+      .filter((l) => l.x < 1.1 && l.x + l.w > -0.1)
     return [
       ...(pattern
         ? [
@@ -160,6 +163,7 @@ export function layOut(design: Design, kit: Kit, scenery: Readonly<Record<string
             },
           ]
         : []),
+      ...along,
       ...list.map(({ up, y, ...l }) => ({
         id: 'behind',
         ...l,
@@ -1036,7 +1040,7 @@ export function layOut(design: Design, kit: Kit, scenery: Readonly<Record<string
       count[name] = (count[name] ?? 0) + 1
       const { x, y, w, h, type, ...rest } = l
       // Beside its place on a screen a piece is moved in fractions of the picture already.
-      const by = type === 'art' ? 1 : at.a
+      const by = 'on' in rest ? 1 : at.a
       const numbers = (v: unknown): unknown =>
         typeof v === 'number'
           ? round(v)

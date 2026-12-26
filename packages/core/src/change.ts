@@ -21,6 +21,7 @@ import { type Artifact, type Kit, kitById, kits, MOCKUPS, productTypes } from '@
 import {
   type Asset,
   anglesOf,
+  contrast,
   DEVICE_IDS,
   DEVICE_NAMES,
   DEVICES,
@@ -30,6 +31,7 @@ import {
   Fold,
   foldingOf,
   foldOf,
+  hexToRgb,
   hingeOf,
   isCapture,
   isFolding,
@@ -45,7 +47,16 @@ import {
   shapeOf,
   sideAt,
 } from '@storelit/schema'
-import { type Layer, type Scene, type Template, TemplateSchema, Theme, templatesFor } from '@storelit/templates'
+import {
+  Design,
+  type Layer,
+  type Scene,
+  type Template,
+  TemplateSchema,
+  Theme,
+  templateFrom,
+  templatesFor,
+} from '@storelit/templates'
 import { FONT_IDS } from '@storelit/templates/fonts'
 import { z } from 'zod'
 import {
@@ -1269,6 +1280,40 @@ export function readFilm(input: unknown): Film {
   ownId(read.data.id, 60)
   return read.data
 }
+/** A short text of a template says for which kit it is and has its pictures. A design has neither, as it is for all of them. */
+export const isDesign = (input: unknown): input is object =>
+  typeof input === 'object' && !!input && !('kit' in input) && !('artifacts' in input) && !('shots' in input)
+
+/** A design and the templates it gives, one for every kit, with what is worth a look before anything is drawn. */
+export function readDesign(input: unknown): { design: Design; templates: Template[]; notes: string[] } {
+  const read = Design.safeParse(input)
+  if (!read.success) return stop(problemsOf(read.error))
+  const design = read.data
+  ownId(design.id, 80)
+  // Shapes are only read with the layers they become.
+  const templates = kits.map((kit) => {
+    try {
+      return readTemplate(templateFrom(design, kit))
+    } catch (e) {
+      return stop(`For ${kit.id}: ${e instanceof z.ZodError ? problemsOf(e) : e instanceof Error ? e.message : e}`)
+    }
+  })
+  const { theme } = design
+  const hex = (c: string) => (c.startsWith('#') ? c : theme[c as 'ground' | 'ink' | 'accent' | 'alt'])
+  const under = [...new Set([...design.grounds, ...(usesCard(design) ? [design.card.color] : [])])]
+  const notes = under.flatMap((c) => {
+    const on = (words: string) => contrast(hexToRgb(words), hexToRgb(hex(c)))
+    const best = Math.max(on(theme.ink), on(theme.ground))
+    return best < 4.5
+      ? [
+          `Words on ${c} are hard to read: "ink" and "ground" both have a contrast below 4.5 with it (${best.toFixed(1)}).`,
+        ]
+      : []
+  })
+  return { design, templates, notes }
+}
+const usesCard = (d: Design) => [...d.tall, ...d.wide].some((s) => s === 'card' || s === 'tiles')
+
 /** A template written by hand or by an agent, read and held to its kit's rules. */
 export function readTemplate(input: unknown): Template {
   const read = TemplateSchema.safeParse(input)

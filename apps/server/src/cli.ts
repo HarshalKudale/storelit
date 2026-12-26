@@ -29,6 +29,7 @@ import {
   inside,
   isAddress,
   isChangedAt,
+  isDesign,
   known,
   knownKit,
   type Looked,
@@ -51,6 +52,7 @@ import {
   presetsAt,
   qualityInWords,
   readAddress,
+  readDesign,
   readFilm,
   readTemplate,
   roughly,
@@ -106,7 +108,7 @@ import {
   shutOf,
   typeOfFile,
 } from '@storelit/schema'
-import { FONTS, SCENERY, type Scenery, type Template } from '@storelit/templates'
+import { designs, FONTS, SCENERY, type Scenery, type Template } from '@storelit/templates'
 import { version } from '../../../package.json'
 import { type Hidden, openHidden } from './browser'
 import { createStore, Fail, type Store } from './store'
@@ -180,8 +182,11 @@ Making pictures and films
 
 What there is
   list projects|types|kits|templates <kit>|films|devices|fonts|sets|things
+  template show design <id>         A design: a short text that is laid out as a template of every kit. To make the look of
+                                    one product. The ids are those of the first eleven templates of any kit, and your own.
   template show <kit> <id>          A template's data, to write your own from. "cinematics" shows a film with its camera moves.
-  template save <file>              Add your own template, mockup or film: JSON, a JSON file, or -. Its id starts with "my-".
+  template save <file>              Add your own design, template, mockup or film: JSON, a JSON file, or -. Its id starts
+                                    with "my-". A design gives a template for every kit, all with that id.
   doctor                            Which browser draws, and what it can do.
   skill [file]                      The guide for agents. --to <folder> saves all of it there.
   mcp                               Offers these commands as tools to an agent's program, which starts this by itself.
@@ -227,6 +232,8 @@ const inLines = (rows: Record<string, unknown>[]) =>
         .join('  '),
     )
     .join('\n') || 'None.'
+/** In place of a kit: what templates of every kit are laid out from. */
+export const DESIGN = 'design'
 const one = <T extends string>(what: string, value: string, all: readonly T[]): T => known(what, value, all, (v) => v)
 
 interface Exported {
@@ -346,7 +353,7 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
       `Logo: ${s.logo ?? 'none'} · colours ${s.brand.primary} ${s.brand.accent}`,
       ...s.files.map(
         (f) =>
-          `  ${f.name}  ${f.kind}${f.device ? `, for ${f.device}` : f.screen ? `, ${f.screen}` : ''}${f.platform ? `, ${f.platform}` : ''}  ${f.size}${f.headline ? `  ${JSON.stringify(f.headline)}` : ''}`,
+          `  ${f.name}  ${f.kind}${f.device ? `, for ${f.device}` : f.screen && f.kind !== 'art' ? `, ${f.screen}` : ''}${f.platform ? `, ${f.platform}` : ''}  ${f.size}${f.headline ? `  ${JSON.stringify(f.headline)}` : ''}`,
       ),
       `Kits: ${[...s.kits, MOCKUPS.id, FILMS].join(', ')}`,
     ].join('\n')
@@ -1061,6 +1068,12 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
       return 0
     }
     case 'template': {
+      if (rest[0] === 'show' && rest[1] === DESIGN) {
+        const all = [...designs.map((design) => ({ id: design.id, design })), ...(await store.listDesigns())]
+        const { design } = known('design', rest[2] ?? '', all, (d) => d.id)
+        give(design, JSON.stringify(design, null, 1))
+        return 0
+      }
       if (rest[0] === 'show') {
         const kit = rest[1] === FILMS ? undefined : knownKit(rest[1] ?? stop('Name a kit and a template.'))
         const blank = { types: [], assets: [], documents: {}, brand: {} } as unknown as Product
@@ -1084,6 +1097,17 @@ export async function perform(argv: string[], store: Store, way: Way): Promise<n
         give(
           { saved: film.id, kit },
           `Saved ${film.id}. Choose it with "set" or ${film.kit ? `--template, for "${kit}"` : '--film'}.`,
+        )
+        return 0
+      }
+      if (isDesign(input)) {
+        const { design, templates, notes } = readDesign(input)
+        for (const t of templates) await store.saveTemplate(t.kit, t.id, t)
+        await store.saveDesign(design, input)
+        for (const n of notes) say(`Note: ${n}`)
+        give(
+          { saved: design.id, kits: templates.map((t) => t.kit), notes },
+          `Saved ${design.id} as a template of every kit: ${templates.map((t) => t.kit).join(', ')}. Look with "storelit preview <project> <kit> --template ${design.id}", and choose it with "set".`,
         )
         return 0
       }

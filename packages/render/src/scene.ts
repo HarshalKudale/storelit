@@ -4,7 +4,7 @@ import { type Layer, SCENERY, type Scenery, type Theme } from '@storelit/templat
 import { FONTS, type FontId, fontId } from '@storelit/templates/fonts'
 import { DROP, paintBlank } from './blank'
 import { faceOf, frontOf, SPECS } from './devices'
-import { contain, type Rect } from './geometry'
+import { contain, cover, type Rect } from './geometry'
 import { marked, onLine } from './marked'
 import { developPhoto, type Photo, photoOf, type SetLayer, type ThingLayer } from './scenery'
 import type { DrawSolid, Solid } from './solid'
@@ -243,7 +243,7 @@ export function boxOf(layer: Layer, image: Size | undefined, frame: Rect, made?:
     // Without a height a piece has its own shape. With one it is made to fit inside the box, as a logo is.
     if (layer.h === undefined) return { x, y, w, h: w * whole }
     const box = { x, y, w, h: layer.h * frame.h }
-    return layer.plate ? box : contain(1, whole, box, 'center', 'center')
+    return layer.plate || layer.fill || layer.repeat ? box : contain(1, whole, box, 'center', 'center')
   }
   if (layer.type !== 'screen') {
     const h = layer.h !== undefined ? layer.h * frame.h : layer.type === 'logo' ? w : frame.h * (1 - layer.y)
@@ -355,8 +355,10 @@ function liftedFrom(
   const cx = middle.x + layer.x * frame.w
   const cy = middle.y + layer.y * frame.h
   // Whole, also where its place on the screen is outside the picture. Only one put far off on purpose may run off it.
+  // Where its place runs off too, it is close to the edge, or its own lower lines would be seen again under it.
   const within = (at: number, size: number, from: number, room: number) => {
-    const edge = Math.min(room / 2, frame.w * 0.03 + size / 2)
+    const over = at + size / 2 > from + room || at - size / 2 < from
+    const edge = Math.min(room / 2, frame.w * (over ? 0.014 : 0.03) + size / 2)
     return Math.min(Math.max(at, from + edge), from + room - edge)
   }
   const to = {
@@ -366,6 +368,11 @@ function liftedFrom(
   if (width < frame.w * 0.5 && Math.abs(to.y - cy) > height * 0.35) return undefined
   return { x: to.x - width / 2, y: to.y - height / 2, w: width, h: height }
 }
+
+/** The area that two boxes have in common. */
+const shared = (a: Rect, b: Rect) =>
+  Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) *
+  Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y))
 
 /**
  * Draws one scene, `span` frames wide, at any size. Preview and export share it.
@@ -402,6 +409,8 @@ export function renderScene(
   const fh = H - inset * 2
   /** Where the capture on each screen is, for what is lifted off it: around the middle of the device, before it is turned. */
   const shown = new Map<string, { on: Rect; cx: number; cy: number; rotation: number }>()
+  /** Where the pieces are that were lifted already. */
+  const lifts: Rect[] = []
 
   for (const layer of scene.layers) {
     if (job.hidden.includes(layer.id)) continue
@@ -422,8 +431,10 @@ export function renderScene(
       if (!from || !at || !image) continue
       const frame = Math.min(scene.span - 1, Math.max(0, Math.floor(from.cx / W)))
       const place = liftedFrom(from.on, at, layer, { x: frame * W, y: 0, w: W, h: H }, image.height / image.width)
-      if (!place) continue
-      box = place
+      // One that had to move may be on another now, and two cards of which each hides the other say nothing.
+      if (!place || lifts.some((l) => shared(l, place) > 0.15 * Math.min(l.w * l.h, place.w * place.h))) continue
+      lifts.push(place)
+      box = { ...place }
       const turn = (from.rotation * Math.PI) / 180
       const [mx, my] = [box.x + box.w / 2 - from.cx, box.y + box.h / 2 - from.cy]
       box.x += mx * Math.cos(turn) - my * Math.sin(turn) - mx
@@ -671,8 +682,8 @@ export function renderScene(
         const radius = layer.radius * Math.min(local.w, local.h)
         const pad = layer.plate ? layer.pad * Math.min(local.w, local.h) : 0
         const room = { x: local.x + pad, y: local.y + pad, w: local.w - pad * 2, h: local.h - pad * 2 }
-        const fitted = contain(image.width, image.height, room, 'center', 'center')
-        const whole = layer.plate ? local : fitted
+        const fitted = (layer.fill ? cover : contain)(image.width, image.height, room, 'center', 'center')
+        const whole = layer.plate || layer.fill ? local : fitted
         const piece = masked(
           ctx,
           whole,
