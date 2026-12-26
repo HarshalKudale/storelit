@@ -216,7 +216,7 @@ test('a folding phone goes from shut to flat in one drag, or as far as it has so
   await toFold()
   const hinge = page.getByRole('region', { name: 'Hinge' })
   await open(90, 'the inner screen has no capture yet')
-  await expect(hinge).toContainText('add a capture of 2448 × 1848')
+  await expect(hinge).toContainText('add a capture of it, ideally 2448 × 1848')
   await undo(page).click()
   await expect(number(page, 'Opened')).toHaveValue('0')
   await expect(undo(page)).toBeDisabled()
