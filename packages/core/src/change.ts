@@ -258,7 +258,7 @@ export const Change = only({
         subline: z.string().nullable().optional(),
         /** The kind of screen it came from, where the size was taken for another. null goes by the size again. */
         screen: z.enum(SCREENS).nullable().optional(),
-        /** The device it is for, the only one that mockups and films show it on. null goes by the size again. */
+        /** The device it is for, which mockups and films show it on first. null goes by the size again. */
         device: Device.nullable().optional(),
       }),
     )
