@@ -18,7 +18,17 @@ const web = (...args) => run('--filter', '@storelit/web', 'exec', 'vite', 'build
 await Promise.all([
   web('--mode', 'web', '--outDir', `${site}/storelit`, '--emptyOutDir'),
   web('--outDir', `${out}/desktop/web`, '--emptyOutDir'),
-  run('exec', 'vite', 'build', 'apps/server', '--logLevel', 'warn', '--outDir', `${out}/desktop/server`, '--emptyOutDir'),
+  run(
+    'exec',
+    'vite',
+    'build',
+    'apps/server',
+    '--logLevel',
+    'warn',
+    '--outDir',
+    `${out}/desktop/server`,
+    '--emptyOutDir',
+  ),
 ])
 
 const TYPES = {

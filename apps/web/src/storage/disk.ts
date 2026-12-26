@@ -20,10 +20,10 @@ export interface Disk {
   write<T>(work: (records: Records) => Promise<T>): Promise<T>
 }
 
+const noRoom = (e: unknown) => (e instanceof DOMException || e instanceof Error) && e.name === 'QuotaExceededError'
 /** What went wrong, for the person who has to do something about it. */
 function told(e: unknown) {
-  const name = e instanceof DOMException || e instanceof Error ? e.name : ''
-  if (name === 'QuotaExceededError')
+  if (noRoom(e))
     return new ApiError(
       507,
       'There is no more room for Storelit in this browser. Delete a project that you no longer need, or free some space on this computer.',
@@ -85,6 +85,17 @@ export function openDisk(name: string): Disk {
     })
     return opened
   }
+  /**
+   * Chromium goes on counting what it just had no room for, and so refuses the smallest change too, until something is
+   * deleted. It need not exist.
+   */
+  const letGo = async () => {
+    const tx = (await open()).transaction('files', 'readwrite')
+    tx.objectStore('files').delete([])
+    await new Promise((done) => {
+      tx.oncomplete = tx.onabort = done
+    })
+  }
   async function during<T>(mode: IDBTransactionMode, work: (records: Records) => Promise<T>): Promise<T> {
     const tx = (await open()).transaction(SHELVES, mode)
     // That there is no room may only turn out at the very end, after each single thing went well.
@@ -103,7 +114,9 @@ export function openDisk(name: string): Disk {
       } catch {
         // It has ended by itself.
       }
-      throw told(tx.error ?? e)
+      const why = tx.error ?? e
+      if (noRoom(why)) await letGo().catch(() => {})
+      throw told(why)
     }
   }
   return { read: (work) => during('readonly', work), write: (work) => during('readwrite', work) }
