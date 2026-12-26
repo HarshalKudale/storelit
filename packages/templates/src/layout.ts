@@ -245,6 +245,8 @@ export function layOut(design: Design, kit: Kit, scenery: Readonly<Record<string
     if (as === 'color' && apart < 2.4) return { as: 'underline', color: seen }
     return { as, color: as === 'box' && words !== 'ink' ? at.loud : seen }
   }
+  /** Beside a screen there is less room to be loud. */
+  const wideType = Math.min(1.16, design.type)
   /** Some fonts are drawn larger than their size says. */
   const face = Math.max(1, FONTS[theme.font].size)
   /** The product's name. A long one goes on in a second line, in smaller letters, and takes no more room. */
@@ -274,8 +276,7 @@ export function layOut(design: Design, kit: Kit, scenery: Readonly<Record<string
     const align = given.align ?? design.align
     const x = given.x ?? 0.075
     const w = given.w ?? 0.85
-    // Beside a screen there is less room to be loud.
-    const size = given.size * (at.wide ? Math.min(1.16, design.type) : design.type)
+    const size = given.size * (at.wide ? wideType : design.type)
     const n = given.n ?? at.n
     const first = text(at, `head.${n}`, x, y, w, size, {
       ...type,
@@ -675,7 +676,7 @@ export function layOut(design: Design, kit: Kit, scenery: Readonly<Record<string
     const column = (left: boolean, more: { size?: number; lines?: number } = {}) => {
       const size = more.size ?? s
       const lines = more.lines ?? 3
-      const h = lines * size * design.type * (design.leading ?? 1.08) + 0.075
+      const h = lines * size * wideType * (design.leading ?? 1.08) + 0.075
       return head(at, {
         x: left ? 0.055 : 0.625,
         // Above what stands about in a place.
@@ -730,7 +731,7 @@ export function layOut(design: Design, kit: Kit, scenery: Readonly<Record<string
       const size = Math.min(s * 0.92, 0.05)
       const words = head(at, {
         x: 0.075 + w * 0.1,
-        y: mid - (size * 2.2 * design.type) / 2,
+        y: mid - (size * 2.2 * wideType) / 2,
         w: w * 0.8,
         size,
         align: 'center',
@@ -776,7 +777,7 @@ export function layOut(design: Design, kit: Kit, scenery: Readonly<Record<string
     if (shot === 'card') {
       const col = 0.37
       const size = s * 0.94
-      const h = design.lines * size * design.type * (design.leading ?? 1.08) + 0.075
+      const h = design.lines * size * wideType * (design.leading ?? 1.08) + 0.075
       const words = head(at, {
         x: 0.05,
         w: col - 0.09,

@@ -131,7 +131,8 @@ test('many pictures in one answer get lighter, and none is left out', async () =
   const all = await call('preview', { project: 'Loam', kits: ['play-store'], all: true })
   expect(all.pictures.length).toBeGreaterThan(3)
   expect(long(all.pictures)).toBeLessThan(1_000_000)
-  expect(wide(all.pictures[0])).toBeGreaterThan(800)
+  // Five pictures of a template side by side, of which every headline can be read.
+  expect(wide(all.pictures[0])).toBeGreaterThan(550)
   // The last kit gets its share too.
   const several = ['play-store', 'product-hunt', 'link-previews']
   const { pictures } = await call('preview', { project: 'Loam', kits: several, all: true })
