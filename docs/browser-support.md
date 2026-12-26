@@ -45,6 +45,7 @@ Its limits
   own when the disk is almost full, and Safari does so after seven days of using Safari without touching the site.
 - Exports are kept too, so that they can be downloaded again, and take up room until the project is deleted.
 - A single file can be 500 MB at most.
+- It is made for a computer. In a window as narrow as a phone everything is there, but the editor is cramped. Not tried on a phone.
 
 Notes
 

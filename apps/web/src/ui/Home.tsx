@@ -72,7 +72,7 @@ export function Home() {
       <ul className="space-y-2">
         {projects?.map((p) => (
           <li key={p.id} className="card" data-testid="project">
-            <div className="flex items-center gap-4 max-sm:flex-wrap">
+            <div className={`flex items-center gap-4${isWeb ? ' max-sm:flex-wrap' : ''}`}>
               {p.cover && <Cover id={p.id} files={p.cover} />}
               <div className="min-w-0 grow">
                 {p.missing || p.problem ? (
