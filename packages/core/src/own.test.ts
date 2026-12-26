@@ -1,4 +1,4 @@
-/** Every device shows its own captures in mockups and films, and shares those mockups and films with others of its size. */
+/** Every device shows its own captures first in mockups and films, and shares those mockups and films with others of its size. */
 import { allFilms, FilmSchema, films, scenes } from '@storelit/films'
 import { MOCKUPS } from '@storelit/kits'
 import {
@@ -12,11 +12,13 @@ import {
   type Product,
   parseProduct,
   SCHEMA_VERSION,
+  shapeOf,
 } from '@storelit/schema'
 import { templatesFor } from '@storelit/templates'
 import { describe, expect, it } from 'vitest'
 import {
   applyChange,
+  capturesLent,
   capturesOf,
   choicesAt,
   emptyDocument,
@@ -152,7 +154,7 @@ describe('a new capture', () => {
     const square = withDevice(p, tall!.id, 'android-square')
     expect(withPlatform(square, tall!.id, 'android').assets[1]!.device).toBe('android-square')
   })
-  it('is for the device it is dropped on, unless it has the size of another', () => {
+  it('is for the device it is dropped on, unless it has the size of another, and is shown there if its screen takes it', () => {
     const p = empty('ios')
     const hero = film('hero')
     const doc = { ...p.cinematics, devices: { [inFilm(hero, 'phone')]: { device: 'iphone' as const } } }
@@ -160,10 +162,15 @@ describe('a new capture', () => {
     const odd = withDropped({ ...p, cinematics: doc }, file('odd.png', [886, 1920]), [], target)
     expect(odd.why).toBeUndefined()
     expect(odd.product.assets[0]!.device).toBe('iphone')
-    const other = withDropped({ ...p, cinematics: doc }, file('pro.png', size('iphone-pro')), [], target)
-    expect(other.why).toMatch(/is for “iPhone Pro Model”.*not shown on “iPhone Base Model”/)
-    expect(other.product.assets).toHaveLength(1)
-    expect(other.product.cinematics.slots).toEqual({})
+    const pro = withDropped({ ...p, cinematics: doc }, file('pro.png', size('iphone-pro')), [], target)
+    expect([pro.why, pro.product.assets[0]!.device]).toEqual([undefined, 'iphone-pro'])
+    expect(shows(pro.product, 'hero')).toMatchObject({ on: ['iphone'], files: ['pro.png'] })
+    const pad = withDropped({ ...p, cinematics: doc }, file('pad.png', size('ipad')), [], target)
+    expect(pad.why).toMatch(
+      /is 2064 × 2752, which is not the shape of the screen of “iPhone Base Model” \(1206 × 2622\)/,
+    )
+    expect(pad.product.assets).toHaveLength(1)
+    expect(pad.product.cinematics.slots).toEqual({})
   })
   it('stays without a device beside files from before they had one', () => {
     const p = { ...empty('ios'), assets: [file('old.png', size('iphone'))] }
@@ -188,12 +195,16 @@ describe('a device in a film or mockup', () => {
     file('small.png', size('iphone')),
   )
   const on = (id: string, device: DeviceId) => shows(p, id, filmOnDevice(p, film(id), filmDocument(p), device))
-  it('shows its own captures and nobody else’s', () => {
+  it('shows its own captures, and those of another one of its kind only where it has none', () => {
     expect(on('trio', 'iphone')).toEqual({ on: Array(3).fill('iphone'), files: Array(3).fill('small.png') })
     expect(on('trio', 'iphone-pro').files).toEqual(['pro-1.png', 'pro-2.png', 'pro-1.png'])
-    expect(on('trio', 'iphone-notch')).toMatchObject({
-      files: [undefined, undefined, undefined],
-      missing: 'needs a recording or screenshot for “iPhone Notch Style”, 1170 × 2532',
+    expect(on('trio', 'iphone-notch')).toEqual({
+      on: Array(3).fill('iphone-notch'),
+      files: ['pro-1.png', 'pro-2.png', 'pro-1.png'],
+    })
+    expect(on('hero', 'ipad')).toMatchObject({
+      files: [undefined],
+      missing: 'needs a tablet recording or screenshot, ideally 2064 × 2752',
     })
     for (const f of [...allFilms, ...scenes])
       for (const device of DEVICE_IDS.filter((d) => isFor(f, d))) {
@@ -201,7 +212,9 @@ describe('a device in a film or mockup', () => {
         const { media, job } = planFilm(p, f, doc)
         for (const d of job.film.devices) {
           const shown = media[d.slot]
-          if (shown) expect(d.device, `${f.id} with ${device}`).toBe(shown.device)
+          const own = capturesOf(p, d.device)
+          if (own.length) expect(own, `${f.id} with ${device}`).toContain(shown)
+          else expect(shown && shapeOf(shown.device!), `${f.id} with ${device}`).toBe(shown && shapeOf(d.device))
         }
       }
   })
@@ -222,23 +235,32 @@ describe('a device in a film or mockup', () => {
     }
     expect(look()).toEqual([['iphone-pro'], 'pro-1.png', undefined])
     expect(look('iphone')).toEqual([['iphone'], 'small.png', undefined])
-    expect(look('phone')).toEqual([['phone'], undefined, 'needs a screenshot for “Plain Phone”, 1216 × 2688'])
+    expect(look('phone')).toEqual([['phone'], 'small.png', undefined])
   })
-  it('keeps a chosen capture for when it comes back', () => {
+  it('keeps a chosen capture on every screen that takes it, and for when one comes back', () => {
     const chosen = applyChange(p, {
       cinematics: { film: 'hero', use: { phone: 'iphone-pro' }, screens: { 'phone.1': 'pro-2.png' } },
     })
     expect(shows(chosen, 'hero').files).toEqual(['pro-2.png'])
-    const other = applyChange(chosen, { cinematics: { use: { phone: 'iphone' } } })
-    expect(shows(other, 'hero').files).toEqual(['small.png'])
+    const small = applyChange(chosen, { cinematics: { use: { phone: 'iphone' } } })
+    expect(shows(small, 'hero')).toMatchObject({ on: ['iphone'], files: ['pro-2.png'] })
+    const other = applyChange(chosen, { cinematics: { use: { phone: 'ipad' } } })
+    expect(shows(other, 'hero')).toMatchObject({ on: ['ipad'], files: [undefined] })
     const back = applyChange(other, { cinematics: { use: { phone: 'iphone-pro' } } })
     expect(shows(back, 'hero').files).toEqual(['pro-2.png'])
   })
-  it('shares captures only where they fill its screen to the pixel', () => {
+  it('counts as its own only captures that fill its screen to the pixel, and is lent others', () => {
     const desk = bring(empty('web'), file('page.png', size('laptop-dark')))
     const n = (id: DeviceId) => capturesOf(desk, id).length
     expect(['laptop', 'laptop-dark', 'macbook-air', 'monitor', 'window'].map((id) => n(id as DeviceId))).toEqual([
       1, 1, 0, 0, 1,
+    ])
+    const lent = (id: DeviceId) => capturesLent(desk, id).map((a) => a.name)
+    expect(['laptop', 'macbook-air', 'monitor', 'ipad'].map((id) => lent(id as DeviceId))).toEqual([
+      [],
+      ['page.png'],
+      ['page.png'],
+      [],
     ])
     // The one it was made with stays, as nothing is wrong with it.
     expect(shows(desk, 'desk').on).toEqual(['laptop'])
@@ -261,22 +283,23 @@ describe('a device in a film or mockup', () => {
       ['page.png'],
     ])
   })
-  it('refuses a capture for another one, and says what to do', () => {
+  it('refuses a capture of another shape, and says what to do', () => {
+    const p = bring(empty('ios'), file('phone.png', size('iphone')), file('pad.png', size('ipad')))
     const set = (cinematics: object) => () => applyChange(p, { cinematics })
-    expect(set({ film: 'hero', use: { phone: 'iphone' }, screens: { 'phone.1': 'pro-1.png' } })).toThrow(
-      /"pro-1.png" is for "iphone-pro", not for "iphone".*captures/,
+    expect(set({ film: 'hero', use: { phone: 'iphone' }, screens: { 'phone.1': 'pad.png' } })).toThrow(
+      /"pad.png" is 2064 × 2752, which is not the shape.*“iPhone Base Model”.*captures.*"iphone"/,
     )
     const given = applyChange(p, {
-      captures: { 'pro-1.png': { device: 'iphone' } },
-      cinematics: { film: 'hero', use: { phone: 'iphone' }, screens: { 'phone.1': 'pro-1.png' } },
+      captures: { 'pad.png': { device: 'iphone' } },
+      cinematics: { film: 'hero', use: { phone: 'iphone' }, screens: { 'phone.1': 'pad.png' } },
     })
-    expect(shows(given, 'hero').files).toEqual(['pro-1.png'])
-    expect(applyChange(given, { captures: { 'pro-1.png': { device: null } } }).assets).toEqual(p.assets)
+    expect(shows(given, 'hero').files).toEqual(['pad.png'])
+    expect(applyChange(given, { captures: { 'pad.png': { device: null } } }).assets).toEqual(p.assets)
     expect(() =>
       applyChange(p, {
-        kits: { mockups: { template: 'solo', use: { phone: 'iphone' }, screens: { 'wide/main/phone': 'pro-1.png' } } },
+        kits: { mockups: { template: 'solo', use: { phone: 'iphone' }, screens: { 'wide/main/phone': 'pad.png' } } },
       }),
-    ).toThrow(/is for "iphone-pro"/)
+    ).toThrow(/is not the shape of the screen/)
   })
 })
 
@@ -333,6 +356,8 @@ describe('mockups and films', () => {
     expect(p.assets[0]!.device && foldingOf(p.assets[0]!.device)?.isOpen).toBe(true)
     const doc = filmDocument(p)
     expect(planFilm(p, film('fold-podium-open'), doc).missing).toBeUndefined()
-    expect(planFilm(p, film('fold-podium'), doc).missing).toMatch(/“Samsung Fold Style”/)
+    expect(planFilm(p, film('fold-podium'), doc).missing).toBe(
+      'needs a recording or screenshot from a foldable’s outer screen, ideally 1248 × 1972',
+    )
   })
 })

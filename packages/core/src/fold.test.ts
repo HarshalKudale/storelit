@@ -328,7 +328,9 @@ describe('a mockup and a film for each screen of a foldable', () => {
       const media = Object.values(planFilm(duo, f, doc).media).flatMap((a) => (a ? [a.name] : []))
       expect(new Set(media), f.id).toEqual(new Set(own))
       const phones = product(['ios'], [phone(1), phone(2)])
-      expect(planFilm(phones, f, doc).missing, f.id).toMatch(/screenshot for “Apple Duo Style/)
+      expect(planFilm(phones, f, doc).missing, f.id).toMatch(
+        /screenshot from a foldable’s (outer|inner) screen, ideally/,
+      )
     }
   })
   it('change nothing of what a product without a foldable opens on', () => {

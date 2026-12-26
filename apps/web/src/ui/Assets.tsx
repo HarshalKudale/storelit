@@ -100,7 +100,7 @@ function Use({ asset, types }: { asset: Asset; types: Product['types'] }) {
   )
 }
 
-/** The device a capture is for, the only one that mockups and films show it on. Its size says which, until someone does. */
+/** The device a capture is for, which mockups and films show it on first. Its size says which, until someone does. */
 function ForDevice({ asset }: { asset: Asset }) {
   const { update } = useStore.getState()
   if (asset.kind === 'logo') return null
@@ -315,7 +315,8 @@ export function Assets() {
             {!isWeb && (
               <>
                 <p className="text-xs text-dim">
-                  Mockups and films need no kit. They show each screenshot on the device it is for.
+                  Mockups and films need no kit. A device shows its own screenshots, or else those of another one of its
+                  kind.
                 </p>
                 <div className="grid grid-cols-2 gap-2">
                   <a className="btn py-2 text-center" href={areaPath(product.id, 'mockups')}>

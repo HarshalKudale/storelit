@@ -157,7 +157,7 @@ test('the words of a promo film are its own, and come back with undo and after a
   await page.getByLabel('Headline').first().fill('From the project')
   await toDevice(page, 'Cinematics', 'Dell XPS Style')
   const promo = page.getByRole('region', { name: 'With words', exact: true })
-  await expect(promo.getByRole('link', { name: 'Story' })).toContainText('for “Dell XPS Style”')
+  await expect(promo.getByRole('link', { name: 'Story' })).toContainText('needs a computer recording or screenshot')
   await toDevice(page, 'Cinematics', 'Google Pixel Style', 'Story')
 
   const words = page.getByRole('region', { name: 'Words' })

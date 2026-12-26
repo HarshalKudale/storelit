@@ -2,12 +2,12 @@
 import {
   type At,
   asItCame,
+  capturesToPick,
   comesAs,
   type FilmChanges,
   isOwn,
   isVideo,
   type Looked,
-  mayBeOn,
   onScreen,
   type PlannedFilm,
   placeOfSlot,
@@ -263,7 +263,7 @@ function OneScreen({
         {asset ? `${isOn ? 'Shows' : 'Will show'} ${asset.name}` : 'Empty'}
       </p>
       <Picker
-        assets={captures.filter((a) => mayBeOn(product, a, place))}
+        assets={capturesToPick(product, captures, place)}
         all={captures}
         used={asset?.id}
         device={side ? deviceBy(drawn.device, side) : drawn.device}

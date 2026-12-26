@@ -47,8 +47,8 @@ export const Asset = z.strictObject({
   /** The kind of screen it came from, where someone said so. Otherwise its size and the product tell. */
   screen: z.enum(SCREENS).optional(),
   /**
-   * The device it is for. Mockups and films show it on that one alone. Files from before devices had captures of their own
-   * have none, and go on every device of their kind.
+   * The device it is for. Mockups and films show it there first, and on others of that kind that have none. Files from
+   * before devices had captures of their own have none, and go on every device of their kind.
    */
   device: z.enum(DEVICE_IDS).optional(),
 })

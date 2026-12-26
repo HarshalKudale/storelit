@@ -21,6 +21,7 @@ import {
   screenOf,
   shapeOf,
   stands,
+  takesShape,
 } from './devices'
 
 describe('the record of a device', () => {
@@ -46,6 +47,17 @@ describe('the record of a device', () => {
       // Phones and tablets are held upright, and what stands on a desk is wide.
       if (screen && !foldingOf(id)?.isOpen) expect(screen[0] > screen[1], id).toBe(stands(id))
     }
+  })
+  it('says which shapes its screen takes, among them its own and every size known to come from it', () => {
+    for (const id of DEVICE_IDS) {
+      const { screen, sizes = [], takes } = recordOf(id)
+      expect(!!takes, id).toBe(!isWindow(id))
+      if (takes) expect(takes[0] < takes[1], id).toBe(true)
+      for (const [w, h] of [...(screen ? [screen] : []), ...sizes])
+        for (const aspect of stands(id) ? [w / h] : [w / h, h / w])
+          expect(takesShape(id, aspect), `${id} ${w} × ${h}`).toBe(true)
+    }
+    expect([0.2, 1, 5].map((aspect) => takesShape('window', aspect))).toEqual([true, true, true])
   })
   it('of a folding phone agrees with that of its other half', () => {
     const folding = DEVICE_IDS.filter((id) => recordOf(id).opens)

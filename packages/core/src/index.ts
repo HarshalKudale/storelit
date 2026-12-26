@@ -26,6 +26,7 @@ import { folderOf, stemOf } from './address'
 import {
   alikeIn3d,
   appleNote,
+  areLent,
   belonging,
   capturesOn,
   deviceIn,
@@ -33,6 +34,7 @@ import {
   mayBeOn,
   misfits,
   neededOn,
+  otherSystems,
   type ScreenLayer,
   type Standing3d,
   shownOn,
@@ -107,6 +109,8 @@ export interface PlannedScene {
   hinges?: Record<string, Hinge>
   /** What is on the screen of each that is off. */
   behind?: Record<string, Asset | undefined>
+  /** Something in it is of another device than the one that shows it. */
+  lent: boolean
 }
 export interface PlannedArtifact {
   artifact: Artifact
@@ -332,8 +336,8 @@ export function assetForLayer(
 ) {
   if (artifact.role === 'mockup') {
     const chosen = doc.slots[key] && product.assets.find((a) => a.id === doc.slots[key])
-    // One for another device waits until that is chosen again.
-    if (!(key in doc.slots) || (chosen && !mayBeOn(product, chosen, placeOfLayer(layer, edit))))
+    // One that this screen does not take waits for a device that does.
+    if (!(key in doc.slots) || (chosen && !mayBeOn(chosen, placeOfLayer(layer, edit))))
       return forDevice(product, layer, edit)
   }
   return assetForSlot(kit, product, artifact, doc, layer.slot, key)
@@ -432,6 +436,7 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
         transparent: artifact.role === 'icon' && !scene.ground,
       }
       let missing: string | undefined
+      let lent = false
       const captions: PlannedScene['captions'] = {}
       const editOf = (layer: ScreenLayer) => doc.layers[template.id]?.[`${job.key}/${layer.id}`]
       const captures = new Map<string, Asset>()
@@ -475,6 +480,7 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
           if (as !== layer) job.scene = { ...job.scene, layers: job.scene.layers.map((l) => (l === layer ? as : l)) }
           if (asset) {
             job.screens[layer.id] = asset.hash
+            lent ||= areLent(product, [{ asset, device: deviceIn(as) }])
             if (as.type === 'screen' && as.frame !== 'plain' && (as.pose || as.frame === 'phone') && !job.bare)
               on.push({ asset, device: deviceIn(as) })
           } else missing = artifact.role === 'mockup' ? neededOn(deviceIn(as)) : 'needs a screenshot'
@@ -518,9 +524,13 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
           }
         }
       }
-      return { job, frames, captions, ...(folds ? { hinges, behind } : {}) }
+      return { job, frames, captions, lent, ...(folds ? { hinges, behind } : {}) }
     })
-    for (const issue of [...validateCount(artifact, ready), ...misfits(on)])
+    for (const issue of [
+      ...validateCount(artifact, ready),
+      ...misfits(on),
+      ...(artifact.role === 'mockup' ? otherSystems(on) : []),
+    ])
       issues.push({ ...issue, artifactId: artifact.id })
     if (others.size)
       issues.push({
@@ -587,9 +597,12 @@ export function plan(product: Product, kit: Kit, template: Template, doc: KitDoc
 export function templatesOf(product: Product, kit: Kit, mine: readonly Template[] = []): Template[] {
   const supplied = templatesFor(kit.id)
   if (kit.id !== MOCKUPS.id) return [...supplied, ...templatesFor(kit.id, mine)]
-  // Mockups this product has the captures for come first. Judged as they come, so that editing one never moves it.
-  const gaps = (t: Template) =>
-    plan(product, kit, t, emptyDocument(t.id)).artifacts[0]!.scenes.filter((s) => s.frames[0]!.missing).length
+  // Mockups this product has the captures for come first, then those that show the captures of another device. Judged as
+  // they come, so that editing one never moves it.
+  const gaps = (t: Template) => {
+    const { scenes } = plan(product, kit, t, emptyDocument(t.id)).artifacts[0]!
+    return scenes.reduce((n, { frames, lent }) => n + (frames[0]!.missing ? 2 : Number(lent)), 0)
+  }
   const listed = supplied.map((t) => ({ t, n: gaps(t) })).sort((a, b) => a.n - b.n)
   return [...listed.map(({ t }) => t), ...templatesFor(kit.id, mine)]
 }

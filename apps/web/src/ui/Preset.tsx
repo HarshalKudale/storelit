@@ -309,7 +309,8 @@ export function Hinge({ at, hinges }: { at: Address; hinges: Record<string, Hing
               <p>
                 {/* One that is saved further open than that stays so. */}
                 {now >= least && now <= most && `${least ? `Shuts to ${least}°` : `Opens to ${OPENS}°`}. `}
-                The {least ? 'outer' : 'inner'} screen has nothing to show yet: add a capture of {sizeOf(lacks)}.
+                The {least ? 'outer' : 'inner'} screen has nothing to show yet: add a capture of it, ideally{' '}
+                {sizeOf(lacks)}.
               </p>
             )}
           </div>

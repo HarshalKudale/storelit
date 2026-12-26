@@ -1,5 +1,15 @@
 /** The way to a preset: first the devices, then what can be made with one of them. */
-import { type At, appleNote, capturesOf, planPortrait, presetsAt, SETS, type StageId } from '@storelit/core'
+import {
+  type At,
+  appleNote,
+  capturesLent,
+  capturesOf,
+  capturesShown,
+  planPortrait,
+  presetsAt,
+  SETS,
+  type StageId,
+} from '@storelit/core'
 import {
   type Asset,
   DEVICE_GROUPS,
@@ -10,6 +20,7 @@ import {
   isHidden,
   type Product,
   publicId,
+  shutOf,
 } from '@storelit/schema'
 import { useEffect, useMemo, useState } from 'react'
 import { ACCEPT } from '../files'
@@ -26,9 +37,15 @@ import { AREAS, areaPath, Group, Page, Shell } from './Shell'
 import { Thumb } from './Thumb'
 import { useImport } from './useImport'
 
+const screensOf = (id: DeviceId) => [id, ...(foldingOf(id) ? [foldingOf(id)!.open] : [])]
 /** The captures for a device. A folding phone has those of both screens. */
 export const capturesFor = (product: Product, id: DeviceId): Asset[] =>
-  [id, ...(foldingOf(id) ? [foldingOf(id)!.open] : [])].flatMap((d) => capturesOf(product, d))
+  screensOf(id).flatMap((d) => capturesOf(product, d))
+/** What one shows that has no captures of its own: those of other devices. */
+const lentFor = (product: Product, id: DeviceId): Asset[] =>
+  capturesFor(product, id).length ? [] : screensOf(id).flatMap((d) => capturesLent(product, d))
+const ownersOf = (lent: readonly Asset[]) =>
+  [...new Set(lent.flatMap((a) => (a.device ? [DEVICES[shutOf(a.device)].name] : [])))].join(' and ')
 /** The size of a device's screen, or of one of the two of a folding phone. */
 export const sizeOf = (id: DeviceId) => {
   const it = DEVICES[id]
@@ -41,7 +58,11 @@ export const sizesOf = (id: DeviceId) => {
 }
 export const nounOf = (kit: StageId, n: number) =>
   kit === 'mockups' ? (n === 1 ? 'mockup' : 'mockups') : n === 1 ? 'film' : 'films'
-const captures = (n: number) => `${n || 'no'} ${n === 1 ? 'capture' : 'captures'}`
+const capturesInWords = (product: Product, id: DeviceId) => {
+  const n = capturesFor(product, id).length
+  const from = ownersOf(lentFor(product, id))
+  return !n && from ? `captures of ${from}` : `${n || 'no'} ${n === 1 ? 'capture' : 'captures'}`
+}
 export const pathTo = (projectId: string, { kit, device }: Pick<At, 'kit' | 'device'>) =>
   `#/p/${projectId}/${kit}/${device === SETS ? SETS : publicId(device)}`
 export const nameOfDevice = (device: At['device']) => (device === SETS ? 'Device Sets' : DEVICES[device].name)
@@ -62,27 +83,33 @@ function useGround() {
   }, [dark])
   return is ? '#2a2a2f' : '#e6e6eb'
 }
-/** Each device with this product on it. A folding phone is half open, unless only its outer screen has a capture. */
+/** Which side of a folding phone to show: the inner one, half open, unless only the outer one has something to show. */
+function sideShown(product: Product, id: DeviceId): DeviceId {
+  const open = foldingOf(id)?.open
+  if (!open) return id
+  const sides = [open, id]
+  const has = (captures: typeof capturesOf) => sides.find((side) => captures(product, side).length)
+  return has(capturesOf) ?? has(capturesLent) ?? open
+}
+/** Each device with this product on it. */
 function usePortraits(ids: readonly DeviceId[]) {
   const product = useStore((s) => s.product)!
   const ground = useGround()
   const list = useMemo(
     () =>
-      ids.map((id): Staged => {
-        const open = foldingOf(id)?.open
-        const as = open && (capturesOf(product, open).length || !capturesOf(product, id).length) ? open : id
-        return {
+      ids.map(
+        (id): Staged => ({
           key: `device/${id}`,
-          planned: planPortrait(product, as, ground),
+          planned: planPortrait(product, sideShown(product, id), ground),
           ratio: 4 / 3,
-        }
-      }),
+        }),
+      ),
     [ids, product, ground],
   )
   const drawn = useStaged(list)
   return (id: DeviceId) => {
     const one = drawn.get(`device/${id}`)
-    const [capture] = capturesFor(product, id)
+    const [capture] = capturesShown(product, sideShown(product, id))
     if (!canStage() && capture)
       return <Thumb asset={capture} className="aspect-4/3 w-full rounded-[10px] bg-sunk p-3" />
     return <Pic bitmap={one?.bitmap} waits={canStage() && !one} ratio={4 / 3} />
@@ -131,7 +158,7 @@ export function DevicesPage({ kit }: { kit: StageId }) {
                     <span className="rounded-[10px] group-hover:ring-3 group-hover:ring-pick">{portrait(id)}</span>
                     <b className="mt-2 font-semibold">{DEVICES[id].name}</b>
                     <span className="text-xs text-dim">
-                      {n} {nounOf(kit, n)}, {captures(capturesFor(product, id).length)}
+                      {n} {nounOf(kit, n)}, {capturesInWords(product, id)}
                     </span>
                   </a>
                 )
@@ -204,7 +231,8 @@ export function DevicePage({ kit, device }: { kit: StageId; device: At['device']
   const own = useMemo(() => (single ? [single] : []), [single])
   const portrait = usePortraits(own)
   const name = nameOfDevice(device)
-  const shots = single ? capturesFor(product, single) : []
+  const lent = single ? lentFor(product, single) : []
+  const shots = single ? [...capturesFor(product, single), ...lent] : []
   const notes = single ? appleNote([single], 'them') : []
   return (
     <Shell
@@ -238,7 +266,11 @@ export function DevicePage({ kit, device }: { kit: StageId; device: At['device']
               <h1 className="text-2xl leading-tight font-bold">{name}</h1>
               <p className="text-sm text-dim">
                 {foldingOf(single) ? 'Two screens, one hinge. ' : ''}
-                {shots.length ? 'Captures: ' : 'No captures yet. Add some of '}
+                {lent.length
+                  ? `No captures of its own, so it shows those of ${ownersOf(lent)}. Ideal: `
+                  : shots.length
+                    ? 'Captures: '
+                    : 'No captures yet. Add some, ideally '}
                 {sizesOf(single)}
               </p>
               <div className="mt-2.5 flex flex-wrap gap-2">

@@ -2,13 +2,13 @@ import {
   allowedOn,
   assetForLayer,
   captionField,
+  capturesToPick,
   choicesFor,
   deviceIn,
   emptyDocument,
   type Hinge as Hinged,
   isChanged,
   layerBy,
-  mayBeOn,
   type Plan,
   type PlannedScene,
   placedIn,
@@ -204,7 +204,7 @@ export function Workspace({ kitId, open, preset }: { kitId: string; open?: Open;
   // Each picture says it for itself. Here once is enough.
   const deviceNotes = planned.issues.filter(
     (i, n, all) =>
-      ['apple-style', 'device-frames', 'screen-shape', 'other-device', 'set'].includes(i.rule) &&
+      ['apple-style', 'device-frames', 'screen-shape', 'other-system', 'other-device', 'set'].includes(i.rule) &&
       all.findIndex((other) => other.message === i.message) === n,
   )
   const layer = layers.find((l) => l.id === selected.layer)
@@ -499,7 +499,7 @@ export function Workspace({ kitId, open, preset }: { kitId: string; open?: Open;
                   </p>
                 )}
                 <Picker
-                  assets={captures.filter((a) => mayBeOn(product, a, placeOf(current.job.key, on)))}
+                  assets={capturesToPick(product, captures, placeOf(current.job.key, on))}
                   all={captures}
                   used={(isOn ? inSlot : current.behind?.[on.id])?.id}
                   device={deviceIn(on)}

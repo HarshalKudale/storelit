@@ -20,12 +20,13 @@ import {
   NO_EDIT,
   type Product,
   publicId,
+  shapeOf,
   shutOf,
   sideAt,
 } from '@storelit/schema'
 import { type Template, templatesFor } from '@storelit/templates'
 import { hasScreen, isFor, onOther, otherOf, placesOf } from './choose'
-import { alikeIn3d, deviceIn } from './devices'
+import { alikeIn3d, capturesOf, deviceIn, isFrom } from './devices'
 import { choicesAt, filmDocument, type Hinge, inFilm, planFilm, TIMELINE } from './film'
 import { emptyDocument, plan } from './index'
 import { same } from './merge'
@@ -254,6 +255,21 @@ function withDeviceIn(made: Made, set: Set_, device: DeviceId): Set_ {
   return { ...set, layers: { '': edits } }
 }
 
+/**
+ * What counts on a device where nothing was changed for it alone: the changes for all. A capture that was picked there for
+ * another device gives way to those of this one, where it has some, unless it is as good as one of them.
+ */
+function sharedOn(product: Product, made: Made, device: DeviceId): Set_ {
+  const set = withoutDevice(made, setOf(product, made, made.id))
+  const its = [device, otherOf(device)]
+  const givesWay = (id: unknown) => {
+    const asset = product.assets.find((a) => a.id === id)
+    const same = asset?.device && its.find((one) => shapeOf(one) === shapeOf(asset.device!))
+    return !!asset && !!same && !isFrom(product, asset, same) && capturesOf(product, same).length > 0
+  }
+  const without = (all: Bag) => Object.fromEntries(Object.entries(all).filter(([, id]) => !givesWay(id)))
+  return Object.fromEntries(Object.entries(set).map(([r, all]) => [r, /(^|\.)slots$/.test(r) ? without(all) : all]))
+}
 const scope = (device: DeviceId, id: string) => `${shutOf(device)}/${id}`
 /** Whether a device has changes to a preset of its own. Its other layout counts for itself. */
 export const hasOwn = (product: Product, device: DeviceId, made: Made) => {
@@ -277,8 +293,10 @@ export function inside(product: Product, at: At): Product {
   const { device } = at
   if (device === SETS) return next
   for (const made of bothOf(at.made)) {
-    const set = setOf(product, made, hasOwn(product, device, made) ? scope(device, made.id) : made.id)
-    next = withSet(next, made, made.id, withDeviceIn(made, withoutDevice(made, set), device))
+    const set = hasOwn(product, device, made)
+      ? withoutDevice(made, setOf(product, made, scope(device, made.id)))
+      : sharedOn(product, made, device)
+    next = withSet(next, made, made.id, withDeviceIn(made, set, device))
   }
   const both = layoutsOf(at)
   if (!both) return next
@@ -307,7 +325,7 @@ export function outside(product: Product, at: At, inThere: Product, saved?: Made
   if (device === SETS) return next
   for (const made of [...bothOf(at.made), ...(saved ? [saved] : [])]) {
     const shared = setOf(product, made, made.id)
-    const [now, before] = [withoutDevice(made, setOf(changed, made, made.id)), withoutDevice(made, shared)]
+    const [now, before] = [withoutDevice(made, setOf(changed, made, made.id)), sharedOn(product, made, device)]
     next = withSet(next, made, made.id, shared)
     const own = same(now, before) ? {} : isEmpty(now) ? MARK(made) : now
     next = withSet(next, made, scope(device, made.id), own)
